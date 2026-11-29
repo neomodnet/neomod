@@ -740,15 +740,8 @@ class OptionsMenuKeyBindLabel final : public CBaseUILabel {
         std::string labelText;
 
         // handle bound/unbound
-        // HACKHACK: show mouse left/right for LEFT_CLICK_2/RIGHT_CLICK_2 if not bound to keyboard keys
-        const bool isUnboundKey1_2 = this->bind->cvar == binds::LEFT_CLICK_2.cvar && this->scanCode == 0;
-        const bool isUnboundKey2_2 = this->bind->cvar == binds::RIGHT_CLICK_2.cvar && this->scanCode == 0;
-        const bool isUnbound = this->scanCode == 0 && !(isUnboundKey1_2 || isUnboundKey2_2);
-        if(isUnboundKey1_2) {
-            labelText = _("Mouse Left");
-        } else if(isUnboundKey2_2) {
-            labelText = _("Mouse Right");
-        } else if(this->scanCode == 0) {
+        const bool isUnbound = this->scanCode == 0;
+        if(isUnbound) {
             labelText = _("<UNBOUND>");
         } else {
             labelText = env->scanCodeToString(this->scanCode);
@@ -1627,10 +1620,15 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     resetAllKeyBindingsButton->setClickCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onKeyBindingsResetAllPressed>(this));
     this->addSubSection(_("Keys - In-Game"), keyboardSectionTags);
-    this->addKeyBindButton(_("Left Click"), &binds::LEFT_CLICK);
-    this->addKeyBindButton(_("Right Click"), &binds::RIGHT_CLICK);
-    this->addKeyBindButton(_("Left Click (2)"), &binds::LEFT_CLICK_2);
-    this->addKeyBindButton(_("Right Click (2)"), &binds::RIGHT_CLICK_2);
+    this->addKeyBindButton(fmt::format("{} (K1)", _("Click")), &binds::LEFT_CLICK);
+    this->elemContainers.back()->searchTags = "left click tap";
+    this->addKeyBindButton(fmt::format("{} (K2)", _("Click")), &binds::RIGHT_CLICK);
+    this->elemContainers.back()->searchTags = "right click tap";
+    this->addKeyBindButton(fmt::format("{} (M1)", _("Click")), &binds::LEFT_CLICK_2);
+    this->elemContainers.back()->searchTags = "left click tap mouse";
+    this->addKeyBindButton(fmt::format("{} (M2)", _("Click")), &binds::RIGHT_CLICK_2);
+    this->elemContainers.back()->searchTags = "right click tap mouse";
+    this->addKeyBindButton(_("Disable Mouse Buttons"), &binds::DISABLE_MOUSE_BUTTONS);
     this->addKeyBindButton(_("Smoke"), &binds::SMOKE);
     this->addKeyBindButton(_("Game Pause"), &binds::GAME_PAUSE)->setDisallowLeftMouseClickBinding(true);
     this->addKeyBindButton(_("Skip Cutscene"), &binds::SKIP_CUTSCENE);
@@ -1653,7 +1651,6 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addKeyBindButton(_("Save Screenshot"), &binds::SAVE_SCREENSHOT);
     this->addKeyBindButton(_("Increase Volume"), &binds::INCREASE_VOLUME);
     this->addKeyBindButton(_("Decrease Volume"), &binds::DECREASE_VOLUME);
-    this->addKeyBindButton(_("Disable Mouse Buttons"), &binds::DISABLE_MOUSE_BUTTONS);
     this->addKeyBindButton(_("Toggle Map Background"), &binds::TOGGLE_MAP_BACKGROUND);
     this->addKeyBindButton(_("Boss Key (Minimize)"), &binds::BOSS_KEY);
     this->addKeyBindButton(_("Open Skin Selection Menu"), &binds::OPEN_SKIN_SELECT_MENU);
@@ -2429,11 +2426,7 @@ void OptionsOverlayImpl::onKeyDown(KeyboardEvent &e) {
     // binds into that convar instead of falling through to the normal handling below.
     if(this->waitingKey != nullptr) {
         const bool cancel = (e.getScanCode() == KEY_ESCAPE) ||
-                            // HACKHACK: prevent left mouse click bindings if relevant
-                            // TODO: no longer relevant since switching to SDL, but keeping this here
-                            // in case we do eventually route mouse buttons through keyboard events
-                            (Env::cfg(OS::WINDOWS) && this->bWaitingKeyDisallowsLeftClick &&
-                             e.getScanCode() == 0x01);  // 0x01 == VK_LBUTTON
+                            (this->bWaitingKeyDisallowsLeftClick && e.getScanCode() == KEY_MOUSE_LEFT);
         if(!cancel) {
             if(e.getScanCode() != this->waitingKey->getVal<SCANCODE>())
                 this->bLayoutUpdateScheduled.store(true, std::memory_order_relaxed);

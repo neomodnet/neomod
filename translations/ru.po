@@ -2504,14 +2504,6 @@ msgid "This editor link isn't valid."
 msgstr "Эта ссылка на редактор недействительна."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Left"
-msgstr "ЛКМ"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Right"
-msgstr "ПКМ"
-
-#: src/App/Neomod/OptionsOverlay.cpp
 msgid "<UNBOUND>"
 msgstr "<НЕ НАЗНАЧЕНО>"
 
@@ -3570,20 +3562,12 @@ msgid "Keys - In-Game"
 msgstr "Клавиши - В игре"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click"
-msgstr "Левый клик"
+msgid "Click"
+msgstr "Клик"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click"
-msgstr "Правый клик"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click (2)"
-msgstr "Левый клик (2)"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click (2)"
-msgstr "Правый клик (2)"
+msgid "Disable Mouse Buttons"
+msgstr "Отключить кнопки мыши"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Smoke"
@@ -3668,10 +3652,6 @@ msgstr "Увеличить громкость"
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Decrease Volume"
 msgstr "Уменьшить громкость"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons"
-msgstr "Отключить кнопки мыши"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Toggle Map Background"

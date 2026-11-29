@@ -2502,14 +2502,6 @@ msgid "This editor link isn't valid."
 msgstr "Bu editör bağlantısı geçerli değil."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Left"
-msgstr "Fare Sol"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Right"
-msgstr "Fare Sağ"
-
-#: src/App/Neomod/OptionsOverlay.cpp
 msgid "<UNBOUND>"
 msgstr "<ATANMAMIŞ>"
 
@@ -3568,20 +3560,12 @@ msgid "Keys - In-Game"
 msgstr "Tuşlar - Oyun İçi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click"
-msgstr "Sol Tık"
+msgid "Click"
+msgstr "Tık"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click"
-msgstr "Sağ Tık"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click (2)"
-msgstr "Sol Tık (2)"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click (2)"
-msgstr "Sağ Tık (2)"
+msgid "Disable Mouse Buttons"
+msgstr "Fare Tuşlarını Devre Dışı Bırak"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Smoke"
@@ -3666,10 +3650,6 @@ msgstr "Sesi Artır"
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Decrease Volume"
 msgstr "Sesi Azalt"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons"
-msgstr "Fare Tuşlarını Devre Dışı Bırak"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Toggle Map Background"

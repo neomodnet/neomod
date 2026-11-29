@@ -2504,14 +2504,6 @@ msgid "This editor link isn't valid."
 msgstr "Dieser Editor-Link ist ungültig."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Left"
-msgstr "Linke Maustaste"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Right"
-msgstr "Rechte Maustaste"
-
-#: src/App/Neomod/OptionsOverlay.cpp
 msgid "<UNBOUND>"
 msgstr "<NICHT ZUGEWIESEN>"
 
@@ -3570,20 +3562,12 @@ msgid "Keys - In-Game"
 msgstr "Tasten - In-Game"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click"
-msgstr "Linksklick"
+msgid "Click"
+msgstr "Klick"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click"
-msgstr "Rechtsklick"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click (2)"
-msgstr "Linksklick (2)"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click (2)"
-msgstr "Rechtsklick (2)"
+msgid "Disable Mouse Buttons"
+msgstr "Maustasten deaktivieren"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Smoke"
@@ -3668,10 +3652,6 @@ msgstr "Lautstärke erhöhen"
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Decrease Volume"
 msgstr "Lautstärke verringern"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons"
-msgstr "Maustasten deaktivieren"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Toggle Map Background"

@@ -524,6 +524,13 @@ typedef enum MC_Scancode : unsigned int {
 #define KEY_PAGEUP MC_SCANCODE_PAGEUP
 #define KEY_PAGEDOWN MC_SCANCODE_PAGEDOWN
 
+// fake scancodes for mouse buttons
+#define KEY_MOUSE_LEFT (MC_Scancode)501
+#define KEY_MOUSE_MIDDLE (MC_Scancode)502
+#define KEY_MOUSE_RIGHT (MC_Scancode)503
+#define KEY_MOUSE_X1 (MC_Scancode)504
+#define KEY_MOUSE_X2 (MC_Scancode)505
+
 // media keys
 #define KEY_PLAY MC_SCANCODE_MEDIA_PLAY
 #define KEY_PAUSE MC_SCANCODE_MEDIA_PAUSE

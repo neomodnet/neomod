@@ -41,6 +41,7 @@
 #include "OsuKeyBinds.h"
 #include "KeyBindings.h"
 #include "Keyboard.h"
+#include "KeyboardEvent.h"
 #include "ReplayFile.h"
 #include "Lobby.h"
 #include "MainMenu.h"
@@ -98,6 +99,7 @@
 #include "Algorithms.h"
 
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -188,7 +190,8 @@ Osu::Osu()
     Environment::createDirectory(Mc::Paths::screenshots());
     Environment::createDirectory(Mc::Paths::skins());
 
-    mouse->addListener(this);
+    // added first so that a press taken as a new key binding is consumed before reaching the ui
+    mouse->addListener(this, true);
     touch->addListener(this);
 
     // set default fullscreen/letterboxed/windowed resolutions to match reality
@@ -847,6 +850,18 @@ void Osu::updateMods() {
     this->updateWindowsKeyDisable();
 }
 
+namespace {
+u8 gameplayKeysOf(const KeyboardEvent &key) {
+    u8 keys{0};
+    if(key == binds::LEFT_CLICK) keys |= GameplayKeys::K1;
+    if(key == binds::LEFT_CLICK_2) keys |= GameplayKeys::M1;
+    if(key == binds::RIGHT_CLICK) keys |= GameplayKeys::K2;
+    if(key == binds::RIGHT_CLICK_2) keys |= GameplayKeys::M2;
+    if(key == binds::SMOKE) keys |= GameplayKeys::Smoke;
+    return keys;
+}
+}  // namespace
+
 void Osu::onKeyDown(KeyboardEvent &key) {
     // global hotkeys
 
@@ -967,7 +982,24 @@ void Osu::onKeyDown(KeyboardEvent &key) {
         }
     }
 
-    // local hotkeys (and gameplay keys)
+    // gameplay keys + smoke
+    if(const u8 gameplayKeys = gameplayKeysOf(key); gameplayKeys > 0) {
+        const bool inGameplay = this->isInPlayMode() && !this->map_iface->isPaused();
+        const bool playing = inGameplay && !ui->getOptionsOverlay()->isVisible() && !ui->getChat()->isVisible();
+
+        bool pressed = playing;
+        if(key.getScanCode() >= KEY_MOUSE_LEFT && key.getScanCode() <= KEY_MOUSE_X2) {
+            // mouse buttons also press outside gameplay. this drives the cursor animation and the pause menu
+            const bool disabled = inGameplay && cv::disable_mousebuttons.getBool();
+            pressed = !disabled;
+        }
+        if(pressed) this->onGameplayKey(gameplayKeys, true, key.getTimestamp());
+
+        // the key stays unconsumed during a failed play
+        if(pressed && playing && !this->map_iface->hasFailed()) key.consume();
+    }
+
+    // local hotkeys
 
     // while playing (and not in options)
     if(this->isInPlayMode() && !ui->getOptionsOverlay()->isVisible() && !ui->getChat()->isVisible()) {
@@ -1004,23 +1036,6 @@ void Osu::onKeyDown(KeyboardEvent &key) {
 
         // while playing and not paused
         if(!this->map_iface->isPaused()) {
-            // gameplay keys + smoke
-            {
-                u8 gameplayKeyPressed{0};
-                if(key == binds::LEFT_CLICK) gameplayKeyPressed |= GameplayKeys::K1;
-                if(key == binds::LEFT_CLICK_2) gameplayKeyPressed |= GameplayKeys::M1;
-                if(key == binds::RIGHT_CLICK) gameplayKeyPressed |= GameplayKeys::K2;
-                if(key == binds::RIGHT_CLICK_2) gameplayKeyPressed |= GameplayKeys::M2;
-                if(key == binds::SMOKE) gameplayKeyPressed |= GameplayKeys::Smoke;
-                if(gameplayKeyPressed > 0) {
-                    this->onGameplayKey(gameplayKeyPressed, true, key.getTimestamp());
-                    // consume if not failed
-                    if(!this->map_iface->hasFailed()) {
-                        key.consume();
-                    }
-                }
-            }
-
             // handle skipping
             if(!key.isRepeat() && (key == KEY_ENTER || key == KEY_NUMPAD_ENTER || key == binds::SKIP_CUTSCENE))
                 this->map_iface->scheduleSkip();
@@ -1153,18 +1168,9 @@ void Osu::onKeyDown(KeyboardEvent &key) {
 
 void Osu::onKeyUp(KeyboardEvent &key) {
     // clicks + smoke
-    {
-        u8 gameplayKeyReleased{0};
-        if(key == binds::LEFT_CLICK) gameplayKeyReleased |= GameplayKeys::K1;
-        if(key == binds::LEFT_CLICK_2) gameplayKeyReleased |= GameplayKeys::M1;
-        if(key == binds::RIGHT_CLICK) gameplayKeyReleased |= GameplayKeys::K2;
-        if(key == binds::RIGHT_CLICK_2) gameplayKeyReleased |= GameplayKeys::M2;
-        if(key == binds::SMOKE) gameplayKeyReleased |= GameplayKeys::Smoke;
-        // even if not playing, update currently held keys
-        if(gameplayKeyReleased > 0) {
-            this->onGameplayKey(gameplayKeyReleased, false, key.getTimestamp());
-            // don't consume keyup
-        }
+    // held keys are updated even when not playing. key up events are never consumed
+    if(const u8 gameplayKeys = gameplayKeysOf(key); gameplayKeys > 0) {
+        this->onGameplayKey(gameplayKeys, false, key.getTimestamp());
     }
 
     ui->onKeyUp(key);
@@ -1185,28 +1191,16 @@ void Osu::onKeyUp(KeyboardEvent &key) {
 }
 
 void Osu::onButtonChange(ButtonEvent &ev) {
-    using enum MouseButtonFlags;
-    if(!(ev.btn & (MF_LEFT | MF_RIGHT))) {
-        return;
+    // mouse buttons go through the key handlers. this way they are bound like keys
+    const bool binding = ui->getNotificationOverlay()->isWaitingForKey();
+    KeyboardEvent key{(SCANCODE)(KEY_MOUSE_LEFT + std::countr_zero((u8)ev.btn)), 0, ev.timestamp, KEYMOD_NONE};
+    if(ev.down) {
+        this->onKeyDown(key);
+    } else {
+        this->onKeyUp(key);
     }
-    const bool inGameplay = this->isInPlayMode() && !this->map_iface->isPaused();
-    const bool isLeft = !!(ev.btn & MF_LEFT);
-    const bool isRight = !isLeft;
-    if(inGameplay) {
-        // respect disable_mousebuttons cvar in gameplay
-        if(cv::disable_mousebuttons.getBool()) {
-            return;
-        }
-        // disallow mouse buttons from overlapping with LEFT/RIGHT (2) binds in gameplay
-        if(isLeft && binds::LEFT_CLICK_2 != 0) {
-            return;
-        }
-        if(isRight && binds::RIGHT_CLICK_2 != 0) {
-            return;
-        }
-    }
-
-    this->onGameplayKey(isLeft ? GameplayKeys::M1 : GameplayKeys::M2, ev.down, ev.timestamp, true);
+    // a press taken as the new binding doesn't click the ui as well
+    if(binding && key.isConsumed()) ev.consumed = true;
 }
 
 void Osu::onFingerPressed(Finger finger) {
@@ -1234,7 +1228,7 @@ void Osu::onFingerPressed(Finger finger) {
     for(int i = 0; i < 4; i++) {
         if(this->fingerMappings[i] == 0) {
             this->fingerMappings[i] = finger.id;
-            this->onGameplayKey(keys[i], true, finger.last_event_ns, true);
+            this->onGameplayKey(keys[i], true, finger.last_event_ns);
             break;
         }
     }
@@ -1264,7 +1258,7 @@ void Osu::onFingerReleased(Finger finger) {
     for(int i = 0; i < 4; i++) {
         if(this->fingerMappings[i] == finger.id) {
             this->fingerMappings[i] = 0;
-            this->onGameplayKey(keys[i], false, finger.last_event_ns, true);
+            this->onGameplayKey(keys[i], false, finger.last_event_ns);
             break;
         }
     }
@@ -2202,9 +2196,8 @@ void Osu::updateConfineCursor() {
     mouse->setAppCursorConfined(confine_cursor);
 }
 
-// needs a separate fromMouse parameter, since M1/M2 might be bound to keyboard keys too
 // keys can hold several flags, for a key bound to several actions; they act like keys pressed at the same time
-void Osu::onGameplayKey(u8 keys, bool down, u64 timestamp, bool fromMouse) {
+void Osu::onGameplayKey(u8 keys, bool down, u64 timestamp) {
     // always track raw physical state before keylock filtering
     // all keys of the event go in first, so a key released together with its sibling doesn't hand the hold to it
     const u8 click_keys = keys & ~GameplayKeys::Smoke;
@@ -2269,25 +2262,18 @@ void Osu::onGameplayKey(u8 keys, bool down, u64 timestamp, bool fromMouse) {
         }
 
         // NOTE: allow events even while beatmap is paused, to correctly not-continue immediately due to pressed keys
-        // debugLog("got key{} {:04b} fromMouse {} held_now {:04b} can_press {}", down ? "down" : "up",
-        //          static_cast<u8>(key_flag), fromMouse, held_now, can_press);
+        // debugLog("got key{} {:04b} held_now {:04b} can_press {}", down ? "down" : "up", static_cast<u8>(key_flag),
+        //          held_now, can_press);
         if(can_press) {
             this->map_iface->onKey(key_flag, down, timestamp);
         }
 
-        // only skip animating if it's a mouse event and we are in unpaused gameplay, otherwise animate
-        const bool do_animate =
-            fromMouse ? !(cv::disable_mousebuttons.getBool() && this->isInPlayMode() && !this->map_iface->isPaused())
-                      : true;
-
         // cursor anim + ripples
-        if(do_animate) {
-            if(down && can_press) {
-                hud->animateCursorExpand();
-                if(cv::draw_cursor_ripples.getBool()) hud->addCursorRipple(mouse->getPos());
-            } else if(!this->map_iface->isClickHeld()) {
-                hud->animateCursorShrink();
-            }
+        if(down && can_press) {
+            hud->animateCursorExpand();
+            if(cv::draw_cursor_ripples.getBool()) hud->addCursorRipple(mouse->getPos());
+        } else if(!this->map_iface->isClickHeld()) {
+            hud->animateCursorShrink();
         }
     }
 }

@@ -2504,14 +2504,6 @@ msgid "This editor link isn't valid."
 msgstr "このエディターリンクは無効です。"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Left"
-msgstr "左クリック"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Right"
-msgstr "右クリック"
-
-#: src/App/Neomod/OptionsOverlay.cpp
 msgid "<UNBOUND>"
 msgstr "<未割り当て>"
 
@@ -3570,20 +3562,12 @@ msgid "Keys - In-Game"
 msgstr "キー設定 - ゲーム内"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click"
-msgstr "左クリック"
+msgid "Click"
+msgstr "クリック"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click"
-msgstr "右クリック"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click (2)"
-msgstr "左クリック (2)"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click (2)"
-msgstr "右クリック (2)"
+msgid "Disable Mouse Buttons"
+msgstr "マウスボタンを無効化"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Smoke"
@@ -3668,10 +3652,6 @@ msgstr "音量を上げる"
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Decrease Volume"
 msgstr "音量を下げる"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons"
-msgstr "マウスボタンを無効化"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Toggle Map Background"

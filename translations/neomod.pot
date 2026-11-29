@@ -2463,14 +2463,6 @@ msgid "This editor link isn't valid."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Left"
-msgstr ""
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Right"
-msgstr ""
-
-#: src/App/Neomod/OptionsOverlay.cpp
 msgid "<UNBOUND>"
 msgstr ""
 
@@ -3466,19 +3458,11 @@ msgid "Keys - In-Game"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click"
+msgid "Click"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click"
-msgstr ""
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click (2)"
-msgstr ""
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click (2)"
+msgid "Disable Mouse Buttons"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3563,10 +3547,6 @@ msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Decrease Volume"
-msgstr ""
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp

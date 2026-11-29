@@ -177,6 +177,16 @@ void run() {
         }
     }
 
+    if(version < 45.02 || buildstamp <= 2611290000) {
+        // an unbound Click (M1/M2) used to mean the mouse button. now mouse buttons are bound like keys
+        for(auto *bind : {&binds::LEFT_CLICK_2, &binds::RIGHT_CLICK_2}) {
+            if(*bind == 0) {
+                bind->reset();
+                shouldSave = true;
+            }
+        }
+    }
+
     if(makeBackup && shouldSave) {
         // back up synchronously
         const std::string cfg_path = Mc::Paths::cfg() + "/osu.cfg";

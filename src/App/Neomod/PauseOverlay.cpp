@@ -16,6 +16,7 @@
 #include "BanchoNetworking.h"
 #include "HUD.h"
 #include "i18n.h"
+#include "KeyBindings.h"
 #include "Keyboard.h"
 #include "OsuKeyBinds.h"
 #include "OptionsOverlay.h"
@@ -200,7 +201,9 @@ void PauseOverlay::onKeyDown(KeyboardEvent &e) {
     UIScreen::onKeyDown(e);  // only used for options menu
     if(!this->bVisible || e.isConsumed()) return;
 
-    if(e == binds::LEFT_CLICK || e == binds::RIGHT_CLICK || e == binds::LEFT_CLICK_2 || e == binds::RIGHT_CLICK_2) {
+    // left clicks already click the buttons as mouse events
+    if(e != KEY_MOUSE_LEFT &&
+       (e == binds::LEFT_CLICK || e == binds::RIGHT_CLICK || e == binds::LEFT_CLICK_2 || e == binds::RIGHT_CLICK_2)) {
         bool fireButtonClick = false;
         if((e == binds::LEFT_CLICK || e == binds::LEFT_CLICK_2) && !this->bClick1Down) {
             this->bClick1Down = true;

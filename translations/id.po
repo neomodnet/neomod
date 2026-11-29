@@ -2502,14 +2502,6 @@ msgid "This editor link isn't valid."
 msgstr "Tautan editor ini tidak valid."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Left"
-msgstr "Mouse Kiri"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Mouse Right"
-msgstr "Mouse Kanan"
-
-#: src/App/Neomod/OptionsOverlay.cpp
 msgid "<UNBOUND>"
 msgstr "<TIDAK DIATUR>"
 
@@ -3568,20 +3560,12 @@ msgid "Keys - In-Game"
 msgstr "Tombol - Dalam Game"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click"
-msgstr "Klik Kiri"
+msgid "Click"
+msgstr "Klik"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click"
-msgstr "Klik Kanan"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Left Click (2)"
-msgstr "Klik Kiri (2)"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Right Click (2)"
-msgstr "Klik Kanan (2)"
+msgid "Disable Mouse Buttons"
+msgstr "Nonaktifkan Tombol Mouse"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Smoke"
@@ -3666,10 +3650,6 @@ msgstr "Naikkan Volume"
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Decrease Volume"
 msgstr "Turunkan Volume"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons"
-msgstr "Nonaktifkan Tombol Mouse"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Toggle Map Background"

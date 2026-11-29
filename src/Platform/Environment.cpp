@@ -6,6 +6,7 @@
 #include "AsyncPool.h"
 #include "ContainerRanges.h"
 #include "Engine.h"
+#include "KeyBindings.h"
 #include "MakeDelegateWrapper.h"
 #include "Mouse.h"
 #include "File.h"
@@ -1617,6 +1618,20 @@ bool Environment::canShowCursorAt(vec2 pos) const {
 }
 
 std::string Environment::scanCodeToString(SCANCODE scanCode) const {
+    switch(scanCode) {
+        case KEY_MOUSE_LEFT:
+            return "Mouse Left";
+        case KEY_MOUSE_RIGHT:
+            return "Mouse Right";
+        case KEY_MOUSE_MIDDLE:
+            return "Mouse Middle";
+        case KEY_MOUSE_X1:
+            return "Mouse 4";
+        case KEY_MOUSE_X2:
+            return "Mouse 5";
+        default:
+            break;
+    }
     const char *name = SDL_GetScancodeName((SDL_Scancode)scanCode);
     if(name == nullptr || name[0] == '\0') {
         return fmt::format("{:d}", scanCode);

@@ -20,7 +20,7 @@ ConVar INCREASE_LOCAL_OFFSET("key_increase_local_offset", (SCANCODE)KEY_EQUALS, 
 ConVar INCREASE_VOLUME("key_increase_volume", (SCANCODE)KEY_UP, CLIENT);
 ConVar INSTANT_REPLAY("key_instant_replay", (SCANCODE)KEY_F2, CLIENT);
 ConVar LEFT_CLICK("key_left_click", (SCANCODE)KEY_Z, CLIENT);
-ConVar LEFT_CLICK_2("key_left_click_2", 0, CLIENT);
+ConVar LEFT_CLICK_2("key_left_click_2", (SCANCODE)KEY_MOUSE_LEFT, CLIENT);
 ConVar MOD_AUTO("key_mod_auto", (SCANCODE)KEY_V, CLIENT);
 ConVar MOD_AUTOPILOT("key_mod_autopilot", (SCANCODE)KEY_X, CLIENT);
 ConVar MOD_DOUBLETIME("key_mod_doubletime", (SCANCODE)KEY_D, CLIENT);
@@ -40,7 +40,7 @@ ConVar QUICK_RETRY("key_quick_retry", (SCANCODE)KEY_BACKSPACE, CLIENT);
 ConVar QUICK_SAVE("key_quick_save", (SCANCODE)KEY_F6, CLIENT);
 ConVar RANDOM_BEATMAP("key_random_beatmap", (SCANCODE)KEY_F2, CLIENT);
 ConVar RIGHT_CLICK("key_right_click", (SCANCODE)KEY_X, CLIENT);
-ConVar RIGHT_CLICK_2("key_right_click_2", 0, CLIENT);
+ConVar RIGHT_CLICK_2("key_right_click_2", (SCANCODE)KEY_MOUSE_RIGHT, CLIENT);
 ConVar SAVE_SCREENSHOT("key_save_screenshot", (SCANCODE)KEY_F12, CLIENT);
 ConVar SEEK_TIME("key_seek_time", (SCANCODE)KEY_RSHIFT, CLIENT);
 ConVar SEEK_TIME_BACKWARD("key_seek_time_backward", (SCANCODE)KEY_LEFT, CLIENT);
