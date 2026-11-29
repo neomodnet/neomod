@@ -197,6 +197,11 @@ i64 getUnixTimeMS() noexcept {
     return ns / static_cast<SDL_Time>(SDL_NS_PER_MS);
 }
 
+// gcc warns about the forwarded format even though STRFTIME_FORMAT checks it at each call site
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-nonliteral"
+#endif
 std::string formatUTC(const char *format, i64 unixTime) {
     const time_t time = static_cast<time_t>(unixTime);
     struct tm tm{};
@@ -204,6 +209,9 @@ std::string formatUTC(const char *format, i64 unixTime) {
     std::array<char, 128> text{};
     return {text.data(), std::strftime(text.data(), text.size(), format, &tm)};
 }
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 }  // namespace Timing
 
