@@ -2,38 +2,122 @@
 // replacements for <algorithm> function templates
 #pragma once
 
+#include "noinclude.h"
+
 #include <cassert>
 #include <cstddef>
 #include <initializer_list>
+#include <new>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace Mc {
 
-namespace detail {
-struct less_t {
+// the default comparisons, like std::ranges::less and std::ranges::equal_to. on built-in types, the algorithms recognize
+// them to compare whole blocks of elements at a time (see detail::cheap_equality)
+struct less {
     template <typename A, typename B>
     constexpr bool operator()(const A& a, const B& b) const {
         return a < b;
     }
 };
 
-struct equal_t {
+struct equal_to {
     template <typename A, typename B>
     constexpr bool operator()(const A& a, const B& b) const {
         return a == b;
     }
 };
 
+namespace detail {
 template <typename It>
-using iter_value_t = std::remove_cvref_t<decltype(*std::declval<It&>())>;
+concept bidirectional = requires(It it) { --it; };
+
+template <typename It>
+concept random_access = requires(It it, std::ptrdiff_t n) {
+    it += n;
+    it - it;
+    it[n];
+};
+
+template <typename It>
+using deref_t = std::remove_cvref_t<decltype(*std::declval<It&>())>;
+
+// the element type of It, for the algorithms that hold elements outside the range. they don't take iterators that
+// yield proxies (std::vector<bool>), since a copy of the proxy would still refer to the element it came from.
+template <typename It>
+struct iter_value {
+    static_assert(std::is_lvalue_reference_v<decltype(*std::declval<It&>())>,
+                  "the iterators must yield references to their elements (no std::vector<bool>)");
+    using type = deref_t<It>;
+};
+
+template <typename It>
+using iter_value_t = typename iter_value<It>::type;
+
+// built-in == and < on these types have no side effects and cost next to nothing, so a loop may evaluate them for a
+// whole block of elements, past the one that decides the result
+template <typename T>
+concept cheap_equality = std::is_arithmetic_v<T> || std::is_enum_v<T> || std::is_pointer_v<T>;
 
 template <typename It>
 constexpr void iter_swap(It a, It b) {
     using std::swap;
     swap(*a, *b);
 }
+
+// an unsigned integer as wide as T: a block of comparisons of T collected in it stays in vector lanes of that width
+template <std::size_t Size>
+struct lane {
+    using type = unsigned long long;
+};
+template <>
+struct lane<1> {
+    using type = unsigned char;
+};
+template <>
+struct lane<2> {
+    using type = unsigned short;
+};
+template <>
+struct lane<4> {
+    using type = unsigned int;
+};
+
+// the first i in [0, n) for which test(i) holds, or n. checks blocks of 64 bytes worth of T, then of 16 bytes, without
+// a branch per element, so that the compiler vectorizes them. test(i) must be cheap and free of side effects.
+template <typename T, typename Test>
+constexpr std::ptrdiff_t first_where(std::ptrdiff_t n, Test test) {
+    static_assert(sizeof(T) <= 16, "for built-in types only");
+    using mask = typename lane<sizeof(T)>::type;
+    constexpr std::ptrdiff_t big = 64 / static_cast<std::ptrdiff_t>(sizeof(T));
+    constexpr std::ptrdiff_t small = sizeof(T) >= 8 ? 2 : 16 / static_cast<std::ptrdiff_t>(sizeof(T));
+    std::ptrdiff_t i = 0;
+    for(; n - i >= big; i += big) {
+        mask any = 0;
+        for(std::ptrdiff_t k = 0; k < big; ++k) any |= mask(test(i + k));
+        if(any) break;
+    }
+    // the finer blocks narrow down a big one that holds a match, or cover the rest
+    for(; n - i >= small; i += small) {
+        mask any = 0;
+        for(std::ptrdiff_t k = 0; k < small; ++k) any |= mask(test(i + k));
+        if(any) break;
+    }
+    while(i < n && !test(i)) ++i;
+    return i;
+}
+
+// the index of the first position where [first1, first1 + n) and [first2, first2 + n) differ under ==, or n
+template <typename It1, typename It2>
+constexpr std::ptrdiff_t mismatch_at(It1 first1, It2 first2, std::ptrdiff_t n) {
+    return detail::first_where<deref_t<It1>>(n, [&](std::ptrdiff_t i) -> bool { return !(first1[i] == first2[i]); });
+}
+
+// whether mismatch_at can stand in for an element-by-element comparison with pred
+template <typename It1, typename It2, typename Pred>
+inline constexpr bool blocked_equality = std::is_same_v<Pred, equal_to> && random_access<It1> && random_access<It2> &&
+                                         cheap_equality<deref_t<It1>> && cheap_equality<deref_t<It2>>;
 }  // namespace detail
 
 // ---- min/max ----
@@ -87,26 +171,6 @@ template <typename T>
     return (v < lo) ? lo : (hi < v) ? hi : v;
 }
 
-template <typename It, typename Comp = detail::less_t>
-[[nodiscard]] constexpr It min_element(It first, It last, Comp comp = {}) {
-    It best = first;
-    if(first == last) return best;
-    while(++first != last) {
-        if(comp(*first, *best)) best = first;
-    }
-    return best;
-}
-
-template <typename It, typename Comp = detail::less_t>
-[[nodiscard]] constexpr It max_element(It first, It last, Comp comp = {}) {
-    It best = first;
-    if(first == last) return best;
-    while(++first != last) {
-        if(comp(*best, *first)) best = first;
-    }
-    return best;
-}
-
 // ---- non-modifying ----
 
 template <typename It, typename Pred>
@@ -127,10 +191,51 @@ template <typename It, typename Pred>
 
 template <typename It, typename T>
 [[nodiscard]] constexpr It find(It first, It last, const T& val) {
-    for(; first != last; ++first) {
-        if(*first == val) break;
+    if constexpr(detail::random_access<It> && detail::cheap_equality<detail::deref_t<It>> &&
+                 detail::cheap_equality<T>) {
+        return first + detail::first_where<detail::deref_t<It>>(
+                           last - first, [&](std::ptrdiff_t i) -> bool { return first[i] == val; });
+    } else {
+        for(; first != last; ++first) {
+            if(*first == val) break;
+        }
+        return first;
     }
-    return first;
+}
+
+template <typename It, typename Comp = less>
+[[nodiscard]] constexpr It min_element(It first, It last, Comp comp = {}) {
+    if constexpr(std::is_same_v<Comp, less> && detail::random_access<It> && std::is_integral_v<detail::deref_t<It>>) {
+        // the smallest value in a reduction that the compiler can vectorize, then its first position
+        if(const auto n = last - first; n >= 32) {
+            auto smallest = first[0];
+            for(std::ptrdiff_t i = 1; i < n; ++i) smallest = first[i] < smallest ? first[i] : smallest;
+            return Mc::find(first, last, smallest);
+        }
+    }
+    It best = first;
+    if(first == last) return best;
+    while(++first != last) {
+        if(comp(*first, *best)) best = first;
+    }
+    return best;
+}
+
+template <typename It, typename Comp = less>
+[[nodiscard]] constexpr It max_element(It first, It last, Comp comp = {}) {
+    if constexpr(std::is_same_v<Comp, less> && detail::random_access<It> && std::is_integral_v<detail::deref_t<It>>) {
+        if(const auto n = last - first; n >= 32) {
+            auto largest = first[0];
+            for(std::ptrdiff_t i = 1; i < n; ++i) largest = largest < first[i] ? first[i] : largest;
+            return Mc::find(first, last, largest);
+        }
+    }
+    It best = first;
+    if(first == last) return best;
+    while(++first != last) {
+        if(comp(*best, *first)) best = first;
+    }
+    return best;
 }
 
 template <typename It, typename Pred>
@@ -166,85 +271,208 @@ template <typename It, typename T>
     return n;
 }
 
-template <typename It1, typename It2, typename Pred = detail::equal_t>
+template <typename It1, typename It2, typename Pred = equal_to>
 [[nodiscard]] constexpr bool equal(It1 first1, It1 last1, It2 first2, It2 last2, Pred pred = {}) {
-    for(; first1 != last1 && first2 != last2; ++first1, ++first2) {
-        if(!pred(*first1, *first2)) return false;
+    if constexpr(detail::random_access<It1> && detail::random_access<It2>) {
+        const auto n = last1 - first1;
+        if(n != last2 - first2) return false;
+        if constexpr(detail::blocked_equality<It1, It2, Pred>) {
+            return detail::mismatch_at(first1, first2, n) == n;
+        } else {
+            for(; first1 != last1; ++first1, ++first2) {
+                if(!pred(*first1, *first2)) return false;
+            }
+            return true;
+        }
+    } else {
+        for(; first1 != last1 && first2 != last2; ++first1, ++first2) {
+            if(!pred(*first1, *first2)) return false;
+        }
+        return first1 == last1 && first2 == last2;
     }
-    return first1 == last1 && first2 == last2;
 }
 
-template <typename It1, typename It2, typename Pred = detail::equal_t>
+template <typename It1, typename It2, typename Pred = equal_to>
 [[nodiscard]] constexpr bool equal(It1 first1, It1 last1, It2 first2, Pred pred = {}) {
-    for(; first1 != last1; ++first1, ++first2) {
-        if(!pred(*first1, *first2)) return false;
+    if constexpr(detail::blocked_equality<It1, It2, Pred>) {
+        const auto n = last1 - first1;
+        return detail::mismatch_at(first1, first2, n) == n;
+    } else {
+        for(; first1 != last1; ++first1, ++first2) {
+            if(!pred(*first1, *first2)) return false;
+        }
+        return true;
     }
-    return true;
 }
 
-template <typename It1, typename It2, typename Pred = detail::equal_t>
+template <typename It1, typename It2, typename Pred = equal_to>
 [[nodiscard]] constexpr It1 search(It1 first, It1 last, It2 s_first, It2 s_last, Pred pred = {}) {
-    for(;; ++first) {
-        It1 it = first;
-        for(It2 s = s_first;; ++it, ++s) {
-            if(s == s_last) return first;
-            if(it == last) return last;
-            if(!pred(*it, *s)) break;
+    if(s_first == s_last) return first;
+    if constexpr(detail::random_access<It1> && detail::random_access<It2>) {
+        const auto needle = s_last - s_first;
+        if(last - first < needle) return last;
+        // one past the last position where a match fits
+        const It1 starts_end = last - (needle - 1);
+        for(;; ++first) {
+            // the next position where the first element matches, then the rest
+            if constexpr(std::is_same_v<Pred, equal_to>) {
+                first = Mc::find(first, starts_end, *s_first);
+            } else {
+                while(first != starts_end && !pred(*first, *s_first)) ++first;
+            }
+            if(first == starts_end) return last;
+            std::ptrdiff_t matched = 1;
+            while(matched < needle && pred(first[matched], s_first[matched])) ++matched;
+            if(matched == needle) return first;
+        }
+    } else {
+        for(;; ++first) {
+            It1 it = first;
+            for(It2 s = s_first;; ++it, ++s) {
+                if(s == s_last) return first;
+                if(it == last) return last;
+                if(!pred(*it, *s)) break;
+            }
         }
     }
 }
 
-template <typename It1, typename It2, typename Comp = detail::less_t>
+template <typename It1, typename It2, typename Comp = less>
 [[nodiscard]] constexpr bool lexicographical_compare(It1 first1, It1 last1, It2 first2, It2 last2, Comp comp = {}) {
-    for(; first1 != last1 && first2 != last2; ++first1, ++first2) {
-        if(comp(*first1, *first2)) return true;
-        if(comp(*first2, *first1)) return false;
+    using V1 = detail::deref_t<It1>;
+    using V2 = detail::deref_t<It2>;
+    // the first difference under == decides, which is what < does for integers (but not for NaN)
+    if constexpr(std::is_same_v<Comp, less> && detail::random_access<It1> && detail::random_access<It2> &&
+                 (std::is_integral_v<V1> || std::is_enum_v<V1>) && (std::is_integral_v<V2> || std::is_enum_v<V2>)) {
+        const auto n1 = last1 - first1;
+        const auto n2 = last2 - first2;
+        const auto n = n1 < n2 ? n1 : n2;
+        const auto i = detail::mismatch_at(first1, first2, n);
+        return i < n ? first1[i] < first2[i] : n1 < n2;
+    } else {
+        for(; first1 != last1 && first2 != last2; ++first1, ++first2) {
+            if(comp(*first1, *first2)) return true;
+            if(comp(*first2, *first1)) return false;
+        }
+        return first1 == last1 && first2 != last2;
     }
-    return first1 == last1 && first2 != last2;
 }
 
-template <typename It, typename Comp = detail::less_t>
+template <typename It, typename Comp = less>
 [[nodiscard]] constexpr bool is_sorted(It first, It last, Comp comp = {}) {
     if(first == last) return true;
-    for(It next = first; ++next != last; first = next) {
-        if(comp(*next, *first)) return false;
+    if constexpr(std::is_same_v<Comp, less> && detail::random_access<It> && std::is_arithmetic_v<detail::deref_t<It>>) {
+        const auto pairs = last - first - 1;
+        return detail::first_where<detail::deref_t<It>>(
+                   pairs, [&](std::ptrdiff_t i) -> bool { return first[i + 1] < first[i]; }) == pairs;
+    } else {
+        for(It next = first; ++next != last; first = next) {
+            if(comp(*next, *first)) return false;
+        }
+        return true;
     }
-    return true;
 }
 
 // ---- binary search (random access) ----
 
 template <typename It, typename Pred>
 [[nodiscard]] constexpr It partition_point(It first, It last, Pred pred) {
+    // halves a fixed number of times for a given length, so that the compiler can pick the half with a select instead
+    // of a branch that mispredicts half the time
     auto len = last - first;
-    while(len > 0) {
+    if(len == 0) return first;
+    while(len > 1) {
         const auto half = len / 2;
-        It mid = first + half;
-        if(pred(*mid)) {
-            first = mid + 1;
-            len -= half + 1;
-        } else {
-            len = half;
-        }
+        first = pred(*(first + half)) ? first + half : first;
+        len -= half;
     }
-    return first;
+    return pred(*first) ? first + 1 : first;
 }
 
-template <typename It, typename T, typename Comp = detail::less_t>
+template <typename It, typename T, typename Comp = less>
 [[nodiscard]] constexpr It lower_bound(It first, It last, const T& val, Comp comp = {}) {
     return Mc::partition_point(first, last, [&](const auto& e) -> bool { return comp(e, val); });
 }
 
-template <typename It, typename T, typename Comp = detail::less_t>
+template <typename It, typename T, typename Comp = less>
 [[nodiscard]] constexpr It upper_bound(It first, It last, const T& val, Comp comp = {}) {
     return Mc::partition_point(first, last, [&](const auto& e) -> bool { return !comp(val, e); });
 }
 
-template <typename It, typename T, typename Comp = detail::less_t>
+template <typename It, typename T, typename Comp = less>
 [[nodiscard]] constexpr bool binary_search(It first, It last, const T& val, Comp comp = {}) {
     first = Mc::lower_bound(first, last, val, comp);
     return first != last && !comp(val, *first);
 }
+
+// ---- scratch storage ----
+
+namespace detail {
+// raw storage for up to capacity elements of T, on the stack when that fits in a few hundred bytes, else allocated on
+// first use. it holds no objects of its own: users construct the ones they need and destroy them again.
+template <typename T>
+class scratch {
+   public:
+    explicit scratch(std::ptrdiff_t capacity) : capacity(capacity) {}
+    ~scratch() {
+        if(this->data == reinterpret_cast<T*>(this->local)) return;
+        if constexpr(alignof(T) > __STDCPP_DEFAULT_NEW_ALIGNMENT__) {
+            ::operator delete(this->data, std::align_val_t{alignof(T)});
+        } else {
+            ::operator delete(this->data);
+        }
+    }
+    scratch(const scratch&) = delete;
+    scratch& operator=(const scratch&) = delete;
+    scratch(scratch&&) = delete;
+    scratch& operator=(scratch&&) = delete;
+
+    T* get() {
+        if(!this->data) {
+            const auto bytes = static_cast<std::size_t>(this->capacity) * sizeof(T);
+            if(bytes <= sizeof(this->local)) {
+                this->data = reinterpret_cast<T*>(this->local);
+            } else if constexpr(alignof(T) > __STDCPP_DEFAULT_NEW_ALIGNMENT__) {
+                this->data = static_cast<T*>(::operator new(bytes, std::align_val_t{alignof(T)}));
+            } else {
+                this->data = static_cast<T*>(::operator new(bytes));
+            }
+        }
+        return this->data;
+    }
+
+   private:
+    T* data = nullptr;
+    std::ptrdiff_t capacity;
+    // raw storage: users construct what they need in it
+    alignas(T) unsigned char local[256];  // NOLINT(cppcoreguidelines-pro-type-member-init,hicpp-member-init)
+};
+
+// move-constructs [first, last) into the raw storage at out, returns the end of the new objects
+template <typename It, typename T>
+T* move_construct(It first, It last, T* out) {
+    for(; first != last; ++first, ++out) ::new(static_cast<void*>(out)) T(std::move(*first));
+    return out;
+}
+
+template <typename T>
+void destroy(T* first, T* last) {
+    if constexpr(!std::is_trivially_destructible_v<T>) {
+        for(; first != last; ++first) first->~T();
+    }
+}
+
+template <typename It>
+constexpr std::ptrdiff_t distance(It first, It last) {
+    if constexpr(random_access<It>) {
+        return last - first;
+    } else {
+        std::ptrdiff_t n = 0;
+        for(; first != last; ++first) ++n;
+        return n;
+    }
+}
+}  // namespace detail
 
 // ---- modifying ----
 
@@ -291,7 +519,7 @@ constexpr void replace_if(It first, It last, Pred pred, const T& new_value) {
     }
 }
 
-template <typename It, typename Pred = detail::equal_t>
+template <typename It, typename Pred = equal_to>
 [[nodiscard]] constexpr It unique(It first, It last, Pred pred = {}) {
     if(first == last) return last;
     // start at the first adjacent pair of equals, so that no element is ever moved onto itself
@@ -306,9 +534,14 @@ template <typename It, typename Pred = detail::equal_t>
 
 template <typename It>
 constexpr void reverse(It first, It last) {
-    while(first != last && first != --last) {
-        detail::iter_swap(first, last);
-        ++first;
+    if constexpr(detail::random_access<It>) {
+        // a counted loop, which the compiler can vectorize
+        for(auto n = (last - first) / 2; n > 0; --n) detail::iter_swap(first++, --last);
+    } else {
+        while(first != last && first != --last) {
+            detail::iter_swap(first, last);
+            ++first;
+        }
     }
 }
 
@@ -316,51 +549,129 @@ template <typename It>
 constexpr It rotate(It first, It middle, It last) {
     if(first == middle) return last;
     if(middle == last) return first;
-    Mc::reverse(first, middle);
-    Mc::reverse(middle, last);
-    Mc::reverse(first, last);
-    It result = first;
-    for(It it = middle; it != last; ++it) ++result;
-    return result;
+    if constexpr(detail::random_access<It>) {
+        auto n = last - first;
+        // the length of the block that goes to the end
+        auto k = middle - first;
+        const It result = first + (n - k);
+        // swaps every element with the one a block length away, which carries the shorter block across the range in
+        // one sweep that the compiler can vectorize, then repeats that on the part still out of place
+        It p = first;
+        for(;;) {
+            if(k < n - k) {
+                if(k == 1) {
+                    // a single element moves around the others, which shift by one: an indexed loop, which the
+                    // compiler turns into a memmove
+                    detail::iter_value_t<It> val = std::move(p[0]);
+                    for(std::ptrdiff_t i = 0; i < n - 1; ++i) p[i] = std::move(p[i + 1]);
+                    p[n - 1] = std::move(val);
+                    return result;
+                }
+                for(It q = p + k, end = p + (n - k); p != end; ++p, ++q) detail::iter_swap(p, q);
+                n %= k;
+                if(n == 0) return result;
+                std::swap(n, k);
+                k = n - k;
+            } else {
+                k = n - k;
+                if(k == 1) {
+                    detail::iter_value_t<It> val = std::move(p[n - 1]);
+                    for(std::ptrdiff_t i = n - 1; i > 0; --i) p[i] = std::move(p[i - 1]);
+                    p[0] = std::move(val);
+                    return result;
+                }
+                for(It a = p + (n - k), b = p + n; a != p;) {
+                    --a;
+                    --b;
+                    detail::iter_swap(a, b);
+                }
+                n %= k;
+                if(n == 0) return result;
+                std::swap(n, k);
+            }
+        }
+    } else {
+        Mc::reverse(first, middle);
+        Mc::reverse(middle, last);
+        Mc::reverse(first, last);
+        It result = first;
+        for(It it = middle; it != last; ++it) ++result;
+        return result;
+    }
 }
 
 template <typename It, typename Pred>
 constexpr It partition(It first, It last, Pred pred) {
-    first = Mc::find_if_not(first, last, pred);
-    if(first == last) return first;
-    for(It it = first; ++it != last;) {
-        if(pred(*it)) {
-            detail::iter_swap(it, first);
-            ++first;
+    if constexpr(detail::bidirectional<It>) {
+        // swaps the first element that belongs on the right with the last one that belongs on the left
+        for(;; ++first) {
+            for(;; ++first) {
+                if(first == last) return first;
+                if(!pred(*first)) break;
+            }
+            for(--last;; --last) {
+                if(first == last) return first;
+                if(pred(*last)) break;
+            }
+            detail::iter_swap(first, last);
         }
+    } else {
+        first = Mc::find_if_not(first, last, pred);
+        if(first == last) return first;
+        for(It it = first; ++it != last;) {
+            if(pred(*it)) {
+                detail::iter_swap(it, first);
+                ++first;
+            }
+        }
+        return first;
     }
-    return first;
 }
 
 template <typename It, typename Pred>
 It stable_partition(It first, It last, Pred pred) {
+    // the leading elements that pass and the trailing ones that fail are in place already
     first = Mc::find_if_not(first, last, pred);
-    std::vector<detail::iter_value_t<It>> rejected;
+    if(first == last) return first;
+    It scan_end = last;
+    if constexpr(detail::bidirectional<It>) {
+        do {
+            --scan_end;
+        } while(scan_end != first && !pred(*scan_end));
+        if(scan_end == first) return first;
+        // *scan_end passes
+        last = scan_end;
+        ++last;
+    }
+    // *first fails. the elements that pass move forward in place, the ones that fail wait in the scratch storage.
+    using T = detail::iter_value_t<It>;
+    detail::scratch<T> buf(detail::distance(first, last));
+    T* const failed = buf.get();
+    T* failed_end = failed;
+    ::new(static_cast<void*>(failed_end++)) T(std::move(*first));
     It out = first;
-    for(It it = first; it != last; ++it) {
+    It it = first;
+    for(++it; it != scan_end; ++it) {
         if(pred(*it)) {
             *out = std::move(*it);
             ++out;
         } else {
-            rejected.push_back(std::move(*it));
+            ::new(static_cast<void*>(failed_end++)) T(std::move(*it));
         }
     }
-    It split = out;
-    for(auto& e : rejected) {
-        *out = std::move(e);
+    if constexpr(detail::bidirectional<It>) {
+        *out = std::move(*scan_end);
         ++out;
     }
+    const It split = out;
+    for(T* p = failed; p != failed_end; ++p, ++out) *out = std::move(*p);
+    detail::destroy(failed, failed_end);
     return split;
 }
 
 // ---- sorted ranges ----
 
-template <typename It1, typename It2, typename Out, typename Comp = detail::less_t>
+template <typename It1, typename It2, typename Out, typename Comp = less>
 constexpr Out merge(It1 first1, It1 last1, It2 first2, It2 last2, Out out, Comp comp = {}) {
     for(; first1 != last1 && first2 != last2; ++out) {
         if(comp(*first2, *first1)) {
@@ -374,7 +685,7 @@ constexpr Out merge(It1 first1, It1 last1, It2 first2, It2 last2, Out out, Comp 
     return Mc::copy(first2, last2, Mc::copy(first1, last1, out));
 }
 
-template <typename It1, typename It2, typename Out, typename Comp = detail::less_t>
+template <typename It1, typename It2, typename Out, typename Comp = less>
 constexpr Out set_difference(It1 first1, It1 last1, It2 first2, It2 last2, Out out, Comp comp = {}) {
     while(first1 != last1) {
         if(first2 == last2) return Mc::copy(first1, last1, out);
@@ -390,7 +701,7 @@ constexpr Out set_difference(It1 first1, It1 last1, It2 first2, It2 last2, Out o
     return out;
 }
 
-template <typename It1, typename It2, typename Out, typename Comp = detail::less_t>
+template <typename It1, typename It2, typename Out, typename Comp = less>
 constexpr Out set_union(It1 first1, It1 last1, It2 first2, It2 last2, Out out, Comp comp = {}) {
     for(; first1 != last1; ++out) {
         if(first2 == last2) return Mc::copy(first1, last1, out);
@@ -406,7 +717,7 @@ constexpr Out set_union(It1 first1, It1 last1, It2 first2, It2 last2, Out out, C
     return Mc::copy(first2, last2, out);
 }
 
-template <typename It1, typename It2, typename Comp = detail::less_t>
+template <typename It1, typename It2, typename Comp = less>
 [[nodiscard]] constexpr bool includes(It1 first1, It1 last1, It2 first2, It2 last2, Comp comp = {}) {
     for(; first2 != last2; ++first1) {
         if(first1 == last1 || comp(*first2, *first1)) return false;
@@ -418,32 +729,56 @@ template <typename It1, typename It2, typename Comp = detail::less_t>
 // ---- heaps (random access) ----
 
 namespace detail {
+// moves val into the heap [first, first + len) through the empty slot at index hole: the hole descends along the
+// larger children to the bottom, then val climbs back to its place. one comparison per level on the way down (Floyd).
 template <typename It, typename Comp>
-constexpr void sift_down(It first, std::ptrdiff_t len, std::ptrdiff_t i, Comp& comp) {
-    auto val = std::move(first[i]);
-    for(;;) {
-        std::ptrdiff_t child = 2 * i + 1;
-        if(child >= len) break;
-        if(child + 1 < len && comp(first[child], first[child + 1])) ++child;
-        if(!comp(val, first[child])) break;
-        first[i] = std::move(first[child]);
-        i = child;
+constexpr void sift_hole(It first, std::ptrdiff_t len, std::ptrdiff_t hole, iter_value_t<It>&& val, Comp& comp) {
+    using T = iter_value_t<It>;
+    const std::ptrdiff_t top = hole;
+    std::ptrdiff_t child = 2 * hole + 1;
+    if constexpr(std::is_arithmetic_v<T> || std::is_enum_v<T>) {
+        // which child is larger is a coin flip, and mispredicting half of those branches costs more than waiting for
+        // each comparison: the comparison indexes the pair instead, which compiles to a select
+        for(; child + 1 < len; child = 2 * hole + 1) {
+            const It kids = first + child;
+            const std::ptrdiff_t right = comp(kids[0], kids[1]);
+            first[hole] = std::move(kids[right]);
+            hole = child + right;
+        }
+    } else {
+        // elements whose comparisons have loads of their own do better with the branch: the loads of the next level start
+        // before the comparison is done
+        for(; child + 1 < len; child = 2 * hole + 1) {
+            if(comp(first[child], first[child + 1])) ++child;
+            first[hole] = std::move(first[child]);
+            hole = child;
+        }
     }
-    first[i] = std::move(val);
+    if(child + 1 == len) {
+        first[hole] = std::move(first[child]);
+        hole = child;
+    }
+    for(std::ptrdiff_t parent = (hole - 1) / 2; hole > top && comp(first[parent], val); parent = (hole - 1) / 2) {
+        first[hole] = std::move(first[parent]);
+        hole = parent;
+    }
+    first[hole] = std::move(val);
 }
 }  // namespace detail
 
-template <typename It, typename Comp = detail::less_t>
+template <typename It, typename Comp = less>
 constexpr void make_heap(It first, It last, Comp comp = {}) {
     const std::ptrdiff_t len = last - first;
-    for(std::ptrdiff_t i = len / 2 - 1; i >= 0; --i) detail::sift_down(first, len, i, comp);
+    for(std::ptrdiff_t i = len / 2 - 1; i >= 0; --i) {
+        detail::sift_hole(first, len, i, detail::iter_value_t<It>(std::move(first[i])), comp);
+    }
 }
 
-template <typename It, typename Comp = detail::less_t>
+template <typename It, typename Comp = less>
 constexpr void push_heap(It first, It last, Comp comp = {}) {
     std::ptrdiff_t i = (last - first) - 1;
     if(i <= 0) return;
-    auto val = std::move(first[i]);
+    detail::iter_value_t<It> val = std::move(first[i]);
     while(i > 0) {
         const std::ptrdiff_t parent = (i - 1) / 2;
         if(!comp(first[parent], val)) break;
@@ -453,176 +788,590 @@ constexpr void push_heap(It first, It last, Comp comp = {}) {
     first[i] = std::move(val);
 }
 
-template <typename It, typename Comp = detail::less_t>
+template <typename It, typename Comp = less>
 constexpr void pop_heap(It first, It last, Comp comp = {}) {
     const std::ptrdiff_t len = last - first;
     if(len <= 1) return;
-    detail::iter_swap(first, first + (len - 1));
-    detail::sift_down(first, len - 1, 0, comp);
+    detail::iter_value_t<It> val = std::move(first[len - 1]);
+    first[len - 1] = std::move(first[0]);
+    detail::sift_hole(first, len - 1, 0, std::move(val), comp);
 }
 
-template <typename It, typename Comp = detail::less_t>
+template <typename It, typename Comp = less>
 constexpr void sort_heap(It first, It last, Comp comp = {}) {
-    for(std::ptrdiff_t len = last - first; len > 1; --len) {
-        detail::iter_swap(first, first + (len - 1));
-        detail::sift_down(first, len - 1, 0, comp);
-    }
+    for(; last - first > 1; --last) Mc::pop_heap(first, last, comp);
 }
 
 // ---- sorting (random access) ----
 
+// the helpers below that run once per partition, merge or gallop are neverinline: inlined, they cost a lot of compile
+// time per instantiation for no measurable speed
+
 namespace detail {
-inline constexpr std::ptrdiff_t insertion_sort_threshold = 16;
+inline constexpr std::ptrdiff_t insertion_sort_threshold = 24;
+// selection only needs nth in place, so partitioning on stays cheaper than an insertion sort down to smaller ranges
+inline constexpr std::ptrdiff_t select_insertion_threshold = 8;
+inline constexpr std::ptrdiff_t ninther_threshold = 128;
 
-// how many bad pivots introsort/introselect take on n elements before they fall back to a heap
-constexpr int max_depth(std::ptrdiff_t n) {
-    int depth = 0;
-    for(; n > 1; n >>= 1) depth += 2;
-    return depth;
-}
-
-// leaves the smallest middle - first elements in [first, middle) as a heap, so their largest is at first
+// leaves the smallest middle - first elements in [first, middle) as a heap, so that their largest is at first
 template <typename It, typename Comp>
-constexpr void heap_select(It first, It middle, It last, Comp& comp) {
+neverinline constexpr void heap_select(It first, It middle, It last, Comp& comp) {
     Mc::make_heap(first, middle, comp);
     const std::ptrdiff_t len = middle - first;
     for(It it = middle; it != last; ++it) {
         if(comp(*it, *first)) {
-            detail::iter_swap(it, first);
-            detail::sift_down(first, len, 0, comp);
+            iter_value_t<It> val = std::move(*it);
+            *it = std::move(*first);
+            detail::sift_hole(first, len, 0, std::move(val), comp);
         }
     }
+}
+
+// the fallback of the quicksorts after too many bad pivots: worst case O(n log n), but slow, so out of line
+template <typename It, typename Comp>
+neverinline constexpr void heap_sort(It first, It last, Comp& comp) {
+    Mc::make_heap(first, last, comp);
+    Mc::sort_heap(first, last, comp);
 }
 
 template <typename It, typename Comp>
 constexpr void insertion_sort(It first, It last, Comp& comp) {
     if(first == last) return;
     for(It i = first + 1; i != last; ++i) {
-        auto val = std::move(*i);
+        It j = i - 1;
+        if(!comp(*i, *j)) continue;
+        iter_value_t<It> val = std::move(*i);
+        It hole = i;
+        do {
+            *hole = std::move(*j);
+            hole = j;
+        } while(hole != first && comp(val, *--j));
+        *hole = std::move(val);
+    }
+}
+
+// insertion sort for a range whose predecessor *(first - 1) is no greater than any of its elements. origin is the
+// start of the whole range, for the bounds check in debug builds.
+template <typename It, typename Comp>
+constexpr void unguarded_insertion_sort(It first, It last, [[maybe_unused]] It origin, Comp& comp) {
+    for(It i = first; i != last; ++i) {
+        It j = i - 1;
+        if(!comp(*i, *j)) continue;
+        iter_value_t<It> val = std::move(*i);
+        It hole = i;
+        do {
+            *hole = std::move(*j);
+            hole = j;
+            assert(j != origin && "the comparator isn't a strict weak ordering");
+        } while(comp(val, *--j));
+        *hole = std::move(val);
+    }
+}
+
+// insertion sort that gives up once it has moved more than 8 elements. returns whether the range ended up sorted.
+template <typename It, typename Comp>
+neverinline constexpr bool partial_insertion_sort(It first, It last, Comp& comp) {
+    if(first == last) return true;
+    std::ptrdiff_t moved = 0;
+    for(It i = first + 1; i != last; ++i) {
+        It j = i - 1;
+        if(!comp(*i, *j)) continue;
+        iter_value_t<It> val = std::move(*i);
+        It hole = i;
+        do {
+            *hole = std::move(*j);
+            hole = j;
+        } while(hole != first && comp(val, *--j));
+        *hole = std::move(val);
+        moved += i - hole;
+        if(moved > 8) return i + 1 == last;
+    }
+    return true;
+}
+
+template <typename It, typename Comp>
+constexpr void sort2(It a, It b, Comp& comp) {
+    if(comp(*b, *a)) detail::iter_swap(a, b);
+}
+
+template <typename It, typename Comp>
+neverinline constexpr void sort3(It a, It b, It c, Comp& comp) {
+    detail::sort2(a, b, comp);
+    detail::sort2(b, c, comp);
+    detail::sort2(a, b, comp);
+}
+
+// moves the pivot to *first: the median of three elements, or of three medians of three on larger ranges. leaves an
+// element no smaller than the pivot after it and one no greater than it, which the partitions rely on.
+template <typename It, typename Comp>
+neverinline constexpr void choose_pivot(It first, It last, Comp& comp) {
+    const std::ptrdiff_t size = last - first;
+    const std::ptrdiff_t half = size / 2;
+    if(size > ninther_threshold) {
+        detail::sort3(first, first + half, last - 1, comp);
+        detail::sort3(first + 1, first + (half - 1), last - 2, comp);
+        detail::sort3(first + 2, first + (half + 1), last - 3, comp);
+        detail::sort3(first + (half - 1), first + half, first + (half + 1), comp);
+        detail::iter_swap(first, first + half);
+    } else {
+        detail::sort3(first + half, first, last - 1, comp);
+    }
+}
+
+// swaps some elements of both sides of a lopsided partition, so that the next pivots of patterned input differ
+template <typename It>
+constexpr void break_patterns(It first, It pivot, It last) {
+    const std::ptrdiff_t l_size = pivot - first;
+    const std::ptrdiff_t r_size = last - (pivot + 1);
+    if(l_size >= insertion_sort_threshold) {
+        detail::iter_swap(first, first + l_size / 4);
+        detail::iter_swap(pivot - 1, pivot - l_size / 4);
+        if(l_size > ninther_threshold) {
+            detail::iter_swap(first + 1, first + (l_size / 4 + 1));
+            detail::iter_swap(first + 2, first + (l_size / 4 + 2));
+            detail::iter_swap(pivot - 2, pivot - (l_size / 4 + 1));
+            detail::iter_swap(pivot - 3, pivot - (l_size / 4 + 2));
+        }
+    }
+    if(r_size >= insertion_sort_threshold) {
+        detail::iter_swap(pivot + 1, pivot + (1 + r_size / 4));
+        detail::iter_swap(last - 1, last - r_size / 4);
+        if(r_size > ninther_threshold) {
+            detail::iter_swap(pivot + 2, pivot + (2 + r_size / 4));
+            detail::iter_swap(pivot + 3, pivot + (3 + r_size / 4));
+            detail::iter_swap(last - 2, last - (1 + r_size / 4));
+            detail::iter_swap(last - 3, last - (2 + r_size / 4));
+        }
+    }
+}
+
+template <typename It>
+struct partition_result {
+    It pivot;
+    bool already_partitioned;
+};
+
+// partitions [first, last) around the pivot *first, with the elements equal to it on the right. returns where the
+// pivot ends up, and whether no element had to move.
+template <typename It, typename Comp>
+neverinline constexpr partition_result<It> partition_right(const It begin, const It end, Comp& comp) {
+    iter_value_t<It> pivot = std::move(*begin);
+    It first = begin;
+    It last = end;
+    // choose_pivot left an element no smaller than the pivot, which stops this scan
+    do {
+        ++first;
+        assert(first != end && "the comparator isn't a strict weak ordering");
+    } while(comp(*first, pivot));
+    // the scan from the right needs a guard unless an element smaller than the pivot came before *first
+    if(first - 1 == begin) {
+        while(first < last) {
+            --last;
+            if(comp(*last, pivot)) break;
+        }
+    } else {
+        do {
+            assert(last - 1 != begin && "the comparator isn't a strict weak ordering");
+            --last;
+        } while(!comp(*last, pivot));
+    }
+    const bool already_partitioned = first >= last;
+    if constexpr(std::is_arithmetic_v<iter_value_t<It>>) {
+        if(!already_partitioned) {
+            // BlockQuicksort (Edelkamp and Weiss): notes which elements of a block are on the wrong side without
+            // branching on the comparisons, then swaps them in bulk
+            detail::iter_swap(first, last);
+            ++first;
+            constexpr int block = 64;
+            unsigned char offsets_l[block];
+            unsigned char offsets_r[block];
+            It base_l = first;
+            It base_r = last;
+            int num_l = 0, num_r = 0, start_l = 0, start_r = 0;
+            while(first < last) {
+                const std::ptrdiff_t unknown = last - first;
+                const std::ptrdiff_t split_l = num_l == 0 ? (num_r == 0 ? unknown / 2 : unknown) : 0;
+                const std::ptrdiff_t split_r = num_r == 0 ? unknown - split_l : 0;
+                if(split_l >= block) {
+                    for(int i = 0; i < block; ++i) {
+                        offsets_l[num_l] = static_cast<unsigned char>(i);
+                        num_l += !comp(first[i], pivot);
+                    }
+                    first += block;
+                } else {
+                    for(int i = 0; i < split_l; ++i) {
+                        offsets_l[num_l] = static_cast<unsigned char>(i);
+                        num_l += !comp(first[i], pivot);
+                    }
+                    first += split_l;
+                }
+                if(split_r >= block) {
+                    for(int i = 1; i <= block; ++i) {
+                        offsets_r[num_r] = static_cast<unsigned char>(i);
+                        num_r += comp(*(last - i), pivot);
+                    }
+                    last -= block;
+                } else {
+                    for(int i = 1; i <= split_r; ++i) {
+                        offsets_r[num_r] = static_cast<unsigned char>(i);
+                        num_r += comp(*(last - i), pivot);
+                    }
+                    last -= split_r;
+                }
+                const int num = num_l < num_r ? num_l : num_r;
+                if(num_l == num_r) {
+                    // exact pairs, as on descending input, where a swap per pair keeps the partition O(n)
+                    for(int i = 0; i < num; ++i) {
+                        detail::iter_swap(base_l + offsets_l[start_l + i], base_r - offsets_r[start_r + i]);
+                    }
+                } else if(num > 0) {
+                    // otherwise a cycle through all of them, which moves each element once
+                    It l = base_l + offsets_l[start_l];
+                    It r = base_r - offsets_r[start_r];
+                    iter_value_t<It> tmp = std::move(*l);
+                    *l = std::move(*r);
+                    for(int i = 1; i < num; ++i) {
+                        l = base_l + offsets_l[start_l + i];
+                        *r = std::move(*l);
+                        r = base_r - offsets_r[start_r + i];
+                        *l = std::move(*r);
+                    }
+                    *r = std::move(tmp);
+                }
+                num_l -= num;
+                num_r -= num;
+                start_l += num;
+                start_r += num;
+                if(num_l == 0) {
+                    start_l = 0;
+                    base_l = first;
+                }
+                if(num_r == 0) {
+                    start_r = 0;
+                    base_r = last;
+                }
+            }
+            // what is left of one side's block goes to the boundary
+            if(num_l) {
+                while(num_l--) detail::iter_swap(base_l + offsets_l[start_l + num_l], --last);
+                first = last;
+            }
+            if(num_r) {
+                while(num_r--) detail::iter_swap(base_r - offsets_r[start_r + num_r], first++);
+                last = first;
+            }
+        }
+    } else {
+        while(first < last) {
+            detail::iter_swap(first, last);
+            do {
+                ++first;
+                assert(first != end && "the comparator isn't a strict weak ordering");
+            } while(comp(*first, pivot));
+            do {
+                assert(last - 1 != begin && "the comparator isn't a strict weak ordering");
+                --last;
+            } while(!comp(*last, pivot));
+        }
+    }
+    const It pivot_pos = first - 1;
+    if(pivot_pos != begin) *begin = std::move(*pivot_pos);
+    *pivot_pos = std::move(pivot);
+    return {pivot_pos, already_partitioned};
+}
+
+// partitions [first, last) around the pivot *first, with the elements equal to it on the left, and returns where the
+// pivot ends up. for a pivot equal to the predecessor of the range: everything left of it is then equal to it.
+template <typename It, typename Comp>
+neverinline constexpr It partition_left(const It begin, const It end, Comp& comp) {
+    iter_value_t<It> pivot = std::move(*begin);
+    It first = begin;
+    It last = end;
+    // choose_pivot left an element no greater than the pivot, which stops this scan
+    do {
+        --last;
+        assert(last != begin && "the comparator isn't a strict weak ordering");
+    } while(comp(pivot, *last));
+    if(last + 1 == end) {
+        while(first < last) {
+            ++first;
+            if(comp(pivot, *first)) break;
+        }
+    } else {
+        do {
+            ++first;
+            assert(first != end && "the comparator isn't a strict weak ordering");
+        } while(!comp(pivot, *first));
+    }
+    while(first < last) {
+        detail::iter_swap(first, last);
+        do {
+            --last;
+            assert(last != begin && "the comparator isn't a strict weak ordering");
+        } while(comp(pivot, *last));
+        do {
+            ++first;
+            assert(first != end && "the comparator isn't a strict weak ordering");
+        } while(!comp(pivot, *first));
+    }
+    *begin = std::move(*last);
+    *last = std::move(pivot);
+    return last;
+}
+
+constexpr int floor_log2(std::ptrdiff_t n) {
+    int log = 0;
+    while(n >>= 1) ++log;
+    return log;
+}
+
+// pattern-defeating quicksort (Orson Peters): introsort that finishes sorted runs with an insertion sort, puts runs of
+// equal elements in place in one pass, and shuffles around bad pivots before it falls back to a heap
+template <typename It, typename Comp>
+constexpr void pdqsort_loop(It first, It last, const It origin, Comp& comp, int bad_allowed) {
+    for(;;) {
+        const std::ptrdiff_t size = last - first;
+        if(size < insertion_sort_threshold) {
+            if(first == origin) {
+                detail::insertion_sort(first, last, comp);
+            } else {
+                detail::unguarded_insertion_sort(first, last, origin, comp);
+            }
+            return;
+        }
+        detail::choose_pivot(first, last, comp);
+        // the predecessor is the pivot of an earlier partition, no greater than anything here: when the pivot equals
+        // it, every element equal to the pivot is in place
+        if(first != origin && !comp(*(first - 1), *first)) {
+            first = detail::partition_left(first, last, comp) + 1;
+            continue;
+        }
+        const auto [pivot, already_partitioned] = detail::partition_right(first, last, comp);
+        const std::ptrdiff_t l_size = pivot - first;
+        const std::ptrdiff_t r_size = last - (pivot + 1);
+        if(l_size < size / 8 || r_size < size / 8) {
+            if(--bad_allowed == 0) {
+                detail::heap_sort(first, last, comp);
+                return;
+            }
+            detail::break_patterns(first, pivot, last);
+        } else if(already_partitioned && detail::partial_insertion_sort(first, pivot, comp) &&
+                  detail::partial_insertion_sort(pivot + 1, last, comp)) {
+            return;
+        }
+        detail::pdqsort_loop(first, pivot, origin, comp, bad_allowed);
+        first = pivot + 1;
+    }
+}
+
+// introselect on the partitions of pdqsort_loop: narrows down on the side holding nth
+template <typename It, typename Comp>
+constexpr void select_nth(It first, It nth, It last, Comp& comp) {
+    const It origin = first;
+    int bad_allowed = detail::floor_log2(last - first);
+    for(;;) {
+        const std::ptrdiff_t size = last - first;
+        if(size <= select_insertion_threshold) {
+            if(first == origin) {
+                detail::insertion_sort(first, last, comp);
+            } else {
+                detail::unguarded_insertion_sort(first, last, origin, comp);
+            }
+            return;
+        }
+        detail::choose_pivot(first, last, comp);
+        if(first != origin && !comp(*(first - 1), *first)) {
+            const It equal_end = detail::partition_left(first, last, comp) + 1;
+            if(nth < equal_end) return;
+            first = equal_end;
+            continue;
+        }
+        const auto [pivot, already_partitioned] = detail::partition_right(first, last, comp);
+        if(pivot == nth) return;
+        const bool left = nth < pivot;
+        const std::ptrdiff_t l_size = pivot - first;
+        const std::ptrdiff_t r_size = last - (pivot + 1);
+        if(l_size < size / 8 || r_size < size / 8) {
+            if(--bad_allowed == 0) {
+                const It lo = left ? first : pivot + 1;
+                detail::heap_select(lo, nth + 1, left ? pivot : last, comp);
+                if(lo != nth) detail::iter_swap(lo, nth);
+                return;
+            }
+            detail::break_patterns(first, pivot, last);
+        } else if(already_partitioned && (left ? detail::partial_insertion_sort(first, pivot, comp)
+                                               : detail::partial_insertion_sort(pivot + 1, last, comp))) {
+            // the side holding nth was sorted already
+            return;
+        }
+        if(left) {
+            last = pivot;
+        } else {
+            first = pivot + 1;
+        }
+    }
+}
+}  // namespace detail
+
+template <typename It, typename Comp = less>
+constexpr void sort(It first, It last, Comp comp = {}) {
+    if(last - first < 2) return;
+    // input that is sorted already, or descending, takes a single pass. a comparison or two tell other input apart.
+    It it = first + 1;
+    if(comp(*it, *first)) {
+        for(++it; it != last && !comp(*(it - 1), *it); ++it) {
+        }
+        if(it == last) {
+            Mc::reverse(first, last);
+            return;
+        }
+    } else {
+        for(++it; it != last && !comp(*it, *(it - 1)); ++it) {
+        }
+        if(it == last) return;
+    }
+    detail::pdqsort_loop(first, last, first, comp, detail::floor_log2(last - first));
+}
+
+template <typename It, typename Comp = less>
+constexpr void nth_element(It first, It nth, It last, Comp comp = {}) {
+    if(nth == last) return;
+    detail::select_nth(first, nth, last, comp);
+}
+
+template <typename It, typename Comp = less>
+constexpr void partial_sort(It first, It middle, It last, Comp comp = {}) {
+    if(first == middle) return;
+    if((middle - first) * 8 < last - first) {
+        // few elements to pick: one comparison with the largest picked so far per element
+        detail::heap_select(first, middle, last, comp);
+        Mc::sort_heap(first, middle, comp);
+    } else if(middle == last) {
+        Mc::sort(first, last, comp);
+    } else {
+        // many: select the last of them in linear time, then sort the ones before it
+        detail::select_nth(first, middle - 1, last, comp);
+        Mc::sort(first, middle - 1, comp);
+    }
+}
+
+// ---- stable sorting (random access) ----
+
+namespace detail {
+// the length that shorter runs get extended to with an insertion sort: all of n up to 16, else between 8 and 16, picked
+// so that n divided by it is a power of two or slightly less, which keeps the merges of random input balanced
+constexpr std::ptrdiff_t min_run_length(std::ptrdiff_t n) {
+    if(n <= 16) return n;
+    std::ptrdiff_t rounded_up = 0;
+    for(; n >= 16; n >>= 1) rounded_up |= n & 1;
+    return n + rounded_up;
+}
+
+// inserts each element of [sorted_end, last) into the sorted range [first, sorted_end)
+template <typename It, typename Comp>
+void insert_sorted(It first, It sorted_end, It last, Comp& comp) {
+    for(It i = sorted_end; i != last; ++i) {
+        iter_value_t<It> val = std::move(*i);
         It j = i;
         for(; j != first && comp(val, *(j - 1)); --j) *j = std::move(*(j - 1));
         *j = std::move(val);
     }
 }
 
-// moves the median of *a, *b and *c to *result
+// the length of the run at first: non-descending, or strictly descending, which gets reversed (it holds no equal
+// elements whose order the reversal could swap)
 template <typename It, typename Comp>
-constexpr void move_median_to_first(It result, It a, It b, It c, Comp& comp) {
-    if(comp(*a, *b)) {
-        if(comp(*b, *c)) {
-            detail::iter_swap(result, b);
-        } else if(comp(*a, *c)) {
-            detail::iter_swap(result, c);
-        } else {
-            detail::iter_swap(result, a);
+std::ptrdiff_t take_run(It first, It last, Comp& comp) {
+    It it = first + 1;
+    if(it == last) return 1;
+    if(comp(*it, *first)) {
+        for(++it; it != last && comp(*it, *(it - 1)); ++it) {
         }
-    } else if(comp(*a, *c)) {
-        detail::iter_swap(result, a);
-    } else if(comp(*b, *c)) {
-        detail::iter_swap(result, c);
+        Mc::reverse(first, it);
     } else {
-        detail::iter_swap(result, b);
+        for(++it; it != last && !comp(*it, *(it - 1)); ++it) {
+        }
     }
+    return it - first;
 }
 
-// partitions [first, last) around *pivot, which must lie outside it
-// the median-of-three guarantees an element on each side that stops the scans
-template <typename It, typename Comp>
-constexpr It unguarded_partition(It first, It last, It pivot, Comp& comp) {
+// where a balanced merge tree over a range of n elements would split the runs [s1, s1 + n1) and [s1 + n1, s1 + n1 + n2):
+// the depth of the node joining them (powersort, Munro and Wild). merging runs in this order is nearly optimal.
+constexpr int run_power(std::ptrdiff_t s1, std::ptrdiff_t n1, std::ptrdiff_t n2, std::ptrdiff_t n) {
+    // twice the midpoints of both runs, compared bit by bit as fractions of n
+    std::ptrdiff_t a = 2 * s1 + n1;
+    std::ptrdiff_t b = a + n1 + n2;
+    int power = 0;
     for(;;) {
-        while(comp(*first, *pivot)) ++first;
-        --last;
-        while(comp(*pivot, *last)) --last;
-        if(!(first < last)) return first;
-        detail::iter_swap(first, last);
-        ++first;
-    }
-}
-
-template <typename It, typename Comp>
-constexpr It partition_pivot(It first, It last, Comp& comp) {
-    It mid = first + (last - first) / 2;
-    move_median_to_first(first, first + 1, mid, last - 1, comp);
-    return unguarded_partition(first + 1, last, first, comp);
-}
-
-template <typename It, typename Comp>
-constexpr void introsort_loop(It first, It last, int depth_limit, Comp& comp) {
-    while(last - first > insertion_sort_threshold) {
-        if(depth_limit == 0) {
-            Mc::make_heap(first, last, comp);
-            Mc::sort_heap(first, last, comp);
-            return;
+        ++power;
+        if(a >= n) {
+            a -= n;
+            b -= n;
+        } else if(b >= n) {
+            return power;
         }
-        --depth_limit;
-        It cut = partition_pivot(first, last, comp);
-        introsort_loop(cut, last, depth_limit, comp);
-        last = cut;
+        a <<= 1;
+        b <<= 1;
     }
 }
 
-template <typename It, typename Buf, typename Comp>
-void merge_sort(It first, It last, Buf& buf, Comp& comp) {
+// the partition point of pred in [first, last), searched from the front: exponentially, then binary, so that it costs
+// few comparisons when the answer is near first
+template <typename It, typename Pred>
+neverinline It gallop_front(It first, It last, Pred pred) {
     const std::ptrdiff_t len = last - first;
-    if(len <= insertion_sort_threshold) {
-        insertion_sort(first, last, comp);
-        return;
+    std::ptrdiff_t lo = 0;
+    std::ptrdiff_t probe = 0;
+    while(probe < len && pred(first[probe])) {
+        lo = probe + 1;
+        probe = 2 * probe + 1;
     }
-    It mid = first + len / 2;
-    merge_sort(first, mid, buf, comp);
-    merge_sort(mid, last, buf, comp);
-    if(!comp(*mid, *(mid - 1))) return;
-
-    // merge the left half (moved out to buf) with the right half, taking from the left on ties
-    buf.clear();
-    for(It it = first; it != mid; ++it) buf.push_back(std::move(*it));
-    auto left = buf.begin();
-    It right = mid;
-    It out = first;
-    while(left != buf.end() && right != last) {
-        if(comp(*right, *left)) {
-            *out = std::move(*right);
-            ++right;
-        } else {
-            *out = std::move(*left);
-            ++left;
-        }
-        ++out;
-    }
-    for(; left != buf.end(); ++left, ++out) *out = std::move(*left);
-}
-}  // namespace detail
-
-template <typename It, typename Comp = detail::less_t>
-constexpr void sort(It first, It last, Comp comp = {}) {
-    if(last - first < 2) return;
-    detail::introsort_loop(first, last, detail::max_depth(last - first), comp);
-    detail::insertion_sort(first, last, comp);
+    return Mc::partition_point(first + lo, first + (probe < len ? probe : len), pred);
 }
 
-template <typename It, typename Comp = detail::less_t>
-void stable_sort(It first, It last, Comp comp = {}) {
+// the partition point of pred in [first, last), searched from the back
+template <typename It, typename Pred>
+neverinline It gallop_back(It first, It last, Pred pred) {
     const std::ptrdiff_t len = last - first;
-    if(len <= detail::insertion_sort_threshold) {
-        // merge_sort wouldn't touch the buffer
-        detail::insertion_sort(first, last, comp);
-        return;
+    std::ptrdiff_t hi = len;
+    std::ptrdiff_t probe = 1;
+    while(probe <= len && !pred(*(last - probe))) {
+        hi = len - probe;
+        probe = 2 * probe + 1;
     }
-    std::vector<detail::iter_value_t<It>> buf;
-    buf.reserve(static_cast<size_t>(len / 2 + 1));
-    detail::merge_sort(first, last, buf, comp);
+    return Mc::partition_point(first + (probe <= len ? len - probe + 1 : 0), first + hi, pred);
 }
 
-template <typename It, typename Comp = detail::less_t>
-void inplace_merge(It first, It middle, It last, Comp comp = {}) {
-    if(first == middle || middle == last || !comp(*middle, *(middle - 1))) return;
-    std::vector<detail::iter_value_t<It>> left;
-    left.reserve(static_cast<size_t>(middle - first));
-    for(It it = first; it != middle; ++it) left.push_back(std::move(*it));
-    auto l = left.begin();
-    It r = middle;
-    It out = first;
-    while(l != left.end() && r != last) {
+// walks the range before an iterator backwards, so that one forward merge serves both directions
+template <typename It>
+struct backward {
+    It base;
+    constexpr decltype(auto) operator*() const { return *(this->base - 1); }
+    constexpr decltype(auto) operator[](std::ptrdiff_t n) const { return *(this->base - (n + 1)); }
+    constexpr backward& operator++() {
+        --this->base;
+        return *this;
+    }
+    constexpr backward operator+(std::ptrdiff_t n) const { return {this->base - n}; }
+    constexpr std::ptrdiff_t operator-(const backward& other) const { return other.base - this->base; }
+    constexpr bool operator==(const backward&) const = default;
+};
+
+// comp with its arguments swapped, which orders a backward walk
+template <typename Comp>
+struct flipped {
+    Comp* comp;
+    template <typename A, typename B>
+    constexpr bool operator()(const A& a, const B& b) const {
+        return (*this->comp)(b, a);
+    }
+};
+
+// merges [l, l_end) and [r, r_end) into out, taking from l on ties. out may run into [r, r_end) from behind, as in a
+// merge back into the range that r is part of: whatever is left of r is in place already.
+template <typename L, typename R, typename Out, typename Comp>
+void merge_into(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
+    while(l != l_end && r != r_end) {
         if(comp(*r, *l)) {
             *out = std::move(*r);
             ++r;
@@ -632,34 +1381,195 @@ void inplace_merge(It first, It middle, It last, Comp comp = {}) {
         }
         ++out;
     }
-    for(; l != left.end(); ++l, ++out) *out = std::move(*l);
+    for(; l != l_end; ++l, ++out) *out = std::move(*l);
 }
 
-template <typename It, typename Comp = detail::less_t>
-constexpr void partial_sort(It first, It middle, It last, Comp comp = {}) {
-    if(first == middle) return;
-    detail::heap_select(first, middle, last, comp);
-    Mc::sort_heap(first, middle, comp);
-}
-
-template <typename It, typename Comp = detail::less_t>
-constexpr void nth_element(It first, It nth, It last, Comp comp = {}) {
-    if(nth == last) return;
-    int depth = detail::max_depth(last - first);
-    while(last - first > 3) {
-        if(depth-- == 0) {
-            detail::heap_select(first, nth + 1, last, comp);
-            detail::iter_swap(first, nth);
-            return;
-        }
-        It cut = detail::partition_pivot(first, last, comp);
-        if(cut <= nth) {
-            first = cut;
+// merge_into for runs that follow each other in long stretches: a run that wins 7 times in a row likely goes on, so its
+// stretch gets galloped to the end and moved in one go (timsort). the bookkeeping slows down merges of interleaved runs.
+template <typename L, typename R, typename Out, typename Comp>
+void merge_galloping(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
+    // wins in a row: of r when positive, of l when negative
+    std::ptrdiff_t streak = 0;
+    while(l != l_end && r != r_end) {
+        if(comp(*r, *l)) {
+            *out = std::move(*r);
+            ++r;
+            streak = streak > 0 ? streak + 1 : 1;
         } else {
-            last = cut;
+            *out = std::move(*l);
+            ++l;
+            streak = streak < 0 ? streak - 1 : -1;
+        }
+        ++out;
+        if(streak == 7 || streak == -7) {
+            if(l != l_end && r != r_end) {
+                if(streak > 0) {
+                    const R end = detail::gallop_front(r, r_end, [&](const auto& e) -> bool { return comp(e, *l); });
+                    for(; r != end; ++r, ++out) *out = std::move(*r);
+                } else {
+                    const L end = detail::gallop_front(l, l_end, [&](const auto& e) -> bool { return !comp(*r, e); });
+                    for(; l != end; ++l, ++out) *out = std::move(*l);
+                }
+            }
+            streak = 0;
         }
     }
-    detail::insertion_sort(first, last, comp);
+    for(; l != l_end; ++l, ++out) *out = std::move(*l);
+}
+
+// merges the sorted ranges [first, mid) and [mid, last), which must be out of order (*mid < *(mid - 1)). buf has room
+// for the shorter one.
+template <typename It, typename T, typename Comp>
+void merge_runs(It first, It mid, It last, scratch<T>& buf, Comp& comp) {
+    // the leading elements no greater than *mid and the trailing ones no smaller than *(mid - 1) are in place already.
+    // small merges skip looking for them, since the search costs more there than it can save.
+    if(last - first >= 64) {
+        first = detail::gallop_front(first, mid, [&](const auto& e) -> bool { return !comp(*mid, e); });
+        last = detail::gallop_back(mid, last, [&](const auto& e) -> bool { return comp(e, *(mid - 1)); });
+    }
+    const std::ptrdiff_t n1 = mid - first;
+    const std::ptrdiff_t n2 = last - mid;
+    // only a comparator that isn't a strict weak ordering empties a side
+    if(n1 == 0 || n2 == 0) return;
+    // a much shorter run, or runs that mostly follow each other (the middle of the left one comes before the first
+    // quarter of the right one), merge in long stretches. small merges don't gain enough from it to pay for the probe.
+    const bool gallop =
+        n1 + n2 >= 64 && (8 * (n1 < n2 ? n1 : n2) < (n1 < n2 ? n2 : n1) || comp(first[n1 / 2], mid[n2 / 4]));
+    T* const b = buf.get();
+    if(n1 <= n2) {
+        // the left run moves out and merges forward
+        T* const b_end = detail::move_construct(first, mid, b);
+        if(gallop) {
+            detail::merge_galloping(b, b_end, mid, last, first, comp);
+        } else {
+            detail::merge_into(b, b_end, mid, last, first, comp);
+        }
+        detail::destroy(b, b_end);
+    } else {
+        // the right run moves out and merges backward, taking from it on ties
+        T* const b_end = detail::move_construct(mid, last, b);
+        const backward<T*> r{b_end}, r_end{b};
+        const backward<It> l{mid}, l_end{first}, out{last};
+        flipped<Comp> backward_comp{&comp};
+        if(gallop) {
+            detail::merge_galloping(r, r_end, l, l_end, out, backward_comp);
+        } else {
+            detail::merge_into(r, r_end, l, l_end, out, backward_comp);
+        }
+        detail::destroy(b, b_end);
+    }
+}
+
+// the integer type whose bits order T: T itself, or the underlying type of an enum
+template <typename T>
+using radix_int_t =
+    typename std::conditional_t<std::is_enum_v<T>, std::underlying_type<T>, std::type_identity<T>>::type;
+
+template <typename T>
+concept radix_sortable = (std::is_integral_v<T> || std::is_enum_v<T>) && !std::is_same_v<radix_int_t<T>, bool>;
+
+// sorts integers in their natural order with an LSD radix sort on their bytes, moving them between the range and a
+// buffer once per byte, except for the bytes that all of them share
+template <typename It>
+void radix_sort(It first, std::ptrdiff_t n) {
+    using T = iter_value_t<It>;
+    using I = radix_int_t<T>;
+    using U = std::make_unsigned_t<I>;
+    constexpr int bytes = sizeof(U);
+    // signed integers order like their bits with the sign bit flipped
+    constexpr U flip = std::is_signed_v<I> ? static_cast<U>(static_cast<U>(1) << (bytes * 8 - 1)) : U{0};
+    const auto key = [](const T& v) -> U { return static_cast<U>(static_cast<U>(static_cast<I>(v)) ^ flip); };
+    std::ptrdiff_t counts[bytes][256] = {};
+    for(std::ptrdiff_t i = 0; i < n; ++i) {
+        const U k = key(first[i]);
+        for(int b = 0; b < bytes; ++b) ++counts[b][(k >> (8 * b)) & 0xff];
+    }
+    scratch<T> buf(n);
+    T* const tmp = buf.get();
+    bool in_tmp = false;
+    for(int b = 0; b < bytes; ++b) {
+        std::ptrdiff_t* const bucket = counts[b];
+        const auto digit = [b, &key](const T& v) -> int { return static_cast<int>((key(v) >> (8 * b)) & 0xff); };
+        if(bucket[digit(in_tmp ? tmp[0] : first[0])] == n) continue;
+        // where each digit starts
+        for(std::ptrdiff_t d = 0, start = 0; d < 256; ++d) {
+            const std::ptrdiff_t count = bucket[d];
+            bucket[d] = start;
+            start += count;
+        }
+        if(in_tmp) {
+            for(std::ptrdiff_t i = 0; i < n; ++i) first[bucket[digit(tmp[i])]++] = tmp[i];
+        } else {
+            for(std::ptrdiff_t i = 0; i < n; ++i) tmp[bucket[digit(first[i])]++] = first[i];
+        }
+        in_tmp = !in_tmp;
+    }
+    if(in_tmp) {
+        for(std::ptrdiff_t i = 0; i < n; ++i) first[i] = tmp[i];
+    }
+}
+}  // namespace detail
+
+// a natural merge sort: takes the runs the input has (reversing descending ones), extends short ones with an insertion
+// sort and merges them in powersort order, so that sorted or reversed input costs O(n). integers without long runs take
+// a radix sort instead.
+template <typename It, typename Comp = less>
+void stable_sort(It first, It last, Comp comp = {}) {
+    const std::ptrdiff_t n = last - first;
+    if(n < 2) return;
+    std::ptrdiff_t len = detail::take_run(first, last, comp);
+    // sorted, or reversed into order
+    if(len == n) return;
+    if constexpr(std::is_same_v<Comp, less> && detail::radix_sortable<detail::iter_value_t<It>>) {
+        // integers in their natural order go through a radix sort, unless runs make the merges cheaper
+        if(n >= 1024 && len < n / 32) {
+            detail::radix_sort(first, n);
+            return;
+        }
+    }
+    // no merge moves out more than half
+    detail::scratch<detail::iter_value_t<It>> buf(n / 2);
+    struct run {
+        std::ptrdiff_t start, len;
+        int power;
+    };
+    // the powers on the stack increase strictly from the bottom, and none exceeds the bits of n
+    run stack[sizeof(std::ptrdiff_t) * 8 + 2];
+    int depth = 0;
+    const std::ptrdiff_t min_run = detail::min_run_length(n);
+    // merges the top run into the one below it
+    const auto merge_top = [&] {
+        run& below = stack[depth - 2];
+        const run& top = stack[depth - 1];
+        const It mid = first + top.start;
+        if(comp(*mid, *(mid - 1))) detail::merge_runs(first + below.start, mid, mid + top.len, buf, comp);
+        below.len += top.len;
+    };
+    for(std::ptrdiff_t start = 0;;) {
+        if(len < min_run) {
+            const std::ptrdiff_t extended = Mc::min(min_run, n - start);
+            detail::insert_sorted(first + start, first + (start + len), first + (start + extended), comp);
+            len = extended;
+        }
+        if(depth > 0) {
+            const run& prev = stack[depth - 1];
+            const int power = detail::run_power(prev.start, prev.len, len, n);
+            for(; depth > 1 && stack[depth - 2].power > power; --depth) merge_top();
+            stack[depth - 1].power = power;
+        }
+        stack[depth++] = {start, len, 0};
+        start += len;
+        if(start == n) break;
+        len = detail::take_run(first + start, last, comp);
+    }
+    for(; depth > 1; --depth) merge_top();
+}
+
+template <typename It, typename Comp = less>
+void inplace_merge(It first, It middle, It last, Comp comp = {}) {
+    if(first == middle || middle == last || !comp(*middle, *(middle - 1))) return;
+    detail::scratch<detail::iter_value_t<It>> buf(Mc::min(middle - first, last - middle));
+    detail::merge_runs(first, middle, last, buf, comp);
 }
 
 }  // namespace Mc

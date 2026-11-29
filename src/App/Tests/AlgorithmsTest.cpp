@@ -28,20 +28,27 @@ struct Lcg {
     }
 };
 
-// random, few distinct, sorted, reversed, all equal and organ pipe inputs in sizes from 0 to 5000
+// random, few distinct, sorted, reversed, all equal, organ pipe, sorted with a random tail, descending with pairs of
+// equal values and sawtooth inputs in sizes from 0 to 5000
 std::vector<std::vector<int>> make_inputs() {
     std::vector<std::vector<int>> inputs;
     Lcg rng{12345};
     for(int size : {0, 1, 2, 3, 15, 16, 17, 31, 64, 100, 1000, 5000}) {
-        std::vector<int> random(size), few(size), sorted(size), reversed(size), equal(size, 7), pipe(size);
+        std::vector<int> random(size), few(size), sorted(size), reversed(size), equal(size, 7), pipe(size), tail(size),
+            stairs(size), saw(size);
         for(int i = 0; i < size; i++) {
             random[i] = (int)rng.next(1000000);
             few[i] = (int)rng.next(4);
             sorted[i] = i;
             reversed[i] = size - i;
             pipe[i] = i < size / 2 ? i : size - i;
+            tail[i] = i < size - size / 16 ? i : (int)rng.next(size);
+            stairs[i] = (size - i) / 2;
+            saw[i] = i % 37;
         }
-        for(auto *v : {&random, &few, &sorted, &reversed, &equal, &pipe}) inputs.push_back(std::move(*v));
+        for(auto *v : {&random, &few, &sorted, &reversed, &equal, &pipe, &tail, &stairs, &saw}) {
+            inputs.push_back(std::move(*v));
+        }
     }
     return inputs;
 }
@@ -222,6 +229,12 @@ void AlgorithmsTest::update() {
         for(int i = 0; i < n; i++) ids[i] = i;
 
         Adversary a(n);
+        // decided up front so that sort sees neither sorted nor descending input and goes on to the quicksort: ascending
+        // at first, then a drop
+        a.val[0] = 1;
+        a.val[1] = 2;
+        a.val[2] = 0;
+        a.solid = 3;
         auto v = ids;
         Mc::sort(v.begin(), v.end(), [&a](int x, int y) { return a.less(x, y); });
         a.settle();
@@ -474,6 +487,194 @@ void AlgorithmsTest::update() {
         TEST_ASSERT(modifies, "unique, stable_partition, rotate and reverse match std");
         TEST_ASSERT(sets, "merge and the set operations match std");
         TEST_ASSERT(heaps, "make_heap builds a heap std accepts and sort_heap sorts it");
+    }
+
+    TEST_SECTION("adaptive sorting");
+    {
+        // comparisons per element on 5000 elements: sort and stable_sort recognize sorted, reversed and equal input
+        constexpr int n = 5000;
+        std::vector<int> sorted(n), reversed(n), flat(n, 3);
+        for(int i = 0; i < n; i++) {
+            sorted[i] = i;
+            reversed[i] = n - i;
+        }
+        const auto per_element = [](auto algorithm, std::vector<int> v) {
+            i64 count = 0;
+            algorithm(v, [&count](int a, int b) {
+                count++;
+                return a < b;
+            });
+            return Mc::is_sorted(v.begin(), v.end()) ? (double)count / (double)v.size() : 1e9;
+        };
+        const auto run_sort = [](auto &v, auto comp) { Mc::sort(v.begin(), v.end(), comp); };
+        const auto run_stable_sort = [](auto &v, auto comp) { Mc::stable_sort(v.begin(), v.end(), comp); };
+        for(const auto *in : {&sorted, &reversed, &flat}) {
+            TEST_ASSERT(per_element(run_sort, *in) < 4, "sort is linear on sorted, reversed and equal input");
+            TEST_ASSERT(per_element(run_stable_sort, *in) < 1.01,
+                        "stable_sort is linear on sorted, reversed and equal input");
+        }
+        i64 count = 0;
+        auto s = sorted;
+        Mc::nth_element(s.begin(), s.begin() + n / 3, s.end(), [&count](int a, int b) {
+            count++;
+            return a < b;
+        });
+        TEST_ASSERT(count < 3 * (i64)n && s == sorted, "nth_element is linear on sorted input");
+
+        // runs that hold equal elements, descending ones among them, keep the order of those
+        bool stable_ok = true;
+        for(const auto &in : inputs) {
+            std::vector<std::pair<int, int>> mk, sk;
+            mk.reserve(in.size());
+            for(int i = 0; i < (int)in.size(); i++) mk.emplace_back(in[i], i);
+            sk = mk;
+            const auto by_key = [](const auto &a, const auto &b) { return a.first < b.first; };
+            Mc::stable_sort(mk.begin(), mk.end(), by_key);
+            std::stable_sort(sk.begin(), sk.end(), by_key);
+            stable_ok = stable_ok && mk == sk;
+        }
+        TEST_ASSERT(stable_ok, "stable_sort keeps the order of equal elements in natural runs");
+    }
+
+    TEST_SECTION("merges, selections and rotations of every size");
+    {
+        const auto by_key = [](const auto &a, const auto &b) { return a.first < b.first; };
+        bool merges = true, partial = true, nth = true;
+        for(const auto &in : inputs) {
+            const auto n = (std::ptrdiff_t)in.size();
+            std::vector<int> sorted = in;
+            std::sort(sorted.begin(), sorted.end());
+            for(const std::ptrdiff_t split : {(std::ptrdiff_t)1, n / 64, n / 3, n - n / 64, n - 1}) {
+                if(split < 0 || split > n) continue;
+                std::vector<std::pair<int, int>> mk;
+                mk.reserve(in.size());
+                for(int i = 0; i < (int)n; i++) mk.emplace_back(in[i] % 64, i);
+                std::stable_sort(mk.begin(), mk.begin() + split, by_key);
+                std::stable_sort(mk.begin() + split, mk.end(), by_key);
+                auto sk = mk;
+                Mc::inplace_merge(mk.begin(), mk.begin() + split, mk.end(), by_key);
+                std::inplace_merge(sk.begin(), sk.begin() + split, sk.end(), by_key);
+                merges = merges && mk == sk;
+            }
+            if(n == 0) continue;
+            for(const std::ptrdiff_t k : {(std::ptrdiff_t)1, n / 16, n / 8, n / 8 + 1, n / 2, n - 1, n}) {
+                if(k < 1 || k > n) continue;
+                auto p = in;
+                Mc::partial_sort(p.begin(), p.begin() + k, p.end());
+                partial = partial && std::equal(p.begin(), p.begin() + k, sorted.begin()) && same_values(p, in);
+            }
+            for(const std::ptrdiff_t pos : {(std::ptrdiff_t)0, n / 3, n - 1}) {
+                auto q = in;
+                Mc::nth_element(q.begin(), q.begin() + pos, q.end());
+                bool split_ok = q[pos] == sorted[pos] && same_values(q, in);
+                for(std::ptrdiff_t i = 0; i < n; i++)
+                    split_ok = split_ok && (i < pos ? q[i] <= q[pos] : q[i] >= q[pos]);
+                nth = nth && split_ok;
+            }
+        }
+        TEST_ASSERT(merges, "inplace_merge matches std for lopsided splits");
+        TEST_ASSERT(partial, "partial_sort picks the smallest elements in order for any count");
+        TEST_ASSERT(nth, "nth_element places any position");
+
+        bool rotations = true;
+        for(int n = 0; n <= 40; n++) {
+            for(int mid = 0; mid <= n; mid++) {
+                std::vector<int> a(n);
+                std::vector<std::string> s(n);
+                for(int i = 0; i < n; i++) {
+                    a[i] = i;
+                    s[i] = std::to_string(i) + std::string(20, 'x');
+                }
+                auto b = a;
+                auto t = s;
+                const auto ra = Mc::rotate(a.begin(), a.begin() + mid, a.end());
+                const auto rb = std::rotate(b.begin(), b.begin() + mid, b.end());
+                Mc::rotate(s.begin(), s.begin() + mid, s.end());
+                std::rotate(t.begin(), t.begin() + mid, t.end());
+                rotations = rotations && a == b && ra - a.begin() == rb - b.begin() && s == t;
+            }
+        }
+        TEST_ASSERT(rotations, "rotate matches std at every split");
+    }
+
+    TEST_SECTION("partitions and searches");
+    {
+        const auto even = [](int x) { return x % 2 == 0; };
+        bool partitions = true;
+        for(const auto &in : inputs) {
+            auto p = in;
+            const auto split = Mc::partition(p.begin(), p.end(), even);
+            partitions = partitions && Mc::all_of(p.begin(), split, even) && Mc::none_of(split, p.end(), even) &&
+                         same_values(p, in);
+            auto a = in, b = in;
+            const auto sa = Mc::stable_partition(a.begin(), a.end(), even);
+            const auto sb = std::stable_partition(b.begin(), b.end(), even);
+            partitions = partitions && a == b && sa - a.begin() == sb - b.begin();
+        }
+        TEST_ASSERT(partitions, "partition and stable_partition split every input");
+
+        // small alphabets, so that partial matches are common
+        Lcg rng{777};
+        bool searches = true;
+        const auto ieq = [](char x, char y) { return (x | 0x20) == (y | 0x20); };
+        for(int len = 0; len <= 60; len++) {
+            std::string hay(len, 'a');
+            for(auto &c : hay) c = "aAbB"[rng.next(4)];
+            for(int needle_len = 1; needle_len <= 5; needle_len++) {
+                std::string needle(needle_len, 'a');
+                for(auto &c : needle) c = "aAbB"[rng.next(4)];
+                searches = searches &&
+                           Mc::search(hay.begin(), hay.end(), needle.begin(), needle.end()) ==
+                               std::search(hay.begin(), hay.end(), needle.begin(), needle.end()) &&
+                           Mc::search(hay.begin(), hay.end(), needle.begin(), needle.end(), ieq) ==
+                               std::search(hay.begin(), hay.end(), needle.begin(), needle.end(), ieq);
+            }
+        }
+        TEST_ASSERT(searches, "search matches std with and without a predicate");
+    }
+
+    TEST_SECTION("blocked comparisons");
+    {
+        // the loops over whole blocks in find, equal, lexicographical_compare, is_sorted, min_element and max_element,
+        // with a single different element at every position around the block sizes
+        bool ok = true;
+        const auto check = [&ok]<typename T>(T base, T other) {
+            for(int n = 0; n <= 70; n++) {
+                const std::vector<T> a(n, base);
+                for(int pos = 0; pos <= n; pos++) {
+                    std::vector<T> b = a;
+                    if(pos < n) b[pos] = other;
+                    const std::vector<T> longer = [&] {
+                        auto l = b;
+                        l.push_back(base);
+                        return l;
+                    }();
+                    ok = ok && Mc::find(b.begin(), b.end(), other) == std::find(b.begin(), b.end(), other);
+                    ok = ok && Mc::equal(a.begin(), a.end(), b.begin(), b.end()) == (pos == n) &&
+                         !Mc::equal(b.begin(), b.end(), longer.begin(), longer.end()) &&
+                         Mc::equal(b.begin(), b.end(), longer.begin()) && Mc::ranges::equal(b, b);
+                    ok = ok &&
+                         Mc::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end()) ==
+                             std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end()) &&
+                         Mc::lexicographical_compare(b.begin(), b.end(), a.begin(), a.end()) ==
+                             std::lexicographical_compare(b.begin(), b.end(), a.begin(), a.end()) &&
+                         Mc::lexicographical_compare(b.begin(), b.end(), longer.begin(), longer.end()) ==
+                             std::lexicographical_compare(b.begin(), b.end(), longer.begin(), longer.end());
+                    ok = ok && Mc::is_sorted(b.begin(), b.end()) == std::is_sorted(b.begin(), b.end());
+                    ok = ok && Mc::min_element(b.begin(), b.end()) == std::min_element(b.begin(), b.end()) &&
+                         Mc::max_element(b.begin(), b.end()) == std::max_element(b.begin(), b.end());
+                }
+            }
+        };
+        check((u8)1, (u8)2);
+        check((u8)2, (u8)1);
+        check((i32)5, (i32)-3);
+        check((i32)-3, (i32)5);
+        check((i64)1 << 40, (i64)7);
+        check(1.5f, -2.f);
+        const std::array<int, 2> targets{};
+        check(&targets[1], &targets[0]);
+        TEST_ASSERT(ok, "the blocked loops match std at every position");
     }
 
     TEST_PRINT_RESULTS("AlgorithmsTest");

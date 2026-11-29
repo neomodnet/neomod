@@ -129,7 +129,7 @@ template <typename R, typename T, typename Proj = std::identity>
     }
 }
 
-template <typename R1, typename R2, typename Pred = std::equal_to<>>
+template <typename R1, typename R2, typename Pred = Mc::equal_to>
 [[nodiscard]] constexpr forceinline bool equal(const R1& r1, const R2& r2, Pred pred = {}) {
     return Mc::equal(std::begin(r1), std::end(r1), std::begin(r2), std::end(r2), pred);
 }
@@ -155,7 +155,7 @@ constexpr forceinline Out transform(R&& r, Out out, Op op, Proj proj = {}) {
 }
 
 // returns the new end, like std::ranges::unique(r).begin()
-template <typename R, typename Pred = std::equal_to<>, typename Proj = std::identity>
+template <typename R, typename Pred = Mc::equal_to, typename Proj = std::identity>
 [[nodiscard]] constexpr forceinline auto unique(R& r, Pred pred = {}, Proj proj = {}) {
     return Mc::unique(std::begin(r), std::end(r), detail::projected(pred, proj));
 }
@@ -167,34 +167,34 @@ constexpr forceinline auto stable_partition(R& r, Pred pred, Proj proj = {}) {
                                 [pred, proj](auto&& e) -> bool { return std::invoke(pred, std::invoke(proj, e)); });
 }
 
-template <typename R, typename Comp = std::less<>, typename Proj = std::identity>
+template <typename R, typename Comp = Mc::less, typename Proj = std::identity>
 constexpr forceinline void sort(R&& r, Comp comp = {}, Proj proj = {}) {
     Mc::sort(std::begin(r), std::end(r), detail::projected(comp, proj));
 }
 
-template <typename R, typename Comp = std::less<>, typename Proj = std::identity>
+template <typename R, typename Comp = Mc::less, typename Proj = std::identity>
 constexpr forceinline void stable_sort(R&& r, Comp comp = {}, Proj proj = {}) {
     Mc::stable_sort(std::begin(r), std::end(r), detail::projected(comp, proj));
 }
 
-template <typename R, typename Comp = std::less<>, typename Proj = std::identity>
+template <typename R, typename Comp = Mc::less, typename Proj = std::identity>
 [[nodiscard]] constexpr forceinline auto min_element(R& r, Comp comp = {}, Proj proj = {}) {
     return Mc::min_element(std::begin(r), std::end(r), detail::projected(comp, proj));
 }
 
-template <typename R, typename Comp = std::less<>, typename Proj = std::identity>
+template <typename R, typename Comp = Mc::less, typename Proj = std::identity>
 [[nodiscard]] constexpr forceinline auto max_element(R& r, Comp comp = {}, Proj proj = {}) {
     return Mc::max_element(std::begin(r), std::end(r), detail::projected(comp, proj));
 }
 
-template <typename R, typename T, typename Comp = std::less<>, typename Proj = std::identity>
+template <typename R, typename T, typename Comp = Mc::less, typename Proj = std::identity>
 [[nodiscard]] constexpr forceinline auto lower_bound(R& r, const T& val, Comp comp = {}, Proj proj = {}) {
     return Mc::lower_bound(std::begin(r), std::end(r), val, [comp, proj](auto&& e, const T& v) -> bool {
         return std::invoke(comp, std::invoke(proj, e), v);
     });
 }
 
-template <typename R, typename T, typename Comp = std::less<>, typename Proj = std::identity>
+template <typename R, typename T, typename Comp = Mc::less, typename Proj = std::identity>
 [[nodiscard]] constexpr forceinline auto upper_bound(R& r, const T& val, Comp comp = {}, Proj proj = {}) {
     return Mc::upper_bound(std::begin(r), std::end(r), val, [comp, proj](const T& v, auto&& e) -> bool {
         return std::invoke(comp, v, std::invoke(proj, e));

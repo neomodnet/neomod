@@ -3,6 +3,7 @@
 
 #include "MD5Hash.h"
 #include "Hashing.h"
+#include "types.h"
 
 #include <vector>
 #include <span>
