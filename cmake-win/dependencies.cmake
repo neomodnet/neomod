@@ -58,9 +58,9 @@ set(BZIP2_URL "https://github.com/libarchive/bzip2/archive/${BZIP2_VERSION}.tar.
 set(BZIP2_HASH "SHA512=a1aae1e884f85a225e2a1ddf610f11dda672bc242d4e8d0cda3534efb438b3a0306ec1d130eec378d46abb48f6875687d6b20dcc18a6037a4455f531c22d50f6")
 set_download_name("bzip2" "${BZIP2_VERSION}" "${BZIP2_URL}")
 
-set(FMT_VERSION "0fc31633e7d5")
+set(FMT_VERSION "4a2bc149a30e3eb53e6c70cadf02835f1a0ce8ce")
 set(FMT_URL "https://github.com/fmtlib/fmt/archive/${FMT_VERSION}.tar.gz")
-set(FMT_HASH "SHA512=a47ddb64a017fefcb291591ecea61842abc64d663575fba7e0cfc198cd843395a174fde5823fc89e05c21ff2af8b94caacc1b82139b5d19ffa36a8c58f4821de")
+set(FMT_HASH "SHA512=f34eb234f9fb3c0ab08594201de1b18a76eb8f3eeffa683267dc077e58beed56a2fe6b436023b07ac49c80050cec75a66b078ecfc9b787742228eb8881e6b5c6")
 set_download_name("fmt" "${FMT_VERSION}" "${FMT_URL}")
 
 set(SPDLOG_VERSION "1.17.0")
