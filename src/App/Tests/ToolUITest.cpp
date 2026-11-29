@@ -1,6 +1,7 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "ToolUITest.h"
 
+#include "BaseEnvironment.h"
 #include "CBaseUIBox.h"
 #include "CBaseUIColorButton.h"
 #include "CBaseUIColorPicker.h"
@@ -424,9 +425,13 @@ void ToolUITest::testTextFields() {
     TEST_ASSERT(
         press(KEY_S) && press(KEY_SPACE) && press(KEY_UP) && press(KEY_E, (KEYMOD)(KEYMOD_LCONTROL | KEYMOD_RALT)),
         "a focused field takes the keys that type or edit");
-    TEST_ASSERT(!press(KEY_S, KEYMOD_LCONTROL) && !press(KEY_F5) && !press(KEY_TAB) && !press(KEY_A, KEYMOD_LSUPER),
+    TEST_ASSERT(!press(KEY_S, KEYMOD_LCONTROL) && !press(KEY_F5) && !press(KEY_TAB) && !press(KEY_S, KEYMOD_LSUPER),
                 "...but not the function keys, Tab, or what's pressed with Ctrl or Cmd");
     TEST_ASSERT(press(KEY_A, KEYMOD_LCONTROL) && field.hasSelectedText(), "...unless it has a use for it");
+    if constexpr(Env::cfg(OS::MAC)) {
+        press(KEY_RIGHT);
+        TEST_ASSERT(press(KEY_A, KEYMOD_LSUPER) && field.hasSelectedText(), "Cmd+A selects too on macOS");
+    }
 
     type(U'x');
     TEST_ASSERT_EQ(field.getText(), "x", "what's typed replaces the selection");

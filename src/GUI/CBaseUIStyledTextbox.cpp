@@ -11,35 +11,6 @@
 #include <string_view>
 #include <utility>
 
-namespace {
-// a key a focused field leaves to whatever handles keys after it
-bool passesOn(const KeyboardEvent &e) {
-    const SCANCODE key = e.getScanCode();
-    if(key == KEY_TAB || (key >= KEY_F1 && key <= KEY_F12)) return true;
-
-    const KEYMOD held = e.getModifiers();
-    if(held & KEYMOD_SUPER) return true;
-    // (Ctrl with Alt is AltGr, which types)
-    if(!(held & KEYMOD_CONTROL) || (held & KEYMOD_ALT)) return false;
-    switch(key) {
-        case KEY_A:
-        case KEY_C:
-        case KEY_V:
-        case KEY_X:
-        case KEY_Z:
-        case KEY_BACKSPACE:
-        case KEY_DELETE:
-        case KEY_LEFT:
-        case KEY_RIGHT:
-        case KEY_HOME:
-        case KEY_END:
-            return false;
-        default:
-            return true;
-    }
-}
-}  // namespace
-
 CBaseUIStyledTextbox::CBaseUIStyledTextbox(std::string name) : CBaseUITextbox(0, 0, 0, 0, std::move(name)) {
     // (the style draws them)
     this->setDrawBackground(false);
@@ -102,9 +73,9 @@ void CBaseUIStyledTextbox::draw() {
 }
 
 void CBaseUIStyledTextbox::onKeyDown(KeyboardEvent &e) {
-    if(!this->isFocused() || !this->isVisible() || passesOn(e)) return;
-
     const SCANCODE key = e.getScanCode();
+    // Tab and the function keys go on to whatever handles keys after the field
+    if(!this->isFocused() || !this->isVisible() || key == KEY_TAB || (key >= KEY_F1 && key <= KEY_F12)) return;
     if(key == KEY_ESCAPE || (key == KEY_Z && (e.getModifiers() & KEYMOD_CONTROL) && !(e.getModifiers() & KEYMOD_ALT))) {
         e.consume();
         this->revert();

@@ -11,6 +11,7 @@
 
 #include "Engine.h"
 #include "Environment.h"
+#include "KeyBindings.h"
 #include "Keyboard.h"
 #include "KeyboardEvent.h"
 #include "Osu.h"
@@ -225,7 +226,7 @@ void UISearchOverlay::onEditKey(KeyboardEvent &e) {
         e.consume();
         this->sSearchString.clear();
         this->changed();
-    } else if(control && e == KEY_V) {
+    } else if((e.getModifiers() & KEYMOD_CLIPBOARD) && e == KEY_V) {
         // paste clipboard support
         if(const std::string_view clipstring = env->getClipBoardText(); !clipstring.empty()) {
             e.consume();

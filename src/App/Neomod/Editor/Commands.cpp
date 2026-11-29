@@ -9,6 +9,7 @@
 #include "SliderCurves.h"
 #include "TooltipOverlay.h"
 #include "UI.h"
+#include "config.h"
 #include "i18n.h"
 
 #include "fmt/format.h"
@@ -55,6 +56,11 @@ constexpr std::array BINDINGS{
     Binding{{KEY_X, KEYMOD_CONTROL}, Command::CUT},
     Binding{{KEY_C, KEYMOD_CONTROL}, Command::COPY},
     Binding{{KEY_V, KEYMOD_CONTROL}, Command::PASTE},
+#ifdef MCENGINE_PLATFORM_MACOS
+    Binding{{KEY_X, KEYMOD_SUPER}, Command::CUT},
+    Binding{{KEY_C, KEYMOD_SUPER}, Command::COPY},
+    Binding{{KEY_V, KEYMOD_SUPER}, Command::PASTE},
+#endif
     Binding{{KEY_D, KEYMOD_CONTROL}, Command::CLONE},
     Binding{{KEY_A, KEYMOD_CONTROL}, Command::SELECT_ALL},
     Binding{{KEY_J}, Command::NUDGE, -1},

@@ -365,11 +365,16 @@ void CBaseUITextbox::onFocusStolen() {
 void CBaseUITextbox::onKeyDown(KeyboardEvent &e) {
     if(!this->isFocused() || !this->bVisible) return;
 
-    e.consume();
-
-    const bool control = e.getModifiers() & KEYMOD_CONTROL;
-    const bool shift = e.getModifiers() & KEYMOD_SHIFT;
+    const KEYMOD held = e.getModifiers();
+    const bool control = held & KEYMOD_CONTROL;
+    const bool shift = held & KEYMOD_SHIFT;
+    const bool clipboard = held & KEYMOD_CLIPBOARD;
     const int length = (int)this->text.length();
+
+    // typed keys are always consumed. a shortcut is only consumed when handled by the switch below
+    // Ctrl+Alt is AltGr, used for typing special characters (so, not a shortcut)
+    const bool shortcut = (held & KEYMOD_SUPER) || (control && !(held & KEYMOD_ALT));
+    if(!shortcut) e.consume();
 
     switch(e.getScanCode()) {
         case KEY_DELETE:
@@ -438,22 +443,24 @@ void CBaseUITextbox::onKeyDown(KeyboardEvent &e) {
             break;
 
         case KEY_C:
-            if(control && this->hasSelectedText()) env->setClipBoardText(this->getSelectedText());
+            if(!clipboard) return;
+            if(this->hasSelectedText()) env->setClipBoardText(this->getSelectedText());
             break;
 
         case KEY_V:
-            if(control) this->insertText(env->getClipBoardText());
+            if(!clipboard) return;
+            this->insertText(env->getClipBoardText());
             break;
 
         case KEY_A:
-            if(control) {
-                this->selectAll();
-                this->publishSelection();
-            }
+            if(!clipboard) return;
+            this->selectAll();
+            this->publishSelection();
             break;
 
         case KEY_X:
-            if(control && this->hasSelectedText()) {
+            if(!clipboard) return;
+            if(this->hasSelectedText()) {
                 soundEngine->play(app->getSound(ActionSound::DELETING_TEXT));
                 env->setClipBoardText(this->getSelectedText());
                 this->handleDeleteSelectedText();
@@ -468,8 +475,9 @@ void CBaseUITextbox::onKeyDown(KeyboardEvent &e) {
             this->moveCaret(length, shift);
             break;
         default:
-            break;
+            return;
     }
+    e.consume();
 }
 
 void CBaseUITextbox::onTextInput(std::string_view text) {

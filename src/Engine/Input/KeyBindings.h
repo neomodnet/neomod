@@ -1,6 +1,7 @@
 #pragma once
 // Copyright (c) 2016, PG, All rights reserved.
 #include "types.h"
+#include "BaseEnvironment.h"
 
 class ConVar;
 
@@ -561,3 +562,6 @@ typedef enum MC_Scancode : unsigned int {
 #define KEYMOD_SHIFT (KEYMOD)(KEYMOD_LSHIFT | KEYMOD_RSHIFT)       /**< Any Shift key is down. */
 #define KEYMOD_ALT (KEYMOD)(KEYMOD_LALT | KEYMOD_RALT)             /**< Any Alt key is down. */
 #define KEYMOD_SUPER (KEYMOD)(KEYMOD_LSUPER | KEYMOD_RSUPER)       /**< Any GUI key is down. */
+
+// clipboard modifier, Ctrl+A/C/V/X is also Cmd+A/C/V/X on mac
+inline constexpr KEYMOD KEYMOD_CLIPBOARD{Env::cfg(OS::MAC) ? (KEYMOD)(KEYMOD_CONTROL | KEYMOD_SUPER) : KEYMOD_CONTROL};

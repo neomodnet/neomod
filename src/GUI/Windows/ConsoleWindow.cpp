@@ -12,7 +12,8 @@
 #include "Environment.h"
 #include "Font.h"
 #include "Graphics.h"
-#include "Keyboard.h"
+#include "KeyBindings.h"
+#include "KeyboardEvent.h"
 #include "Mouse.h"
 #include "MakeDelegateWrapper.h"
 #include "Algorithms.h"
@@ -320,7 +321,8 @@ void ConsoleWindow::onKeyDown(KeyboardEvent &e) {
     if(!this->isVisible()) return;
 
     // ctrl+c copies a log selection (unless the input box has its own selection to copy)
-    if(e == KEY_C && keyboard->isControlDown() && this->logView->hasSelection() && !this->input->hasSelectedText()) {
+    if(e == KEY_C && (e.getModifiers() & KEYMOD_CLIPBOARD) && this->logView->hasSelection() &&
+       !this->input->hasSelectedText()) {
         env->setClipBoardText(this->logView->getSelectedText());
         e.consume();
         return;

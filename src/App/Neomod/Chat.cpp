@@ -20,6 +20,7 @@
 #include "Engine.h"
 #include "Font.h"
 #include "i18n.h"
+#include "KeyBindings.h"
 #include "Keyboard.h"
 #include "Lobby.h"
 #include "ModSelector.h"
@@ -865,7 +866,7 @@ void Chat::onKeyDown(KeyboardEvent &key) {
     }
 
     // Ctrl+C: Copy a selection in the message area (unless the input box has its own selection to copy)
-    if(keyboard->isControlDown() && sc == KEY_C && this->selected_channel != nullptr &&
+    if((key.getModifiers() & KEYMOD_CLIPBOARD) && sc == KEY_C && this->selected_channel != nullptr &&
        this->selected_channel->ui->hasSelection() && !this->input_box->hasSelectedText()) {
         key.consume();
         env->setClipBoardText(this->selected_channel->ui->getSelectedText());
