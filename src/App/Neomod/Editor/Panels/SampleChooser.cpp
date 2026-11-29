@@ -18,10 +18,8 @@
 #include "i18n.h"
 
 #include "fmt/format.h"
-#include "Algorithms.h"
 
 #include <array>
-#include <cctype>
 #include <optional>
 #include <utility>
 
@@ -133,11 +131,7 @@ void SampleChooser::list(std::string_view picked) {
     for(std::string &file : Environment::getFilesInFolder(this->folder)) {
         if(MapFiles::isSound(file) && !SString::strcase_equal(file, song)) this->files.push_back(std::move(file));
     }
-    Mc::sort(this->files.begin(), this->files.end(), [](const std::string &a, const std::string &b) {
-        return Mc::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(), [](char x, char y) {
-            return std::tolower((unsigned char)x) < std::tolower((unsigned char)y);
-        });
-    });
+    Mc::ranges::sort(this->files, SString::strcase_comp);
 
     // named with or without its extension
     const auto at = Mc::ranges::find_if(this->files, [&](const std::string &file) {

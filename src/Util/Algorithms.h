@@ -2,6 +2,7 @@
 // replacements for <algorithm> function templates
 #pragma once
 
+#include <cassert>
 #include <cstddef>
 #include <initializer_list>
 #include <type_traits>
@@ -38,27 +39,27 @@ constexpr void iter_swap(It a, It b) {
 // ---- min/max ----
 
 template <typename T>
-constexpr const T& min(const T& a, const T& b) {
+[[nodiscard]] constexpr const T& min(const T& a, const T& b) {
     return (b < a) ? b : a;
 }
 
 template <typename T, typename Comp>
-constexpr const T& min(const T& a, const T& b, Comp comp) {
+[[nodiscard]] constexpr const T& min(const T& a, const T& b, Comp comp) {
     return comp(b, a) ? b : a;
 }
 
 template <typename T>
-constexpr const T& max(const T& a, const T& b) {
+[[nodiscard]] constexpr const T& max(const T& a, const T& b) {
     return (a < b) ? b : a;
 }
 
 template <typename T, typename Comp>
-constexpr const T& max(const T& a, const T& b, Comp comp) {
+[[nodiscard]] constexpr const T& max(const T& a, const T& b, Comp comp) {
     return comp(a, b) ? b : a;
 }
 
 template <typename T>
-constexpr T min(std::initializer_list<T> il) {
+[[nodiscard]] constexpr T min(std::initializer_list<T> il) {
     const T* best = il.begin();
     for(const T* it = il.begin(); it != il.end(); ++it) {
         if(*it < *best) best = it;
@@ -67,7 +68,7 @@ constexpr T min(std::initializer_list<T> il) {
 }
 
 template <typename T>
-constexpr T max(std::initializer_list<T> il) {
+[[nodiscard]] constexpr T max(std::initializer_list<T> il) {
     const T* best = il.begin();
     for(const T* it = il.begin(); it != il.end(); ++it) {
         if(*best < *it) best = it;
@@ -76,17 +77,18 @@ constexpr T max(std::initializer_list<T> il) {
 }
 
 template <typename T>
-constexpr std::pair<const T&, const T&> minmax(const T& a, const T& b) {
+[[nodiscard]] constexpr std::pair<const T&, const T&> minmax(const T& a, const T& b) {
     return (b < a) ? std::pair<const T&, const T&>(b, a) : std::pair<const T&, const T&>(a, b);
 }
 
 template <typename T>
-constexpr const T& clamp(const T& v, const T& lo, const T& hi) {
+[[nodiscard]] constexpr const T& clamp(const T& v, const T& lo, const T& hi) {
+    assert(!(hi < lo) && "clamp bounds are inverted");
     return (v < lo) ? lo : (hi < v) ? hi : v;
 }
 
 template <typename It, typename Comp = detail::less_t>
-constexpr It min_element(It first, It last, Comp comp = {}) {
+[[nodiscard]] constexpr It min_element(It first, It last, Comp comp = {}) {
     It best = first;
     if(first == last) return best;
     while(++first != last) {
@@ -96,7 +98,7 @@ constexpr It min_element(It first, It last, Comp comp = {}) {
 }
 
 template <typename It, typename Comp = detail::less_t>
-constexpr It max_element(It first, It last, Comp comp = {}) {
+[[nodiscard]] constexpr It max_element(It first, It last, Comp comp = {}) {
     It best = first;
     if(first == last) return best;
     while(++first != last) {
@@ -108,7 +110,7 @@ constexpr It max_element(It first, It last, Comp comp = {}) {
 // ---- non-modifying ----
 
 template <typename It, typename Pred>
-constexpr It find_if(It first, It last, Pred pred) {
+[[nodiscard]] constexpr It find_if(It first, It last, Pred pred) {
     for(; first != last; ++first) {
         if(pred(*first)) break;
     }
@@ -116,7 +118,7 @@ constexpr It find_if(It first, It last, Pred pred) {
 }
 
 template <typename It, typename Pred>
-constexpr It find_if_not(It first, It last, Pred pred) {
+[[nodiscard]] constexpr It find_if_not(It first, It last, Pred pred) {
     for(; first != last; ++first) {
         if(!pred(*first)) break;
     }
@@ -124,7 +126,7 @@ constexpr It find_if_not(It first, It last, Pred pred) {
 }
 
 template <typename It, typename T>
-constexpr It find(It first, It last, const T& val) {
+[[nodiscard]] constexpr It find(It first, It last, const T& val) {
     for(; first != last; ++first) {
         if(*first == val) break;
     }
@@ -132,22 +134,22 @@ constexpr It find(It first, It last, const T& val) {
 }
 
 template <typename It, typename Pred>
-constexpr bool any_of(It first, It last, Pred pred) {
+[[nodiscard]] constexpr bool any_of(It first, It last, Pred pred) {
     return Mc::find_if(first, last, pred) != last;
 }
 
 template <typename It, typename Pred>
-constexpr bool all_of(It first, It last, Pred pred) {
+[[nodiscard]] constexpr bool all_of(It first, It last, Pred pred) {
     return Mc::find_if_not(first, last, pred) == last;
 }
 
 template <typename It, typename Pred>
-constexpr bool none_of(It first, It last, Pred pred) {
+[[nodiscard]] constexpr bool none_of(It first, It last, Pred pred) {
     return Mc::find_if(first, last, pred) == last;
 }
 
 template <typename It, typename Pred>
-constexpr std::ptrdiff_t count_if(It first, It last, Pred pred) {
+[[nodiscard]] constexpr std::ptrdiff_t count_if(It first, It last, Pred pred) {
     std::ptrdiff_t n = 0;
     for(; first != last; ++first) {
         if(pred(*first)) ++n;
@@ -156,7 +158,7 @@ constexpr std::ptrdiff_t count_if(It first, It last, Pred pred) {
 }
 
 template <typename It, typename T>
-constexpr std::ptrdiff_t count(It first, It last, const T& val) {
+[[nodiscard]] constexpr std::ptrdiff_t count(It first, It last, const T& val) {
     std::ptrdiff_t n = 0;
     for(; first != last; ++first) {
         if(*first == val) ++n;
@@ -165,7 +167,7 @@ constexpr std::ptrdiff_t count(It first, It last, const T& val) {
 }
 
 template <typename It1, typename It2, typename Pred = detail::equal_t>
-constexpr bool equal(It1 first1, It1 last1, It2 first2, It2 last2, Pred pred = {}) {
+[[nodiscard]] constexpr bool equal(It1 first1, It1 last1, It2 first2, It2 last2, Pred pred = {}) {
     for(; first1 != last1 && first2 != last2; ++first1, ++first2) {
         if(!pred(*first1, *first2)) return false;
     }
@@ -173,7 +175,7 @@ constexpr bool equal(It1 first1, It1 last1, It2 first2, It2 last2, Pred pred = {
 }
 
 template <typename It1, typename It2, typename Pred = detail::equal_t>
-constexpr bool equal(It1 first1, It1 last1, It2 first2, Pred pred = {}) {
+[[nodiscard]] constexpr bool equal(It1 first1, It1 last1, It2 first2, Pred pred = {}) {
     for(; first1 != last1; ++first1, ++first2) {
         if(!pred(*first1, *first2)) return false;
     }
@@ -181,7 +183,7 @@ constexpr bool equal(It1 first1, It1 last1, It2 first2, Pred pred = {}) {
 }
 
 template <typename It1, typename It2, typename Pred = detail::equal_t>
-constexpr It1 search(It1 first, It1 last, It2 s_first, It2 s_last, Pred pred = {}) {
+[[nodiscard]] constexpr It1 search(It1 first, It1 last, It2 s_first, It2 s_last, Pred pred = {}) {
     for(;; ++first) {
         It1 it = first;
         for(It2 s = s_first;; ++it, ++s) {
@@ -193,7 +195,7 @@ constexpr It1 search(It1 first, It1 last, It2 s_first, It2 s_last, Pred pred = {
 }
 
 template <typename It1, typename It2, typename Comp = detail::less_t>
-constexpr bool lexicographical_compare(It1 first1, It1 last1, It2 first2, It2 last2, Comp comp = {}) {
+[[nodiscard]] constexpr bool lexicographical_compare(It1 first1, It1 last1, It2 first2, It2 last2, Comp comp = {}) {
     for(; first1 != last1 && first2 != last2; ++first1, ++first2) {
         if(comp(*first1, *first2)) return true;
         if(comp(*first2, *first1)) return false;
@@ -202,7 +204,7 @@ constexpr bool lexicographical_compare(It1 first1, It1 last1, It2 first2, It2 la
 }
 
 template <typename It, typename Comp = detail::less_t>
-constexpr bool is_sorted(It first, It last, Comp comp = {}) {
+[[nodiscard]] constexpr bool is_sorted(It first, It last, Comp comp = {}) {
     if(first == last) return true;
     for(It next = first; ++next != last; first = next) {
         if(comp(*next, *first)) return false;
@@ -213,7 +215,7 @@ constexpr bool is_sorted(It first, It last, Comp comp = {}) {
 // ---- binary search (random access) ----
 
 template <typename It, typename Pred>
-constexpr It partition_point(It first, It last, Pred pred) {
+[[nodiscard]] constexpr It partition_point(It first, It last, Pred pred) {
     auto len = last - first;
     while(len > 0) {
         const auto half = len / 2;
@@ -229,17 +231,17 @@ constexpr It partition_point(It first, It last, Pred pred) {
 }
 
 template <typename It, typename T, typename Comp = detail::less_t>
-constexpr It lower_bound(It first, It last, const T& val, Comp comp = {}) {
+[[nodiscard]] constexpr It lower_bound(It first, It last, const T& val, Comp comp = {}) {
     return Mc::partition_point(first, last, [&](const auto& e) -> bool { return comp(e, val); });
 }
 
 template <typename It, typename T, typename Comp = detail::less_t>
-constexpr It upper_bound(It first, It last, const T& val, Comp comp = {}) {
+[[nodiscard]] constexpr It upper_bound(It first, It last, const T& val, Comp comp = {}) {
     return Mc::partition_point(first, last, [&](const auto& e) -> bool { return !comp(val, e); });
 }
 
 template <typename It, typename T, typename Comp = detail::less_t>
-constexpr bool binary_search(It first, It last, const T& val, Comp comp = {}) {
+[[nodiscard]] constexpr bool binary_search(It first, It last, const T& val, Comp comp = {}) {
     first = Mc::lower_bound(first, last, val, comp);
     return first != last && !comp(val, *first);
 }
@@ -290,7 +292,7 @@ constexpr void replace_if(It first, It last, Pred pred, const T& new_value) {
 }
 
 template <typename It, typename Pred = detail::equal_t>
-constexpr It unique(It first, It last, Pred pred = {}) {
+[[nodiscard]] constexpr It unique(It first, It last, Pred pred = {}) {
     if(first == last) return last;
     // start at the first adjacent pair of equals, so that no element is ever moved onto itself
     It next = first;
@@ -405,7 +407,7 @@ constexpr Out set_union(It1 first1, It1 last1, It2 first2, It2 last2, Out out, C
 }
 
 template <typename It1, typename It2, typename Comp = detail::less_t>
-constexpr bool includes(It1 first1, It1 last1, It2 first2, It2 last2, Comp comp = {}) {
+[[nodiscard]] constexpr bool includes(It1 first1, It1 last1, It2 first2, It2 last2, Comp comp = {}) {
     for(; first2 != last2; ++first1) {
         if(first1 == last1 || comp(*first2, *first1)) return false;
         if(!comp(*first1, *first2)) ++first2;
@@ -471,6 +473,26 @@ constexpr void sort_heap(It first, It last, Comp comp = {}) {
 
 namespace detail {
 inline constexpr std::ptrdiff_t insertion_sort_threshold = 16;
+
+// how many bad pivots introsort/introselect take on n elements before they fall back to a heap
+constexpr int max_depth(std::ptrdiff_t n) {
+    int depth = 0;
+    for(; n > 1; n >>= 1) depth += 2;
+    return depth;
+}
+
+// leaves the smallest middle - first elements in [first, middle) as a heap, so their largest is at first
+template <typename It, typename Comp>
+constexpr void heap_select(It first, It middle, It last, Comp& comp) {
+    Mc::make_heap(first, middle, comp);
+    const std::ptrdiff_t len = middle - first;
+    for(It it = middle; it != last; ++it) {
+        if(comp(*it, *first)) {
+            detail::iter_swap(it, first);
+            detail::sift_down(first, len, 0, comp);
+        }
+    }
+}
 
 template <typename It, typename Comp>
 constexpr void insertion_sort(It first, It last, Comp& comp) {
@@ -574,16 +596,18 @@ void merge_sort(It first, It last, Buf& buf, Comp& comp) {
 template <typename It, typename Comp = detail::less_t>
 constexpr void sort(It first, It last, Comp comp = {}) {
     if(last - first < 2) return;
-    int depth_limit = 0;
-    for(auto n = last - first; n > 1; n >>= 1) depth_limit += 2;
-    detail::introsort_loop(first, last, depth_limit, comp);
+    detail::introsort_loop(first, last, detail::max_depth(last - first), comp);
     detail::insertion_sort(first, last, comp);
 }
 
 template <typename It, typename Comp = detail::less_t>
 void stable_sort(It first, It last, Comp comp = {}) {
     const std::ptrdiff_t len = last - first;
-    if(len < 2) return;
+    if(len <= detail::insertion_sort_threshold) {
+        // merge_sort wouldn't touch the buffer
+        detail::insertion_sort(first, last, comp);
+        return;
+    }
     std::vector<detail::iter_value_t<It>> buf;
     buf.reserve(static_cast<size_t>(len / 2 + 1));
     detail::merge_sort(first, last, buf, comp);
@@ -614,21 +638,20 @@ void inplace_merge(It first, It middle, It last, Comp comp = {}) {
 template <typename It, typename Comp = detail::less_t>
 constexpr void partial_sort(It first, It middle, It last, Comp comp = {}) {
     if(first == middle) return;
-    Mc::make_heap(first, middle, comp);
-    const std::ptrdiff_t len = middle - first;
-    for(It it = middle; it != last; ++it) {
-        if(comp(*it, *first)) {
-            detail::iter_swap(it, first);
-            detail::sift_down(first, len, 0, comp);
-        }
-    }
+    detail::heap_select(first, middle, last, comp);
     Mc::sort_heap(first, middle, comp);
 }
 
 template <typename It, typename Comp = detail::less_t>
 constexpr void nth_element(It first, It nth, It last, Comp comp = {}) {
     if(nth == last) return;
+    int depth = detail::max_depth(last - first);
     while(last - first > 3) {
+        if(depth-- == 0) {
+            detail::heap_select(first, nth + 1, last, comp);
+            detail::iter_swap(first, nth);
+            return;
+        }
         It cut = detail::partition_pivot(first, last, comp);
         if(cut <= nth) {
             first = cut;

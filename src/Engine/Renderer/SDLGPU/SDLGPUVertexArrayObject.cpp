@@ -265,7 +265,7 @@ void SDLGPUVertexArrayObject::uploadPartialUpdates() {
     if(m_dirtyIndices.empty()) return;
 
     Mc::ranges::sort(m_dirtyIndices);
-    m_dirtyIndices.erase(Mc::unique(m_dirtyIndices.begin(), m_dirtyIndices.end()), m_dirtyIndices.end());
+    m_dirtyIndices.erase(Mc::ranges::unique(m_dirtyIndices), m_dirtyIndices.end());
 
     // bridging a small gap drags a few untouched vertices along with the run, which is far cheaper
     // than the extra copy command it saves

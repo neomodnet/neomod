@@ -84,7 +84,6 @@ class DifficultyHitObject {
 
     [[nodiscard]] inline i32 getDuration() const {
         // Sanity clamp because of that one Aspire map
-        // (MSVC std::clamp doesn't like when MAX < MIN)
         return Mc::max(0, endTime - time);
     }
 

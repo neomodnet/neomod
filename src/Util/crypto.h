@@ -47,10 +47,10 @@ template <std::integral T = u64>
 }
 
 // fill a contiguous container/array of trivially copyable elements with random bytes
-template <typename R>
-    requires std::is_trivially_copyable_v<std::remove_pointer_t<decltype(std::data(std::declval<R&>()))>>
+template <typename R, typename T = std::remove_pointer_t<decltype(std::data(std::declval<R&>()))>>
+    requires std::is_trivially_copyable_v<T> && (!std::is_const_v<T>)
 void get_rand(R& out) {
-    get_bytes(std::span{reinterpret_cast<u8*>(std::data(out)), std::size(out) * sizeof(*std::data(out))});
+    get_bytes(std::span{reinterpret_cast<u8*>(std::data(out)), std::size(out) * sizeof(T)});
 }
 }  // namespace rng
 

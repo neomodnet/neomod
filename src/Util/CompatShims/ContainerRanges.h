@@ -64,7 +64,7 @@ constexpr forceinline auto projected(Comp comp, Proj proj) {
 }  // namespace detail
 
 template <typename R, typename T, typename Proj = std::identity>
-constexpr forceinline auto find(R& r, const T& val, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline auto find(R& r, const T& val, Proj proj = {}) {
     if constexpr(std::is_same_v<Proj, std::identity>) {
         return Mc::find(std::begin(r), std::end(r), val);
     } else {
@@ -77,7 +77,7 @@ constexpr forceinline auto find(R& r, const T& val, Proj proj = {}) {
 }
 
 template <typename R, typename Pred, typename Proj = std::identity>
-constexpr forceinline auto find_if(R& r, Pred pred, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline auto find_if(R& r, Pred pred, Proj proj = {}) {
     auto it = std::begin(r);
     for(const auto end = std::end(r); it != end; ++it) {
         if(std::invoke(pred, std::invoke(proj, *it))) break;
@@ -86,12 +86,12 @@ constexpr forceinline auto find_if(R& r, Pred pred, Proj proj = {}) {
 }
 
 template <typename R, typename T, typename Proj = std::identity>
-constexpr forceinline bool contains(const R& r, const T& val, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline bool contains(const R& r, const T& val, Proj proj = {}) {
     return Mc::ranges::find(r, val, proj) != std::end(r);
 }
 
 template <typename R, typename Pred, typename Proj = std::identity>
-constexpr forceinline bool any_of(R&& r, Pred pred, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline bool any_of(R&& r, Pred pred, Proj proj = {}) {
     for(auto&& e : r) {
         if(std::invoke(pred, std::invoke(proj, e))) return true;
     }
@@ -99,7 +99,7 @@ constexpr forceinline bool any_of(R&& r, Pred pred, Proj proj = {}) {
 }
 
 template <typename R, typename Pred, typename Proj = std::identity>
-constexpr forceinline bool all_of(R&& r, Pred pred, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline bool all_of(R&& r, Pred pred, Proj proj = {}) {
     for(auto&& e : r) {
         if(!std::invoke(pred, std::invoke(proj, e))) return false;
     }
@@ -107,12 +107,12 @@ constexpr forceinline bool all_of(R&& r, Pred pred, Proj proj = {}) {
 }
 
 template <typename R, typename Pred, typename Proj = std::identity>
-constexpr forceinline bool none_of(R&& r, Pred pred, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline bool none_of(R&& r, Pred pred, Proj proj = {}) {
     return !Mc::ranges::any_of(r, pred, proj);
 }
 
 template <typename R, typename Pred, typename Proj = std::identity>
-constexpr forceinline std::ptrdiff_t count_if(R&& r, Pred pred, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline std::ptrdiff_t count_if(R&& r, Pred pred, Proj proj = {}) {
     std::ptrdiff_t n = 0;
     for(auto&& e : r) {
         if(std::invoke(pred, std::invoke(proj, e))) ++n;
@@ -121,7 +121,7 @@ constexpr forceinline std::ptrdiff_t count_if(R&& r, Pred pred, Proj proj = {}) 
 }
 
 template <typename R, typename T, typename Proj = std::identity>
-constexpr forceinline std::ptrdiff_t count(R&& r, const T& val, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline std::ptrdiff_t count(R&& r, const T& val, Proj proj = {}) {
     if constexpr(std::is_same_v<Proj, std::identity>) {
         return Mc::count(std::begin(r), std::end(r), val);
     } else {
@@ -130,13 +130,41 @@ constexpr forceinline std::ptrdiff_t count(R&& r, const T& val, Proj proj = {}) 
 }
 
 template <typename R1, typename R2, typename Pred = std::equal_to<>>
-constexpr forceinline bool equal(const R1& r1, const R2& r2, Pred pred = {}) {
+[[nodiscard]] constexpr forceinline bool equal(const R1& r1, const R2& r2, Pred pred = {}) {
     return Mc::equal(std::begin(r1), std::end(r1), std::begin(r2), std::end(r2), pred);
 }
 
 template <typename R, typename T>
 constexpr forceinline void replace(R&& r, const T& old_value, const T& new_value) {
     Mc::replace(std::begin(r), std::end(r), old_value, new_value);
+}
+
+template <typename R, typename T>
+constexpr forceinline void fill(R&& r, const T& val) {
+    Mc::fill(std::begin(r), std::end(r), val);
+}
+
+// returns the end of the output
+template <typename R, typename Out, typename Op, typename Proj = std::identity>
+constexpr forceinline Out transform(R&& r, Out out, Op op, Proj proj = {}) {
+    for(auto&& e : r) {
+        *out = std::invoke(op, std::invoke(proj, e));
+        ++out;
+    }
+    return out;
+}
+
+// returns the new end, like std::ranges::unique(r).begin()
+template <typename R, typename Pred = std::equal_to<>, typename Proj = std::identity>
+[[nodiscard]] constexpr forceinline auto unique(R& r, Pred pred = {}, Proj proj = {}) {
+    return Mc::unique(std::begin(r), std::end(r), detail::projected(pred, proj));
+}
+
+// returns the start of the second group, like std::ranges::stable_partition(r).begin()
+template <typename R, typename Pred, typename Proj = std::identity>
+constexpr forceinline auto stable_partition(R& r, Pred pred, Proj proj = {}) {
+    return Mc::stable_partition(std::begin(r), std::end(r),
+                                [pred, proj](auto&& e) -> bool { return std::invoke(pred, std::invoke(proj, e)); });
 }
 
 template <typename R, typename Comp = std::less<>, typename Proj = std::identity>
@@ -150,24 +178,24 @@ constexpr forceinline void stable_sort(R&& r, Comp comp = {}, Proj proj = {}) {
 }
 
 template <typename R, typename Comp = std::less<>, typename Proj = std::identity>
-constexpr forceinline auto min_element(R& r, Comp comp = {}, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline auto min_element(R& r, Comp comp = {}, Proj proj = {}) {
     return Mc::min_element(std::begin(r), std::end(r), detail::projected(comp, proj));
 }
 
 template <typename R, typename Comp = std::less<>, typename Proj = std::identity>
-constexpr forceinline auto max_element(R& r, Comp comp = {}, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline auto max_element(R& r, Comp comp = {}, Proj proj = {}) {
     return Mc::max_element(std::begin(r), std::end(r), detail::projected(comp, proj));
 }
 
 template <typename R, typename T, typename Comp = std::less<>, typename Proj = std::identity>
-constexpr forceinline auto lower_bound(R& r, const T& val, Comp comp = {}, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline auto lower_bound(R& r, const T& val, Comp comp = {}, Proj proj = {}) {
     return Mc::lower_bound(std::begin(r), std::end(r), val, [comp, proj](auto&& e, const T& v) -> bool {
         return std::invoke(comp, std::invoke(proj, e), v);
     });
 }
 
 template <typename R, typename T, typename Comp = std::less<>, typename Proj = std::identity>
-constexpr forceinline auto upper_bound(R& r, const T& val, Comp comp = {}, Proj proj = {}) {
+[[nodiscard]] constexpr forceinline auto upper_bound(R& r, const T& val, Comp comp = {}, Proj proj = {}) {
     return Mc::upper_bound(std::begin(r), std::end(r), val, [comp, proj](const T& v, auto&& e) -> bool {
         return std::invoke(comp, v, std::invoke(proj, e));
     });

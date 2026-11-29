@@ -113,8 +113,7 @@ Async::CancellableHandle<void> submit_export(std::set<ExportContext> contexts, A
 
                 // a collection lists a set folder once per difficulty
                 Mc::ranges::sort(real_mapfolders);
-                real_mapfolders.erase(Mc::unique(real_mapfolders.begin(), real_mapfolders.end()),
-                                      real_mapfolders.end());
+                real_mapfolders.erase(Mc::ranges::unique(real_mapfolders), real_mapfolders.end());
 
                 size_t total_chunk = real_mapfolders.size();
                 size_t current_processing = 0;

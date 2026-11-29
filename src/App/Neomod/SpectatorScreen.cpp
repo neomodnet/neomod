@@ -168,11 +168,10 @@ void SpectatorScreen::controlClientState() {
         i32 last_music_pos = -1000;
         if(!map_iface->judge->replay.empty()) last_music_pos = map_iface->judge->replay.back().cur_music_pos;
 
-        auto it =
-            Mc::find_if(this->player_updates.begin(), this->player_updates.end(), [&](const RemotePlayerUpdate &u) {
-                return u.music_pos < last_music_pos || u.map_md5 != map_iface->beatmap->getMD5() ||
-                       u.action != LiveReplayAction::NONE;
-            });
+        auto it = Mc::ranges::find_if(this->player_updates, [&](const RemotePlayerUpdate &u) {
+            return u.music_pos < last_music_pos || u.map_md5 != map_iface->beatmap->getMD5() ||
+                   u.action != LiveReplayAction::NONE;
+        });
         for(auto u = this->player_updates.begin(); u != it; u++) {
             for(auto frame : u->replay_frames) {
                 map_iface->judge->replay.push_back(frame);
@@ -237,8 +236,8 @@ void SpectatorScreen::controlClientState() {
     // clear all frames that aren't from the remote player's current map
     // (so we can be sure that user_info->map_md5 is our target)
     UserInfo *user_info = BANCHO::User::get_user_info(BanchoState::spectated_player_id, true);
-    auto it = Mc::find_if(this->player_updates.begin(), this->player_updates.end(),
-                          [&](const RemotePlayerUpdate &u) { return u.map_md5 == user_info->map_md5; });
+    auto it = Mc::ranges::find_if(this->player_updates,
+                                  [&](const RemotePlayerUpdate &u) { return u.map_md5 == user_info->map_md5; });
     this->player_updates.erase(this->player_updates.begin(), it);
 
     // check if we need to switch map

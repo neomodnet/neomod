@@ -516,7 +516,7 @@ int runCrosscheck(const std::vector<std::string> &argv) {
             std::vector<int> prefixes = {0, 1, 2, n / 13, n / 7, n / 3, n / 2, (2 * n) / 3, n - 2, n - 1};
             std::erase_if(prefixes, [n](int k) { return k < 0 || k >= n; });
             Mc::ranges::sort(prefixes);
-            prefixes.erase(Mc::unique(prefixes.begin(), prefixes.end()), prefixes.end());
+            prefixes.erase(Mc::ranges::unique(prefixes), prefixes.end());
             for(const int k : prefixes) {
                 DiffCalc::LOAD_DIFFOBJ_RESULT freshLoad = load();
                 const CalcSnapshot truncatedFresh = calcOnce(freshLoad, setup, k, &freshLoad.strainState);

@@ -3025,7 +3025,7 @@ void SongBrowserImpl::onSearchUpdate() {
         this->carousel->clearRows();
 
         // reset all search flags
-        Mc::fill(this->data.diffMatch.begin(), this->data.diffMatch.end(), true);
+        Mc::ranges::fill(this->data.diffMatch, true);
         this->shownSearch = this->lastSearch;
 
         // this also rebuilds the visible buttons list

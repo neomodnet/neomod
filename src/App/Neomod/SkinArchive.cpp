@@ -219,7 +219,7 @@ ExportResult run(const Job &job) {
         }
 
         Mc::ranges::sort(left_to_default);
-        left_to_default.erase(Mc::unique(left_to_default.begin(), left_to_default.end()), left_to_default.end());
+        left_to_default.erase(Mc::ranges::unique(left_to_default), left_to_default.end());
     }
 
     Archive::Writer ar(ARCHIVE_CHARSET);

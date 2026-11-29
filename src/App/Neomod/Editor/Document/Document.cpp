@@ -800,7 +800,7 @@ bool Document::derive() {
         }
     }
     Mc::ranges::sort(this->bookmarks);
-    this->bookmarks.erase(Mc::unique(this->bookmarks.begin(), this->bookmarks.end()), this->bookmarks.end());
+    this->bookmarks.erase(Mc::ranges::unique(this->bookmarks), this->bookmarks.end());
 
     this->breaks.clear();
     this->background.clear();
@@ -842,7 +842,7 @@ bool Document::derive() {
 bool Document::patch() {
     if(this->reshaped || !this->objectsInOrder || this->rewritten.empty()) return false;
     Mc::ranges::sort(this->rewritten);
-    this->rewritten.erase(Mc::unique(this->rewritten.begin(), this->rewritten.end()), this->rewritten.end());
+    this->rewritten.erase(Mc::ranges::unique(this->rewritten), this->rewritten.end());
 
     // each line now: an object line, read again in its slot (the objects in play order are the object lines in order,
     // so the place a line has among them is the place its object has), or a break line
@@ -998,7 +998,7 @@ void Document::Change::remove(std::span<const Id> ids) {
     }
     // the last first: each leaves the lines before it where they were (and so they go in one pass)
     Mc::ranges::sort(at, std::greater<>{});
-    at.erase(Mc::unique(at.begin(), at.end()), at.end());
+    at.erase(Mc::ranges::unique(at), at.end());
     std::vector<Splice> splices;
     splices.reserve(at.size());
     for(const uSz i : at) splices.push_back({.at = i, .removed = {d.lines[i]}, .inserted = {}, .reorder = false});

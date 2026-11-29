@@ -197,7 +197,7 @@ std::vector<i32> SampleSets::indicesIn(std::span<const std::string> files) {
             if(!Mc::ranges::contains(indices, index)) indices.push_back(index);
         }
     }
-    Mc::sort(indices.begin(), indices.end());
+    Mc::ranges::sort(indices);
     return indices;
 }
 

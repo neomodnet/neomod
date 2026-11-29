@@ -1325,7 +1325,7 @@ void Storyboard::load(bool visualsOnly) {
     // on the leaderboard.
     std::vector<std::pair<std::string, std::string>> used = std::move(sb.used);
     Mc::ranges::sort(used);
-    used.erase(Mc::unique(used.begin(), used.end()), used.end());
+    used.erase(Mc::ranges::unique(used), used.end());
     sb.hashing = Async::submit(
         [folder = sb.folder, used = std::move(used), osb = sb.hasOsb ? std::optional{sb.osbHash} : std::nullopt]() {
             std::string manifest = fmt::format("osb\t{}\n", osb ? osb->to_chars().string() : "-");

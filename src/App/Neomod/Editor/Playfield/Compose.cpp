@@ -197,7 +197,7 @@ bool Compose::isSelected(Document::Id id) const {
 
 void Compose::select(std::vector<Document::Id> ids) {
     Mc::ranges::sort(ids);
-    ids.erase(Mc::unique(ids.begin(), ids.end()), ids.end());
+    ids.erase(Mc::ranges::unique(ids), ids.end());
     if(ids == this->selection) return;
     this->selection = std::move(ids);
     this->selectionChanged();
@@ -1321,7 +1321,7 @@ std::optional<std::vector<Document::Id>> Compose::replacedBy(std::span<const HO>
         times.push_back(record.time);
     }
     Mc::ranges::sort(times);
-    times.erase(Mc::unique(times.begin(), times.end()), times.end());
+    times.erase(Mc::ranges::unique(times), times.end());
     const MapObjects &objects = *this->state.objects;
     std::vector<Document::Id> replaced;
     if(!this->previewing) {

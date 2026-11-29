@@ -65,7 +65,7 @@ bool is_comment(const std::string_view str, const std::string_view token) noexce
 
 void lower_inplace(std::string& str) noexcept {
     if(str.empty()) return;
-    Mc::transform(str.begin(), str.end(), str.begin(), [](unsigned char c) { return ascii_tolower(c); });
+    Mc::ranges::transform(str, str.begin(), [](unsigned char c) { return ascii_tolower(c); });
 }
 
 std::string to_lower(const std::string_view str) noexcept {

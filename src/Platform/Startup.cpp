@@ -137,8 +137,7 @@ void resolve() {
     } else {
         // the ones a start stopped in come last
         renderers = built;
-        Mc::stable_partition(renderers.begin(), renderers.end(),
-                             [](Renderer r) { return !Mc::ranges::contains(s_stoppedIn, r); });
+        Mc::ranges::stable_partition(renderers, [](Renderer r) { return !Mc::ranges::contains(s_stoppedIn, r); });
         if(has_arg(REND_HEADLESS)) {
             // headless sets up its video driver for one renderer, which only a switch picks
             renderers.resize(1);
