@@ -405,6 +405,15 @@ void AlgorithmsTest::update() {
             Mc::inplace_merge(mk.begin(), mk.begin() + n / 2, mk.end(), by_key);
             std::inplace_merge(sk.begin(), sk.begin() + n / 2, sk.end(), by_key);
             sorts = sorts && mk == sk;
+            // numbers sort with a quicksort: a comparator that sees only the high bits shows whether equal ones kept
+            // their order
+            std::vector<i64> mh(in.size()), sh;
+            for(int i = 0; i < (int)n; i++) mh[i] = (i64)in[i] * 8192 + i;
+            sh = mh;
+            const auto high = [](i64 a, i64 b) { return a >> 13 < b >> 13; };
+            Mc::stable_sort(mh.begin(), mh.end(), high);
+            std::stable_sort(sh.begin(), sh.end(), high);
+            sorts = sorts && mh == sh;
 
             if(n > 0) {
                 auto p = in, q = in;

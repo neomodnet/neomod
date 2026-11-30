@@ -838,19 +838,25 @@ neverinline constexpr void heap_sort(It first, It last, Comp& comp) {
     Mc::sort_heap(first, last, comp);
 }
 
+// the iterators step with ++ and -- like in the libc++ insertion sort: clang compiles that into a faster inner loop than
+// first + 1 and i - 1
 template <typename It, typename Comp>
 constexpr void insertion_sort(It first, It last, Comp& comp) {
     if(first == last) return;
-    for(It i = first + 1; i != last; ++i) {
-        It j = i - 1;
-        if(!comp(*i, *j)) continue;
-        iter_value_t<It> val = std::move(*i);
-        It hole = i;
-        do {
-            *hole = std::move(*j);
-            hole = j;
-        } while(hole != first && comp(val, *--j));
-        *hole = std::move(val);
+    It i = first;
+    for(++i; i != last; ++i) {
+        It j = i;
+        --j;
+        if(comp(*i, *j)) {
+            iter_value_t<It> val = std::move(*i);
+            It k = j;
+            j = i;
+            do {
+                *j = std::move(*k);
+                j = k;
+            } while(j != first && comp(val, *--k));
+            *j = std::move(val);
+        }
     }
 }
 
@@ -872,9 +878,9 @@ constexpr void unguarded_insertion_sort(It first, It last, [[maybe_unused]] It o
     }
 }
 
-// insertion sort that gives up once it has moved more than 8 elements. returns whether the range ended up sorted.
+// insertion sort that gives up once it has moved more than limit elements. returns whether the range ended up sorted.
 template <typename It, typename Comp>
-neverinline constexpr bool partial_insertion_sort(It first, It last, Comp& comp) {
+neverinline constexpr bool partial_insertion_sort(It first, It last, Comp& comp, std::ptrdiff_t limit = 8) {
     if(first == last) return true;
     std::ptrdiff_t moved = 0;
     for(It i = first + 1; i != last; ++i) {
@@ -888,7 +894,7 @@ neverinline constexpr bool partial_insertion_sort(It first, It last, Comp& comp)
         } while(hole != first && comp(val, *--j));
         *hole = std::move(val);
         moved += i - hole;
-        if(moved > 8) return i + 1 == last;
+        if(moved > limit) return i + 1 == last;
     }
     return true;
 }
@@ -1262,24 +1268,27 @@ constexpr void partial_sort(It first, It middle, It last, Comp comp = {}) {
 // ---- stable sorting (random access) ----
 
 namespace detail {
-// the length that shorter runs get extended to with an insertion sort: all of n up to 16, else between 8 and 16, picked
-// so that n divided by it is a power of two or slightly less, which keeps the merges of random input balanced
-constexpr std::ptrdiff_t min_run_length(std::ptrdiff_t n) {
-    if(n <= 16) return n;
-    std::ptrdiff_t rounded_up = 0;
-    for(; n >= 16; n >>= 1) rounded_up |= n & 1;
-    return n + rounded_up;
-}
+// comparisons of these elements are cheap and compile without branches, so partitioning them costs no mispredictions:
+// they sort faster with a stable quicksort than with merges
+template <typename T>
+concept branchless_order = std::is_arithmetic_v<T> || std::is_enum_v<T>;
 
-// inserts each element of [sorted_end, last) into the sorted range [first, sorted_end)
-template <typename It, typename Comp>
-void insert_sorted(It first, It sorted_end, It last, Comp& comp) {
-    for(It i = sorted_end; i != last; ++i) {
-        iter_value_t<It> val = std::move(*i);
-        It j = i;
-        for(; j != first && comp(val, *(j - 1)); --j) *j = std::move(*(j - 1));
-        *j = std::move(val);
-    }
+// elements that are cheap to move and, most likely, to compare: plain values. pointers usually get compared by what they
+// point to.
+template <typename T>
+concept cheap_element = std::is_trivially_copyable_v<T> && !std::is_pointer_v<T> && sizeof(T) <= 64;
+
+// the length that short runs get extended to with an insertion sort, picked so that n divided by it is a power of two
+// or slightly less, which keeps the merges of random input balanced. for cheap elements, it is between 32 and 64: an
+// insertion sort mispredicts about one branch per element, a merge half a branch per element and level. otherwise it
+// is between 8 and 16, which saves comparisons.
+template <typename T>
+constexpr std::ptrdiff_t min_run_length(std::ptrdiff_t n) {
+    constexpr std::ptrdiff_t most = cheap_element<T> ? 64 : 16;
+    if(n <= most) return n;
+    std::ptrdiff_t rounded_up = 0;
+    for(; n >= most; n >>= 1) rounded_up |= n & 1;
+    return n + rounded_up;
 }
 
 // the length of the run at first: non-descending, or strictly descending, which gets reversed (it holds no equal
@@ -1371,26 +1380,69 @@ struct flipped {
     }
 };
 
-// merges [l, l_end) and [r, r_end) into out, taking from l on ties. out may run into [r, r_end) from behind, as in a
-// merge back into the range that r is part of: whatever is left of r is in place already.
-template <typename L, typename R, typename Out, typename Comp>
-void merge_into(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
-    while(l != l_end && r != r_end) {
-        if(comp(*r, *l)) {
-            *out = std::move(*r);
-            ++r;
-        } else {
-            *out = std::move(*l);
-            ++l;
+// an output iterator into raw storage: assigning to *out constructs the element there
+template <typename T>
+struct construct_out {
+    T* p;
+    struct slot {
+        T* p;
+        template <typename V>
+        slot& operator=(V&& v) {
+            ::new(static_cast<void*>(this->p)) T(std::forward<V>(v));
+            return *this;
         }
-        ++out;
+    };
+    slot operator*() const { return {this->p}; }
+    construct_out& operator++() {
+        ++this->p;
+        return *this;
+    }
+};
+
+// merges [l, l_end) and [r, r_end) into out, taking from l on ties. unless Disjoint, out may run into [r, r_end) from
+// behind, as in a merge back into the range that r is part of: whatever is left of r is in place already.
+template <bool Disjoint, typename L, typename R, typename Out, typename Comp>
+void merge_into(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
+    if constexpr(branchless_order<deref_t<L>>) {
+        // only the side just taken from can run out. checking just that one keeps the arms apart, so that clang doesn't
+        // turn them into selects: a merge of long runs costs more without its well predicted branches.
+        if(l != l_end && r != r_end) {
+            for(;;) {
+                if(comp(*r, *l)) {
+                    *out = std::move(*r);
+                    ++out;
+                    if(++r == r_end) break;
+                } else {
+                    *out = std::move(*l);
+                    ++out;
+                    if(++l == l_end) break;
+                }
+            }
+        }
+    } else {
+        for(; l != l_end; ++out) {
+            if(r == r_end) {
+                for(; l != l_end; ++l, ++out) *out = std::move(*l);
+                return;
+            }
+            if(comp(*r, *l)) {
+                *out = std::move(*r);
+                ++r;
+            } else {
+                *out = std::move(*l);
+                ++l;
+            }
+        }
     }
     for(; l != l_end; ++l, ++out) *out = std::move(*l);
+    if constexpr(Disjoint) {
+        for(; r != r_end; ++r, ++out) *out = std::move(*r);
+    }
 }
 
 // merge_into for runs that follow each other in long stretches: a run that wins 7 times in a row likely goes on, so its
 // stretch gets galloped to the end and moved in one go (timsort). the bookkeeping slows down merges of interleaved runs.
-template <typename L, typename R, typename Out, typename Comp>
+template <bool Disjoint, typename L, typename R, typename Out, typename Comp>
 void merge_galloping(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
     // wins in a row: of r when positive, of l when negative
     std::ptrdiff_t streak = 0;
@@ -1406,12 +1458,15 @@ void merge_galloping(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
         }
         ++out;
         if(streak == 7 || streak == -7) {
+            // the searches see the elements, not the iterators, which can then stay in registers
             if(l != l_end && r != r_end) {
                 if(streak > 0) {
-                    const R end = detail::gallop_front(r, r_end, [&](const auto& e) -> bool { return comp(e, *l); });
+                    const R end = detail::gallop_front(
+                        r, r_end, [&comp, &lv = *l](const auto& e) -> bool { return comp(e, lv); });
                     for(; r != end; ++r, ++out) *out = std::move(*r);
                 } else {
-                    const L end = detail::gallop_front(l, l_end, [&](const auto& e) -> bool { return !comp(*r, e); });
+                    const L end = detail::gallop_front(
+                        l, l_end, [&comp, &rv = *r](const auto& e) -> bool { return !comp(rv, e); });
                     for(; l != end; ++l, ++out) *out = std::move(*l);
                 }
             }
@@ -1419,49 +1474,108 @@ void merge_galloping(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
         }
     }
     for(; l != l_end; ++l, ++out) *out = std::move(*l);
+    if constexpr(Disjoint) {
+        for(; r != r_end; ++r, ++out) *out = std::move(*r);
+    }
 }
 
-// merges the sorted ranges [first, mid) and [mid, last), which must be out of order (*mid < *(mid - 1)). buf has room
-// for the shorter one.
-template <typename It, typename T, typename Comp>
-void merge_runs(It first, It mid, It last, scratch<T>& buf, Comp& comp) {
-    // the leading elements no greater than *mid and the trailing ones no smaller than *(mid - 1) are in place already.
-    // small merges skip looking for them, since the search costs more there than it can save.
-    if(last - first >= 64) {
-        first = detail::gallop_front(first, mid, [&](const auto& e) -> bool { return !comp(*mid, e); });
-        last = detail::gallop_back(mid, last, [&](const auto& e) -> bool { return comp(e, *(mid - 1)); });
+// merge_into, galloping when a much shorter run promises long stretches, or when the runs mostly follow each other (the
+// middle of the left one comes before the first quarter of the right one), except for plain structs: for those, the
+// galloping bookkeeping measured slower than the comparisons it saves. small merges don't gain enough from it to pay
+// for the probe.
+template <bool Disjoint, typename L, typename R, typename Out, typename Comp>
+neverinline void merge_any(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
+    using T = deref_t<L>;
+    const std::ptrdiff_t n1 = l_end - l;
+    const std::ptrdiff_t n2 = r_end - r;
+    if(n1 + n2 >= 64 && (8 * (n1 < n2 ? n1 : n2) < (n1 < n2 ? n2 : n1) ||
+                         (!(cheap_element<T> && std::is_class_v<T>) && comp(l[n1 / 2], r[n2 / 4])))) {
+        detail::merge_galloping<Disjoint>(l, l_end, r, r_end, out, comp);
+    } else {
+        detail::merge_into<Disjoint>(l, l_end, r, r_end, out, comp);
     }
-    const std::ptrdiff_t n1 = mid - first;
-    const std::ptrdiff_t n2 = last - mid;
-    // only a comparator that isn't a strict weak ordering empties a side
-    if(n1 == 0 || n2 == 0) return;
-    // a much shorter run, or runs that mostly follow each other (the middle of the left one comes before the first
-    // quarter of the right one), merge in long stretches. small merges don't gain enough from it to pay for the probe.
-    const bool gallop =
-        n1 + n2 >= 64 && (8 * (n1 < n2 ? n1 : n2) < (n1 < n2 ? n2 : n1) || comp(first[n1 / 2], mid[n2 / 4]));
-    T* const b = buf.get();
-    if(n1 <= n2) {
+}
+
+// narrows the merge of the sorted ranges [first, mid) and [mid, last) down to the elements that move: the leading ones
+// no greater than *mid and the trailing ones no smaller than *(mid - 1) are in place already
+template <typename It, typename Comp>
+void trim_merge(It& first, It mid, It& last, Comp& comp) {
+    first = detail::gallop_front(first, mid, [&](const auto& e) -> bool { return !comp(*mid, e); });
+    last = detail::gallop_back(mid, last, [&](const auto& e) -> bool { return comp(e, *(mid - 1)); });
+}
+
+// merges the sorted ranges [first, mid) and [mid, last) in place. b is raw storage with room for the shorter one.
+template <typename It, typename T, typename Comp>
+void merge_runs(It first, It mid, It last, T* b, Comp& comp) {
+    if(mid - first <= last - mid) {
         // the left run moves out and merges forward
         T* const b_end = detail::move_construct(first, mid, b);
-        if(gallop) {
-            detail::merge_galloping(b, b_end, mid, last, first, comp);
-        } else {
-            detail::merge_into(b, b_end, mid, last, first, comp);
-        }
+        detail::merge_any<false>(b, b_end, mid, last, first, comp);
         detail::destroy(b, b_end);
     } else {
         // the right run moves out and merges backward, taking from it on ties
         T* const b_end = detail::move_construct(mid, last, b);
-        const backward<T*> r{b_end}, r_end{b};
-        const backward<It> l{mid}, l_end{first}, out{last};
         flipped<Comp> backward_comp{&comp};
-        if(gallop) {
-            detail::merge_galloping(r, r_end, l, l_end, out, backward_comp);
-        } else {
-            detail::merge_into(r, r_end, l, l_end, out, backward_comp);
-        }
+        detail::merge_any<false>(backward<T*>{b_end}, backward<T*>{b}, backward<It>{mid}, backward<It>{first},
+                                 backward<It>{last}, backward_comp);
         detail::destroy(b, b_end);
     }
+}
+
+// a run of stable_sort: [start, start + len) of the range, or of the buffer when buffered
+struct sort_run {
+    std::ptrdiff_t start, len;
+    int power;
+    bool buffered;
+};
+
+// merges the run b into the run a before it. each merge moves the elements from the range into the buffer or back
+// once, except when most of them are in place already: then the moving ones merge in place.
+template <typename It, typename T, typename Comp>
+void merge_adjacent(It first, T* buf, sort_run& a, const sort_run& b, Comp& comp) {
+    const std::ptrdiff_t n = a.len + b.len;
+    It lo = first + a.start;
+    const It mid = lo + a.len;
+    It hi = mid + b.len;
+    T* const blo = buf + a.start;
+    T* const bmid = blo + a.len;
+    T* const bhi = bmid + b.len;
+    if(a.buffered && b.buffered) {
+        detail::merge_any<true>(blo, bmid, bmid, bhi, lo, comp);
+        detail::destroy(blo, bhi);
+        a.buffered = false;
+    } else if(a.buffered) {
+        detail::merge_any<false>(blo, bmid, mid, hi, lo, comp);
+        detail::destroy(blo, bmid);
+        a.buffered = false;
+    } else if(b.buffered) {
+        flipped<Comp> backward_comp{&comp};
+        detail::merge_any<false>(backward<T*>{bhi}, backward<T*>{bmid}, backward<It>{mid}, backward<It>{lo},
+                                 backward<It>{hi}, backward_comp);
+        detail::destroy(bmid, bhi);
+    } else if(comp(*mid, *(mid - 1))) {
+        if(n >= 64) detail::trim_merge(lo, mid, hi, comp);
+        const std::ptrdiff_t n1 = mid - lo;
+        const std::ptrdiff_t n2 = hi - mid;
+        // only a comparator that isn't a strict weak ordering empties a side
+        if(n1 == 0 || n2 == 0) {
+            a.len = n;
+            return;
+        }
+        // merging in place moves the shorter side twice: cheaper when it is much shorter, or when fewer elements move
+        // than stay in place
+        const std::ptrdiff_t shorter = n1 < n2 ? n1 : n2;
+        if(8 * shorter < n - shorter || shorter <= n - (n1 + n2)) {
+            detail::merge_runs(lo, mid, hi, blo, comp);
+        } else {
+            const It l0 = first + a.start;
+            construct_out<T> out{detail::move_construct(l0, lo, blo)};
+            detail::merge_any<true>(lo, mid, mid, hi, out, comp);
+            detail::move_construct(hi, l0 + n, bhi - (l0 + n - hi));
+            a.buffered = true;
+        }
+    }
+    a.len = n;
 }
 
 // the integer type whose bits order T: T itself, or the underlying type of an enum
@@ -1512,68 +1626,173 @@ void radix_sort(It first, std::ptrdiff_t n) {
         for(std::ptrdiff_t i = 0; i < n; ++i) first[i] = tmp[i];
     }
 }
+
+template <bool Quick, typename It, typename T, typename Comp>
+void sort_runs(It first, std::ptrdiff_t n, std::ptrdiff_t len, T* buf, Comp& comp);
+
+// partitions [first, first + n) stably: the elements for which goes_left holds come first, the others after them. each
+// element goes into the raw storage buf without a branch, the ones going right from the back, then they all move back.
+// returns how many went left.
+template <typename It, typename T, typename Pred>
+neverinline std::ptrdiff_t partition_stable(It first, std::ptrdiff_t n, T* buf, Pred goes_left) {
+    T* rev = buf + n;
+    std::ptrdiff_t left = 0;
+    for(std::ptrdiff_t i = 0; i < n; ++i) {
+        const bool l = goes_left(first[i]);
+        --rev;
+        (l ? buf : rev)[left] = first[i];
+        left += l;
+    }
+    for(std::ptrdiff_t i = 0; i < left; ++i) first[i] = buf[i];
+    for(std::ptrdiff_t i = left; i < n; ++i) first[i] = buf[n - 1 - (i - left)];
+    return left;
+}
+
+// the index of the median of first[a], first[b] and first[c]
+template <typename It, typename Comp>
+constexpr std::ptrdiff_t median_of_3(It first, std::ptrdiff_t a, std::ptrdiff_t b, std::ptrdiff_t c, Comp& comp) {
+    const bool ab = comp(first[a], first[b]);
+    if(ab != comp(first[a], first[c])) return a;
+    return comp(first[b], first[c]) == ab ? b : c;
+}
+
+// stable quicksort (driftsort, Peters and Bergdoll) of [first, first + n) for elements with a branchless_order, using the
+// raw storage buf for n elements. ancestor is an earlier pivot, no greater than any element here: when the pivot equals
+// it, the elements equal to it get put in place in one pass, which makes few distinct values cheap.
+template <typename It, typename T, typename Comp>
+void quicksort_stable(It first, std::ptrdiff_t n, T* buf, Comp& comp, const T* ancestor, int bad_allowed) {
+    for(;;) {
+        if(n <= 20) {
+            detail::insertion_sort(first, first + n, comp);
+            return;
+        }
+        if(bad_allowed-- == 0) {
+            detail::sort_runs<false>(first, n, detail::take_run(first, first + n, comp), buf, comp);
+            return;
+        }
+        // the median of three, or of three medians of three
+        const std::ptrdiff_t e = n / 8;
+        const std::ptrdiff_t h = n / 2;
+        const std::ptrdiff_t p =
+            n < 64 ? detail::median_of_3(first, 0, h, n - 1, comp)
+                   : detail::median_of_3(first, detail::median_of_3(first, 0, e, 2 * e, comp),
+                                         detail::median_of_3(first, h - e, h, h + e, comp),
+                                         detail::median_of_3(first, n - 1 - 2 * e, n - 1 - e, n - 1, comp), comp);
+        const T pivot = first[p];
+        std::ptrdiff_t left = 0;
+        if(!ancestor || comp(*ancestor, pivot)) {
+            left = detail::partition_stable(first, n, buf, [&](const T& e) -> bool { return comp(e, pivot); });
+        }
+        if(left == 0) {
+            // the pivot equals the ancestor, or nothing is smaller: the elements equal to it are in place on the left
+            const std::ptrdiff_t equal =
+                detail::partition_stable(first, n, buf, [&](const T& e) -> bool { return !comp(pivot, e); });
+            first += equal;
+            n -= equal;
+            ancestor = nullptr;
+            continue;
+        }
+        detail::quicksort_stable(first + left, n - left, buf, comp, &pivot, bad_allowed);
+        n = left;
+    }
+}
+
+// sorts [first, first + n) stably, given the length len of the run at first: takes the runs it has (reversing
+// descending ones) and merges them in powersort order, so that sorted or reversed input costs O(n). short runs get
+// extended with an insertion sort, or with Quick, the stretches without long runs get a stable quicksort. the merges move
+// runs into the raw storage buf for n elements, which mirrors the range, and back.
+template <bool Quick, typename It, typename T, typename Comp>
+void sort_runs(It first, std::ptrdiff_t n, std::ptrdiff_t len, T* buf, Comp& comp) {
+    // the powers on the stack increase strictly from the bottom, and none exceeds the bits of n
+    sort_run stack[sizeof(std::ptrdiff_t) * 8 + 2];
+    int depth = 0;
+    // with Quick, the runs shorter than this get no merges of their own
+    const std::ptrdiff_t min_run = Quick ? 32 : detail::min_run_length<T>(n);
+    // with Quick, the long run that ended a stretch for the quicksort
+    std::ptrdiff_t next = 0;
+    for(std::ptrdiff_t start = 0;;) {
+        if constexpr(Quick) {
+            if(len < min_run) {
+                std::ptrdiff_t end = start + len;
+                while(end < n) {
+                    next = detail::take_run(first + end, first + n, comp);
+                    if(next >= min_run) break;
+                    end += next;
+                    next = 0;
+                }
+                len = end - start;
+                detail::quicksort_stable(first + start, len, buf + start, comp, static_cast<const T*>(nullptr),
+                                         2 * detail::floor_log2(len));
+            }
+        } else if(len < 8) {
+            // a longer run stays as it is: when the elements after it form runs too, extending it would shift it for
+            // nearly every element added
+            const std::ptrdiff_t extended = Mc::min(min_run, n - start);
+            detail::insertion_sort(first + start, first + (start + extended), comp);
+            len = extended;
+        }
+        if(depth > 0) {
+            const sort_run& prev = stack[depth - 1];
+            const int power = detail::run_power(prev.start, prev.len, len, n);
+            for(; depth > 1 && stack[depth - 2].power > power; --depth) {
+                detail::merge_adjacent(first, buf, stack[depth - 2], stack[depth - 1], comp);
+            }
+            stack[depth - 1].power = power;
+        }
+        stack[depth++] = {start, len, 0, false};
+        start += len;
+        if(start == n) break;
+        len = next ? next : detail::take_run(first + start, first + n, comp);
+        next = 0;
+    }
+    for(; depth > 1; --depth) detail::merge_adjacent(first, buf, stack[depth - 2], stack[depth - 1], comp);
+    if(stack[0].buffered) {
+        for(std::ptrdiff_t i = 0; i < n; ++i) first[i] = std::move(buf[i]);
+        detail::destroy(buf, buf + n);
+    }
+}
 }  // namespace detail
 
-// a natural merge sort: takes the runs the input has (reversing descending ones), extends short ones with an insertion
-// sort and merges them in powersort order, so that sorted or reversed input costs O(n). integers without long runs take
-// a radix sort instead.
+// a natural merge sort: takes the runs the input has and merges them, so that sorted, reversed or partly sorted input
+// costs little (see detail::sort_runs). integers without long runs take a radix sort instead, other numbers a stable
+// quicksort.
 template <typename It, typename Comp = less>
 void stable_sort(It first, It last, Comp comp = {}) {
+    using T = detail::iter_value_t<It>;
     const std::ptrdiff_t n = last - first;
     if(n < 2) return;
-    std::ptrdiff_t len = detail::take_run(first, last, comp);
+    // short ranges sort fastest with an insertion sort, after reversing a descending start (whose elements are all
+    // distinct)
+    if(n <= (detail::branchless_order<T> ? 64 : detail::cheap_element<T> ? 32 : 16)) {
+        if(comp(first[1], first[0])) detail::take_run(first, last, comp);
+        detail::insertion_sort(first, last, comp);
+        return;
+    }
+    // so do a few more if they are nearly sorted: the insertion sort gives up once that costs more than merges would
+    if(detail::cheap_element<T> && n <= 128 && detail::partial_insertion_sort(first, last, comp, n)) return;
+    const std::ptrdiff_t len = detail::take_run(first, last, comp);
     // sorted, or reversed into order
     if(len == n) return;
-    if constexpr(std::is_same_v<Comp, less> && detail::radix_sortable<detail::iter_value_t<It>>) {
+    if constexpr(std::is_same_v<Comp, less> && detail::radix_sortable<T>) {
         // integers in their natural order go through a radix sort, unless runs make the merges cheaper
         if(n >= 1024 && len < n / 32) {
             detail::radix_sort(first, n);
             return;
         }
     }
-    // no merge moves out more than half
-    detail::scratch<detail::iter_value_t<It>> buf(n / 2);
-    struct run {
-        std::ptrdiff_t start, len;
-        int power;
-    };
-    // the powers on the stack increase strictly from the bottom, and none exceeds the bits of n
-    run stack[sizeof(std::ptrdiff_t) * 8 + 2];
-    int depth = 0;
-    const std::ptrdiff_t min_run = detail::min_run_length(n);
-    // merges the top run into the one below it
-    const auto merge_top = [&] {
-        run& below = stack[depth - 2];
-        const run& top = stack[depth - 1];
-        const It mid = first + top.start;
-        if(comp(*mid, *(mid - 1))) detail::merge_runs(first + below.start, mid, mid + top.len, buf, comp);
-        below.len += top.len;
-    };
-    for(std::ptrdiff_t start = 0;;) {
-        if(len < min_run) {
-            const std::ptrdiff_t extended = Mc::min(min_run, n - start);
-            detail::insert_sorted(first + start, first + (start + len), first + (start + extended), comp);
-            len = extended;
-        }
-        if(depth > 0) {
-            const run& prev = stack[depth - 1];
-            const int power = detail::run_power(prev.start, prev.len, len, n);
-            for(; depth > 1 && stack[depth - 2].power > power; --depth) merge_top();
-            stack[depth - 1].power = power;
-        }
-        stack[depth++] = {start, len, 0};
-        start += len;
-        if(start == n) break;
-        len = detail::take_run(first + start, last, comp);
-    }
-    for(; depth > 1; --depth) merge_top();
+    detail::scratch<T> storage(n);
+    detail::sort_runs<detail::branchless_order<T>>(first, n, len, storage.get(), comp);
 }
 
 template <typename It, typename Comp = less>
 void inplace_merge(It first, It middle, It last, Comp comp = {}) {
     if(first == middle || middle == last || !comp(*middle, *(middle - 1))) return;
+    // small merges skip looking for the elements in place, since the search costs more there than it can save
+    if(last - first >= 64) detail::trim_merge(first, middle, last, comp);
+    // only a comparator that isn't a strict weak ordering empties a side
+    if(first == middle || middle == last) return;
     detail::scratch<detail::iter_value_t<It>> buf(Mc::min(middle - first, last - middle));
-    detail::merge_runs(first, middle, last, buf, comp);
+    detail::merge_runs(first, middle, last, buf.get(), comp);
 }
 
 }  // namespace Mc
