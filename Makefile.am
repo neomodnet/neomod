@@ -1378,9 +1378,10 @@ endif # CLANG_BUILD
 $(PCH_OUTPUT): $(PCH_SOURCE) $(BUILT_SOURCES) $(builddir)/build/cxx
 	@rm -f $(PCH_OUTPUT) # remove possibly existing-but-outdated pch to avoid recursively including it (sanity)
 	@$(MKDIR_P) $(dir $@)
-	$(CXX) -c -x c++-header -MMD -MF $(PCH_DEPS) $(PCH_BUILD_FLAGS) \
+	$(CXX) -c -x c++-header -MD -MP -MF $(PCH_DEPS).tmp $(PCH_BUILD_FLAGS) \
 		$(CPPFLAGS) $(neomod_CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) \
 		-o $@ $(PCH_SOURCE)
+	$(am__mv) $(PCH_DEPS).tmp $(PCH_DEPS)
 
 -include $(PCH_DEPS)
 
@@ -1400,6 +1401,12 @@ endif # BUILD_PCH
 # depend on it (the per-source .d files track this). Keeping it order-only means a translatable-string
 # add/remove doesn't churn the whole tree.
 $(neomod_OBJECTS): $(BUILT_SOURCES) $(PCH_OUTPUT) | $(EMBED_HEADER) $(TRANSLATIONS_HEADER)
+
+# the .Po files that make reads only keep the project headers, since every (recursive) make run parses all of them.
+# objects already depend on the deps through their .built stamps. the compiles keep -MD (not -MMD) because ccache in
+# depend mode ignores changes to the headers missing from the depfile
+am__mv = $(AWK) -v src='$(abs_top_srcdir)/' -v build='$(abs_top_builddir)/' -v deps='$(DEPS_PREFIX)/' \
+	-f $(srcdir)/build-aux/trim_depfile.awk
 
 # add all paths with sources as an include ("-I") flag (except the editor paths, see mk/editor.am)
 NEOMOD_INCLUDE_FLAGS := $(shell find $(srcdir)/src -path $(srcdir)/src/App/Neomod/Editor -prune -o -not -path '*/.*' -type d -print | $(SED) 's|^|-I|' | tr '\n' ' ')

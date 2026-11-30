@@ -1302,7 +1302,6 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/Util/$(DEPDIR)/neomod-crypto.Po \
 	src/Util/$(DEPDIR)/neomod-dynutils.Po \
 	src/Util/SyncPrimitives/$(DEPDIR)/neomod-SyncJthread.Po
-am__mv = mv -f
 AM_JOBSERVER_no =
 AM_V_lt = $(am__v_lt_@AM_V@)
 am__v_lt_ = $(am__v_lt_@AM_DEFAULT_V@)
@@ -2368,6 +2367,13 @@ BUILT_SOURCES := \
 @BUILD_PCH_TRUE@	-include $(builddir)/pch.h $(am__append_76)
 @BUILD_PCH_TRUE@@CLANG_BUILD_FALSE@PCH_BUILD_FLAGS := 
 @BUILD_PCH_TRUE@@CLANG_BUILD_TRUE@PCH_BUILD_FLAGS := -Xclang -fno-pch-timestamp -Xclang -fpch-instantiate-templates
+
+# the .Po files that make reads only keep the project headers, since every (recursive) make run parses all of them.
+# objects already depend on the deps through their .built stamps. the compiles keep -MD (not -MMD) because ccache in
+# depend mode ignores changes to the headers missing from the depfile
+am__mv = $(AWK) -v src='$(abs_top_srcdir)/' -v build='$(abs_top_builddir)/' -v deps='$(DEPS_PREFIX)/' \
+	-f $(srcdir)/build-aux/trim_depfile.awk
+
 
 # add all paths with sources as an include ("-I") flag (except the editor paths, see mk/editor.am)
 NEOMOD_INCLUDE_FLAGS := $(shell find $(srcdir)/src -path $(srcdir)/src/App/Neomod/Editor -prune -o -not -path '*/.*' -type d -print | $(SED) 's|^|-I|' | tr '\n' ' ')
@@ -11853,9 +11859,10 @@ $(EMBED_HEADER): $(EMBED_OUTPUT) ;
 @BUILD_PCH_TRUE@$(PCH_OUTPUT): $(PCH_SOURCE) $(BUILT_SOURCES) $(builddir)/build/cxx
 @BUILD_PCH_TRUE@	@rm -f $(PCH_OUTPUT) # remove possibly existing-but-outdated pch to avoid recursively including it (sanity)
 @BUILD_PCH_TRUE@	@$(MKDIR_P) $(dir $@)
-@BUILD_PCH_TRUE@	$(CXX) -c -x c++-header -MMD -MF $(PCH_DEPS) $(PCH_BUILD_FLAGS) \
+@BUILD_PCH_TRUE@	$(CXX) -c -x c++-header -MD -MP -MF $(PCH_DEPS).tmp $(PCH_BUILD_FLAGS) \
 @BUILD_PCH_TRUE@		$(CPPFLAGS) $(neomod_CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) \
 @BUILD_PCH_TRUE@		-o $@ $(PCH_SOURCE)
+@BUILD_PCH_TRUE@	$(am__mv) $(PCH_DEPS).tmp $(PCH_DEPS)
 
 @BUILD_PCH_TRUE@-include $(PCH_DEPS)
 
