@@ -404,6 +404,9 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed issues with common BPM calculation)",
         R"(- Improved beatmap difficulty grouping behavior in the song browser)",
         R"(- Improved full/readonly storage handling)",
+        R"(- Reworked cursor smoke to look and behave like osu!stable)",
+        R"(  - It no longer fades while paused or draws on the continue screen)",
+        R"(  - Fixed it being mirrored with Hard Rock)",
     };
     changelogs.push_back(std::move(v45_02));
 

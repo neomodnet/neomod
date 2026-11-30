@@ -245,6 +245,7 @@ neomod_SOURCES = \
 	src/App/Neomod/SkinImage.cpp \
 	src/App/Neomod/SliderCurves.cpp \
 	src/App/Neomod/SliderRenderer.cpp \
+	src/App/Neomod/Smoke.cpp \
 	src/App/Neomod/SongBrowser/AsyncSongButtonMatcher.cpp \
 	src/App/Neomod/SongBrowser/BeatmapCarousel.cpp \
 	src/App/Neomod/SongBrowser/BottomBar.cpp \

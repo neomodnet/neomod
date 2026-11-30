@@ -408,14 +408,6 @@ CONVAR(playfield_mirror_vertical, false, CLIENT | SERVER | GAMEPLAY);
 CONVAR(playfield_rotation, 0.f, CLIENT | SERVER | PROTECTED | GAMEPLAY,
        "rotates the entire playfield by this many degrees");
 CONVAR(smoke_scale, 1.f, CLIENT | SKINS | SERVER);
-CONVAR(smoke_trail_duration, 10.f, CLIENT | SKINS | SERVER,
-       "how long smoke trails should last before being completely gone, in seconds");
-CONVAR(smoke_trail_max_size, 2048, CLIENT | SKINS | SERVER,
-       "maximum number of rendered smoke trail images, array size limit");
-CONVAR(smoke_trail_opaque_duration, 7.f, CLIENT | SKINS | SERVER,
-       "how long smoke trails should last before starting to fade out, in seconds");
-CONVAR(smoke_trail_spacing, 5.f, CLIENT | SKINS | SERVER,
-       "how big the gap between smoke particles should be, in milliseconds");
 
 // Hitobjects
 CONVAR(approach_circle_alpha_multiplier, 0.9f, CLIENT | SKINS | SERVER | GAMEPLAY);

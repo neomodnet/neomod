@@ -10,6 +10,7 @@
 #include "Vectors.h"
 #include "DatabaseBeatmapTypes.h"
 #include "PlayfieldView.h"
+#include "Smoke.h"
 
 #include "Storyboard.h"
 #include "MD5Hash.h"
@@ -336,6 +337,8 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
 
     void unloadObjects();
 
+    // the replay coords the judge gets for the cursor at cursorPos (screen px)
+    [[nodiscard]] vec2 cursor2ReplayCoords(vec2 cursorPos) const;
     void step(f64 frametime);
     void stopObjectSounds();
 
@@ -468,9 +471,5 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     bool bInMafhamRenderChunk;  // used by Slider to not animate the reverse arrow, and by Circle to not animate
                                 // note blocking shaking, while being rendered into the scene buffer
 
-    struct SMOKETRAIL {
-        vec2 pos{0.f};
-        u64 time;
-    };
-    std::vector<SMOKETRAIL> smoke_trail;
+    Smoke smoke;  // in replay coords
 };

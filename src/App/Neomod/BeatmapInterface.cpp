@@ -634,7 +634,7 @@ bool BeatmapInterface::start() {
     // played
     this->unloadObjects();
     this->resetScore();
-    this->smoke_trail.clear();
+    this->smoke.clear();
 
     // some hitobjects already need this information to be up-to-date before their constructor is called
     this->updatePlayfieldMetrics();
@@ -799,7 +799,7 @@ void BeatmapInterface::actualRestart() {
     this->resetScore();
     this->judge->reset(-1000);
     ui->getHUD()->resetHitErrorBar();
-    this->smoke_trail.clear();
+    this->smoke.clear();
     this->all_clicks.clear();
 
     // we are waiting for an asynchronous start of the beatmap in the next update()
@@ -1142,6 +1142,7 @@ void BeatmapInterface::seekMS(u32 ms) {
     this->resetScore();
     this->is_submittable = false;
     ui->getHUD()->resetHitErrorBar();
+    this->smoke.clear();
 
     this->iPreviousSectionPassFailTime = -1;
 
@@ -1609,6 +1610,9 @@ void BeatmapInterface::draw() {
         g->drawLine((int)(center.x - length), center.y, (int)(center.x + length + 1), center.y);
     }
 
+    // draw smoke
+    if(cv::draw_smoke.getBool()) this->drawSmoke();
+
     // draw followpoints
     if(cv::draw_followpoints.getBool() && !cv::mod_mafham.getBool())
         HitObjectDrawing::drawFollowPoints(*this, this->judge->getHitObjects(),
@@ -1620,9 +1624,6 @@ void BeatmapInterface::draw() {
     if(this->storyboard) {
         this->storyboard->draw(Storyboard::Layer::OVERLAY, Storyboard::Layer::OVERLAY, this->getStoryboardView());
     }
-
-    // draw smoke
-    if(cv::draw_smoke.getBool()) this->drawSmoke();
 
     // draw flashlight overlay
     if(cv::mod_flashlight.getBool()) this->drawFlashlight();
@@ -1700,66 +1701,16 @@ void BeatmapInterface::drawFlashlight() {
 }
 
 void BeatmapInterface::drawSmoke() {
-    const BasicSkinImage &smoke_img = this->getSkin()->i_cursor_smoke;
-    if(smoke_img == MISSING_TEXTURE) return;
+    const BasicSkinImage &image = this->getSkin()->i_cursor_smoke;
+    if(image == MISSING_TEXTURE || !image->isGPUReady()) return;
 
-    // We're not using this->fCurMusicPos, because we want the user to be able
-    // to draw while the music is loading / before the map starts.
-    const u64 current_time = std::lround(engine->getTime() * 1000);
+    // where replay coords go on the screen (in first person, the smoke moves with the playfield)
+    vec2 origin = this->replayCoords2Pixels(vec2{0.f});
+    const vec2 axisX = this->replayCoords2Pixels(vec2{1.f, 0.f}) - origin;
+    const vec2 axisY = this->replayCoords2Pixels(vec2{0.f, 1.f}) - origin;
+    if(cv::mod_fps.getBool()) origin += this->getFirstPersonCursorDelta();
 
-    // Add new smoke particles if unpaused & smoke key pressed
-    if(!this->bIsPaused && (this->current_keys & GameplayKeys::Smoke)) {
-        SMOKETRAIL sm;
-        sm.pos = this->pixels2OsuCoords(this->getCursorPos());
-        sm.time = current_time;
-
-        while(this->smoke_trail.size() > cv::smoke_trail_max_size.getInt()) {
-            this->smoke_trail.erase(this->smoke_trail.begin());
-        }
-
-        // Only add smoke particle if 5ms have passed since we added the last one
-        // XXX: This is not how stable does it, at all. Instead of *only* relying on time,
-        //      when you move the cursor, stable fills the path with smoke particles
-        //      so that there is no 'gap' in between particles.
-        //      (similar to HUD::addCursorTrailPosition...)
-        //      Also our smoke_trail_spacing is too low, stable probably has it over 15ms.
-        const i64 last_trail_tms = !this->smoke_trail.empty() ? this->smoke_trail.back().time : 0;
-        if(sm.time - last_trail_tms > cv::smoke_trail_spacing.getInt()) {
-            this->smoke_trail.push_back(sm);
-        }
-    }
-
-    const f32 scale = (ui->getHUD()->getCursorScaleFactor() / smoke_img.scale())  //
-                      * cv::cursor_scale.getFloat()                               //
-                      * cv::smoke_scale.getFloat();
-
-    const u64 time_visible = cv::smoke_trail_duration.getFloat() * 1000.f;
-    const u64 time_fully_visible = cv::smoke_trail_opaque_duration.getFloat() * 1000.f;
-    const u64 fade_time = time_visible - time_fully_visible;
-
-    for(const auto &sm : this->smoke_trail) {
-        const u64 active_for = current_time - sm.time;
-        if(active_for >= time_visible) continue;  // avoids division by 0 when (time_visible == time_fully_visible)
-
-        // Start fading out when time_fully_visible has passed
-        const f32 alpha = (f32)Mc::min(fade_time, time_fully_visible - active_for) / (f32)fade_time;
-        if(alpha <= 0.f) continue;
-
-        g->setColor(argb(alpha, 1.f, 1.f, 1.f));
-        g->pushTransform();
-        {
-            const auto pos = this->osuCoords2Pixels(sm.pos);
-            g->scale(scale, scale);
-            g->translate(pos.x, pos.y);
-            g->drawImage(smoke_img);
-        }
-        g->popTransform();
-    }
-
-    // trail cleanup
-    while(!this->smoke_trail.empty() && std::cmp_greater(current_time, this->smoke_trail[0].time + time_visible)) {
-        this->smoke_trail.erase(this->smoke_trail.begin());
-    }
+    this->smoke.draw(image, origin, axisX, axisY);
 }
 
 void BeatmapInterface::drawContinue() {
@@ -2312,6 +2263,15 @@ void BeatmapInterface::update2() {
     this->key_events.clear();
     this->vAutoCursorPos = this->replayCoords2Pixels(this->judge->getAutoCursorPos());
 
+    // the smoke only gets time while the play runs, so it holds still in the pause menu and while waiting to continue
+    if(this->bIsPlaying && !this->bIsPaused) {
+        // puffs are half the size other skin images have in the playfield (0.625 osu!pixels to the image pixel)
+        const BasicSkinImage &smokeImage = this->getSkin()->i_cursor_smoke;
+        const f32 puffWidth = (f32)smokeImage->getWidth() / smokeImage.scale() * 0.3125f * cv::smoke_scale.getFloat();
+        this->smoke.update(current_frametime * 1000.0, this->current_keys & GameplayKeys::Smoke,
+                           this->cursor2ReplayCoords(this->getCursorPos()), puffWidth, 1.f / this->fScaleFactor);
+    }
+
     if(this->storyboard) {
         this->storyboard->update(this->fCurMusicPosWithOffsets, this->judge->isPassing(), wasSeekFrame);
     }
@@ -2529,16 +2489,15 @@ void BeatmapInterface::update2() {
     }
 }
 
-void BeatmapInterface::step(f64 frametime) {
-    const bool auto_cursor = osu->getModAuto() || osu->getModAutopilot();
-    const auto replayCursor = [this, auto_cursor](vec2 cursorPos) -> vec2 {
-        if(auto_cursor) return this->judge->getAutoCursorPos();
-        return this->pixels2ReplayCoords(cv::mod_fps.getBool() ? this->getMousePos() : cursorPos);
-    };
+vec2 BeatmapInterface::cursor2ReplayCoords(vec2 cursorPos) const {
+    if(osu->getModAuto() || osu->getModAutopilot()) return this->judge->getAutoCursorPos();
+    return this->pixels2ReplayCoords(cv::mod_fps.getBool() ? this->getMousePos() : cursorPos);
+}
 
+void BeatmapInterface::step(f64 frametime) {
     // judge clicks since last frame
     for(const auto &event : this->key_events) {
-        const vec2 pos = replayCursor(event.click.cursorPos);
+        const vec2 pos = this->cursor2ReplayCoords(event.click.cursorPos);
         const Replay::Frame frame{.cur_music_pos = event.click.musicPosMS,
                                   .milliseconds_since_last_frame = 0,
                                   .x = pos.x,
@@ -2549,7 +2508,7 @@ void BeatmapInterface::step(f64 frametime) {
     }
 
     // judge cursor movement (or lack thereof)
-    const vec2 pos = replayCursor(this->getCursorPos());
+    const vec2 pos = this->cursor2ReplayCoords(this->getCursorPos());
     const Replay::Frame frame{.cur_music_pos = this->getJudgeMusicPos(),
                               .milliseconds_since_last_frame = 0,
                               .x = pos.x,
