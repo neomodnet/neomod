@@ -80,7 +80,8 @@ Diagnostics:
     'misc-use-anonymous-namespace',
     'hicpp-no-assembler',
     'modernize-use-ranges',
-    'modernize-use-integer-sign-comparison']
+    'modernize-use-integer-sign-comparison',
+    'bugprone-inc-dec-in-conditions']
 
 InlayHints:
     Enabled: No

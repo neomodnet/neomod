@@ -123,22 +123,24 @@ inline constexpr bool blocked_equality = std::is_same_v<Pred, equal_to> && rando
 // ---- min/max ----
 
 template <typename T>
-[[nodiscard]] constexpr const T& min(const T& a, const T& b) {
+[[nodiscard]] constexpr const T& min(const T& a [[clang::lifetimebound]], const T& b [[clang::lifetimebound]]) {
     return (b < a) ? b : a;
 }
 
 template <typename T, typename Comp>
-[[nodiscard]] constexpr const T& min(const T& a, const T& b, Comp comp) {
+[[nodiscard]] constexpr const T& min(const T& a [[clang::lifetimebound]], const T& b [[clang::lifetimebound]],
+                                     Comp comp) {
     return comp(b, a) ? b : a;
 }
 
 template <typename T>
-[[nodiscard]] constexpr const T& max(const T& a, const T& b) {
+[[nodiscard]] constexpr const T& max(const T& a [[clang::lifetimebound]], const T& b [[clang::lifetimebound]]) {
     return (a < b) ? b : a;
 }
 
 template <typename T, typename Comp>
-[[nodiscard]] constexpr const T& max(const T& a, const T& b, Comp comp) {
+[[nodiscard]] constexpr const T& max(const T& a [[clang::lifetimebound]], const T& b [[clang::lifetimebound]],
+                                     Comp comp) {
     return comp(a, b) ? b : a;
 }
 
@@ -166,7 +168,8 @@ template <typename T>
 }
 
 template <typename T>
-[[nodiscard]] constexpr const T& clamp(const T& v, const T& lo, const T& hi) {
+[[nodiscard]] constexpr const T& clamp(const T& v [[clang::lifetimebound]], const T& lo [[clang::lifetimebound]],
+                                       const T& hi [[clang::lifetimebound]]) {
     assert(!(hi < lo) && "clamp bounds are inverted");
     return (v < lo) ? lo : (hi < v) ? hi : v;
 }
@@ -413,6 +416,7 @@ namespace detail {
 template <typename T>
 class scratch {
    public:
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init,hicpp-member-init)
     explicit scratch(std::ptrdiff_t capacity) : capacity(capacity) {}
     ~scratch() {
         if(this->data == reinterpret_cast<T*>(this->local)) return;

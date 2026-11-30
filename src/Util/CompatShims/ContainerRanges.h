@@ -204,7 +204,7 @@ template <typename R, typename T, typename Comp = Mc::less, typename Proj = std:
 // iterates an lvalue range backwards, like std::views::reverse
 template <typename R>
 struct reversed {
-    R& r;
+    R& r; // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members)
     constexpr auto begin() const { return std::rbegin(r); }
     constexpr auto end() const { return std::rend(r); }
 };
