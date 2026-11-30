@@ -6,7 +6,9 @@
 
 #include <cassert>
 #include <cstddef>
+#include <cstring>
 #include <initializer_list>
+#include <iterator>
 #include <new>
 #include <type_traits>
 #include <utility>
@@ -84,13 +86,21 @@ struct lane<4> {
     using type = unsigned int;
 };
 
-// the first i in [0, n) for which test(i) holds, or n. checks blocks of 64 bytes worth of T, then of 16 bytes, without
-// a branch per element, so that the compiler vectorizes them. test(i) must be cheap and free of side effects.
+// the bytes in a big block of first_where. GCC vectorizes a loop over 64-byte blocks of four-byte elements across the
+// blocks, with a shuffle per element (3.5x slower than 128-byte ones), while clang scans 64-byte blocks fastest.
+#if defined(__GNUC__) && !defined(__clang__)
+inline constexpr std::ptrdiff_t big_block_bytes = 128;
+#else
+inline constexpr std::ptrdiff_t big_block_bytes = 64;
+#endif
+
+// the first i in [0, n) for which test(i) holds, or n. checks big blocks of T, then blocks of 16 bytes, without a branch
+// per element, so that the compiler vectorizes them. test(i) must be cheap and free of side effects.
 template <typename T, typename Test>
 constexpr std::ptrdiff_t first_where(std::ptrdiff_t n, Test test) {
     static_assert(sizeof(T) <= 16, "for built-in types only");
     using mask = typename lane<sizeof(T)>::type;
-    constexpr std::ptrdiff_t big = 64 / static_cast<std::ptrdiff_t>(sizeof(T));
+    constexpr std::ptrdiff_t big = big_block_bytes / static_cast<std::ptrdiff_t>(sizeof(T));
     constexpr std::ptrdiff_t small = sizeof(T) >= 8 ? 2 : 16 / static_cast<std::ptrdiff_t>(sizeof(T));
     std::ptrdiff_t i = 0;
     for(; n - i >= big; i += big) {
@@ -316,17 +326,31 @@ template <typename It1, typename It2, typename Pred = equal_to>
         if(last - first < needle) return last;
         // one past the last position where a match fits
         const It1 starts_end = last - (needle - 1);
-        for(;; ++first) {
-            // the next position where the first element matches, then the rest
-            if constexpr(std::is_same_v<Pred, equal_to>) {
-                first = Mc::find(first, starts_end, *s_first);
-            } else {
-                while(first != starts_end && !pred(*first, *s_first)) ++first;
+        if constexpr(detail::blocked_equality<It1, It2, Pred>) {
+            // positions where both the first and the last element match are rare even when the first alone is common,
+            // so blocks of them scan fast. then the elements between them decide.
+            const detail::deref_t<It2> head = s_first[0];
+            const detail::deref_t<It2> tail = s_first[needle - 1];
+            for(;; ++first) {
+                const It1 at = first;
+                first += detail::first_where<detail::deref_t<It1>>(
+                    starts_end - at, [at, head, tail, needle](std::ptrdiff_t i) -> bool {
+                        // both comparisons without a branch between them
+                        return static_cast<unsigned>(at[i] == head) &
+                               static_cast<unsigned>(at[i + (needle - 1)] == tail);
+                    });
+                if(first == starts_end) return last;
+                if(needle <= 2 || detail::mismatch_at(first + 1, s_first + 1, needle - 2) == needle - 2) return first;
             }
-            if(first == starts_end) return last;
-            std::ptrdiff_t matched = 1;
-            while(matched < needle && pred(first[matched], s_first[matched])) ++matched;
-            if(matched == needle) return first;
+        } else {
+            for(;; ++first) {
+                // the next position where the first element matches, then the rest
+                while(first != starts_end && !pred(*first, *s_first)) ++first;
+                if(first == starts_end) return last;
+                std::ptrdiff_t matched = 1;
+                while(matched < needle && pred(first[matched], s_first[matched])) ++matched;
+                if(matched == needle) return first;
+            }
         }
     } else {
         for(;; ++first) {
@@ -480,16 +504,47 @@ constexpr std::ptrdiff_t distance(It first, It last) {
 
 // ---- modifying ----
 
+namespace detail {
+// whether copying from It to Out copies the bytes of contiguous ranges
+template <typename It, typename Out>
+concept bitwise_copy =
+    std::contiguous_iterator<It> && std::contiguous_iterator<Out> && std::is_trivially_copyable_v<deref_t<It>> &&
+    std::is_same_v<decltype(*std::declval<Out&>()), deref_t<It>&>;
+
+// copies n elements between contiguous ranges, with memmove from 256 bytes on: the plain loop is faster below that,
+// slower above (up to 1.7x for big ranges). like std::copy, the destination may overlap the source if it starts first.
+template <typename It, typename Out>
+constexpr Out copy_bytes(It first, std::ptrdiff_t n, Out out) {
+    using T = deref_t<It>;
+    if !consteval {
+        if(n * static_cast<std::ptrdiff_t>(sizeof(T)) >= 256) {
+            std::memmove(&*out, &*first, static_cast<std::size_t>(n) * sizeof(T));
+            return out + n;
+        }
+    }
+    for(std::ptrdiff_t i = 0; i < n; ++i) out[i] = first[i];
+    return out + n;
+}
+}  // namespace detail
+
 template <typename It, typename Out>
 constexpr Out copy(It first, It last, Out out) {
-    for(; first != last; ++first, ++out) *out = *first;
-    return out;
+    if constexpr(detail::bitwise_copy<It, Out>) {
+        return detail::copy_bytes(first, last - first, out);
+    } else {
+        for(; first != last; ++first, ++out) *out = *first;
+        return out;
+    }
 }
 
 template <typename It, typename Size, typename Out>
 constexpr Out copy_n(It first, Size n, Out out) {
-    for(Size i = 0; i < n; ++i, ++first, ++out) *out = *first;
-    return out;
+    if constexpr(detail::bitwise_copy<It, Out>) {
+        return detail::copy_bytes(first, n > 0 ? static_cast<std::ptrdiff_t>(n) : 0, out);
+    } else {
+        for(Size i = 0; i < n; ++i, ++first, ++out) *out = *first;
+        return out;
+    }
 }
 
 template <typename It, typename T>
@@ -539,8 +594,9 @@ template <typename It, typename Pred = equal_to>
 template <typename It>
 constexpr void reverse(It first, It last) {
     if constexpr(detail::random_access<It>) {
-        // a counted loop, which the compiler can vectorize
-        for(auto n = (last - first) / 2; n > 0; --n) detail::iter_swap(first++, --last);
+        // the loop of libc++: clang vectorizes it with less overhead on short ranges than a counted one
+        if(first == last) return;
+        for(; first < --last; ++first) detail::iter_swap(first, last);
     } else {
         while(first != last && first != --last) {
             detail::iter_swap(first, last);
@@ -554,44 +610,42 @@ constexpr It rotate(It first, It middle, It last) {
     if(first == middle) return last;
     if(middle == last) return first;
     if constexpr(detail::random_access<It>) {
-        auto n = last - first;
-        // the length of the block that goes to the end
-        auto k = middle - first;
-        const It result = first + (n - k);
-        // swaps every element with the one a block length away, which carries the shorter block across the range in
-        // one sweep that the compiler can vectorize, then repeats that on the part still out of place
-        It p = first;
+        std::ptrdiff_t left = middle - first;
+        std::ptrdiff_t right = last - middle;
+        const It result = first + right;
+        // swaps the shorter side with the block next to it until the rest is in place (libc++). the blocks never
+        // overlap, so the compiler vectorizes the swaps.
+        const auto swap_blocks = [](It a, It b, std::ptrdiff_t len) {
+            for(const It end = a + len; a != end; ++a, ++b) detail::iter_swap(a, b);
+        };
         for(;;) {
-            if(k < n - k) {
-                if(k == 1) {
-                    // a single element moves around the others, which shift by one: an indexed loop, which the
-                    // compiler turns into a memmove
-                    detail::iter_value_t<It> val = std::move(p[0]);
-                    for(std::ptrdiff_t i = 0; i < n - 1; ++i) p[i] = std::move(p[i + 1]);
-                    p[n - 1] = std::move(val);
-                    return result;
-                }
-                for(It q = p + k, end = p + (n - k); p != end; ++p, ++q) detail::iter_swap(p, q);
-                n %= k;
-                if(n == 0) return result;
-                std::swap(n, k);
-                k = n - k;
+            // a single element moves around the others, which shift by one: an indexed loop, which the compiler turns
+            // into a memmove
+            if(left == 1) {
+                detail::iter_value_t<It> val = std::move(first[0]);
+                for(std::ptrdiff_t i = 0; i < right; ++i) first[i] = std::move(first[i + 1]);
+                first[right] = std::move(val);
+                return result;
+            }
+            if(right == 1) {
+                detail::iter_value_t<It> val = std::move(first[left]);
+                for(std::ptrdiff_t i = left; i > 0; --i) first[i] = std::move(first[i - 1]);
+                first[0] = std::move(val);
+                return result;
+            }
+            if(left <= right) {
+                do {
+                    swap_blocks(first, first + left, left);
+                    first += left;
+                    right -= left;
+                } while(left <= right);
+                if(right == 0) return result;
             } else {
-                k = n - k;
-                if(k == 1) {
-                    detail::iter_value_t<It> val = std::move(p[n - 1]);
-                    for(std::ptrdiff_t i = n - 1; i > 0; --i) p[i] = std::move(p[i - 1]);
-                    p[0] = std::move(val);
-                    return result;
-                }
-                for(It a = p + (n - k), b = p + n; a != p;) {
-                    --a;
-                    --b;
-                    detail::iter_swap(a, b);
-                }
-                n %= k;
-                if(n == 0) return result;
-                std::swap(n, k);
+                do {
+                    swap_blocks(first + (left - right), first + left, right);
+                    left -= right;
+                } while(left > right);
+                if(left == 0) return result;
             }
         }
     } else {
@@ -713,8 +767,10 @@ constexpr Out set_union(It1 first1, It1 last1, It2 first2, It2 last2, Out out, C
             *out = *first2;
             ++first2;
         } else {
-            *out = *first1;
+            // both comparisons before the store, which could alias the elements: then clang turns the step into
+            // selects (1.7x faster on random input)
             if(!comp(*first1, *first2)) ++first2;
+            *out = *first1;
             ++first1;
         }
     }
@@ -733,38 +789,63 @@ template <typename It1, typename It2, typename Comp = less>
 // ---- heaps (random access) ----
 
 namespace detail {
-// moves val into the heap [first, first + len) through the empty slot at index hole: the hole descends along the
-// larger children to the bottom, then val climbs back to its place. one comparison per level on the way down (Floyd).
-template <typename It, typename Comp>
+// moves val into the heap [first, first + len) through the empty slot at index hole. Deep says that val likely belongs
+// near the bottom, as when it comes from the end of the heap.
+template <bool Deep, typename It, typename Comp>
 constexpr void sift_hole(It first, std::ptrdiff_t len, std::ptrdiff_t hole, iter_value_t<It>&& val, Comp& comp) {
     using T = iter_value_t<It>;
-    const std::ptrdiff_t top = hole;
+    constexpr bool cheap = std::is_arithmetic_v<T> || std::is_enum_v<T>;
     std::ptrdiff_t child = 2 * hole + 1;
-    if constexpr(std::is_arithmetic_v<T> || std::is_enum_v<T>) {
-        // which child is larger is a coin flip, and mispredicting half of those branches costs more than waiting for
-        // each comparison: the comparison indexes the pair instead, which compiles to a select
-        for(; child + 1 < len; child = 2 * hole + 1) {
-            const It kids = first + child;
-            const std::ptrdiff_t right = comp(kids[0], kids[1]);
-            first[hole] = std::move(kids[right]);
-            hole = child + right;
-        }
-    } else {
-        // elements whose comparisons have loads of their own do better with the branch: the loads of the next level start
-        // before the comparison is done
+    if constexpr(Deep && !cheap) {
+        // the hole descends along the larger children to the bottom, then val climbs back to its place: one comparison
+        // per level on the way down (Floyd). the branch on the larger child lets the loads of the next level start
+        // before the comparison is done.
+        const std::ptrdiff_t top = hole;
         for(; child + 1 < len; child = 2 * hole + 1) {
             if(comp(first[child], first[child + 1])) ++child;
             first[hole] = std::move(first[child]);
             hole = child;
         }
-    }
-    if(child + 1 == len) {
-        first[hole] = std::move(first[child]);
-        hole = child;
-    }
-    for(std::ptrdiff_t parent = (hole - 1) / 2; hole > top && comp(first[parent], val); parent = (hole - 1) / 2) {
-        first[hole] = std::move(first[parent]);
-        hole = parent;
+        if(child + 1 == len) {
+            first[hole] = std::move(first[child]);
+            hole = child;
+        }
+        for(std::ptrdiff_t parent = (hole - 1) / 2; hole > top && comp(first[parent], val); parent = (hole - 1) / 2) {
+            first[hole] = std::move(first[parent]);
+            hole = parent;
+        }
+    } else {
+        // val sinks until no child is larger, two comparisons per level. for cheap comparisons, each compiler turns
+        // the choice of the larger child into a select only in its own form of the loop (the other form branches, 2x
+        // slower).
+#if defined(__GNUC__) && !defined(__clang__)
+        if constexpr(cheap) {
+            for(; child + 1 < len; child = 2 * hole + 1) {
+                const T a = first[child];
+                const T b = first[child + 1];
+                const bool right = comp(a, b);
+                const T larger = right ? b : a;
+                if(!comp(val, larger)) {
+                    first[hole] = std::move(val);
+                    return;
+                }
+                first[hole] = larger;
+                hole = child + right;
+            }
+            if(child + 1 == len && comp(val, first[child])) {
+                first[hole] = std::move(first[child]);
+                hole = child;
+            }
+            first[hole] = std::move(val);
+            return;
+        }
+#endif
+        for(; child < len; child = 2 * hole + 1) {
+            if(child + 1 < len && comp(first[child], first[child + 1])) ++child;
+            if(!comp(val, first[child])) break;
+            first[hole] = std::move(first[child]);
+            hole = child;
+        }
     }
     first[hole] = std::move(val);
 }
@@ -774,7 +855,7 @@ template <typename It, typename Comp = less>
 constexpr void make_heap(It first, It last, Comp comp = {}) {
     const std::ptrdiff_t len = last - first;
     for(std::ptrdiff_t i = len / 2 - 1; i >= 0; --i) {
-        detail::sift_hole(first, len, i, detail::iter_value_t<It>(std::move(first[i])), comp);
+        detail::sift_hole<false>(first, len, i, detail::iter_value_t<It>(std::move(first[i])), comp);
     }
 }
 
@@ -798,7 +879,7 @@ constexpr void pop_heap(It first, It last, Comp comp = {}) {
     if(len <= 1) return;
     detail::iter_value_t<It> val = std::move(first[len - 1]);
     first[len - 1] = std::move(first[0]);
-    detail::sift_hole(first, len - 1, 0, std::move(val), comp);
+    detail::sift_hole<true>(first, len - 1, 0, std::move(val), comp);
 }
 
 template <typename It, typename Comp = less>
@@ -826,7 +907,7 @@ neverinline constexpr void heap_select(It first, It middle, It last, Comp& comp)
         if(comp(*it, *first)) {
             iter_value_t<It> val = std::move(*it);
             *it = std::move(*first);
-            detail::sift_hole(first, len, 0, std::move(val), comp);
+            detail::sift_hole<true>(first, len, 0, std::move(val), comp);
         }
     }
 }
@@ -1400,12 +1481,14 @@ struct construct_out {
 };
 
 // merges [l, l_end) and [r, r_end) into out, taking from l on ties. unless Disjoint, out may run into [r, r_end) from
-// behind, as in a merge back into the range that r is part of: whatever is left of r is in place already.
-template <bool Disjoint, typename L, typename R, typename Out, typename Comp>
+// behind, as in a merge back into the range that r is part of: whatever is left of r is in place already. Runs says that
+// these are natural runs of a sort, which interleave in stretches or regular patterns rather than at random.
+template <bool Disjoint, bool Runs, typename L, typename R, typename Out, typename Comp>
 void merge_into(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
-    if constexpr(branchless_order<deref_t<L>>) {
+    if constexpr(Runs && branchless_order<deref_t<L>>) {
         // only the side just taken from can run out. checking just that one keeps the arms apart, so that clang doesn't
-        // turn them into selects: a merge of long runs costs more without its well predicted branches.
+        // turn them into selects: natural runs merge faster with their well predicted branches. other numbers get the
+        // selects, which take random input faster.
         if(l != l_end && r != r_end) {
             for(;;) {
                 if(comp(*r, *l)) {
@@ -1483,7 +1566,7 @@ void merge_galloping(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
 // middle of the left one comes before the first quarter of the right one), except for plain structs: for those, the
 // galloping bookkeeping measured slower than the comparisons it saves. small merges don't gain enough from it to pay
 // for the probe.
-template <bool Disjoint, typename L, typename R, typename Out, typename Comp>
+template <bool Disjoint, bool Runs, typename L, typename R, typename Out, typename Comp>
 neverinline void merge_any(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
     using T = deref_t<L>;
     const std::ptrdiff_t n1 = l_end - l;
@@ -1492,7 +1575,7 @@ neverinline void merge_any(L l, L l_end, R r, R r_end, Out out, Comp& comp) {
                          (!(cheap_element<T> && std::is_class_v<T>) && comp(l[n1 / 2], r[n2 / 4])))) {
         detail::merge_galloping<Disjoint>(l, l_end, r, r_end, out, comp);
     } else {
-        detail::merge_into<Disjoint>(l, l_end, r, r_end, out, comp);
+        detail::merge_into<Disjoint, Runs>(l, l_end, r, r_end, out, comp);
     }
 }
 
@@ -1505,19 +1588,19 @@ void trim_merge(It& first, It mid, It& last, Comp& comp) {
 }
 
 // merges the sorted ranges [first, mid) and [mid, last) in place. b is raw storage with room for the shorter one.
-template <typename It, typename T, typename Comp>
+template <bool Runs, typename It, typename T, typename Comp>
 void merge_runs(It first, It mid, It last, T* b, Comp& comp) {
     if(mid - first <= last - mid) {
         // the left run moves out and merges forward
         T* const b_end = detail::move_construct(first, mid, b);
-        detail::merge_any<false>(b, b_end, mid, last, first, comp);
+        detail::merge_any<false, Runs>(b, b_end, mid, last, first, comp);
         detail::destroy(b, b_end);
     } else {
         // the right run moves out and merges backward, taking from it on ties
         T* const b_end = detail::move_construct(mid, last, b);
         flipped<Comp> backward_comp{&comp};
-        detail::merge_any<false>(backward<T*>{b_end}, backward<T*>{b}, backward<It>{mid}, backward<It>{first},
-                                 backward<It>{last}, backward_comp);
+        detail::merge_any<false, Runs>(backward<T*>{b_end}, backward<T*>{b}, backward<It>{mid}, backward<It>{first},
+                                       backward<It>{last}, backward_comp);
         detail::destroy(b, b_end);
     }
 }
@@ -1541,17 +1624,17 @@ void merge_adjacent(It first, T* buf, sort_run& a, const sort_run& b, Comp& comp
     T* const bmid = blo + a.len;
     T* const bhi = bmid + b.len;
     if(a.buffered && b.buffered) {
-        detail::merge_any<true>(blo, bmid, bmid, bhi, lo, comp);
+        detail::merge_any<true, true>(blo, bmid, bmid, bhi, lo, comp);
         detail::destroy(blo, bhi);
         a.buffered = false;
     } else if(a.buffered) {
-        detail::merge_any<false>(blo, bmid, mid, hi, lo, comp);
+        detail::merge_any<false, true>(blo, bmid, mid, hi, lo, comp);
         detail::destroy(blo, bmid);
         a.buffered = false;
     } else if(b.buffered) {
         flipped<Comp> backward_comp{&comp};
-        detail::merge_any<false>(backward<T*>{bhi}, backward<T*>{bmid}, backward<It>{mid}, backward<It>{lo},
-                                 backward<It>{hi}, backward_comp);
+        detail::merge_any<false, true>(backward<T*>{bhi}, backward<T*>{bmid}, backward<It>{mid}, backward<It>{lo},
+                                       backward<It>{hi}, backward_comp);
         detail::destroy(bmid, bhi);
     } else if(comp(*mid, *(mid - 1))) {
         if(n >= 64) detail::trim_merge(lo, mid, hi, comp);
@@ -1566,11 +1649,11 @@ void merge_adjacent(It first, T* buf, sort_run& a, const sort_run& b, Comp& comp
         // than stay in place
         const std::ptrdiff_t shorter = n1 < n2 ? n1 : n2;
         if(8 * shorter < n - shorter || shorter <= n - (n1 + n2)) {
-            detail::merge_runs(lo, mid, hi, blo, comp);
+            detail::merge_runs<true>(lo, mid, hi, blo, comp);
         } else {
             const It l0 = first + a.start;
             construct_out<T> out{detail::move_construct(l0, lo, blo)};
-            detail::merge_any<true>(lo, mid, mid, hi, out, comp);
+            detail::merge_any<true, true>(lo, mid, mid, hi, out, comp);
             detail::move_construct(hi, l0 + n, bhi - (l0 + n - hi));
             a.buffered = true;
         }
@@ -1792,7 +1875,7 @@ void inplace_merge(It first, It middle, It last, Comp comp = {}) {
     // only a comparator that isn't a strict weak ordering empties a side
     if(first == middle || middle == last) return;
     detail::scratch<detail::iter_value_t<It>> buf(Mc::min(middle - first, last - middle));
-    detail::merge_runs(first, middle, last, buf.get(), comp);
+    detail::merge_runs<false>(first, middle, last, buf.get(), comp);
 }
 
 }  // namespace Mc

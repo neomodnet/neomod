@@ -604,6 +604,23 @@ void AlgorithmsTest::update() {
             }
         }
         TEST_ASSERT(rotations, "rotate matches std at every split");
+
+        // lengths on both sides of where memmove takes over, also onto an overlapping range that starts first
+        bool copies = true;
+        for(int n = 0; n <= 300; n++) {
+            std::vector<int> src(n), dst(n + 8, -1), shift(n + 5);
+            for(int i = 0; i < n; i++) src[i] = i * 7;
+            for(int i = 0; i < n + 5; i++) shift[i] = i;
+            copies = copies && Mc::copy(src.begin(), src.end(), dst.begin() + 3) == dst.begin() + 3 + n &&
+                     std::equal(src.begin(), src.end(), dst.begin() + 3);
+            Mc::copy_n(shift.begin() + 5, n, shift.begin());
+            for(int i = 0; i < n; i++) copies = copies && shift[i] == i + 5;
+            const std::string bytes(n, 'a');
+            std::string out;
+            Mc::copy(bytes.begin(), bytes.end(), std::back_inserter(out));
+            copies = copies && out == bytes;
+        }
+        TEST_ASSERT(copies, "copy and copy_n of any length, also onto an overlapping range that starts first");
     }
 
     TEST_SECTION("partitions and searches");
