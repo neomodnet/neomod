@@ -22,8 +22,17 @@ on:
       - '.git-blame-ignore-revs'
   workflow_dispatch:
 
+# superseded pull request runs get cancelled, pushes all run to completion
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 env:
   CCACHE_DIR: /tmp/.ccache
+  COMPILER_CACHES: |
+    /tmp/.ccache
+    build-out/.ltocache-gcc
+    build-out/.ltocache-clang
   LLVM_MINGW_VERSION: 20261020
 
 jobs:
@@ -60,41 +69,13 @@ jobs:
           fi
 
       - name: Set up build directory
-        run: |
-          mkdir -p "$(pwd)"/build-out/build
-          mkdir -p "$(pwd)"/build-out/.ltocache-gcc
-          mkdir -p "$(pwd)"/build-out/.ltocache-clang
-          mkdir -p ${{ env.CCACHE_DIR }}
+        run: mkdir -p "$(pwd)"/build-out/build
 
-      - name: Cache dependency tarballs
-        uses: actions/cache@v5.0.1
+      - id: restore
+        uses: ./.github/actions/restore-build-caches
         with:
-          path: |
-            build-aux/cache
-          key: tarballs-win-${{ matrix.arch }}-${{ hashFiles('configure.ac', 'Makefile.am', 'mk/**') }}
-          restore-keys: |
-            tarballs-win-${{ matrix.arch }}-
-            tarballs-win-
-
-      - name: Cache built dependencies
-        uses: actions/cache@v5.0.1
-        with:
-          path: |
-            build-out/build/deps
-          key: deps-win-${{ matrix.arch }}-${{ hashFiles('configure.ac', 'Makefile.am', 'mk/**') }}
-          restore-keys: |
-            deps-win-${{ matrix.arch }}-
-
-      - name: ccache
-        uses: actions/cache@v5.0.1
-        with:
-          path: |
-            ${{ env.CCACHE_DIR }}
-            build-out/.ltocache-gcc
-            build-out/.ltocache-clang
-          key: ccache-win-${{ matrix.arch }}-${{ github.sha }}
-          restore-keys: |
-            ccache-win-${{ matrix.arch }}-
+          name: win-${{ matrix.arch }}
+          compiler-caches: ${{ env.COMPILER_CACHES }}
 
       - name: Building neomod
         run: |
@@ -116,6 +97,16 @@ jobs:
         with:
           name: neomod-win-${{ matrix.arch }}
           path: build-out/dist
+
+      # only pushes to master save caches, everything else uses what master saved
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: ./.github/actions/save-build-caches
+        with:
+          name: win-${{ matrix.arch }}
+          compiler-caches: ${{ env.COMPILER_CACHES }}
+          tarballs-key: ${{ steps.restore.outputs.tarballs-key }}
+          deps-key: ${{ steps.restore.outputs.deps-key }}
+          compiler-key: ${{ steps.restore.outputs.compiler-key }}
 
   # boots each build headless on windows and plays a map on autoplay, see tests/sanity/run.py
   # (the runners have no gpu, so the renderers run on WARP)

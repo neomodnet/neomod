@@ -1,0 +1,58 @@
+name: Restore build caches
+description: >
+  Restores the newest dependency tarball, built dependency and compiler caches saved for a build.
+  Pair with save-build-caches, which prunes them to what the build used before saving.
+
+inputs:
+  name:
+    description: Cache name of the build (platform, arch and variant), shared with save-build-caches
+    required: true
+  compiler-caches:
+    description: Directories of the compiler caches (ccache, LTO caches), one per line
+    required: true
+
+outputs:
+  tarballs-key:
+    value: ${{ steps.tarballs.outputs.cache-matched-key }}
+  deps-key:
+    value: ${{ steps.deps.outputs.cache-matched-key }}
+  compiler-key:
+    value: ${{ steps.compiler.outputs.cache-matched-key }}
+
+runs:
+  using: composite
+  steps:
+    - id: tarballs
+      uses: actions/cache/restore@v5.0.1
+      with:
+        path: build-aux/cache
+        key: tarballs-${{ inputs.name }}-
+        restore-keys: tarballs-${{ inputs.name }}-
+
+    - id: deps
+      uses: actions/cache/restore@v5.0.1
+      with:
+        path: build-out/build/deps
+        key: deps-${{ inputs.name }}-
+        restore-keys: deps-${{ inputs.name }}-
+
+    - id: compiler
+      uses: actions/cache/restore@v5.0.1
+      with:
+        path: ${{ inputs.compiler-caches }}
+        key: ccache-${{ inputs.name }}-${{ github.sha }}
+        restore-keys: ccache-${{ inputs.name }}-
+
+    # every restored file gets an old access time, so the files the build doesn't read can be told apart
+    # and pruned before saving (ccache and the LTO caches read an entry on every hit)
+    - name: Mark restored compiler cache entries
+      shell: bash
+      env:
+        CACHE_DIRS: ${{ inputs.compiler-caches }}
+      run: |
+        dirs=()
+        while IFS= read -r d; do [ -n "$d" ] && dirs+=("$d"); done <<< "$CACHE_DIRS"
+        mkdir -p "${dirs[@]}"
+        find "${dirs[@]}" -type f -exec touch -a -t 200001010000 {} +
+        touch "$RUNNER_TEMP/compiler-caches.stamp"
+        if command -v ccache >/dev/null; then ccache --zero-stats >/dev/null; fi

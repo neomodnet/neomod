@@ -11183,7 +11183,7 @@ $(CACERT_INCDIR)/cacert.pem:
 @BUILD_CURL_TRUE@@UBERCOMPAT_FALSE@	$(PKG_CONFIG) --exists --print-errors libcurl
 @BUILD_CURL_TRUE@@UBERCOMPAT_FALSE@	touch $@
 @BUILD_MIMALLOC_TRUE@@WIN_PLATFORM_TRUE@$(MIMALLOC_OVERRIDE_DEP): $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built
-@BUILD_MIMALLOC_TRUE@@WIN_PLATFORM_TRUE@	@( printf '%s\n%s\n%s' "#include \"mimalloc-new-delete.h\"" "extern \"C\" { __declspec(dllimport) bool mi_redirect_enable(void); }" "void __attribute__((used)) *pmi_redirect_enable = (void*)&mi_redirect_enable;" ) > $(MIMALLOC_OVERRIDE_DEP)
+@BUILD_MIMALLOC_TRUE@@WIN_PLATFORM_TRUE@	@$(MKDIR_P) $(@D) && ( printf '%s\n%s\n%s' "#include \"mimalloc-new-delete.h\"" "extern \"C\" { __declspec(dllimport) bool mi_redirect_enable(void); }" "void __attribute__((used)) *pmi_redirect_enable = (void*)&mi_redirect_enable;" ) > $(MIMALLOC_OVERRIDE_DEP)
 @BUILD_MIMALLOC_TRUE@$(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMALLOC_VERSION).tar.gz $(DEPS_PREFIX)/winpthread-noversion.built
 @BUILD_MIMALLOC_TRUE@	rm -rf $(DEPS_PREFIX)/mimalloc
 @BUILD_MIMALLOC_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/mimalloc $(DEPS_PREFIX)/lib && \

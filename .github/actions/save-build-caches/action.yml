@@ -1,0 +1,85 @@
+name: Save build caches
+description: >
+  Prunes the caches restored by restore-build-caches to what the build in build-out used,
+  then saves each one whose content changed. Run it after the build, with the outputs of the restore.
+
+inputs:
+  name:
+    description: Cache name of the build, as passed to restore-build-caches
+    required: true
+  compiler-caches:
+    description: Directories of the compiler caches, as passed to restore-build-caches
+    required: true
+  make:
+    description: GNU make command (gmake where make is something else)
+    default: make
+  tarballs-key:
+    description: tarballs-key output of restore-build-caches
+    required: true
+  deps-key:
+    description: deps-key output of restore-build-caches
+    required: true
+  compiler-key:
+    description: compiler-key output of restore-build-caches
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: prune
+      name: Prune build caches
+      shell: bash
+      env:
+        CACHE_DIRS: ${{ inputs.compiler-caches }}
+        GNU_MAKE: ${{ inputs.make }}
+      run: |
+        # built dependencies: each dependency rebuilds from scratch in the directory named like its .built stamp,
+        # so only the install prefix and the stamps are worth keeping
+        for d in build-out/build/deps/*/; do
+          d=${d%/}
+          if compgen -G "$d-*.built" >/dev/null; then rm -rf "$d"; fi
+        done
+
+        # tarballs and stamps of older dependency versions: keep the ones the current Makefile refers to
+        used=$($GNU_MAKE -C build-out -pq 2>/dev/null | grep -oE '/(build-aux/cache|build/deps)/[^/ :|]+' | sort -u || true)
+        if [ -n "$used" ]; then
+          for f in build-aux/cache/*; do
+            grep -qxF "/$f" <<< "$used" || { echo "pruning $f"; rm -rf "$f"; }
+          done
+          for f in build-out/build/deps/*.built; do
+            grep -qxF "/${f#build-out/}" <<< "$used" || { echo "pruning $f"; rm -f "$f"; }
+          done
+        else
+          echo "::warning::could not list the dependencies the Makefile uses, keeping all tarballs and stamps"
+        fi
+
+        # compiler caches: drop the restored entries the build neither read nor wrote
+        dirs=()
+        while IFS= read -r d; do [ -n "$d" ] && dirs+=("$d"); done <<< "$CACHE_DIRS"
+        stamp="$RUNNER_TEMP/compiler-caches.stamp"
+        echo "unused compiler cache files: $(find "${dirs[@]}" -type f ! -anewer "$stamp" ! -newer "$stamp" | wc -l)"
+        find "${dirs[@]}" -type f ! -anewer "$stamp" ! -newer "$stamp" -delete
+        if command -v ccache >/dev/null; then ccache --cleanup >/dev/null && ccache --show-stats; fi
+        du -sh build-aux/cache build-out/build/deps "${dirs[@]}"
+
+        # content-derived keys, so a cache is only saved again when its content changed
+        echo "tarballs=tarballs-${{ inputs.name }}-$(cd build-aux/cache && find . | LC_ALL=C sort | cksum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        echo "deps=deps-${{ inputs.name }}-$(cd build-out/build/deps && printf '%s\n' ./*.built | LC_ALL=C sort | cksum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+    - if: steps.prune.outputs.tarballs != inputs.tarballs-key
+      uses: actions/cache/save@v5.0.1
+      with:
+        path: build-aux/cache
+        key: ${{ steps.prune.outputs.tarballs }}
+
+    - if: steps.prune.outputs.deps != inputs.deps-key
+      uses: actions/cache/save@v5.0.1
+      with:
+        path: build-out/build/deps
+        key: ${{ steps.prune.outputs.deps }}
+
+    - if: inputs.compiler-key != format('ccache-{0}-{1}', inputs.name, github.sha)
+      uses: actions/cache/save@v5.0.1
+      with:
+        path: ${{ inputs.compiler-caches }}
+        key: ccache-${{ inputs.name }}-${{ github.sha }}

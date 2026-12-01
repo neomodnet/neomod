@@ -3236,7 +3236,7 @@ void OptionsOverlayImpl::onDPIScalingChange(CBaseUICheckbox *checkbox) {
 
 void OptionsOverlayImpl::openCurrentSkinFolder() {
     auto current_skin = cv::skin.getString();
-    if(strcasecmp(current_skin.c_str(), "default") == 0) {
+    if(SString::strcase_equal(current_skin, "default"sv)) {
         env->openFileBrowser(Mc::Paths::materials() + "/default");
     } else {
         std::string neomodSkinFolder = fmt::format("{}/{}", Mc::Paths::skins(), current_skin);

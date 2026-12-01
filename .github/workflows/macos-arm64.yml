@@ -22,8 +22,16 @@ on:
       - '.git-blame-ignore-revs'
   workflow_dispatch:
 
+# superseded pull request runs get cancelled, pushes all run to completion
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 env:
   CCACHE_DIR: /tmp/.ccache
+  COMPILER_CACHES: |
+    /tmp/.ccache
+    build-out/.ltocache-clang
   # explicit macOS support floor; without this the runner's OS version decides it
   MACOSX_DEPLOYMENT_TARGET: "15.0"
   HOMEBREW_NO_AUTO_UPDATE: 1
@@ -52,38 +60,13 @@ jobs:
             shaderc spirv-cross ccache
 
       - name: Set up build directory
-        run: |
-          mkdir -p "$(pwd)"/build-out/build
-          mkdir -p "$(pwd)"/build-out/.ltocache-clang
-          mkdir -p ${{ env.CCACHE_DIR }}
+        run: mkdir -p "$(pwd)"/build-out/build
 
-      - name: Cache dependency tarballs
-        uses: actions/cache@v5.0.1
+      - id: restore
+        uses: ./.github/actions/restore-build-caches
         with:
-          path: |
-            build-aux/cache
-          key: tarballs-macos-arm64-${{ hashFiles('configure.ac', 'Makefile.am', 'mk/**') }}
-          restore-keys: |
-            tarballs-macos-arm64-
-
-      - name: Cache built dependencies
-        uses: actions/cache@v5.0.1
-        with:
-          path: |
-            build-out/build/deps
-          key: deps-macos-arm64-${{ hashFiles('configure.ac', 'Makefile.am', 'mk/**') }}
-          restore-keys: |
-            deps-macos-arm64-
-
-      - name: ccache
-        uses: actions/cache@v5.0.1
-        with:
-          path: |
-            ${{ env.CCACHE_DIR }}
-            build-out/.ltocache-clang
-          key: ccache-macos-arm64-${{ github.sha }}
-          restore-keys: |
-            ccache-macos-arm64-
+          name: macos-arm64
+          compiler-caches: ${{ env.COMPILER_CACHES }}
 
       - name: Building neomod
         run: |
@@ -126,6 +109,17 @@ jobs:
         with:
           name: neomod-macos-arm64
           path: build-out/dist
+
+      # only pushes to master save caches, everything else uses what master saved
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: ./.github/actions/save-build-caches
+        with:
+          name: macos-arm64
+          compiler-caches: ${{ env.COMPILER_CACHES }}
+          make: gmake
+          tarballs-key: ${{ steps.restore.outputs.tarballs-key }}
+          deps-key: ${{ steps.restore.outputs.deps-key }}
+          compiler-key: ${{ steps.restore.outputs.compiler-key }}
 
       # boots the packaged app headless and plays a map on autoplay, see tests/sanity/run.py
       - name: Sanity test

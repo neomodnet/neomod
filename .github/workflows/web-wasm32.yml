@@ -22,13 +22,31 @@ on:
       - '.git-blame-ignore-revs'
   workflow_dispatch:
 
+# superseded pull request runs get cancelled, pushes all run to completion
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 env:
   CCACHE_DIR: /tmp/.ccache
+  COMPILER_CACHES: |
+    /tmp/.ccache
+    build-out/.ltocache-clang
+    /emsdk/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/thinlto
 
 jobs:
   build:
     runs-on: ubuntu-latest
     container: emscripten/emsdk:7.0.1
+    strategy:
+      matrix:
+        include:
+          - variant: threads
+            artifact: neomod-web-wasm32
+          # for browsers without SharedArrayBuffer
+          - variant: nothreads
+            artifact: neomod-web-wasm32-nothreads
+            configure: --disable-threads
     defaults:
       run:
         working-directory: .
@@ -40,43 +58,16 @@ jobs:
         run: |
           apt-get update
           apt-get install -y automake autoconf autoconf-archive libtool pkgconf ninja-build meson nasm ccache gettext \
-            glslang-tools spirv-cross
+            glslang-tools spirv-cross zstd
 
       - name: Set up build directory
-        run: |
-          mkdir -p "$(pwd)"/build-out/build
-          mkdir -p "$(pwd)"/build-out/.ltocache-gcc
-          mkdir -p "$(pwd)"/build-out/.ltocache-clang
-          mkdir -p ${{ env.CCACHE_DIR }}
+        run: mkdir -p "$(pwd)"/build-out/build
 
-      - name: Cache dependency tarballs
-        uses: actions/cache@v5.0.1
+      - id: restore
+        uses: ./.github/actions/restore-build-caches
         with:
-          path: |
-            build-aux/cache
-          key: tarballs-web-wasm32-${{ hashFiles('configure.ac', 'Makefile.am', 'mk/**') }}
-          restore-keys: |
-            tarballs-web-wasm32-
-
-      - name: Cache built dependencies
-        uses: actions/cache@v5.0.1
-        with:
-          path: |
-            build-out/build/deps
-          key: deps-web-wasm32-v2-${{ hashFiles('configure.ac', 'Makefile.am', 'mk/**') }}
-          restore-keys: |
-            deps-web-wasm32-v2-
-
-      - name: ccache
-        uses: actions/cache@v5.0.1
-        with:
-          path: |
-            ${{ env.CCACHE_DIR }}
-            build-out/.ltocache-clang
-            /emsdk/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/thinlto
-          key: ccache-web-wasm32-${{ github.sha }}
-          restore-keys: |
-            ccache-web-wasm32-
+          name: web-wasm32-${{ matrix.variant }}
+          compiler-caches: ${{ env.COMPILER_CACHES }}
 
       - name: Building neomod
         run: |
@@ -84,43 +75,25 @@ jobs:
           export MAKEFLAGS="-j$(nproc)"
           export CCACHE_DIR="${{ env.CCACHE_DIR }}"
           cd build-out && \
-          emconfigure ../configure --disable-tests --without-libjpeg && \
+          emconfigure ../configure --disable-tests --without-libjpeg ${{ matrix.configure }} && \
           emmake make install
 
       - uses: actions/upload-artifact@v6.0.0
         with:
-          name: neomod-web-wasm32
+          name: ${{ matrix.artifact }}
           path: build-out/dist/bin-wasm32
 
-      - name: Cache built dependencies (no threads)
-        uses: actions/cache@v5.0.1
+      # only pushes to master save caches, everything else uses what master saved
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: ./.github/actions/save-build-caches
         with:
-          path: |
-            build-out-nothreads/build/deps
-          key: deps-web-wasm32-nothreads-v1-${{ hashFiles('configure.ac', 'Makefile.am', 'mk/**') }}
-          restore-keys: |
-            deps-web-wasm32-nothreads-v1-
-
-      # for browsers without SharedArrayBuffer
-      - name: Building neomod (no threads)
-        run: |
-          export MAKEFLAGS="-j$(nproc)"
-          export CCACHE_DIR="${{ env.CCACHE_DIR }}"
-          mkdir -p build-out-nothreads/build
-          cd build-out-nothreads && \
-          emconfigure ../configure --disable-tests --without-libjpeg --disable-threads && \
-          emmake make install
-
-      - uses: actions/upload-artifact@v6.0.0
-        with:
-          name: neomod-web-wasm32-nothreads
-          path: build-out-nothreads/dist/bin-wasm32
+          name: web-wasm32-${{ matrix.variant }}
+          compiler-caches: ${{ env.COMPILER_CACHES }}
+          tarballs-key: ${{ steps.restore.outputs.tarballs-key }}
+          deps-key: ${{ steps.restore.outputs.deps-key }}
+          compiler-key: ${{ steps.restore.outputs.compiler-key }}
 
       # runs the build headless under node (without a renderer) and plays a map on autoplay, see tests/sanity/run.py
       - name: Sanity test
         timeout-minutes: 10
         run: python3 tests/sanity/run.py build-out/dist/bin-wasm32/neomod.js
-
-      - name: Sanity test (no threads)
-        timeout-minutes: 10
-        run: python3 tests/sanity/run.py build-out-nothreads/dist/bin-wasm32/neomod.js
