@@ -16,8 +16,7 @@ cmake -S . -B build
 cmake --build build --parallel
 ```
 
-The binary ends up at `./build/diffcalc`. GLM is found via `find_package` or fetched
-automatically.
+The binary ends up at `./build/diffcalc`.
 
 ## Single map
 

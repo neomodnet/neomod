@@ -9,9 +9,6 @@
 /* Persistent writable data directory for WASM. */
 #undef APP_DATA_DIR
 
-/* Define to 1 if you have the <glm/vec3.hpp> header file. */
-#undef HAVE_GLM_VEC3_HPP
-
 /* Define to 1 if you have the <GL/glu.h> header file. */
 #undef HAVE_GL_GLU_H
 

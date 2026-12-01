@@ -3,6 +3,8 @@
 
 #include "CBaseUIContainer.h"
 
+#include <functional>
+
 class CBaseUILabel;
 
 class UIButtonWithIcon : public CBaseUIContainer {

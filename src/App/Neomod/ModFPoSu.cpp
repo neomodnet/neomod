@@ -449,7 +449,7 @@ void ModFPoSu::FPoSuImpl::noclipMove() {
     }
 
     // clamp to max speed
-    if(vec::length(this->vVelocity) > noclipSpeed) vec::setLength(this->vVelocity, noclipSpeed);
+    if(vec::length(this->vVelocity) > noclipSpeed) this->vVelocity.setLength(noclipSpeed);
 
     // move
     this->camera.setPos(this->camera.getPos() + this->vVelocity * static_cast<float>(engine->getFrameTime()));
@@ -619,11 +619,11 @@ vec3 ModFPoSu::FPoSuImpl::calculateUnProjectedVector(vec2 pos) {
            cursorYPercent <= topTC) {
             const float tcRightPercent = (cursorXPercent - leftTC) / std::abs(leftTC - rightTC);
             vec3 right = (topRight - topLeft);
-            vec::setLength(right, vec::length(right) * tcRightPercent);
+            right.setLength(vec::length(right) * tcRightPercent);
 
             const float tcDownPercent = (cursorYPercent - bottomTC) / std::abs(topTC - bottomTC);
             vec3 down = (bottomLeft - topLeft);
-            vec::setLength(down, vec::length(down) * tcDownPercent);
+            down.setLength(vec::length(down) * tcDownPercent);
 
             const vec3 modelPos = (topLeft + right + down);
 
@@ -809,7 +809,7 @@ float ModFPoSu::FPoSuImpl::subdivide(std::list<VertexPair> &meshList, const std:
     const vec3 b = vec3((*end).a.x, 0.0f, (*end).a.z);
     vec3 middlePoint = vec3(std::lerp(a.x, b.x, 0.5f), std::lerp(a.y, b.y, 0.5f), std::lerp(a.z, b.z, 0.5f));
 
-    if(cv::fposu_curved.getBool()) vec::setLength(middlePoint, edgeDistance);
+    if(cv::fposu_curved.getBool()) middlePoint.setLength(edgeDistance);
 
     vec3 top, bottom{0.f};
     top = bottom = middlePoint;

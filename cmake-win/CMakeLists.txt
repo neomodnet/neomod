@@ -216,16 +216,6 @@ add_external_project(spdlog
     BUILD_COMMAND cmake --build <BINARY_DIR> --config ${CMAKE_BUILD_TYPE} --parallel ${CPU_COUNT}
 )
 
-add_external_project(glm
-    CMAKE_ARGS
-        ${EXTERNAL_PROJECT_CMAKE_ARGS}
-        -DGLM_BUILD_TESTS=OFF
-        -DGLM_BUILD_LIBRARY=OFF
-        -DGLM_ENABLE_CXX_20=ON
-        -DGLM_ENABLE_LANG_EXTENSIONS=ON
-    BUILD_COMMAND cmake --build <BINARY_DIR> --config ${CMAKE_BUILD_TYPE} --parallel ${CPU_COUNT}
-)
-
 add_external_project(sdl3
     DEPENDS freetype_external
     CMAKE_ARGS
@@ -489,7 +479,6 @@ ExternalProject_Add(neomod_main
         freetype_external
         fmt_external
         spdlog_external
-        glm_external
         sdl3_external
         lzma_external
         libarchive_external

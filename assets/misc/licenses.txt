@@ -1920,7 +1920,6 @@ SOFTWARE.
 ---
 
 Used by the following dependencies:
-- GLM (https://github.com/g-truc/glm)
 - fmt (https://github.com/fmtlib/fmt)
 - spdlog (https://github.com/gabime/spdlog)
 - brotli (https://github.com/google/brotli)

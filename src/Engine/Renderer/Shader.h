@@ -1,12 +1,11 @@
 #pragma once
 // Copyright (c) 2012, PG, All rights reserved.
 #include "Resource.h"
+#include "Matrices_fwd.h"
 
 #include <vector>
 #include <cstring>
 #include <array>
-
-struct Matrix4;
 
 class Shader : public Resource {
     NOCOPY_NOMOVE(Shader)
@@ -53,7 +52,8 @@ class Shader : public Resource {
         UNI_MATRIX4FV,
     };
 
-    virtual void writeUniform(std::string_view name, UniformType type, const void *const data, unsigned int dataSize) = 0;
+    virtual void writeUniform(std::string_view name, UniformType type, const void *const data,
+                              unsigned int dataSize) = 0;
 
    private:
     // clang-format off

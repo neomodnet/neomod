@@ -10,6 +10,8 @@
 #include "SyncOnce.h"
 #include "Logging.h"
 
+#include <array>
+
 namespace Mc::FFmpeg {
 using namespace funcs;
 

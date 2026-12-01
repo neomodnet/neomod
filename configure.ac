@@ -1893,7 +1893,6 @@ AC_SUBST([SOLOUD_VERSION], [96d3aeb471fba6d16f7705b12387c4075f834056]) # neoloud
 AC_SUBST([SOLOUD_PREFIX],[$DEPS_PREFIX])
 AC_SUBST([MIMALLOC_VERSION], [v3.7.0])
 AC_SUBST([MIMALLOC_PREFIX],[$DEPS_PREFIX])
-AC_SUBST([GLM_VERSION], [1.0.3])
 
 # used for soloud (misc. audio formats) and extra image format loading
 # NOTE: the links are not stable across architectures, so this is more of a symbolic version than anything
@@ -1957,7 +1956,6 @@ AS_IF([test "x$enable_system_deps" != "xno"], [
         PKG_CHECK_AUTO([MPG123], [libmpg123 >= $MPG123_MIN_VERSION], [have_mpg123=yes], [have_mpg123=no])
     ])
     PKG_CHECK_AUTO([SPDLOG], [spdlog >= $SPDLOG_MIN_VERSION], [have_spdlog=yes], [have_spdlog=no])
-    AC_CHECK_HEADERS([glm/vec3.hpp], [have_glm=yes], [have_glm=no])
     AS_IF([test -z "$ubercompat" && test "x$with_nsync" != "xno"], [
         AC_SEARCH_LIBS([nsync_mu_init], [nsync_cpp], [have_nsync=yes], [have_nsync=no])
     ])
@@ -2136,10 +2134,6 @@ SPDLOG_PREFIX="${DEPS_PREFIX}"
 AC_SUBST([SPDLOG_VERSION])
 AC_SUBST([SPDLOG_PREFIX])
 
-AS_IF([test "x$have_glm" != "xyes"], [have_glm="build from source"])
-AC_SUBST([GLM_PREFIX],[$DEPS_PREFIX])
-AC_SUBST([GLM_CFLAGS], [""])
-
 AS_IF([test "x$have_nsync" != "xyes" && test -z "$ubercompat" && test "x$with_nsync" != "xno"], [have_nsync="build from source"])
 NSYNC_VERSION=$NSYNC_BUILD_VERSION
 NSYNC_PREFIX="${DEPS_PREFIX}"
@@ -2165,7 +2159,6 @@ AM_CONDITIONAL([UBERCOMPAT], [test -n "$ubercompat"])
 AM_CONDITIONAL([BUILD_MPG123], [test "$with_soloud" = "yes" && test "x$have_mpg123" != "xyes"])
 AM_CONDITIONAL([BUILD_SPDLOG], [test "x$have_spdlog" != "xyes"])
 AM_CONDITIONAL([BUILD_NSYNC], [test "x$have_nsync" = "xbuild from source"])
-AM_CONDITIONAL([BUILD_GLM], [test "x$have_glm" != "xyes"])
 AM_CONDITIONAL([BUILD_MIMALLOC], [{ test "x$enable_debug" != "xyes" || test "x$with_mimalloc" = "xyes"; } &&
                                 { { test "$SYSNAME" = "windows" && test "$host_cpu" = "i686" && test "x$with_mimalloc" = "xyes" ; } ||
                                   { test "x$with_mimalloc" != "xno" ; };
@@ -2300,5 +2293,4 @@ Dependencies:
     mpg123:             ${have_mpg123-build from source}
     spdlog:             ${have_spdlog-build from source}
     nsync:              ${have_nsync-build from source}
-    glm (math)          ${have_glm-build from source}
 ])

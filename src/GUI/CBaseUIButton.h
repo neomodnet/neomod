@@ -6,6 +6,7 @@
 #include "Color.h"
 #include "MakeDelegateWrapper.h"
 
+#include <functional>
 #include <utility>
 #include <memory>
 

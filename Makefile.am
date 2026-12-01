@@ -31,11 +31,6 @@ $(DEPS_CACHE)/libjpeg-$(LIBJPEG_VERSION).tar.gz:
 	$(CURLCOMMAND) "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$(LIBJPEG_VERSION)/libjpeg-turbo-$(LIBJPEG_VERSION).tar.gz" || { rm -f $@; exit 1; }
 
 # always needed (if not on host)
-$(DEPS_CACHE)/glm-$(GLM_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/g-truc/glm/archive/refs/tags/$(GLM_VERSION).tar.gz" || { rm -f $@; exit 1; }
-
-# always needed (if not on host)
 $(DEPS_CACHE)/libpng-$(LIBPNG_VERSION).tar.gz:
 	$(MKDIR_P) $(DEPS_CACHE)
 	$(CURLCOMMAND) "https://github.com/pnggroup/libpng/archive/refs/tags/v$(LIBPNG_VERSION).tar.gz" || { rm -f $@; exit 1; }
@@ -600,34 +595,6 @@ $(DEPS_PREFIX)/libjpeg-$(LIBJPEG_VERSION).built: $(DEPS_PREFIX)/zlib-$(ZLIB_VERS
 	touch $@
 INSTALL_LIB_DEPS += $(DEPS_PREFIX)/libjpeg-$(LIBJPEG_VERSION).built
 endif # BUILD_LIBJPEG
-
-GLM_CFLAGS += -fms-extensions -DGLM_FORCE_XYZW_ONLY -DGLM_FORCE_CXX20 -DGLM_ENABLE_EXPERIMENTAL -DGLM_FORCE_INLINE -DGLM_ENABLE_LANG_EXTENSIONS
-if BUILD_GLM
-GLM_CFLAGS += -I$(DEPS_PREFIX)/include
-$(DEPS_PREFIX)/glm-$(GLM_VERSION).built: $(DEPS_CACHE)/glm-$(GLM_VERSION).tar.gz
-	rm -rf $(DEPS_PREFIX)/glm
-	$(MKDIR_P) $(DEPS_PREFIX)/glm/build $(DEPS_PREFIX)/include
-	$(TAR) xf $(DEPS_CACHE)/glm-$(GLM_VERSION).tar.gz -C $(DEPS_PREFIX)/glm --strip-components=1 && \
-	cd $(DEPS_PREFIX)/glm && \
-	patch -Np1<$(BUILD_MISCDIR)/glm-clang-warning.patch && \
-	PKG_CONFIG="$(PKG_CONFIG)" \
-	LDFLAGS="$(LDFLAGS)" $(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-D GLM_BUILD_TESTS=OFF \
-		-D GLM_BUILD_LIBRARY=OFF \
-		-D BUILD_SHARED_LIBS=OFF \
-		-D BUILD_STATIC_LIBS=OFF \
-		-D GLM_ENABLE_CXX_20=ON \
-		-D GLM_ENABLE_LANG_EXTENSIONS=ON \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_CXX_FLAGS="$(CXXFLAGS)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" && \
-	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
-	$(CMAKE) --install build
-	test -f $(DEPS_PREFIX)/include/glm/glm.hpp
-	touch $@
-endif # BUILD_GLM
 
 if BUILD_LIBPNG
 LIBPNG_CFLAGS += $(shell $(PKG_CONFIG) --cflags libpng)
@@ -1347,7 +1314,6 @@ BUILT_SOURCES := \
 	$(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built \
 	$(DEPS_PREFIX)/brotli-$(BROTLI_VERSION).built \
 	$(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built \
-	$(DEPS_PREFIX)/glm-$(GLM_VERSION).built \
 	$(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built \
 	$(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built \
 	$(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_COMMIT).built \
@@ -1438,7 +1404,6 @@ NEOMOD_SHARED_SOURCE_FLAGS := \
 	$(BZIP2_CFLAGS) \
 	$(LIBJPEG_CFLAGS) \
 	$(NSYNC_CFLAGS) \
-	$(GLM_CFLAGS) \
 	$(ZLIB_CFLAGS) \
 	$(DXGI_CFLAGS) \
 	$(D3D11_CFLAGS) \

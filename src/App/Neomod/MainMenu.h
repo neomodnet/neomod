@@ -8,6 +8,7 @@
 #include "MouseListener.h"
 #include "UIScreen.h"
 
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>

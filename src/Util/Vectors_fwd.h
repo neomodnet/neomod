@@ -4,30 +4,34 @@
 #define UTIL_VECTORS_FWD_H
 
 #include "types.h"
-#include "glm/fwd.hpp"
 
-using bvec1 = glm::bvec1;
-using bvec2 = glm::bvec2;
-using bvec3 = glm::bvec3;
-using bvec4 = glm::bvec4;
-using dvec2 = glm::dvec2;
-using dvec3 = glm::dvec3;
-using dvec4 = glm::dvec4;
-using vec2 = glm::vec2;
-using vec3 = glm::vec3;
-using vec4 = glm::vec4;
-using ivec2 = glm::i32vec2;
-using ivec3 = glm::i32vec3;
-using ivec4 = glm::i32vec4;
-using lvec2 = glm::i64vec2;
-using lvec3 = glm::i64vec3;
-using lvec4 = glm::i64vec4;
-using u8vec4 = glm::u8vec4;
-using uvec2 = glm::u32vec2;
-using uvec3 = glm::u32vec3;
-using uvec4 = glm::u32vec4;
-using ulvec2 = glm::u64vec2;
-using ulvec3 = glm::u64vec3;
-using ulvec4 = glm::u64vec4;
+namespace vec {
+// N components of type T, defined for N = 2, 3, 4 in Vectors.h
+template <int N, typename T>
+struct tvec;
+}  // namespace vec
+
+using bvec2 = vec::tvec<2, bool>;
+using bvec3 = vec::tvec<3, bool>;
+using bvec4 = vec::tvec<4, bool>;
+using dvec2 = vec::tvec<2, f64>;
+using dvec3 = vec::tvec<3, f64>;
+using dvec4 = vec::tvec<4, f64>;
+using vec2 = vec::tvec<2, f32>;
+using vec3 = vec::tvec<3, f32>;
+using vec4 = vec::tvec<4, f32>;
+using ivec2 = vec::tvec<2, i32>;
+using ivec3 = vec::tvec<3, i32>;
+using ivec4 = vec::tvec<4, i32>;
+using lvec2 = vec::tvec<2, i64>;
+using lvec3 = vec::tvec<3, i64>;
+using lvec4 = vec::tvec<4, i64>;
+using u8vec4 = vec::tvec<4, u8>;
+using uvec2 = vec::tvec<2, u32>;
+using uvec3 = vec::tvec<3, u32>;
+using uvec4 = vec::tvec<4, u32>;
+using ulvec2 = vec::tvec<2, u64>;
+using ulvec3 = vec::tvec<3, u64>;
+using ulvec4 = vec::tvec<4, u64>;
 
 #endif

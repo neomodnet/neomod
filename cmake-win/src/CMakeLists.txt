@@ -128,7 +128,6 @@ find_package(ctre REQUIRED)
 find_package(fmt REQUIRED)
 find_package(spdlog REQUIRED)
 find_package(SDL3 REQUIRED)
-find_package(glm REQUIRED)
 
 # Optionally use nsync
 if(NOT DISABLE_NSYNC)
@@ -302,7 +301,6 @@ target_compile_options(neomod PRIVATE
 
 # Definitions
 target_compile_definitions(neomod PRIVATE
-    GLM_ENABLE_EXPERIMENTAL
     FMT_USE_EXCEPTIONS=0
     _HAS_EXCEPTIONS=0
     SOLOUD_NO_ASSERTS=1

@@ -686,8 +686,6 @@ USE_BASS_FALSE
 USE_BASS_TRUE
 BUILD_MIMALLOC_FALSE
 BUILD_MIMALLOC_TRUE
-BUILD_GLM_FALSE
-BUILD_GLM_TRUE
 BUILD_NSYNC_FALSE
 BUILD_NSYNC_TRUE
 BUILD_SPDLOG_FALSE
@@ -728,8 +726,6 @@ BUILD_SDL3_FALSE
 BUILD_SDL3_TRUE
 NSYNC_PREFIX
 NSYNC_VERSION
-GLM_CFLAGS
-GLM_PREFIX
 SPDLOG_PREFIX
 SPDLOG_VERSION
 MPG123_PREFIX
@@ -811,7 +807,6 @@ CURL_CFLAGS
 BASS_VERSION
 RAPIDJSON_COMMIT
 FFMPEG_VERSION
-GLM_VERSION
 MIMALLOC_PREFIX
 MIMALLOC_VERSION
 SOLOUD_PREFIX
@@ -15896,8 +15891,6 @@ MIMALLOC_VERSION=v3.7.0
 
 MIMALLOC_PREFIX=$DEPS_PREFIX
 
-GLM_VERSION=1.0.3
-
 
 # used for soloud (misc. audio formats) and extra image format loading
 # NOTE: the links are not stable across architectures, so this is more of a symbolic version than anything
@@ -18934,19 +18927,6 @@ fi ;;
 esac
 fi
 
-           for ac_header in glm/vec3.hpp
-do :
-  ac_fn_cxx_check_header_compile "$LINENO" "glm/vec3.hpp" "ac_cv_header_glm_vec3_hpp" "$ac_includes_default"
-if test "x$ac_cv_header_glm_vec3_hpp" = xyes
-then :
-  printf '%s\n' "#define HAVE_GLM_VEC3_HPP 1" >>confdefs.h
- have_glm=yes
-else case e in #(
-  e) have_glm=no ;;
-esac
-fi
-
-done
     if test -z "$ubercompat" && test "x$with_nsync" != "xno"
 then :
 
@@ -19414,15 +19394,6 @@ SPDLOG_PREFIX="${DEPS_PREFIX}"
 
 
 
-if test "x$have_glm" != "xyes"
-then :
-  have_glm="build from source"
-fi
-GLM_PREFIX=$DEPS_PREFIX
-
-GLM_CFLAGS=""
-
-
 if test "x$have_nsync" != "xyes" && test -z "$ubercompat" && test "x$with_nsync" != "xno"
 then :
   have_nsync="build from source"
@@ -19582,14 +19553,6 @@ fi
 else
   BUILD_NSYNC_TRUE='#'
   BUILD_NSYNC_FALSE=
-fi
-
- if test "x$have_glm" != "xyes"; then
-  BUILD_GLM_TRUE=
-  BUILD_GLM_FALSE='#'
-else
-  BUILD_GLM_TRUE='#'
-  BUILD_GLM_FALSE=
 fi
 
  if { test "x$enable_debug" != "xyes" || test "x$with_mimalloc" = "xyes"; } &&
@@ -20071,10 +20034,6 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${BUILD_NSYNC_TRUE}" && test -z "${BUILD_NSYNC_FALSE}"; then
   as_fn_error $? "conditional \"BUILD_NSYNC\" was never defined.
-Usually this means the macro was only invoked conditionally." "$LINENO" 5
-fi
-if test -z "${BUILD_GLM_TRUE}" && test -z "${BUILD_GLM_FALSE}"; then
-  as_fn_error $? "conditional \"BUILD_GLM\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${BUILD_MIMALLOC_TRUE}" && test -z "${BUILD_MIMALLOC_FALSE}"; then
@@ -21576,7 +21535,6 @@ Dependencies:
     mpg123:             ${have_mpg123-build from source}
     spdlog:             ${have_spdlog-build from source}
     nsync:              ${have_nsync-build from source}
-    glm (math)          ${have_glm-build from source}
 " >&5
 printf '%s\n' "$as_me:
 Timestamp:              ${_tstamp}
@@ -21640,6 +21598,5 @@ Dependencies:
     mpg123:             ${have_mpg123-build from source}
     spdlog:             ${have_spdlog-build from source}
     nsync:              ${have_nsync-build from source}
-    glm (math)          ${have_glm-build from source}
 " >&6;}
 

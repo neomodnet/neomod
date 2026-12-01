@@ -1,7 +1,7 @@
 #pragma once
 #include "Color.h"
 
-struct Matrix4;
+#include "Matrices_fwd.h"
 
 class Image;
 class McFont;

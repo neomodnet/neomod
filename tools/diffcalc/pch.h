@@ -1,13 +1,5 @@
 #pragma once
 
-// glm, header only, template-heavy
-#include "glm/ext/vector_float1.hpp"
-#include "glm/ext/vector_float2.hpp"
-#include "glm/ext/vector_float3.hpp"
-#include "glm/ext/vector_float4.hpp"
-#include "glm/geometric.hpp"
-#include "glm/trigonometric.hpp"
-
 // commonly-included stdlib includes
 #include <array>
 #include <atomic>

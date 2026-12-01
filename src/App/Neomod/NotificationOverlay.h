@@ -7,6 +7,7 @@
 #include "UIScreen.h"
 #include "Algorithms.h"
 
+#include <functional>
 #include <memory>
 #include <string_view>
 

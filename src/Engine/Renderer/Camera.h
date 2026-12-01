@@ -6,9 +6,10 @@
 #include "noinclude.h"
 #include "StaticPImpl.h"
 
+#include "Matrices_fwd.h"
 #include "Vectors_fwd.h"
+
 class Quaternion;
-struct Matrix4;
 
 class Camera {
    public:

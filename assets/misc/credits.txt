@@ -24,7 +24,6 @@ We make use of a lot of open source dependencies:
 External libraries (downloaded/built from source):
 - SDL3 (https://github.com/libsdl-org/SDL) - zlib license
 - libjpeg-turbo (https://github.com/libjpeg-turbo/libjpeg-turbo) - IJG & BSD-3-Clause
-- GLM (https://github.com/g-truc/glm) - MIT
 - libpng (https://github.com/pnggroup/libpng) - libpng-2.0 license
 - bzip2 (https://github.com/libarchive/bzip2) - BSD-2-Clause
 - zlib-ng (https://github.com/zlib-ng/zlib-ng) - zlib license

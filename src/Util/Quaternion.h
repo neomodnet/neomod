@@ -2,10 +2,8 @@
 #ifndef QUATERNION_H
 #define QUATERNION_H
 
+#include "Matrices_fwd.h"
 #include "Vectors.h"
-
-struct Matrix4;
-struct Matrix3;
 
 class Quaternion {
    public:

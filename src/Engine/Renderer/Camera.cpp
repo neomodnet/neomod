@@ -6,9 +6,6 @@
 #include "Matrices.h"
 #include "Quaternion.h"
 
-#include "glm/gtc/matrix_transform.hpp"
-#include "glm/gtx/euler_angles.hpp"
-
 struct Camera::CamImpl {
     struct CAM_PLANE {
         float a, b, c, d;
@@ -63,28 +60,74 @@ Matrix4 Camera::buildMatrixOrtho2D(float left, float right, float bottom, float 
 }
 
 Matrix4 Camera::buildMatrixOrtho2DGLLH(float left, float right, float bottom, float top, float zn, float zf) {
-    return glm::ortho(left, right, bottom, top, zn, zf);
+    Matrix4 m;
+    m[0] = 2.0f / (right - left);
+    m[5] = 2.0f / (top - bottom);
+    m[10] = -2.0f / (zf - zn);
+    m[12] = -(right + left) / (right - left);
+    m[13] = -(top + bottom) / (top - bottom);
+    m[14] = -(zf + zn) / (zf - zn);
+    return m;
 }
 
 Matrix4 Camera::buildMatrixOrtho2DDXLH(float left, float right, float bottom, float top, float zn, float zf) {
-    return glm::orthoLH_ZO(left, right, bottom, top, zn, zf);
+    Matrix4 m;
+    m[0] = 2.0f / (right - left);
+    m[5] = 2.0f / (top - bottom);
+    m[10] = 1.0f / (zf - zn);
+    m[12] = -(right + left) / (right - left);
+    m[13] = -(top + bottom) / (top - bottom);
+    m[14] = -zn / (zf - zn);
+    return m;
 }
 
-Matrix4 Camera::buildMatrixLookAt(vec3 eye, vec3 target, vec3 up) { return glm::lookAt(eye, target, up); }
+Matrix4 Camera::buildMatrixLookAt(vec3 eye, vec3 target, vec3 up) {
+    const vec3 f = vec::normalize(target - eye);
+    const vec3 s = vec::normalize(vec::cross(f, up));
+    const vec3 u = vec::cross(s, f);
+    Matrix4 m;
+    m.setRow(0, vec4(s, -vec::dot(s, eye)));
+    m.setRow(1, vec4(u, -vec::dot(u, eye)));
+    m.setRow(2, vec4(-f, vec::dot(f, eye)));
+    return m;
+}
 
-Matrix4 Camera::buildMatrixLookAtLH(vec3 eye, vec3 target, vec3 up) { return glm::lookAtLH(eye, target, up); }
+Matrix4 Camera::buildMatrixLookAtLH(vec3 eye, vec3 target, vec3 up) {
+    const vec3 f = vec::normalize(target - eye);
+    const vec3 s = vec::normalize(vec::cross(up, f));
+    const vec3 u = vec::cross(f, s);
+    Matrix4 m;
+    m.setRow(0, vec4(s, -vec::dot(s, eye)));
+    m.setRow(1, vec4(u, -vec::dot(u, eye)));
+    m.setRow(2, vec4(f, -vec::dot(f, eye)));
+    return m;
+}
 
 Matrix4 Camera::buildMatrixPerspectiveFov(float fovRad, float aspect, float zn, float zf) {
     return buildMatrixPerspectiveFovVertical(fovRad, aspect, zn, zf);
 }
 
 Matrix4 Camera::buildMatrixPerspectiveFovVertical(float fovRad, float aspectRatioWidthToHeight, float zn, float zf) {
-    return glm::perspective(fovRad, aspectRatioWidthToHeight, zn, zf);
+    const float tanHalfFov = std::tan(fovRad / 2.0f);
+    Matrix4 m{0.0f};
+    m[0] = 1.0f / (aspectRatioWidthToHeight * tanHalfFov);
+    m[5] = 1.0f / tanHalfFov;
+    m[10] = -(zf + zn) / (zf - zn);
+    m[11] = -1.0f;
+    m[14] = -(2.0f * zf * zn) / (zf - zn);
+    return m;
 }
 
 Matrix4 Camera::buildMatrixPerspectiveFovVerticalDXLH(float fovRad, float aspectRatioWidthToHeight, float zn,
                                                       float zf) {
-    return glm::perspectiveLH_ZO(fovRad, aspectRatioWidthToHeight, zn, zf);
+    const float tanHalfFov = std::tan(fovRad / 2.0f);
+    Matrix4 m{0.0f};
+    m[0] = 1.0f / (aspectRatioWidthToHeight * tanHalfFov);
+    m[5] = 1.0f / tanHalfFov;
+    m[10] = zf / (zf - zn);
+    m[11] = 1.0f;
+    m[14] = -(zf * zn) / (zf - zn);
+    return m;
 }
 
 Matrix4 Camera::buildMatrixPerspectiveFovHorizontal(float fovRad, float aspectRatioHeightToWidth, float zn, float zf) {
@@ -233,7 +276,7 @@ void Camera::CamImpl::updateViewFrustum() {
         float length = vec::length(normal);
 
         if(length > 0.0f) {
-            normal = vec::normalize(normal);
+            normal.normalize();
             i.a = normal.x;
             i.b = normal.y;
             i.c = normal.z;
@@ -281,7 +324,7 @@ void Camera::CamImpl::lookAt(vec3 eye, vec3 target) {
 
     Matrix4 lookAtMatrix = Camera::buildMatrixLookAt(eye, target, this->vYAxis);
 
-    // extract Euler angles from the matrix (NOTE: glm::extractEulerAngleYXZ works differently for some reason?)
+    // extract Euler angles from the matrix
     const float yaw = std::atan2(-lookAtMatrix[8], lookAtMatrix[0]);
     const float pitch = std::asin(-lookAtMatrix[6]);
     /// float roll = std::atan2(lookAtMatrix[4], lookAtMatrix[5]);
@@ -367,15 +410,14 @@ vec3 Camera::getUnProjectedVector(vec2 point, float screenWidth, float screenHei
     Matrix4 projectionMatrix = Camera::buildMatrixPerspectiveFov(m_impl->fFov, screenWidth / screenHeight, zn, zf);
     Matrix4 viewMatrix = Camera::buildMatrixLookAt(m_impl->vPos, m_impl->vPos + m_impl->vViewDir, m_impl->vViewUp);
 
-    // transform pick position from screen space into 3d space
-    vec4 viewport{0, 0, screenWidth, screenHeight};
-    Matrix4 model{1.0f};  // identity model matrix
+    // transform pick position from screen space (on the near plane, Y flipped for OpenGL) into 3d space
+    Matrix4 inverseViewProj = projectionMatrix * viewMatrix;
+    inverseViewProj.invert();
+    const vec4 ndc{point.x / screenWidth * 2.0f - 1.0f, (screenHeight - point.y) / screenHeight * 2.0f - 1.0f, -1.0f,
+                   1.0f};
+    const vec4 obj = inverseViewProj * ndc;
 
-    // combine model and view matrices (required by glm::unProject)
-    Matrix4 modelView = viewMatrix * model;
-
-    return glm::unProject(vec3{point.x, screenHeight - point.y, 0.0f},  // flip Y for OpenGL
-                          modelView, projectionMatrix, viewport);
+    return vec3(obj) / obj.w;
 }
 
 bool Camera::isPointVisibleFrustum(vec3 point) const {

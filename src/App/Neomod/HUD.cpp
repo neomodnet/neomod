@@ -2060,7 +2060,7 @@ void HUD::drawTargetHeatmap(f32 hitcircleDiameter) {
         vec2 offset{0.f};
         offset.x = up.x * cs - up.y * sn;
         offset.y = up.x * sn + up.y * cs;
-        offset = vec::normalize(offset);
+        offset.normalize();
         offset *= (delta * (hitcircleDiameter / 2.0f));
 
         // g->fillRect(center.x-size/2 - offset.x, center.y-size/2 - offset.y, size, size);

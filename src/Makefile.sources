@@ -393,7 +393,6 @@ neomod_SOURCES = \
 	src/Util/SString.cpp \
 	src/Util/SyncPrimitives/SyncJthread.cpp \
 	src/Util/UniString.cpp \
-	src/Util/Vectors.cpp \
 	src/Util/crypto.cpp \
 	src/Util/dynutils.cpp \
 	$(GL_SHARED_SOURCES) \

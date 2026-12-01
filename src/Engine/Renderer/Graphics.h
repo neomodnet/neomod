@@ -19,7 +19,6 @@
 #include <functional>
 
 class ConVar;
-struct Matrix4;
 
 class Image;
 class McFont;
