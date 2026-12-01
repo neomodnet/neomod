@@ -378,7 +378,7 @@ $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).ta
 	$(if $(SDL3_STATIC),$(SED) -i -e 's|#ifdef SDL_DYNAMIC_API.*|#if 1|' -e 's|#error.*Nope.*|#define SDL_DYNAMIC_API 0|' src/dynapi/SDL_dynapi.h,true) && \
 	$(SED) -i 's|KMSDRM_gbm_surface_release_buffer.*next_bo.*|//\0|' src/video/kmsdrm/SDL_kmsdrmvideo.c && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR14048-emscripten-clipboard.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-IS15656-D3D12-latency-poc.patch && \
+	patch -Np1<$(BUILD_MISCDIR)/SDL3-block-after-present.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-tablet-cursor-visibility.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-fullscreen.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-terminating-quit.patch && \
@@ -404,6 +404,8 @@ $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).ta
 		-D SDL_JOYSTICK=OFF \
 		-D SDL_CAMERA=OFF \
 		-D SDL_GPU=ON \
+		-D SDL_WEBGPU=OFF \
+		-D SDL_WEBGPU_EMSCRIPTEN=OFF \
 		-D SDL_HAPTIC=OFF \
 		-D SDL_SENSOR=OFF \
 		-D SDL_DUMMYAUDIO=ON \

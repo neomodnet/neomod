@@ -220,8 +220,8 @@ Osu::Osu()
     cv::confine_cursor.setCallback(SA::MakeDelegate<&Osu::updateConfineCursor>(this));
     cv::osu_folder.setCallback([](std::string_view oldString, std::string_view newString) -> void {
         std::string normalized = Environment::normalizeDirectory(std::string{newString});
-        if(normalized.empty()) {
-            if(!oldString.empty()) {
+        if(SString::is_wspace_only(normalized)) {
+            if(!SString::is_wspace_only(oldString)) {
                 // don't allow making it empty if it wasn't already empty
                 normalized = oldString;
             } else {
@@ -290,7 +290,7 @@ Osu::Osu()
     }
 
     // don't allow empty osu_folder if it's still empty at this point
-    if(cv::osu_folder.getString().empty()) {
+    if(SString::is_wspace_only(cv::osu_folder.getString())) {
         const std::string fallback = this->getDefaultFallbackOsuFolder();
         debugLog("using fallback/default osu! folder: {}", fallback);
         cv::osu_folder.setValue(fallback, false);

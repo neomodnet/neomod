@@ -628,6 +628,12 @@ void SDLGPUInterface::beginScene() {
     }
 }
 
+namespace cv {
+// false until confirmed to work properly on vulkan/d3d12
+static ConVar r_gpu_block_immediate("r_gpu_block_immediate", false, CLIENT,
+                                    "immediately wait for swapchain to be ready after present on SDL_gpu");
+}  // namespace cv
+
 void SDLGPUInterface::endScene() {
     if(!m_cmdBuf) return;
 
@@ -664,9 +670,12 @@ void SDLGPUInterface::endScene() {
         }
 
         SDL_SubmitGPUCommandBuffer(m_cmdBuf);
-        // if constexpr(Env::cfg(OS::MAC)) {
-        //     SDL_WaitForGPUSwapchain(m_device, m_window);
-        // }
+
+        // wait for swapchain after the frame instead of only in WaitAndAcquireGPUSwapchainTexture
+        // this allows for presenting the latest input from the next frame
+        // (since the swapchain will be ready to present the next frame immediately)
+        if(cv::r_gpu_block_immediate.getBool()) SDL_WaitForGPUSwapchain(m_device, m_window);
+
     } else if(auto *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(m_cmdBuf)) {
         // no swapchain acquire to wait on, so limit the frames in flight here (or a slow GPU falls behind forever)
         m_headlessFrameFences.push_back(fence);
