@@ -209,8 +209,9 @@ bool init_internal() {
 #define FUNCSETDEF(libname, ver) \
     FFmpegFuncset { .bare_libname = #libname, .libhandle_ref = &ld_ctx().libname##_handle, .libversion = (ver) }
     // Versions of FFmpeg libraries which expose an API that's compatible with what we actually need (tested working)
+    // FFmpeg 7.1 (swscale 8) is too old: its sws_scale_frame() needs a context set up with sws_init_context()
     // clang-format off
-    const std::array<std::array<FFmpegFuncset, 4>, 3> supported_ffmpeg_version_sets{
+    const std::array<std::array<FFmpegFuncset, 4>, 2> supported_ffmpeg_version_sets{
         {{ // FFmpeg 9.0
         FUNCSETDEF(avutil, 61),   //
         FUNCSETDEF(swscale, 10),  //
@@ -221,11 +222,6 @@ bool init_internal() {
         FUNCSETDEF(swscale, 9),   //
         FUNCSETDEF(avcodec, 62),  //
         FUNCSETDEF(avformat, 62), //
-        }, { // FFmpeg 7.1
-        FUNCSETDEF(avutil, 59),   //
-        FUNCSETDEF(swscale, 8),   //
-        FUNCSETDEF(avcodec, 61),  //
-        FUNCSETDEF(avformat, 61), //
         }}};
     // clang-format on
 #undef FUNCSETDEF
