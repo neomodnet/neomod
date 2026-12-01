@@ -9,3 +9,4 @@ namespace Mc {
 // read or formatted stays a std::string_view. a ternary of one and a std::string is ambiguous: use std::string{view}.
 using cstr_view = beman::cstring_view::cstring_view;
 }  // namespace Mc
+using namespace beman::cstring_view::literals;

@@ -186,6 +186,9 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     bool init() override;
     void onTransformUpdate() override;
 
+    Shader *createSmoothClipShader() override;
+    [[nodiscard]] vec2 getSmoothClipMin(McRect clipRect) const override;
+
    private:
     void createPipeline();
     void rebuildPipeline();
@@ -199,8 +202,6 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     // default shader fragment uniforms (misc = texturing/inversion/colorless flags, col = tint), written on change
     void applyDefaultFragState(bool texturing, bool colorless, Color col);
 
-    Shader *createSmoothClipShader() override;
-    [[nodiscard]] vec2 getSmoothClipMin(McRect clipRect) const override;
     void onFramecountNumChanged(float maxFramesInFlight);
 
     static SDLGPUPrimitiveType primitiveToSDLGPUPrimitive(DrawPrimitive prim);

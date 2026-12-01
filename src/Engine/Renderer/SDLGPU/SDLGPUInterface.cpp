@@ -30,6 +30,7 @@
 #include "VisualProfiler.h"
 #include "ContainerRanges.h"
 #include "Startup.h"
+#include "CStrView.h"
 
 #include "Graphics_private.h"
 
@@ -142,17 +143,18 @@ bool SDLGPUInterface::init() {
         Mc::rotate(initOrder.begin(), it, std::next(it));
         if constexpr(Env::cfg(OS::MAC)) {
             if(initOrder.front().type == SDLGPUBackend::VULKAN) {
-                const char *vkLoaderLib = "/opt/homebrew/lib/libvulkan.dylib";
+                const auto vkLoaderLib = "/opt/homebrew/lib/libvulkan.dylib"_csv;
                 if(Environment::fileExists(vkLoaderLib)) {
-                    SDL_SetHintWithPriority(SDL_HINT_VULKAN_LIBRARY, vkLoaderLib, SDL_HINT_NORMAL);
+                    SDL_SetHintWithPriority(SDL_HINT_VULKAN_LIBRARY, vkLoaderLib.c_str(), SDL_HINT_NORMAL);
                 }
-                // try to automatically use kosmickrisp if it exists
-                const char *kosmicKrispICD = "/opt/homebrew/share/vulkan/icd.d/kosmickrisp_mesa_icd.aarch64.json";
-                if(Environment::fileExists(kosmicKrispICD)) {
+                // try to automatically use kosmickrisp/moltenvk if they exist
+                for(const auto icdFile : {"/opt/homebrew/etc/vulkan/icd.d/MoltenVK_icd.json"_csv,
+                                          "/opt/homebrew/share/vulkan/icd.d/kosmickrisp_mesa_icd.aarch64.json"_csv}) {
+                    if(!Environment::fileExists(icdFile)) continue;
                     // don't override env var if already set, just add the file to the end of the path
                     std::string value = Environment::getEnvVariable("VK_DRIVER_FILES");
                     if(!value.empty()) value.append(":");
-                    value.append(kosmicKrispICD);
+                    value.append(icdFile);
                     Environment::setEnvVariable("VK_DRIVER_FILES", value);
                 }
             }
@@ -293,7 +295,7 @@ bool SDLGPUInterface::init() {
             };
             if(auto *tb = SDL_CreateGPUTransferBuffer(m_device, &dummyTbInfo)) {
                 if(void *mapped = SDL_MapGPUTransferBuffer(m_device, tb, false)) {
-                    std::memcpy(mapped, pixels, sizeof(pixels));
+                    std::memcpy(mapped, &pixels[0], sizeof(pixels));
                     SDL_UnmapGPUTransferBuffer(m_device, tb);
                 }
 
