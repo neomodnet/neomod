@@ -8,6 +8,7 @@
 # instead (pinned by the standalone path, cf. decision log). the trace is identical to
 # the pre-P2.3 golden, but by chaining rather than by update-order accident.
 # needs the UITestSkin fixture (run.py creates it).
+# the skin list loads on a worker thread: the @sleep lets the dropdown open before the cursor leaves the button.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1
@@ -40,11 +41,13 @@ mouse_to 256 492
 mouse_down
 @wait 3
 mouse_up
-@wait 2
+@wait 1
+@sleep 200
+@wait 1
 mouse_to 10 10
 @wait 300
 ui_assert visible options_contextmenu 1
-mouse_to 193 492
+mouse_to 193 541
 @wait 3
 mouse_wheel -1
 @wait 5

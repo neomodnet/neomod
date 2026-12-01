@@ -3,6 +3,7 @@
 # options_skin_select sits directly beneath the menu and must not be hovered. must still
 # pass after P4 deletes the stealFocus loop. needs the UITestSkin fixture (run.py creates
 # it; the dropdown only opens when at least one skin folder exists).
+# the skin list loads on a worker thread: the @sleep lets the dropdown open before the cursor leaves the button.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1
@@ -35,11 +36,13 @@ mouse_to 256 492
 mouse_down
 @wait 3
 mouse_up
-@wait 2
+@wait 1
+@sleep 200
+@wait 1
 mouse_to 10 10
 @wait 300
 ui_assert visible options_contextmenu 1
-mouse_to 193 492
+mouse_to 193 541
 @wait 3
 ui_assert hovered options_contextmenu 1
 ui_assert hovered options_skin_select 0

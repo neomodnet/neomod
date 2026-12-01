@@ -16,7 +16,7 @@ ui_assert screen_active room 1
 sendkey F1
 @wait_secs 1
 ui_assert visible modselector 1
-mouse_to 580 359
+mouse_to 640 359
 @wait 3
 mouse_down
 @wait 3

@@ -31,7 +31,7 @@ mouse_down
 @wait 2
 mouse_up
 @wait 5
-ui_assert clipboard https://neomod.net/online/?neomod://edit/0e4b05479a56e3fe8274faa754984cc3/00:01:500/2
+ui_assert clipboard https://neomod.net/open/edit/0e4b05479a56e3fe8274faa754984cc3/00:01:500/2
 debug_drop neomod://edit/0e4b05479a56e3fe8274faa754984cc3/00:02:400
 @wait 5
 ui_assert text editor_clock 00:02:400

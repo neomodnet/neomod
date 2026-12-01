@@ -247,6 +247,12 @@ def provision_fixtures(bindir, datadir):
     (datadir / "skins" / "UITestSkin").mkdir(parents=True, exist_ok=True)
     (bindir / "uitest_osu_folder").mkdir(parents=True, exist_ok=True)
 
+    # element names and texts are translated: without a language the game follows the host one
+    engine_cfg = datadir / "cfg" / "engine.cfg"
+    if not engine_cfg.exists():
+        engine_cfg.parent.mkdir(parents=True, exist_ok=True)
+        engine_cfg.write_text("language en\n")
+
     # carousel fixture: ONE beatmapset with 20 diffs makes the carousel scrollable AND
     # keeps the boot selection deterministic (selectRandomBeatmap skips prand() for a single
     # set), so goldens stay stable without seeding the rng. metadata only (the referenced
@@ -342,10 +348,14 @@ def run_one(name, binary, bindir, datadir, record):
     extra_args = [a for spec in directives.get("args", []) for a in shlex.split(spec)]
     unchanged = {d: tree_digest(bindir / d) for d in directives.get("unchanged", [])}
 
-    # -multi: without it, an already running instance takes the run (this one forwards its argv and exits)
+    # -multi: without it, an already running instance takes the run (this one forwards its argv and exits).
+    # XDG_RUNTIME_DIR is where rich presence looks for Discord first: an empty one keeps runs off the real client
+    ipc_dir = OUT_DIR / "ipc"
+    ipc_dir.mkdir(exist_ok=True)
     proc = subprocess.run(
         [f"./{binary.name}", "-headless", "-multi", "-datadir", str(datadir), *extra_args],
         cwd=bindir,
+        env={**os.environ, "XDG_RUNTIME_DIR": str(ipc_dir)},
         input="ui_validate_ticks 1\n" + text,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
