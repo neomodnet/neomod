@@ -2,9 +2,9 @@ diff --git a/src/prim/unix/prim.c b/src/prim/unix/prim.c
 --- a/src/prim/unix/prim.c
 +++ b/src/prim/unix/prim.c
 @@ -602,7 +602,13 @@ static int unix_madvise_release(void* start, size_t size) {
-   return err;
+   return unix_madvise(start, size, MADV_FREE);
    #else
-   // use MADV_DONTNEED as it decreases rss immediately (unlike MADV_FREE)
+   // on Linux like systems, use MADV_DONTNEED as it decreases rss immediately (unlike MADV_FREE)
 -  return unix_madvise(start, size, MADV_DONTNEED);
 +  int err = unix_madvise(start, size, MADV_DONTNEED);
 +  if (err == EINVAL) {

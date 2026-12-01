@@ -1891,7 +1891,7 @@ CTRE_BUILD_VERSION=62b060684d57 # git as of Jan 28th, 2026
 # always build these from source if we want to use them
 AC_SUBST([SOLOUD_VERSION], [96d3aeb471fba6d16f7705b12387c4075f834056]) # neoloud fork
 AC_SUBST([SOLOUD_PREFIX],[$DEPS_PREFIX])
-AC_SUBST([MIMALLOC_VERSION], [v3.7.0])
+AC_SUBST([MIMALLOC_VERSION], [v3.7.2])
 AC_SUBST([MIMALLOC_PREFIX],[$DEPS_PREFIX])
 
 # used for soloud (misc. audio formats) and extra image format loading
