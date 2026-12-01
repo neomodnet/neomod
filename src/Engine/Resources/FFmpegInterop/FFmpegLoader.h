@@ -75,7 +75,9 @@ using ::AVMEDIA_TYPE_VIDEO;
 #define SWSCALE_FUNCTIONS(X) \
     X(sws_alloc_context)     \
     X(sws_freeContext)       \
-    X(sws_scale_frame)
+    X(sws_getContext)        \
+    X(sws_scale_frame)       \
+    X(swscale_version)
 
 #define ALL_FFMPEG_FUNCTIONS(X) \
     AVFORMAT_FUNCTIONS(X)       \

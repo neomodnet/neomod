@@ -201,32 +201,15 @@ ImageDecodeResult decodeFFmpegFromMemory(Image *this_, const u8 *inData, u64 siz
 
     if(this_->isInterrupted()) return INTERRUPTED;
 
-    // normalize deprecated YUVJ pixel formats (JPEG decoders still emit these)
-    switch(ff.frame->format) {
-        case AV_PIX_FMT_YUVJ420P:
-            ff.frame->format = AV_PIX_FMT_YUV420P;
-            ff.frame->color_range = AVCOL_RANGE_JPEG;
-            break;
-        case AV_PIX_FMT_YUVJ422P:
-            ff.frame->format = AV_PIX_FMT_YUV422P;
-            ff.frame->color_range = AVCOL_RANGE_JPEG;
-            break;
-        case AV_PIX_FMT_YUVJ444P:
-            ff.frame->format = AV_PIX_FMT_YUV444P;
-            ff.frame->color_range = AVCOL_RANGE_JPEG;
-            break;
-        case AV_PIX_FMT_YUVJ440P:
-            ff.frame->format = AV_PIX_FMT_YUV440P;
-            ff.frame->color_range = AVCOL_RANGE_JPEG;
-            break;
-        default:
-            break;
-    }
-
-    // convert to RGBA (frame-based API handles color range/space from frame metadata)
-    ff.swsCtx = sws_alloc_context();
+    // convert to RGBA
+    // swscale 8.12+ sets the context up from the frame properties (range, colorspace) by itself
+    // older versions need an initialized context, which takes the range from the pixel format (YUVJ is full range)
+    const bool needsInit = swscale_version() < AV_VERSION_INT(8, 12, 100);
+    ff.swsCtx = needsInit ? sws_getContext(outWidth, outHeight, static_cast<AVPixelFormat>(ff.frame->format), outWidth,
+                                           outHeight, AV_PIX_FMT_RGBA, SWS_BICUBIC, nullptr, nullptr, nullptr)
+                          : sws_alloc_context();
     if(!ff.swsCtx) {
-        debugLog("sws_alloc_context failed");
+        debugLog("{:s} failed", needsInit ? "sws_getContext" : "sws_alloc_context");
         return FAIL;
     }
 
