@@ -1,6 +1,7 @@
 // Copyright (c) 2026, kiwec, All rights reserved.
 #include "CrashReporter.h"
 
+#include "Accounts.h"
 #include "BanchoNetworking.h"
 #include "BaseEnvironment.h"
 #include "CBaseUIBox.h"
@@ -61,6 +62,8 @@ CrashReporter::CrashReporter() {
     UIStyle &style = uiStyle();
     style.setScale(env->getDPIScale());
 
+    Accounts::load();
+
     this->comment = new CBaseUIStyledTextbox("crashreporter_comment");
     this->sendCheckbox = new CBaseUICheckbox(0, 0, 0, 0, "crashreporter_send", _("Send crash report"));
     this->sendCheckbox->setDrawFrame(false)->setDrawBackground(false);
@@ -95,8 +98,12 @@ CrashReporter::CrashReporter() {
               BoxItem::fit())
         ->add(new CBaseUIStyledLabel(_("- the game version and your operating system")), BoxItem::fit())
         ->add(new CBaseUIStyledLabel(_("- where the game crashed")), BoxItem::fit())
-        ->add(logLine, BoxItem::fit())
-        ->add(new CBaseUIStyledLabel(), BoxItem::fixed(style.metrics.padding))
+        ->add(logLine, BoxItem::fit());
+    const Account *account = Accounts::find(NEOMOD_DOMAIN);
+    if(account && !account->supporter_token.empty()) {
+        this->root->add(new CBaseUIStyledLabel(tformat("- your {} identifier", NEOMOD_DOMAIN)), BoxItem::fit());
+    }
+    this->root->add(new CBaseUIStyledLabel(), BoxItem::fixed(style.metrics.padding))
         ->add(new CBaseUIStyledLabel(_("What were you doing when it crashed? (optional)")), BoxItem::fit())
         ->add(this->comment, BoxItem::fit())
         ->add(this->sendCheckbox, BoxItem::fit(BoxItem::Align::START))
@@ -175,6 +182,9 @@ void CrashReporter::sendReportThen(void (*leave)()) {
         .timeout = 300,
         .connect_timeout = 10,
         .cancel_token = this->uploadCancel.get_token()};
+    if(const Account *account = Accounts::find(NEOMOD_DOMAIN); account && !account->supporter_token.empty()) {
+        request.mime_parts.push_back(field("supporter_token", account->supporter_token));
+    }
 
     networkHandler->httpRequestAsync(
         NEOMOD_DOMAIN "/api/v1/crash-reports", std::move(request), [this, leave](const Mc::Net::Response &response) {

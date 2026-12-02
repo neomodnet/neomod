@@ -52,6 +52,11 @@ msgid "- where the game crashed"
 msgstr "- 게임이 비정상 종료된 위치"
 
 #: src/App/CrashReporter.cpp
+#, c++-format
+msgid "- your {} identifier"
+msgstr "- {} 식별자"
+
+#: src/App/CrashReporter.cpp
 msgid "What were you doing when it crashed? (optional)"
 msgstr "크래시가 났을 때 무엇을 하고 있었나요? (선택)"
 

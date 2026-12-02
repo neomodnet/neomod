@@ -52,6 +52,11 @@ msgid "- where the game crashed"
 msgstr "- onde o jogo travou"
 
 #: src/App/CrashReporter.cpp
+#, c++-format
+msgid "- your {} identifier"
+msgstr "- seu identificador do {}"
+
+#: src/App/CrashReporter.cpp
 msgid "What were you doing when it crashed? (optional)"
 msgstr "O que você estava fazendo quando travou? (opcional)"
 
