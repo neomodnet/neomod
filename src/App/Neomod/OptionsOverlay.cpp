@@ -703,7 +703,8 @@ class SliderPreviewElement final : public CBaseUIElement {
 
                 // about as far from the end as on a 180 BPM map with CS 4 and 1.4x slider velocity
                 const int trueEndDist = (int)(hitcircleDiameter * 0.2f);
-                Circle::drawSliderTrueEnd(view, points[Mc::max(numPoints - 1 - trueEndDist, 0)]);
+                Circle::drawSliderTrueEnd(view, points[Mc::max(numPoints - 1 - trueEndDist, 0)], colorCounter,
+                                          colorOffset);
             }
         }
     }

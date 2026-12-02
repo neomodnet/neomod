@@ -86,7 +86,7 @@ Skin::Skin(std::string name, std::string filepath, std::string fallbackDir)
           rgb(0, 0, 0)),  // initial value (not actually used until a SliderTrackOverride is parsed from skin.ini)
       c_slider_ball(0xffffffff),  // NOTE: 0xff02aaff is a hardcoded special case for osu!'s default skin, but it
                                   // does not apply to user skins
-      c_slider_true_end_tint(rgb(150, 100, 100)),
+      c_slider_true_end_tint(rgb(255, 255, 255)),
       c_song_select_inactive_text(0xffffffff),
       c_song_select_active_text(0xff000000),
       c_input_overlay_text(0xff000000),
@@ -1062,6 +1062,7 @@ bool Skin::parseSkinINI(std::string_view filepath, std::vector<std::pair<ConVar 
                 PARSE_LINE("LayeredHitSounds", ':', &this->o_layered_hitsounds);
                 PARSE_LINE("SliderBallFlip", ':', &this->o_sliderball_flip);
                 PARSE_LINE("AllowSliderBallTint", ':', &this->o_allow_sliderball_tint);
+                PARSE_LINE("AllowSliderTrueEndTint", ':', &this->o_allow_slider_true_end_tint);
                 PARSE_LINE("HitCircleOverlayAboveNumber", ':', &this->o_hitcircle_overlay_above_number);
                 PARSE_LINE("SpinnerFadePlayfield", ':', &this->o_spinner_fade_playfield);
                 PARSE_LINE("SpinnerFrequencyModulate", ':', &this->o_spinner_frequency_modulate);

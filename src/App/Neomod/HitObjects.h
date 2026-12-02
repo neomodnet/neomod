@@ -269,7 +269,8 @@ void drawSliderEndCircle(const PlayfieldView &view, vec2 rawPos, i32 number = 0,
                          i32 colorOffset = 0, f32 colorRGBMultiplier = 1.0f, f32 approachScale = 1.0f, f32 alpha = 1.0f,
                          f32 numberAlpha = 1.0f, bool drawNumber = true, bool overrideHDApproachCircle = false);
 // the skin marker for where a slider tail is judged
-void drawSliderTrueEnd(const PlayfieldView &view, vec2 rawPos, f32 colorRGBMultiplier = 1.0f, f32 alpha = 1.0f);
+void drawSliderTrueEnd(const PlayfieldView &view, vec2 rawPos, i32 colorCounter, i32 colorOffset,
+                       f32 colorRGBMultiplier = 1.0f, f32 alpha = 1.0f);
 // a circle in `color` (the combo colour, or white for a trail): the skin's hit circle, or for a slider's head its
 // slider start circle where the skin has one
 void drawCircleIn(const PlayfieldView &view, vec2 rawPos, i32 number, i32 colorCounter, Color color,

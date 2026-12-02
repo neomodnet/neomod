@@ -533,6 +533,7 @@ struct Skin final {
 
     bool o_sliderball_flip{true};
     bool o_allow_sliderball_tint{false};
+    bool o_allow_slider_true_end_tint{false};  // with the combo color, instead of c_slider_true_end_tint
     bool o_hitcircle_overlay_above_number{true};
     bool o_slider_track_overridden{false};
 

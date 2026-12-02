@@ -398,7 +398,7 @@ void AboutScreen::buildChangelog() {
     CHANGELOG v45_03;
     v45_03.title = "45.03 (" CHANGELOG_TIMESTAMP ")";
     v45_03.changes = {
-        R"()",
+        R"(- Added "AllowSliderTrueEndTint" to skin.ini, to tint "slidertrueend" with the combo color)",
     };
     changelogs.push_back(std::move(v45_03));
 

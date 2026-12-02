@@ -854,7 +854,8 @@ void Circle::drawSliderEndCircle(const PlayfieldView &view, vec2 rawPos, i32 num
     }
 }
 
-void Circle::drawSliderTrueEnd(const PlayfieldView &view, vec2 rawPos, f32 colorRGBMultiplier, f32 alpha) {
+void Circle::drawSliderTrueEnd(const PlayfieldView &view, vec2 rawPos, i32 colorCounter, i32 colorOffset,
+                               f32 colorRGBMultiplier, f32 alpha) {
     if(alpha <= 0.0f || !cv::slider_draw_true_end.getBool()) return;
 
     const Skin *skin = view.getSkin();
@@ -862,7 +863,9 @@ void Circle::drawSliderTrueEnd(const PlayfieldView &view, vec2 rawPos, f32 color
     const vec2 pos = view.osuCoords2Pixels(rawPos);
     const f32 imageScale = view.getHitcircleDiameter() / (128.0f * image.scale());
 
-    g->setColor(Colors::scale(skin->c_slider_true_end_tint, colorRGBMultiplier).setA(alpha));
+    const bool comboTint = skin->o_allow_slider_true_end_tint && cv::slider_ball_tint_combo_color.getBool();
+    const Color tint = comboTint ? view.getComboColor(colorCounter, colorOffset) : skin->c_slider_true_end_tint;
+    g->setColor(Colors::scale(tint, colorRGBMultiplier).setA(alpha));
 
     g->pushTransform();
     {
@@ -1302,7 +1305,8 @@ void drawSliderTrueEnd(const PlayfieldView &view, const HitObjects &objects, uSz
     const f32 percent = judgeTimeMS > clickTimeMS ? sliderT(s, clickTimeMS, judgeTimeMS) : 0.0f;
     if(percent > sliderSnake) return;
 
-    Circle::drawSliderTrueEnd(view, s.pointAt(percent), objects.looks[index].hittableDimRGBColorMultiplierPct, alpha);
+    Circle::drawSliderTrueEnd(view, s.pointAt(percent), objects.colorCounters[index], objects.colorOffsets[index],
+                              objects.looks[index].hittableDimRGBColorMultiplierPct, alpha);
 }
 }  // namespace
 
