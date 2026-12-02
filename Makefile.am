@@ -1718,6 +1718,7 @@ INSTALL_STAMPS += stamp-install-dsym
 endif
 
 # --- strip binaries (must run after rpath to avoid racing on the same files) ---
+# the 32-bit windows bass dlls are packed and don't load anymore once stripped
 if STRIPBINS
 # strip removes the debug map, so dsymutil must run first when both are enabled
 if RUN_DSYMUTIL
@@ -1726,13 +1727,14 @@ else
 DSYM_PRE_STRIP_DEP =
 endif
 stamp-install-strip: stamp-install-sharedlibs $(INSTALL_RPATH_STAMP) $(bin_PROGRAMS) $(DSYM_PRE_STRIP_DEP)
+if !WIN32_PLATFORM
 	-find "$(DESTDIR)$(bindir)" -name '*'$(DLLEXT)'*' -execdir $(STRIP) $(STRIP_LIB_FLAGS) '{''}' '+'
+endif
 if MACOS_PLATFORM
 	-find "$(DESTDIR)$(bindir)/$(LIBDEST)" -name '*'$(DLLEXT)'*' -execdir $(STRIP) $(STRIP_LIB_FLAGS) '{''}' '+'
-else
-if LINUX_PLATFORM
-	$(STRIP) --only-keep-debug -o "$(DESTDIR)$(prefix)/$(bin_PROGRAMS).debug" "$(DESTDIR)$(bindir)/$(bin_PROGRAMS)"
 endif
+if SPLIT_DWARF_SYMBOLS
+	$(STRIP) --only-keep-debug -o "$(DESTDIR)$(prefix)/neomod.debug" "$(DESTDIR)$(bindir)/$(bin_PROGRAMS)"
 endif
 	-$(STRIP) $(STRIP_PROGRAM_FLAGS) "$(DESTDIR)$(bindir)/$(bin_PROGRAMS)"
 	@touch $@

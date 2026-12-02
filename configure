@@ -650,6 +650,8 @@ BUILDING_IN_CI_FALSE
 BUILDING_IN_CI_TRUE
 RUN_DSYMUTIL_FALSE
 RUN_DSYMUTIL_TRUE
+SPLIT_DWARF_SYMBOLS_FALSE
+SPLIT_DWARF_SYMBOLS_TRUE
 STRIPBINS_FALSE
 STRIPBINS_TRUE
 CLANG_BUILD_FALSE
@@ -12329,6 +12331,7 @@ then :
 fi
 
 # this is currently extremely broken with mingw-gcc
+_pdb_ldflags=
 if test "$host_os" = "mingw32" && { test -n "$SRCREMAP" || test "x$enable_clang" = "xyes" ; }
 then :
 
@@ -12375,7 +12378,6 @@ then :
 
         CXXFLAGS="-g $CXXFLAGS -gcodeview" # add some debug info too since its detached
         CFLAGS="-g $CFLAGS -gcodeview"
-        _pdb_ldflags=
         { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -Wl,--pdb=" >&5
 printf %s "checking whether the linker accepts -Wl,--pdb=... " >&6; }
 if test ${ax_cv_check_ldflags___Wl___pdb_+y}
@@ -12732,12 +12734,13 @@ fi
 then :
 
         symbol_file_line_tables=-g1
-        case $SYSNAME in #(
-  linux|macos) :
-    CXXFLAGS="$symbol_file_line_tables $CXXFLAGS" CFLAGS="$symbol_file_line_tables $CFLAGS" ;; #(
-  *) :
-    NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS -Wl,-s" ;;
+        if test -n "$WASM_CC" || test -n "$_pdb_ldflags"
+then :
+  NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS -Wl,-s"
+else case e in #(
+  e) CXXFLAGS="$symbol_file_line_tables $CXXFLAGS" CFLAGS="$symbol_file_line_tables $CFLAGS" ;;
 esac
+fi
 
 else case e in #(
   e)
@@ -19696,12 +19699,21 @@ else
 fi
 
 
- if test "x$enable_strip" != "xno" && ! { test "$SYSNAME" = "windows" && test "$host_cpu" = "i686" ; } ; then
+ if test "x$enable_strip" != "xno"; then
   STRIPBINS_TRUE=
   STRIPBINS_FALSE='#'
 else
   STRIPBINS_TRUE='#'
   STRIPBINS_FALSE=
+fi
+
+# mingw-gcc has no working pdb support, so its symbols are split off like on linux
+ if test "$SYSNAME" = "linux" || { test "$SYSNAME" = "windows" && test -z "$_pdb_ldflags" ; }; then
+  SPLIT_DWARF_SYMBOLS_TRUE=
+  SPLIT_DWARF_SYMBOLS_FALSE='#'
+else
+  SPLIT_DWARF_SYMBOLS_TRUE='#'
+  SPLIT_DWARF_SYMBOLS_FALSE=
 fi
 
 
@@ -20106,6 +20118,10 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${STRIPBINS_TRUE}" && test -z "${STRIPBINS_FALSE}"; then
   as_fn_error $? "conditional \"STRIPBINS\" was never defined.
+Usually this means the macro was only invoked conditionally." "$LINENO" 5
+fi
+if test -z "${SPLIT_DWARF_SYMBOLS_TRUE}" && test -z "${SPLIT_DWARF_SYMBOLS_FALSE}"; then
+  as_fn_error $? "conditional \"SPLIT_DWARF_SYMBOLS\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${RUN_DSYMUTIL_TRUE}" && test -z "${RUN_DSYMUTIL_FALSE}"; then

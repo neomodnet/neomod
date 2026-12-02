@@ -1424,13 +1424,13 @@ AS_IF([test "$SRCREMAP" != "no" && test "$host_os" = "mingw32" && { test -n "$SR
 ])
 
 # this is currently extremely broken with mingw-gcc
+_pdb_ldflags=
 AS_IF([test "$host_os" = "mingw32" && { test -n "$SRCREMAP" || test "x$enable_clang" = "xyes" ; } ], [
     cxxflags_save="$CXXFLAGS"
     cflags_save="$CFLAGS"
     AX_CHECK_COMPILE_FLAG([-gcodeview], [
         CXXFLAGS="-g $CXXFLAGS -gcodeview" # add some debug info too since its detached
         CFLAGS="-g $CFLAGS -gcodeview"
-        _pdb_ldflags=
         AX_CHECK_LINK_FLAG([-Wl,--pdb=], [
             _pdb_ldflags="-Wl,--pdb="
         ])
@@ -1520,8 +1520,8 @@ AS_IF([test "x$enable_debug" = "xyes"], [
     ])
     AS_IF([test "x$enable_strip" != "xno"], [
         symbol_file_line_tables=-g1
-        AS_CASE([$SYSNAME], [linux|macos], [CXXFLAGS="$symbol_file_line_tables $CXXFLAGS" CFLAGS="$symbol_file_line_tables $CFLAGS"],
-            [NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS -Wl,-s"])
+        AS_IF([test -n "$WASM_CC" || test -n "$_pdb_ldflags"], [NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS -Wl,-s"],
+            [CXXFLAGS="$symbol_file_line_tables $CXXFLAGS" CFLAGS="$symbol_file_line_tables $CFLAGS"])
     ], [
         AS_IF([test -z "$WASM_CC"],[
             # add minimal debug info
@@ -2181,7 +2181,9 @@ AM_CONDITIONAL([LINUX_PLATFORM], [test "$SYSNAME" = "linux"])
 AM_CONDITIONAL([WASM_PLATFORM], [test -n "$WASM_CC"])
 AM_CONDITIONAL([CLANG_BUILD], [test "$CLANG" = "yes"])
 
-AM_CONDITIONAL([STRIPBINS], [test "x$enable_strip" != "xno" && ! { test "$SYSNAME" = "windows" && test "$host_cpu" = "i686" ; } ])
+AM_CONDITIONAL([STRIPBINS], [test "x$enable_strip" != "xno"])
+# mingw-gcc has no working pdb support, so its symbols are split off like on linux
+AM_CONDITIONAL([SPLIT_DWARF_SYMBOLS], [test "$SYSNAME" = "linux" || { test "$SYSNAME" = "windows" && test -z "$_pdb_ldflags" ; }])
 
 # generate .dSYM bundles on macOS. must run before strip,
 # since strip removes the debug map dsymutil reads.

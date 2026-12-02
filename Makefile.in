@@ -2485,6 +2485,7 @@ INSTALL_RPATH_STAMP = $(am__append_80) $(am__append_82)
 @RUN_DSYMUTIL_FALSE@@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@DSYM_PRE_STRIP_DEP = 
 
 # --- strip binaries (must run after rpath to avoid racing on the same files) ---
+# the 32-bit windows bass dlls are packed and don't load anymore once stripped
 # strip removes the debug map, so dsymutil must run first when both are enabled
 @RUN_DSYMUTIL_TRUE@@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@DSYM_PRE_STRIP_DEP = stamp-install-dsym
 
@@ -11944,9 +11945,9 @@ compile-commands:
 @RUN_DSYMUTIL_TRUE@@WASM_PLATFORM_FALSE@	$(DSYMUTIL) -j $(CPU_COUNT) --linker parallel -o "$(DESTDIR)$(prefix)/$(bin_PROGRAMS).dSYM" "$(DESTDIR)$(bindir)/$(bin_PROGRAMS)"
 @RUN_DSYMUTIL_TRUE@@WASM_PLATFORM_FALSE@	@touch $@
 @STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@stamp-install-strip: stamp-install-sharedlibs $(INSTALL_RPATH_STAMP) $(bin_PROGRAMS) $(DSYM_PRE_STRIP_DEP)
-@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@	-find "$(DESTDIR)$(bindir)" -name '*'$(DLLEXT)'*' -execdir $(STRIP) $(STRIP_LIB_FLAGS) '{''}' '+'
+@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@@WIN32_PLATFORM_FALSE@	-find "$(DESTDIR)$(bindir)" -name '*'$(DLLEXT)'*' -execdir $(STRIP) $(STRIP_LIB_FLAGS) '{''}' '+'
 @MACOS_PLATFORM_TRUE@@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@	-find "$(DESTDIR)$(bindir)/$(LIBDEST)" -name '*'$(DLLEXT)'*' -execdir $(STRIP) $(STRIP_LIB_FLAGS) '{''}' '+'
-@LINUX_PLATFORM_TRUE@@MACOS_PLATFORM_FALSE@@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@	$(STRIP) --only-keep-debug -o "$(DESTDIR)$(prefix)/$(bin_PROGRAMS).debug" "$(DESTDIR)$(bindir)/$(bin_PROGRAMS)"
+@SPLIT_DWARF_SYMBOLS_TRUE@@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@	$(STRIP) --only-keep-debug -o "$(DESTDIR)$(prefix)/neomod.debug" "$(DESTDIR)$(bindir)/$(bin_PROGRAMS)"
 @STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@	-$(STRIP) $(STRIP_PROGRAM_FLAGS) "$(DESTDIR)$(bindir)/$(bin_PROGRAMS)"
 @STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@	@touch $@
 

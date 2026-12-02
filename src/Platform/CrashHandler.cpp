@@ -42,6 +42,7 @@ void init() {}
 #include <errhandlingapi.h>
 #include <libloaderapi.h>
 #include <synchapi.h>
+#include <memoryapi.h>
 
 #include <array>
 
@@ -179,11 +180,63 @@ DWORD WINAPI watchdog(LPVOID finished) {
     return 0;
 }
 
+#ifdef MC_ARCH32
+
+bool isCode(uintptr_t address) {
+    constexpr DWORD executable = PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY;
+    MEMORY_BASIC_INFORMATION info{};
+    return VirtualQuery(reinterpret_cast<const void *>(address), &info, sizeof(info)) != 0 &&
+           info.State == MEM_COMMIT && (info.Protect & executable) != 0;
+}
+
+// x86 runs the exception filter on the frame of the thread start, so a trace captured there misses the crashed code.
+// follows the frame pointers, and searches the stack for the next frame where the chain is broken
+neotrace::trace traceFrom(const CONTEXT &context) {
+    neotrace::trace trace;
+    const auto add = [&trace](uintptr_t address) { trace.frames[trace.count++] = reinterpret_cast<void *>(address); };
+    const auto read = [](uintptr_t address) { return *reinterpret_cast<const uintptr_t *>(address); };
+
+    add(context.Eip);
+
+    const auto *tib = reinterpret_cast<const NT_TIB *>(NtCurrentTeb());
+    const auto stackLimit = reinterpret_cast<uintptr_t>(tib->StackLimit);
+    const auto stackBase = reinterpret_cast<uintptr_t>(tib->StackBase);
+    uintptr_t stack = context.Esp;
+    const auto onStack = [&](uintptr_t frame) {
+        return frame % 4 == 0 && frame >= stack && frame <= stackBase - 2 * sizeof(uintptr_t);
+    };
+    if(stack < stackLimit || !onStack(stack)) return trace;
+
+    // a leaf function, or a call to a bad address
+    if(isCode(read(stack))) add(read(stack) - 1);
+
+    uintptr_t frame = context.Ebp;
+    while(trace.count < neotrace::trace::max_frames) {
+        if(!onStack(frame) || !isCode(read(frame + 4))) {
+            frame = stack;
+            while(onStack(frame) && !(read(frame) > frame && onStack(read(frame)) && isCode(read(frame + 4)))) {
+                frame += 4;
+            }
+            if(!onStack(frame)) break;
+        }
+        add(read(frame + 4) - 1);
+        stack = frame + 8;
+        frame = read(frame);
+    }
+    return trace;
+}
+
+#endif
+
 LONG write_crash_dump_internal(EXCEPTION_POINTERS *exceptionInfo) {
     HANDLE finished = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     CreateThread(nullptr, 0, watchdog, finished, 0, nullptr);
 
+#ifdef MC_ARCH32
+    const neotrace::trace trace = traceFrom(*exceptionInfo->ContextRecord);
+#else
     const neotrace::trace trace = neotrace::trace::current();
+#endif
 
     CreateDirectoryW(s_crashesDirW.c_str(), nullptr);
     CreateDirectoryW(s_dirW.c_str(), nullptr);
