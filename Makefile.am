@@ -123,7 +123,7 @@ $(DEPS_CACHE)/rapidjson-$(RAPIDJSON_COMMIT).tar.gz:
 
 # --with-ffmpeg
 # if changing build params, to invalidate .built stamps (without updating version)
-FFMPEG_EPOCH := 1
+FFMPEG_EPOCH := 2
 FFMPEG_URL := https://ffmpeg.org/releases/ffmpeg-$(FFMPEG_VERSION).tar.xz
 FFMPEG_TARBALL := ffmpeg-$(FFMPEG_VERSION).tar.xz
 
@@ -490,7 +490,7 @@ $(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built: $(DEPS_CACHE)/$(F
 	$(MKDIR_P) $(DEPS_PREFIX)/ffmpeg/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/$(FFMPEG_TARBALL) -C $(DEPS_PREFIX)/ffmpeg --strip-components=1 && \
 	$(if $(ubercompat),$(SED) -i -e "s|WC_ERR_INVALID_CHARS|0|" $(DEPS_PREFIX)/ffmpeg/libavutil/wchar_filename.h,true) && \
-	$(SED) -i -e 's|dlltool=.*|dlltool=$(DLLTOOL)|' $(DEPS_PREFIX)/ffmpeg/configure && \
+	$(SED) -i -e 's|dlltool=.*|dlltool=$(DLLTOOL)|' -e 's|check_allcflags -mpreferred-stack-boundary=4|disable aligned_stack|' $(DEPS_PREFIX)/ffmpeg/configure && \
 	cd $(DEPS_PREFIX)/ffmpeg/build && \
 	{ CFLAGS="$(CFLAGS) $(FFMPEG_EXTRA_FLAGS)" CXXFLAGS="$(CXXFLAGS) $(FFMPEG_EXTRA_FLAGS)" OBJCFLAGS="$(OBJCFLAGS)" LDFLAGS="$(LDFLAGS) $(WINPTHREAD_LDFLAGS) $(FFMPEG_EXTRA_FLAGS)" \
 		$(CONFIGURE_PFX) ../configure $(FFMPEG_CONFIGURE_FLAGS) || cat ffbuild/config.log ; } && \

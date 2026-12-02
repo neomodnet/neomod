@@ -2066,7 +2066,7 @@ CURLCOMMAND = $(CURLBIN) -fsSLo $@ --retry 3 --retry-delay 5 --retry-all-errors 
 
 # --with-ffmpeg
 # if changing build params, to invalidate .built stamps (without updating version)
-FFMPEG_EPOCH := 1
+FFMPEG_EPOCH := 2
 FFMPEG_URL := https://ffmpeg.org/releases/ffmpeg-$(FFMPEG_VERSION).tar.xz
 FFMPEG_TARBALL := ffmpeg-$(FFMPEG_VERSION).tar.xz
 
@@ -11303,7 +11303,7 @@ $(CACERT_INCDIR)/cacert.pem:
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/ffmpeg/build $(DEPS_PREFIX)/lib/pkgconfig
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	$(TAR) xf $(DEPS_CACHE)/$(FFMPEG_TARBALL) -C $(DEPS_PREFIX)/ffmpeg --strip-components=1 && \
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	$(if $(ubercompat),$(SED) -i -e "s|WC_ERR_INVALID_CHARS|0|" $(DEPS_PREFIX)/ffmpeg/libavutil/wchar_filename.h,true) && \
-@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	$(SED) -i -e 's|dlltool=.*|dlltool=$(DLLTOOL)|' $(DEPS_PREFIX)/ffmpeg/configure && \
+@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	$(SED) -i -e 's|dlltool=.*|dlltool=$(DLLTOOL)|' -e 's|check_allcflags -mpreferred-stack-boundary=4|disable aligned_stack|' $(DEPS_PREFIX)/ffmpeg/configure && \
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	cd $(DEPS_PREFIX)/ffmpeg/build && \
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	{ CFLAGS="$(CFLAGS) $(FFMPEG_EXTRA_FLAGS)" CXXFLAGS="$(CXXFLAGS) $(FFMPEG_EXTRA_FLAGS)" OBJCFLAGS="$(OBJCFLAGS)" LDFLAGS="$(LDFLAGS) $(WINPTHREAD_LDFLAGS) $(FFMPEG_EXTRA_FLAGS)" \
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@		$(CONFIGURE_PFX) ../configure $(FFMPEG_CONFIGURE_FLAGS) || cat ffbuild/config.log ; } && \
