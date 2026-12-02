@@ -2773,6 +2773,8 @@ namespace {
 // HACKHACK: this is the worst hack possible (engine->isDrawing()), but it works
 // the problem is that the coordinate conversions are called while draw()ing and update()ing
 bool pixelsFollowFirstPersonCursor() { return engine->isDrawing() || !(osu->getModAuto() || osu->getModAutopilot()); }
+
+constexpr f32 FAIL_ROTATION{60.0f};  // degrees at the end of the fail animation
 }  // namespace
 
 vec2 BeatmapInterface::pixels2OsuCoords(vec2 pixelCoords) const {
@@ -2797,12 +2799,11 @@ vec2 BeatmapInterface::osuCoords2Pixels(vec2 coords) const {
         coords = GameRules::rotateAroundPlayfieldCenter(coords, cv::playfield_rotation.getFloat());
     }
 
-    if(this->hasFailed()) {
-        f32 failTimePercentInv = 1.0f - this->fFailAnim;  // goes from 0 to 1 over the duration of osu_fail_time
-        failTimePercentInv *= failTimePercentInv;
-
-        coords = GameRules::rotateAroundPlayfieldCenter(coords, failTimePercentInv * 60.0f) +
-                 failTimePercentInv * vec2(GameRules::OSU_COORD_WIDTH * 0.25f, GameRules::OSU_COORD_HEIGHT * 1.25f);
+    // the playfield turns and drops off the screen together
+    if(const f32 failRotation = this->getFailRotation(); failRotation != 0.0f) {
+        coords = GameRules::rotateAroundPlayfieldCenter(coords, failRotation) +
+                 (failRotation / FAIL_ROTATION) *
+                     vec2(GameRules::OSU_COORD_WIDTH * 0.25f, GameRules::OSU_COORD_HEIGHT * 1.25f);
     }
 
     // scale and offset
@@ -2855,12 +2856,19 @@ vec2 BeatmapInterface::osuCoords2LegacyPixels(vec2 coords) const {
 }
 
 f32 BeatmapInterface::osuAngle2PixelAngle(f32 degrees) const {
-    f32 rotation =
-        degrees - cv::playfield_rotation.getFloat() - (this->judge ? this->judge->getPlayfieldRotation() : 0.f);
+    // same order as osuCoords2Pixels(), flips and rotations don't commute
+    f32 rotation = degrees;
     if(flags::has<ModFlags::HardRock>(this->getMods().flags)) rotation = 360.0f - rotation;
+    if(this->judge) rotation -= this->judge->getPlayfieldRotation();
     if(cv::playfield_mirror_horizontal.getBool()) rotation = 360.0f - rotation;
     if(cv::playfield_mirror_vertical.getBool()) rotation = 180.0f - rotation;
-    return rotation;
+    return rotation - cv::playfield_rotation.getFloat() - this->getFailRotation();
+}
+
+f32 BeatmapInterface::getFailRotation() const {
+    if(!this->hasFailed()) return 0.0f;
+    const f32 failTimePercentInv = 1.0f - this->fFailAnim;  // goes from 0 to 1 over the duration of osu_fail_time
+    return failTimePercentInv * failTimePercentInv * FAIL_ROTATION;
 }
 
 vec2 BeatmapInterface::getMousePos() const {

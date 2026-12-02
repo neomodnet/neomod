@@ -21,10 +21,6 @@ vec2 PlainPlayfieldView::osuCoords2LegacyPixels(vec2 coords) const {
     return coords - vec2{GameRules::OSU_COORD_WIDTH / 2, GameRules::OSU_COORD_HEIGHT / 2};
 }
 
-vec2 PlainPlayfieldView::getPlayfieldCenter() const {
-    return this->osuCoords2Pixels(vec2{GameRules::OSU_COORD_WIDTH / 2.f, GameRules::OSU_COORD_HEIGHT / 2.f});
-}
-
 vec2 PlainPlayfieldView::getPlayfieldSize() const {
     return vec2{GameRules::OSU_COORD_WIDTH, GameRules::OSU_COORD_HEIGHT} * this->scale;
 }

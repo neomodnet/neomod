@@ -353,9 +353,6 @@ class DrawView final : public PlayfieldView {
         return flags::has<ModFlags::HardRock>(this->mods) ? 360.0f - degrees : degrees;
     }
     [[nodiscard]] f32 getPlayfieldScaleFactor() const override { return this->scale; }
-    [[nodiscard]] vec2 getPlayfieldCenter() const override {
-        return vec2{GameRules::OSU_COORD_WIDTH / 2.f, GameRules::OSU_COORD_HEIGHT / 2.f} * this->scale + this->offset;
-    }
     [[nodiscard]] vec2 getPlayfieldSize() const override {
         return vec2{GameRules::OSU_COORD_WIDTH, GameRules::OSU_COORD_HEIGHT} * this->scale;
     }

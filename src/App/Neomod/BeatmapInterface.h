@@ -82,6 +82,7 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
         const override;  // only applies vanilla osu mods and static mods to the coordinates (used for generating
                          // the static slider mesh) centered at (0, 0, 0)
     [[nodiscard]] f32 osuAngle2PixelAngle(f32 degrees) const override;
+    [[nodiscard]] f32 getFailRotation() const override;
 
     // this sounds redundant to osu pixels, but the difference is, replay coords don't include playfield flip/rotation.
     // and that's only a thing because i wanted mirror mod to be usable on vanilla servers 2+ years ago
@@ -93,12 +94,11 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     [[nodiscard]] vec2 getCursorPos() const;
 
     [[nodiscard]] const Replay::Mods &getMods() const;
-    [[nodiscard]] vec2 getFirstPersonCursorDelta() const override;
+    [[nodiscard]] vec2 getFirstPersonCursorDelta() const;
 
     // playfield
     [[nodiscard]] inline f32 getPlayfieldScaleFactor() const override { return this->fScaleFactor; }
     [[nodiscard]] inline vec2 getPlayfieldSize() const override { return this->vPlayfieldSize; }
-    [[nodiscard]] inline vec2 getPlayfieldCenter() const override { return this->vPlayfieldCenter; }
     [[nodiscard]] vec2 getScreenSize() const override;
 
     // hitobjects
@@ -265,7 +265,7 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
 
     // health
     [[nodiscard]] f64 getHealth() const;
-    [[nodiscard]] bool hasFailed() const override;
+    [[nodiscard]] bool hasFailed() const;
 
     // generic state
     [[nodiscard]] u8 getKeys() const { return this->current_keys; }

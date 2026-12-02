@@ -76,10 +76,17 @@ bool is_offscreen(vec2 point, f32 radius, vec2 target) {
 McIRect composite_area(const Body &b, vec2 target) {
     vec2 lo{(std::numeric_limits<f32>::max)()}, hi{std::numeric_limits<f32>::lowest()};
     if(b.mesh && b.mesh->bounds.x <= b.mesh->bounds.z) {
-        const vec2 corner0 = vec2{b.mesh->bounds.x, b.mesh->bounds.y} * b.scale + b.translation;
-        const vec2 corner1 = vec2{b.mesh->bounds.z, b.mesh->bounds.w} * b.scale + b.translation;
-        lo = vec::min(corner0, corner1);
-        hi = vec::max(corner0, corner1);
+        const vec4 &bounds = b.mesh->bounds;
+        Matrix4 transform;
+        transform.scale(b.scale);
+        if(b.rotation != 0.0f) transform.rotateZ(b.rotation);
+        transform.translate(b.translation.x, b.translation.y, 0.0f);
+        for(const vec2 corner : std::array{vec2{bounds.x, bounds.y}, vec2{bounds.z, bounds.y}, vec2{bounds.x, bounds.w},
+                                           vec2{bounds.z, bounds.w}}) {
+            const vec3 p = transform * vec3{corner, 0.0f};
+            lo = vec::min(lo, vec2{p.x, p.y});
+            hi = vec::max(hi, vec2{p.x, p.y});
+        }
     }
     const f32 radius = b.hitcircleDiameter / 2.0f;
     const auto addDisc = [&](vec2 point) {
@@ -134,6 +141,7 @@ void draw_shape(const Body &b, vec2 target) {
         g->pushTransform();
         {
             g->scale(b.scale, b.scale);
+            if(b.rotation != 0.0f) g->rotate(b.rotation);
             g->translate(b.translation.x, b.translation.y);
             /// g->scale(scaleToApplyAfterTranslationX, scaleToApplyAfterTranslationY); // aspire slider
             /// distortions
@@ -165,6 +173,7 @@ void draw_debug(const Body &b) {
         b.mesh->vao->setDrawPercent(b.from, b.to, 6);  // HACKHACK: hardcoded magic number
 
         g->scale(b.scale, b.scale);
+        if(b.rotation != 0.0f) g->rotate(b.rotation);
         g->translate(b.translation.x, b.translation.y);
 
         g->drawVAO(b.mesh->vao.get());

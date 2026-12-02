@@ -41,6 +41,7 @@ struct Body final {
     const Mesh *mesh{nullptr};
     vec2 translation{0.0f};  // mesh -> screen
     f32 scale{1.0f};
+    f32 rotation{0.0f};  // degrees, around the mesh origin
     std::span<const vec2> points{};
     std::span<const vec2> alwaysPoints{};  // discs drawn regardless of from/to (the moving snake ends)
     f32 hitcircleDiameter{0.0f};

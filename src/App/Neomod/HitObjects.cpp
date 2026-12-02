@@ -1189,13 +1189,8 @@ void addSliderBody(const PlayfieldView &view, const HitObjects &objects, uSz ind
         // make it fit the actual desktop playfield
         body.mesh = &s.mesh;
         body.scale = view.getPlayfieldScaleFactor();
-        body.translation = view.getPlayfieldCenter();
-
-        if(view.hasFailed())
-            body.translation =
-                view.osuCoords2Pixels(vec2(GameRules::OSU_COORD_WIDTH / 2, GameRules::OSU_COORD_HEIGHT / 2));
-
-        if(flags::has<ModFlags::FPS>(view.getModFlags())) body.translation += view.getFirstPersonCursorDelta();
+        body.rotation = -view.getFailRotation();
+        body.translation = view.osuCoords2Pixels(vec2(GameRules::OSU_COORD_WIDTH / 2, GameRules::OSU_COORD_HEIGHT / 2));
     }
     batch.add((u32)index, body);
 }

@@ -34,7 +34,6 @@ class PlayfieldView {
     [[nodiscard]] virtual f32 osuAngle2PixelAngle(f32 degrees) const = 0;
 
     [[nodiscard]] virtual f32 getPlayfieldScaleFactor() const = 0;  // osu!px to screen px
-    [[nodiscard]] virtual vec2 getPlayfieldCenter() const = 0;      // on the screen
     [[nodiscard]] virtual vec2 getPlayfieldSize() const = 0;        // on the screen
     [[nodiscard]] virtual vec2 getScreenSize() const = 0;           // what drawing culls against
 
@@ -59,8 +58,9 @@ class PlayfieldView {
 
     // gameplay's effects
     [[nodiscard]] virtual bool isInMafhamRenderChunk() const { return false; }
-    [[nodiscard]] virtual bool hasFailed() const { return false; }
-    [[nodiscard]] virtual vec2 getFirstPersonCursorDelta() const { return vec2{0.f}; }
+    // how far the fail animation has turned the playfield (degrees, as GameRules::rotateAroundPlayfieldCenter() takes
+    // them). osuCoords2Pixels() and osuAngle2PixelAngle() include it, osuCoords2LegacyPixels() doesn't
+    [[nodiscard]] virtual f32 getFailRotation() const { return 0.f; }
     [[nodiscard]] virtual bool slidersRenderDynamically() const { return false; }
 
     // the colour of a combo (colorCounter from the start, skipped ahead by colorOffset)
@@ -92,7 +92,6 @@ class PlainPlayfieldView final : public PlayfieldView {
     [[nodiscard]] f32 osuAngle2PixelAngle(f32 degrees) const override { return degrees; }
 
     [[nodiscard]] f32 getPlayfieldScaleFactor() const override { return this->scale; }
-    [[nodiscard]] vec2 getPlayfieldCenter() const override;
     [[nodiscard]] vec2 getPlayfieldSize() const override;
     [[nodiscard]] vec2 getScreenSize() const override;
 
