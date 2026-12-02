@@ -214,6 +214,7 @@ struct Skin final {
     BasicSkinImage i_slider_start_circle_overlay{};
     BasicSkinImage i_slider_end_circle{};
     BasicSkinImage i_slider_end_circle_overlay{};
+    BasicSkinImage i_slider_true_end{};  // where the tail is judged
     BasicSkinImage i_spinner_approach_circle{};
     BasicSkinImage i_spinner_bg{};
     BasicSkinImage i_spinner_circle{};
@@ -483,6 +484,7 @@ struct Skin final {
     Color c_slider_border;
     Color c_slider_track_override;
     Color c_slider_ball;
+    Color c_slider_true_end_tint;
 
     Color c_song_select_inactive_text;
     Color c_song_select_active_text;

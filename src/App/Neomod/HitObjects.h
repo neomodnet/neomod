@@ -268,6 +268,8 @@ void drawSliderStartCircle(const PlayfieldView &view, vec2 rawPos, i32 number, i
 void drawSliderEndCircle(const PlayfieldView &view, vec2 rawPos, i32 number = 0, i32 colorCounter = 0,
                          i32 colorOffset = 0, f32 colorRGBMultiplier = 1.0f, f32 approachScale = 1.0f, f32 alpha = 1.0f,
                          f32 numberAlpha = 1.0f, bool drawNumber = true, bool overrideHDApproachCircle = false);
+// the skin marker for where a slider tail is judged
+void drawSliderTrueEnd(const PlayfieldView &view, vec2 rawPos, f32 colorRGBMultiplier = 1.0f, f32 alpha = 1.0f);
 // a circle in `color` (the combo colour, or white for a trail): the skin's hit circle, or for a slider's head its
 // slider start circle where the skin has one
 void drawCircleIn(const PlayfieldView &view, vec2 rawPos, i32 number, i32 colorCounter, Color color,
@@ -316,6 +318,8 @@ class HitObjects {
     // where one is at posMS, with its stack and without
     [[nodiscard]] vec2 rawPosAt(uSz index, i32 posMS) const;
     [[nodiscard]] vec2 originalRawPosAt(uSz index, i32 posMS) const;
+    // when a slider has to be held for its tail to count, a bit before its end
+    [[nodiscard]] i32 tailCheckTime(uSz index) const;
     // the sounds a perfect play makes for one: what HitObjectDrawing::pose() shows, for sound
     void addSoundCues(uSz index, std::vector<SoundCue> &out) const;
 

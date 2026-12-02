@@ -67,6 +67,13 @@ f32 sliderT(const SliderState &s, i32 clickTimeMS, i32 posMS) {
     const auto floorVal = (f32)std::floor(t);
     return ((i32)floorVal % 2 == 0) ? t - floorVal : floorVal + 1 - t;
 }
+
+// when the tail of a slider is judged: at its check time, but after the last tick or repeat
+i32 tailJudgeTime(const HitObjects &objects, uSz index) {
+    const SliderState &s = objects.sliderAt(index);
+    const i32 checkTimeMS = objects.tailCheckTime(index);
+    return s.clicks.empty() ? checkTimeMS : Mc::max(checkTimeMS, s.clicks.back().timeMS);
+}
 }  // namespace
 
 void HitObjectDrawing::drawHitResult(const PlayfieldView &view, vec2 pos, LiveHitResult result, f32 animPercentInv,
@@ -647,6 +654,7 @@ void pose(HitObjects &objects, uSz index, const PlayfieldView &view, i32 timeMS,
             objects.finished[index] = timeMS >= endTimeMS;
             s.endFinished = objects.finished[index];
             s.heldTillEnd = true;
+            s.heldTillEndForLenienceHackCheck = timeMS >= tailJudgeTime(objects, index);
             s.endResult = objects.finished[index] ? LiveHitResult::HIT_300 : LiveHitResult::HIT_NULL;
             for(auto &click : s.clicks) {
                 click.finished = click.successful = timeMS >= click.timeMS;
@@ -844,6 +852,25 @@ void Circle::drawSliderEndCircle(const PlayfieldView &view, vec2 rawPos, i32 num
         drawHitCircleOverlay(skin->i_slider_end_circle_overlay2, pos, circleOverlayImageScale, alpha,
                              colorRGBMultiplier);
     }
+}
+
+void Circle::drawSliderTrueEnd(const PlayfieldView &view, vec2 rawPos, f32 colorRGBMultiplier, f32 alpha) {
+    if(alpha <= 0.0f || !cv::slider_draw_true_end.getBool()) return;
+
+    const Skin *skin = view.getSkin();
+    const BasicSkinImage &image = skin->i_slider_true_end;
+    const vec2 pos = view.osuCoords2Pixels(rawPos);
+    const f32 imageScale = view.getHitcircleDiameter() / (128.0f * image.scale());
+
+    g->setColor(Colors::scale(skin->c_slider_true_end_tint, colorRGBMultiplier).setA(alpha));
+
+    g->pushTransform();
+    {
+        g->scale(imageScale, imageScale);
+        g->translate(pos.x, pos.y);
+        g->drawImage(image);
+    }
+    g->popTransform();
 }
 
 void Circle::drawApproachCircle(const Skin *skin, vec2 pos, Color comboColor, f32 hitcircleDiameter, f32 approachScale,
@@ -1261,6 +1288,25 @@ void drawSliderTail(const PlayfieldView &view, const HitObjects &objects, uSz in
 }  // namespace
 
 namespace {
+void drawSliderTrueEnd(const PlayfieldView &view, const HitObjects &objects, uSz index, f32 alpha, f32 sliderSnake) {
+    const SliderState &s = objects.sliderAt(index);
+
+    // like a tick, it's gone once judged
+    if(s.heldTillEndForLenienceHackCheck) return;
+
+    // only once no more repeats come at the side the slider ends on
+    if(s.repeat != 1 && (!s.startFinished || s.curRepeat < s.repeat - 2)) return;
+
+    const i32 clickTimeMS = objects.clickTimes[index];
+    const i32 judgeTimeMS = tailJudgeTime(objects, index);
+    const f32 percent = judgeTimeMS > clickTimeMS ? sliderT(s, clickTimeMS, judgeTimeMS) : 0.0f;
+    if(percent > sliderSnake) return;
+
+    Circle::drawSliderTrueEnd(view, s.pointAt(percent), objects.looks[index].hittableDimRGBColorMultiplierPct, alpha);
+}
+}  // namespace
+
+namespace {
 void drawSliderObject(const PlayfieldView &view, HitObjects &objects, uSz index, SliderRenderer::Batch &batch) {
     const HitObjectLook &l = objects.looks[index];
     SliderState &s = objects.sliderAt(index);
@@ -1345,8 +1391,14 @@ void drawSliderObject(const PlayfieldView &view, HitObjects &objects, uSz index,
             // end circle
             if(draw_end) drawSliderTail(view, objects, index, circle_alpha, sliderSnake);
 
+            // true end, over the circle it belongs to (but never over an unhit start circle)
+            const bool endsAtHead = s.repeat % 2 == 0;
+            if(!endsAtHead) drawSliderTrueEnd(view, objects, index, alpha, sliderSnake);
+
             // start circle
             if(draw_start) drawSliderHead(view, objects, index, circle_alpha);
+
+            if(endsAtHead) drawSliderTrueEnd(view, objects, index, alpha, sliderSnake);
         }
     }
 
@@ -2184,6 +2236,13 @@ vec2 HitObjects::originalRawPosAt(uSz index, i32 posMS) const {
             return s.curve.pointAt(1.0f);
     } else
         return s.curve.pointAt(sliderT(s, this->clickTimes[index], posMS));
+}
+
+i32 HitObjects::tailCheckTime(uSz index) const {
+    const i32 clickTimeMS = this->clickTimes[index];
+    const i32 endTimeMS = this->endTimes[index];
+    return Mc::max(clickTimeMS + (endTimeMS - clickTimeMS) / 2,
+                   endTimeMS - cv::slider_end_inside_check_offset.getInt());
 }
 
 void HitObjects::addSoundCues(uSz index, std::vector<SoundCue> &out) const {

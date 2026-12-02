@@ -609,9 +609,7 @@ void GameplayJudge::updateSlider(u32 i, i32 curPosMS) {
         // (for the end of the slider) is NOT checked at the exact end of the slider, but somewhere random before,
         // because fuck you
         const bool hadTailCheck = s.heldTillEndForLenienceHackCheck;
-        const i32 offsetMS = (i32)cv::slider_end_inside_check_offset.getInt();
-        const i32 lenienceHackEndTimeMS =
-            Mc::max(objs.clickTimes[i] + (objs.endTimes[i] - objs.clickTimes[i]) / 2, (objs.endTimes[i]) - offsetMS);
+        const i32 lenienceHackEndTimeMS = objs.tailCheckTime(i);
         const bool isTrackingCorrectly =
             (this->isSliderHeld(i) || (flags::has<ModFlags::Relax>(curIFaceMods))) && s.cursorInside;
 

@@ -929,6 +929,8 @@ CONVAR(slider_border_size_multiplier, 1.0f, CLIENT | SKINS | SERVER, CFUNC(Slide
 CONVAR(slider_border_tint_combo_color, false, CLIENT | SKINS | SERVER);
 CONVAR(slider_draw_body, true, CLIENT | SKINS | SERVER);
 CONVAR(slider_draw_endcircle, true, CLIENT | SKINS | SERVER);
+CONVAR(slider_draw_true_end, false, CLIENT | SKINS | SERVER,
+       "draw slidertrueend.png where the end of a slider is judged (see slider_end_inside_check_offset)");
 CONVAR(slider_end_miss_breaks_combo, false, CLIENT | SKINS | SERVER,
        "should a missed sliderend break combo (aka cause a regular sliderbreak)");
 CONVAR(slider_followcircle_fadein_fade_time, 0.06f, CLIENT | SKINS | SERVER);

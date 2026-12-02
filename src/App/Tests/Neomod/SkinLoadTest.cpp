@@ -444,6 +444,7 @@ void SkinLoadTest::testFakeSkin() {
         TEST_ASSERT(m_skin->i_hitcircle.img != MISSING_TEXTURE, "hitcircle falls back to default");
         TEST_ASSERT(m_skin->i_approachcircle.img != MISSING_TEXTURE, "approachcircle falls back to default");
         TEST_ASSERT(m_skin->i_cursor.img != MISSING_TEXTURE, "cursor falls back to default");
+        TEST_ASSERT(m_skin->i_slider_true_end.img != MISSING_TEXTURE, "slidertrueend falls back to default");
     }
 
     TEST_SECTION("fake skin: fallback to default for sounds");

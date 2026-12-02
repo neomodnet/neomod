@@ -86,6 +86,7 @@ Skin::Skin(std::string name, std::string filepath, std::string fallbackDir)
           rgb(0, 0, 0)),  // initial value (not actually used until a SliderTrackOverride is parsed from skin.ini)
       c_slider_ball(0xffffffff),  // NOTE: 0xff02aaff is a hardcoded special case for osu!'s default skin, but it
                                   // does not apply to user skins
+      c_slider_true_end_tint(rgb(150, 100, 100)),
       c_song_select_inactive_text(0xffffffff),
       c_song_select_active_text(0xff000000),
       c_input_overlay_text(0xff000000),
@@ -538,6 +539,8 @@ void Skin::loadElements() {
     this->createSkinImage(this->i_slider_end_circle_overlay2, "sliderendcircleoverlay", vec2(128, 128), 64,
                           !this->is_default);
     this->i_slider_end_circle_overlay2.setAnimationFramerate(2);
+    this->randomizeFilePath();
+    this->loadUnsizedImage(this->i_slider_true_end, "slidertrueend", "SK_I_SLIDERTRUEEND");
 
     this->randomizeFilePath();
     this->loadUnsizedImage(this->i_spinner_bg, "spinner-background", "SK_I_SPINNERBACKGROUND");
@@ -1097,7 +1100,9 @@ bool Skin::parseSkinINI(std::string_view filepath, std::vector<std::pair<ConVar 
                 else if(Parsing::parse(curLine, "SliderTrackOverride", ':', &r, ',', &g, ',', &b)) {
                     this->c_slider_track_override = rgb(r, g, b);
                     this->o_slider_track_overridden = true;
-                } else if(Parsing::parse(curLine, "SongSelectActiveText", ':', &r, ',', &g, ',', &b))
+                } else if(Parsing::parse(curLine, "SliderTrueEndTint", ':', &r, ',', &g, ',', &b))
+                    this->c_slider_true_end_tint = rgb(r, g, b);
+                else if(Parsing::parse(curLine, "SongSelectActiveText", ':', &r, ',', &g, ',', &b))
                     this->c_song_select_active_text = rgb(r, g, b);
                 else if(Parsing::parse(curLine, "SongSelectInactiveText", ':', &r, ',', &g, ',', &b))
                     this->c_song_select_inactive_text = rgb(r, g, b);

@@ -399,6 +399,8 @@ void AboutScreen::buildChangelog() {
     v45_02.title = "45.02 (" CHANGELOG_TIMESTAMP ")";
     v45_02.changes = {
         R"(- Added a button to download missing collection maps)",
+        R"(- Added "Draw True Slider End" option and "slidertrueend" skin element)",
+        R"(  - Also added "SliderTrueEndTint" configurability in the [Colours] section in skin.ini)",
         R"(- Allowed binding mouse buttons in the key bindings)",
         R"(- Allowed binding multiple gameplay actions to the same key (e.g. Click (K1) and Smoke))",
         R"(- Fixed some crashes when loading particular images (old FFmpeg versions, also 32-bit Windows builds))",

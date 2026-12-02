@@ -3458,6 +3458,18 @@ msgid "Draw Slider End Circle"
 msgstr "Rysuj kółko na końcu slidera"
 
 #: src/App/Neomod/OptionsOverlay.cpp
+msgid "Draw True Slider End"
+msgstr "Rysuj prawdziwy koniec slidera"
+
+#: src/App/Neomod/OptionsOverlay.cpp
+msgid ""
+"Draws slidertrueend.png where the slider's end is actually judged\n"
+"(36ms before the visual tail)"
+msgstr ""
+"Rysuje slidertrueend.png w miejscu, w którym koniec slidera jest faktycznie oceniany\n"
+"(36 ms przed widocznym końcem)"
+
+#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Input"
 msgstr "Sterowanie"
 

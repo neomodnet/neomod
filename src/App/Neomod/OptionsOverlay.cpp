@@ -700,6 +700,10 @@ class SliderPreviewElement final : public CBaseUIElement {
                 Circle::drawSliderStartCircle(view, points[0], number, colorCounter, colorOffset, colorRGBMultiplier);
                 Circle::drawSliderEndCircle(view, points.back(), number, colorCounter, colorOffset, colorRGBMultiplier,
                                             1.0f, 1.0f, 0.0f, false, false);
+
+                // about as far from the end as on a 180 BPM map with CS 4 and 1.4x slider velocity
+                const int trueEndDist = (int)(hitcircleDiameter * 0.2f);
+                Circle::drawSliderTrueEnd(view, points[Mc::max(numPoints - 1 - trueEndDist, 0)]);
             }
         }
     }
@@ -1564,6 +1568,10 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addCheckbox(_("Use combo color as tint for slider ball"), &cv::slider_ball_tint_combo_color);
     this->addCheckbox(_("Use combo color as tint for slider border"), &cv::slider_border_tint_combo_color);
     this->addCheckbox(_("Draw Slider End Circle"), &cv::slider_draw_endcircle);
+    this->addCheckbox(
+        _("Draw True Slider End"),
+        _("Draws slidertrueend.png where the slider's end is actually judged\n(36ms before the visual tail)"),
+        &cv::slider_draw_true_end);
 
     //**************************************************************************************************************************//
 
