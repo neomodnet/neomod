@@ -395,8 +395,15 @@ void AboutScreen::onChangeClicked(CBaseUIButton *button) {
 void AboutScreen::buildChangelog() {
     std::vector<CHANGELOG> changelogs;
 
+    CHANGELOG v45_03;
+    v45_03.title = "45.03 (" CHANGELOG_TIMESTAMP ")";
+    v45_03.changes = {
+        R"()",
+    };
+    changelogs.push_back(std::move(v45_03));
+
     CHANGELOG v45_02;
-    v45_02.title = "45.02 (" CHANGELOG_TIMESTAMP ")";
+    v45_02.title = "45.02 (2026-12-02)";
     v45_02.changes = {
         R"(- Added a button to download missing collection maps)",
         R"(- Added "Draw True Slider End" option and "slidertrueend" skin element)",
