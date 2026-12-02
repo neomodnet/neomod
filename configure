@@ -13068,15 +13068,15 @@ fi
 else case e in #(
   e)
         # gcc
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans" >&5
-printf %s "checking whether the linker accepts -flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans... " >&6; }
-if test ${ax_cv_check_ldflags___flto_auto__ffat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans+y}
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans" >&5
+printf %s "checking whether the linker accepts -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans... " >&6; }
+if test ${ax_cv_check_ldflags___flto_auto__fno_fat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans+y}
 then :
   printf %s "(cached) " >&6
 else case e in #(
   e)
   ax_check_save_flags=$LDFLAGS
-  LDFLAGS="$LDFLAGS  -flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
+  LDFLAGS="$LDFLAGS  -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
@@ -13090,9 +13090,9 @@ main (void)
 _ACEOF
 if ac_fn_cxx_try_link "$LINENO"
 then :
-  ax_cv_check_ldflags___flto_auto__ffat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans=yes
+  ax_cv_check_ldflags___flto_auto__fno_fat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans=yes
 else case e in #(
-  e) ax_cv_check_ldflags___flto_auto__ffat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans=no ;;
+  e) ax_cv_check_ldflags___flto_auto__fno_fat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans=no ;;
 esac
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.beam \
@@ -13100,14 +13100,14 @@ rm -f core conftest.err conftest.$ac_objext conftest.beam \
   LDFLAGS=$ax_check_save_flags ;;
 esac
 fi
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_ldflags___flto_auto__ffat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans" >&5
-printf '%s\n' "$ax_cv_check_ldflags___flto_auto__ffat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans" >&6; }
-if test "x$ax_cv_check_ldflags___flto_auto__ffat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans" = xyes
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_ldflags___flto_auto__fno_fat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans" >&5
+printf '%s\n' "$ax_cv_check_ldflags___flto_auto__fno_fat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans" >&6; }
+if test "x$ax_cv_check_ldflags___flto_auto__fno_fat_lto_objects__fuse_linker_plugin__fdevirtualize_at_ltrans" = xyes
 then :
 
-            CXXFLAGS="$CXXFLAGS -flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
-            CFLAGS="$CFLAGS -flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
-            LDFLAGS="$LDFLAGS -flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
+            CXXFLAGS="$CXXFLAGS -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
+            CFLAGS="$CFLAGS -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
+            LDFLAGS="$LDFLAGS -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
             if test -z "$MSYS2_BUILD"
 then :
 

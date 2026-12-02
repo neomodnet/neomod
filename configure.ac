@@ -1591,10 +1591,10 @@ AS_IF([test "x$enable_lto" != "xno"], [
         ])
     ], [
         # gcc
-        AX_CHECK_LINK_FLAG([-flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans], [
-            CXXFLAGS="$CXXFLAGS -flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
-            CFLAGS="$CFLAGS -flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
-            LDFLAGS="$LDFLAGS -flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
+        AX_CHECK_LINK_FLAG([-flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans], [
+            CXXFLAGS="$CXXFLAGS -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
+            CFLAGS="$CFLAGS -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
+            LDFLAGS="$LDFLAGS -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
             AS_IF([test -z "$MSYS2_BUILD"], [
                 mkdir -p $PWD/.ltocache-gcc
                 AX_CHECK_LINK_FLAG([-flto-incremental=$PWD/.ltocache-gcc], [
