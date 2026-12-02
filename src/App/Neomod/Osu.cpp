@@ -267,6 +267,7 @@ Osu::Osu()
     Console::execConfigFile("underride");  // same as override, but for defaults
     Console::execConfigFile("osu");
     Console::execConfigFile("override");  // used for quickfixing live builds without redeploying/recompiling
+
     Accounts::load();
 
     // if we don't have an osu.cfg, import
