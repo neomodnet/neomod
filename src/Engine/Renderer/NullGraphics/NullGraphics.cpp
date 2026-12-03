@@ -50,9 +50,8 @@ void NullGraphics::drawString(McFont *font, std::string_view text, std::optional
 void NullGraphics::drawVAO(VertexArrayObject * /*vao*/) {}
 
 // 2d clipping
-void NullGraphics::setClipRect(McRect /*clipRect*/) {}
-void NullGraphics::pushClipRect(McRect /*clipRect*/) {}
-void NullGraphics::popClipRect() {}
+void NullGraphics::setClipRect(const McRect &/*clipRect*/) {}
+vec2 NullGraphics::getSmoothClipMin(const McRect &clipRect) const { return clipRect.getPos(); }
 
 // viewport
 void NullGraphics::pushViewport() {}

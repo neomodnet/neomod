@@ -80,9 +80,6 @@ class DirectX11Interface final : public ModernGraphicsShared {
     // 3d type drawing
     void drawVAO(VertexArrayObject *vao) override;
 
-    // 2d clipping
-    void setClipRect(McRect clipRect) override;
-
     // viewport modification
     void pushViewport() override;
     void setViewport(int x, int y, int width, int height) override;
@@ -144,6 +141,9 @@ class DirectX11Interface final : public ModernGraphicsShared {
    protected:
     bool init() final;
 
+    // 2d clipping
+    void setClipRect(const McRect &clipRect) override;
+
     void onTransformUpdate() final;
     std::vector<u8> getScreenshot(bool withAlpha) override;
 
@@ -156,8 +156,7 @@ class DirectX11Interface final : public ModernGraphicsShared {
     [[deprecated("not implemented")]] static int compareFuncToDirectX(DrawCompareFunc compareFunc);
 
     // clipping for drawImage
-    Shader *createSmoothClipShader() override;
-    [[nodiscard]] vec2 getSmoothClipMin(McRect clipRect) const override;
+    [[nodiscard]] vec2 getSmoothClipMin(const McRect &clipRect) const override;
 
     DXGI_MODE_DESC queryCurrentSwapchainDesc() const;
 
@@ -276,8 +275,6 @@ class DirectX11Interface final : public ModernGraphicsShared {
     std::vector<SimpleVertex> vertices;
     ID3D11Buffer *vertexBuffer{nullptr};
     size_t iVertexBufferNumVertexOffsetCounter{0};
-
-    // clipping
 
     // persistent vars
     DirectX11Shader *activeShader{nullptr};

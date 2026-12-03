@@ -12,6 +12,10 @@ struct GraphicsPrivateData {
     std::vector<std::array<int, 4>> viewportStack;
     std::vector<vec2> resolutionStack;
 
+    // clipping
+    std::vector<McRect> clipRectStack;
+    Shader *smoothClipShader{nullptr};  // owned by the resource manager, loaded on first use
+
     // 3d gui scenes
     std::vector<bool> scene3d_stack;
     Matrix4 scene3d_world_matrix;

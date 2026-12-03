@@ -8,6 +8,8 @@
 #include "Paths.h"
 #include "Image.h"
 #include "Logging.h"
+#include "ResourceManager.h"
+#include "Shader.h"
 
 #include "Graphics_private.h"
 #include "Algorithms.h"
@@ -133,6 +135,40 @@ void Graphics::drawRectf(const RectOptions &opts) {
     this->fillRectf(x + ht, y + h - ht, w, t);
     if(opts.withColor) this->setColor(opts.right);
     this->fillRectf(x + w - ht, y - ht, t, h);
+}
+
+void Graphics::pushClipRect(const McRect &clipRect) {
+    auto &stack = m_data->clipRectStack;
+    stack.push_back(stack.empty() ? clipRect : stack.back().intersect(clipRect));
+
+    this->setClipRect(stack.back());
+}
+
+void Graphics::popClipRect() {
+    auto &stack = m_data->clipRectStack;
+    stack.pop_back();
+
+    if(!stack.empty())
+        this->setClipRect(stack.back());
+    else
+        this->setClipping(false);
+}
+
+Shader *Graphics::enableSmoothClip(const McRect &clipRect, float edgeSoftness) {
+    auto *&shader = m_data->smoothClipShader;
+    if(!shader) shader = resourceManager->createShaderAuto("smoothclip");
+    if(!shader->isReady()) return nullptr;
+
+    const vec2 clipMin = this->getSmoothClipMin(clipRect);
+    const vec2 clipMax = clipMin + clipRect.getSize();
+
+    shader->enable();
+    shader->setUniform2f("rect_min", clipMin.x, clipMin.y);
+    shader->setUniform2f("rect_max", clipMax.x, clipMax.y);
+    shader->setUniform1f("edge_softness", edgeSoftness);
+    shader->setUniform4f("col", m_data->color);
+    shader->setMVP(m_data->MP);
+    return shader;
 }
 
 void Graphics::pushTransform() {
@@ -335,6 +371,11 @@ void Graphics::checkStackLeaks() {
 
     if(m_data->scene3d_stack.size() > 1) {
         engine->showMessageErrorFatal("3DScene Stack Leak", "Make sure all push*() have a pop*()!");
+        engine->shutdown();
+    }
+
+    if(m_data->clipRectStack.size() > 0) {
+        engine->showMessageErrorFatal("ClipRect Stack Leak", "Make sure all push*() have a pop*()!");
         engine->shutdown();
     }
 }

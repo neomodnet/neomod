@@ -40,11 +40,6 @@ class NullGraphics : public Graphics {
     // 3d type drawing
     void drawVAO(VertexArrayObject *vao) override;
 
-    // 2d clipping
-    void setClipRect(McRect clipRect) override;
-    void pushClipRect(McRect clipRect) override;
-    void popClipRect() override;
-
     // viewport
     void pushViewport() override;
     void setViewport(int x, int y, int width, int height) override;
@@ -91,6 +86,11 @@ class NullGraphics : public Graphics {
                                                bool keepInSystemMemory) override;
 
    protected:
+
+    // 2d clipping
+    void setClipRect(const McRect &clipRect) override;
+
+    [[nodiscard]] vec2 getSmoothClipMin(const McRect &clipRect) const override;
     void onTransformUpdate() override;
     std::vector<u8> getScreenshot(bool withAlpha) override;
 };

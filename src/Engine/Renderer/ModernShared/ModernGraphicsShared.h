@@ -7,15 +7,12 @@
 
 #include "Graphics.h"
 
-#include <memory>
 #include <span>
 #include <vector>
 
 // intermediate layer shared amongst dx11/gles3/sdlgpu
 class ModernGraphicsShared : public Graphics {
    public:
-    ~ModernGraphicsShared() override;
-
     // rewrites QUADS and TRIANGLE_FAN vertex data into a TRIANGLES list, for backends that can't draw them natively.
     // returns the primitive to draw the outputs with; other primitives come back unchanged and leave the outputs empty
     static DrawPrimitive convertToTriangles(DrawPrimitive primitive, std::span<const vec3> vertices,
@@ -47,20 +44,8 @@ class ModernGraphicsShared : public Graphics {
                    McRect clipRect = {}) final;
     void drawString(McFont *font, std::string_view text, std::optional<TextFX> effects = std::nullopt) final;
 
-    // 2d clipping
-    void pushClipRect(McRect clipRect) final;
-    void popClipRect() final;
-
    protected:
     virtual void setTexturing(bool enabled, bool force = false) = 0;
-
-    // creates the backend smoothclip shader, called by drawImage() on first use
-    [[nodiscard]] virtual Shader *createSmoothClipShader() = 0;
-    // the clip rect corner with the lowest coordinates, in the framebuffer space read by the smoothclip shader
-    [[nodiscard]] virtual vec2 getSmoothClipMin(McRect clipRect) const = 0;
-
-    std::unique_ptr<Shader> smoothClipShader;
-    std::vector<McRect> clipRectStack;
 
     // helper for arc drawing
     static void addArcVertices(VertexArrayObject &vao, float cx, float cy, float radius, float startAngle,

@@ -183,9 +183,8 @@ class Graphics {
     virtual void drawVAO(VertexArrayObject *vao) = 0;
 
     // 2d clipping
-    virtual void setClipRect(McRect clipRect) = 0;
-    virtual void pushClipRect(McRect clipRect) = 0;
-    virtual void popClipRect() = 0;
+    void pushClipRect(const McRect &clipRect);
+    void popClipRect();
 
     // viewport modification
     virtual void pushViewport() = 0;
@@ -290,6 +289,14 @@ class Graphics {
 
    protected:
     static vec2 getAnchoredOrigin(AnchorPoint anchor, vec2 size);
+
+    virtual void setClipRect(const McRect &clipRect) = 0;
+
+    // enables the smoothclip shader for the clip rect, disable() it after drawing. null if it couldn't be loaded.
+    // needs an up to date transform
+    [[nodiscard]] Shader *enableSmoothClip(const McRect &clipRect, float edgeSoftness);
+    // the clip rect corner with the lowest coordinates, in the framebuffer space read by the smoothclip shader
+    [[nodiscard]] virtual vec2 getSmoothClipMin(const McRect &clipRect) const = 0;
 
     virtual bool init() { return true; }   // must be called after the OS implementation constructor
     virtual void onTransformUpdate() = 0;  // called if matrices have changed and need to be (re-)applied/uploaded

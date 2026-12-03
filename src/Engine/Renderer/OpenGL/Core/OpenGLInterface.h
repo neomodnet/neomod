@@ -54,18 +54,12 @@ class OpenGLInterface final : public SDLGLInterface {
     // 3d type drawing
     void drawVAO(VertexArrayObject *vao) final;
 
-    // 2d clipping
-    void setClipRect(McRect clipRect) final;
-    void pushClipRect(McRect clipRect) final;
-    void popClipRect() final;
-
     // viewport modification
     void pushViewport() final;
     void setViewport(int x, int y, int width, int height) final;
     void popViewport() final;
 
     // renderer settings
-    void setClipping(bool enabled) final;
     void setAlphaTesting(bool enabled) final;
     void setAlphaTestFunc(DrawCompareFunc alphaFunc, float ref) final;
     void setColorWriting(bool r, bool g, bool b, bool a) final;
@@ -99,11 +93,7 @@ class OpenGLInterface final : public SDLGLInterface {
 
    private:
     // the shaders take the mvp as a uniform instead of reading the fixed-function matrices
-    // (declared before any owned shader: their destruction still reads this)
     OpenGLShader *activeShader{nullptr};
-
-    std::unique_ptr<Shader> smoothClipShader{nullptr};
-    void initSmoothClipShader();
 
     // renderer
     bool bInScene{false};
@@ -113,9 +103,6 @@ class OpenGLInterface final : public SDLGLInterface {
     bool bAntiAliasing{false};
     //float fZ{1};
     //float fClearZ{1};
-
-    // clipping
-    std::vector<McRect> clipRectStack;
 };
 
 #endif

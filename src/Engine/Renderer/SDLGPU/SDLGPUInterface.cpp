@@ -84,7 +84,6 @@ SDLGPUInterface::~SDLGPUInterface() {
         if(m_dummySampler) SDL_ReleaseGPUSampler(m_device, m_dummySampler);
         if(m_whiteTexture) SDL_ReleaseGPUTexture(m_device, m_whiteTexture);
         if(m_dummyTexture) SDL_ReleaseGPUTexture(m_device, m_dummyTexture);
-        this->smoothClipShader.reset();
         m_defaultShader.reset();
         m_activeShader = nullptr;
 
@@ -704,7 +703,7 @@ void SDLGPUInterface::clearDepthBuffer() {
 
 // 2d resource drawing
 
-vec2 SDLGPUInterface::getSmoothClipMin(McRect clipRect) const {
+vec2 SDLGPUInterface::getSmoothClipMin(const McRect &clipRect) const {
     // SDL_gpu uses top-left origin like DX11
     return clipRect.getPos() + m_viewport.pos - .5f;
 }
@@ -950,8 +949,8 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 first, u32 coun
 
     // snapshot scissor
     Scissor scissor{};
-    if(m_scissorEnabled && !this->clipRectStack.empty()) {
-        const auto &cr = this->clipRectStack.back();
+    if(m_scissorEnabled && !m_data->clipRectStack.empty()) {
+        const auto &cr = m_data->clipRectStack.back();
         scissor = {.pos{(i32)cr.getMinX(), (i32)cr.getMinY()}, .size{(i32)cr.getWidth(), (i32)cr.getHeight()}};
         // clamp for vulkan
         if(scissor.pos.x < 0) {
@@ -1340,7 +1339,7 @@ void SDLGPUInterface::addRenderPassBoundary() {
 
 // 2d clipping
 
-void SDLGPUInterface::setClipRect(McRect /*clipRect*/) {
+void SDLGPUInterface::setClipRect(const McRect &/*clipRect*/) {
     if(cv::r_debug_disable_cliprect.getBool()) return;
     m_scissorEnabled = true;
     // TODO: is this necessary? maybe this shouldn't be a public API at all (not used in app code currently anyways)
@@ -1404,7 +1403,7 @@ void SDLGPUInterface::popStencil() {
 
 void SDLGPUInterface::setClipping(bool enabled) {
     if(enabled) {
-        if(this->clipRectStack.size() < 1) enabled = false;
+        if(m_data->clipRectStack.empty()) enabled = false;
     }
     m_scissorEnabled = enabled;
     // scissor state is captured per-draw in recordDraw();
@@ -1697,12 +1696,6 @@ void SDLGPUInterface::setActiveShader(SDLGPUShader *shader) {
         m_activeShader = shader;
         m_isPipelineDirty = true;
     }
-}
-
-Shader *SDLGPUInterface::createSmoothClipShader() {
-    return createShaderFromSource(
-        std::string_view(reinterpret_cast<const char *>(VK_smoothclip_vsh), static_cast<uSz>(VK_smoothclip_vsh_size)),
-        std::string_view(reinterpret_cast<const char *>(VK_smoothclip_fsh), static_cast<uSz>(VK_smoothclip_fsh_size)));
 }
 
 // factory

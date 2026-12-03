@@ -39,16 +39,12 @@ class OpenGLES32Interface final : public SDLGLInterface {
     // 3d type drawing
     void drawVAO(VertexArrayObject *vao) final;
 
-    // DEPRECATED: 2d clipping
-    void setClipRect(McRect clipRect) final;
-
     // viewport modification
     void pushViewport() final;
     void setViewport(int x, int y, int width, int height) final;
     void popViewport() final;
 
     // renderer settings
-    void setClipping(bool enabled) final;
     void setAlphaTesting(bool enabled) final;
     void setAlphaTestFunc(DrawCompareFunc alphaFunc, float ref) final;
     void setAntialiasing(bool aa) final;
@@ -98,9 +94,6 @@ class OpenGLES32Interface final : public SDLGLInterface {
     void unregisterShader(OpenGLES32Shader *shader);
     void updateAllShaderTransforms();
 
-    Shader *createSmoothClipShader() override;
-    [[nodiscard]] vec2 getSmoothClipMin(McRect clipRect) const override;
-
     // renderer
     vec2 m_vResolution;
 
@@ -120,8 +113,6 @@ class OpenGLES32Interface final : public SDLGLInterface {
     bool m_bAntiAliasing;
     bool m_bInScene;
     bool m_bColorInversion{false};
-
-    // clipping
 };
 
 #else

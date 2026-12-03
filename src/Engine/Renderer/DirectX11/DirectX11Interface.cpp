@@ -385,11 +385,6 @@ void DirectX11Interface::endScene() {
                  static_cast<uint32_t>(MAKE_DXGI_HRESULT(swapHR)));
     }
     this->checkStackLeaks();
-
-    if(this->clipRectStack.size() > 0) {
-        engine->showMessageErrorFatal("ClipRect Stack Leak", "Make sure all push*() have a pop*()!");
-        engine->shutdown();
-    }
 #endif
 
     // aka checkErrors()
@@ -478,7 +473,7 @@ void DirectX11Interface::drawPixel(int x, int y) {
     this->uploadAndDrawVertexBatch(D3D_PRIMITIVE_TOPOLOGY::D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
 }
 
-vec2 DirectX11Interface::getSmoothClipMin(McRect clipRect) const {
+vec2 DirectX11Interface::getSmoothClipMin(const McRect &clipRect) const {
     // DirectX uses top-left origin, so no Y-flipping needed
     D3D11_VIEWPORT viewport;
     UINT numViewports = 1;
@@ -560,7 +555,7 @@ void DirectX11Interface::drawVAO(VertexArrayObject *vao) {
     this->uploadAndDrawVertexBatch((D3D_PRIMITIVE_TOPOLOGY)primitiveToDirectX(primitive));
 }
 
-void DirectX11Interface::setClipRect(McRect clipRect) {
+void DirectX11Interface::setClipRect(const McRect &clipRect) {
     if(cv::r_debug_disable_cliprect.getBool()) return;
     // if (m_bIs3DScene) return; // HACKHACK: TODO:
 
@@ -576,7 +571,7 @@ void DirectX11Interface::setClipRect(McRect clipRect) {
 
 void DirectX11Interface::setClipping(bool enabled) {
     if(enabled) {
-        if(this->clipRectStack.size() < 1) enabled = false;
+        if(m_data->clipRectStack.empty()) enabled = false;
     }
 
     this->rasterizerState->Release();
@@ -1058,13 +1053,6 @@ int DirectX11Interface::compareFuncToDirectX(DrawCompareFunc /*compareFunc*/) {
     // TODO: implement
 
     return 0;
-}
-
-Shader *DirectX11Interface::createSmoothClipShader() {
-    return this->createShaderFromSource(std::string_view(reinterpret_cast<const char *>(&DX11_smoothclip_vsh[0]),
-                                                         static_cast<size_t>(DX11_smoothclip_vsh_size)),
-                                        std::string_view(reinterpret_cast<const char *>(&DX11_smoothclip_fsh[0]),
-                                                         static_cast<size_t>(DX11_smoothclip_fsh_size)));
 }
 
 DXGI_MODE_DESC DirectX11Interface::queryCurrentSwapchainDesc() const {

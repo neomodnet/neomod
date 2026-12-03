@@ -57,6 +57,7 @@ class SDLGLInterface : public GLGraphicsBackend {
     void popStencil() final;
 
     // renderer settings
+    void setClipping(bool enabled) final;
     void setDepthBuffer(bool enabled) final;
     void setCulling(bool culling) final;
     void setBlending(bool enabled) final;
@@ -89,6 +90,11 @@ class SDLGLInterface : public GLGraphicsBackend {
 
    protected:
     bool init() override;
+
+    // 2d clipping
+    void setClipRect(const McRect &clipRect) final;
+
+    [[nodiscard]] vec2 getSmoothClipMin(const McRect &clipRect) const final;
 
    private:
     static void load();

@@ -80,9 +80,6 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     // 3d type drawing
     void drawVAO(VertexArrayObject *vao) override;
 
-    // 2d clipping
-    void setClipRect(McRect clipRect) override;
-
     // viewport
     void pushViewport() override;
     void setViewport(int x, int y, int width, int height) override;
@@ -186,8 +183,10 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     bool init() override;
     void onTransformUpdate() override;
 
-    Shader *createSmoothClipShader() override;
-    [[nodiscard]] vec2 getSmoothClipMin(McRect clipRect) const override;
+    // 2d clipping
+    void setClipRect(const McRect &clipRect) override;
+
+    [[nodiscard]] vec2 getSmoothClipMin(const McRect &clipRect) const override;
 
    private:
     void createPipeline();
@@ -446,8 +445,6 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     // atomic: releaseTexture/releaseSampler may CAS from loader threads
     std::array<std::atomic<SDL_GPUTexture *>, MAX_TEXTURE_UNITS> m_boundTextures{};
     std::array<std::atomic<SDL_GPUSampler *>, MAX_TEXTURE_UNITS> m_boundSamplers{};
-
-    // stacks
 
     // render target stack
     struct RenderTargetState {

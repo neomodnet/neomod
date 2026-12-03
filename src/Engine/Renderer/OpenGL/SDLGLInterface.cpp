@@ -8,12 +8,15 @@
 #include <SDL3/SDL_video.h>
 
 #include "Engine.h"
+#include "OpenGLStateCache.h"
 #include "OpenGLSync.h"
 #include "Logging.h"
 #include "Environment.h"
 #include "ConVar.h"
 #include "Color.h"
 #include "LaunchArgs.h"
+
+#include "Graphics_private.h"
 
 namespace cv {
 static ConVar debug_opengl_v("debug_opengl_v", false, CLIENT | HIDDEN,
@@ -164,6 +167,37 @@ void SDLGLInterface::handleGLErrors() {
         if(const auto error = glGetError(); error != 0)
             debugLog("OpenGL Error: {} on frame {}", error, engine->getFrameCount());
     }
+}
+
+void SDLGLInterface::setClipRect(const McRect &clipRect) {
+    if(cv::r_debug_disable_cliprect.getBool()) return;
+    // if (m_bIs3DScene) return; // TODO
+
+    // rendertargets change the current viewport
+    const auto &viewport{GLStateCache::getCurrentViewport()};
+
+    // debugLog("viewport = {}, {}, {}, {}", viewport[0], viewport[1], viewport[2], viewport[3]);
+
+    glEnable(GL_SCISSOR_TEST);
+    glScissor((int)clipRect.getX() + viewport[0],
+              viewport[3] - ((int)clipRect.getY() - viewport[1] - 1 + (int)clipRect.getHeight()),
+              (int)clipRect.getWidth(), (int)clipRect.getHeight());
+
+    // debugLog("scissor = {}, {}, {}, {}", (int)clipRect.getX()+viewport[0],
+}
+
+void SDLGLInterface::setClipping(bool enabled) {
+    if(enabled) {
+        if(m_data->clipRectStack.size() > 0) glEnable(GL_SCISSOR_TEST);
+    } else
+        glDisable(GL_SCISSOR_TEST);
+}
+
+vec2 SDLGLInterface::getSmoothClipMin(const McRect &clipRect) const {
+    // compensate for viewport changed by rendertargets
+    // flip Y for engine<->opengl coordinate origin
+    const auto &viewport{GLStateCache::getCurrentViewport()};
+    return {clipRect.getX() + viewport[0], viewport[3] - (clipRect.getY() - viewport[1] - 1 + clipRect.getHeight())};
 }
 
 void SDLGLInterface::pushStencil() {

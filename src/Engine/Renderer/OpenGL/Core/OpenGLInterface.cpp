@@ -22,8 +22,6 @@
 #include "OpenGLStateCache.h"
 #include "Graphics_private.h"
 
-#include "binary_embed.h"
-
 #include <cstddef>
 
 OpenGLInterface::OpenGLInterface(void *window)
@@ -110,11 +108,6 @@ void OpenGLInterface::endScene() {
 
     if constexpr(Env::cfg(BUILD::DEBUG)) {
         checkStackLeaks();
-
-        if(this->clipRectStack.size() > 0) {
-            engine->showMessageErrorFatal("ClipRect Stack Leak", "Make sure all push*() have a pop*()!");
-            engine->shutdown();
-        }
     }
 
     this->processPendingScreenshot();
@@ -382,49 +375,20 @@ void OpenGLInterface::drawImage(const Image *image, AnchorPoint anchor, float ed
         return;
     }
 
-    const bool clipRectSpecified = vec::length(clipRect.getSize()) != 0;
-    bool smoothedEdges = edgeSoftness > 0.0f;
-
-    // initialize shader on first use
-    if(smoothedEdges) {
-        if(!this->smoothClipShader) {
-            this->initSmoothClipShader();
-        }
-        smoothedEdges = this->smoothClipShader->isReady();
-    }
-
-    const bool fallbackClip = clipRectSpecified && !smoothedEdges;
-
-    if(fallbackClip) {
-        pushClipRect(clipRect);
-    }
-
     this->updateTransform();
 
     const vec2 size = image->getSize();
     const vec2 pos = getAnchoredOrigin(anchor, size);
     const auto [x, y, width, height] = std::tuple{pos.x, pos.y, size.x, size.y};
 
-    if(smoothedEdges && !clipRectSpecified) {
-        // set a default clip rect as the exact image size if one wasn't explicitly passed, but we still want smoothing
-        clipRect = McRect{pos, size};
-    }
+    // smoothing without a clip rect uses the exact image size
+    const bool clipRectSpecified = vec::length(clipRect.getSize()) != 0;
+    Shader *smoothClip = nullptr;
+    if(edgeSoftness > 0.f)
+        smoothClip = this->enableSmoothClip(clipRectSpecified ? clipRect : McRect{pos, size}, edgeSoftness);
 
-    if(smoothedEdges) {
-        // compensate for viewport changed by rendertargets
-        // flip Y for engine<->opengl coordinate origin
-        const auto &viewport{GLStateCache::getCurrentViewport()};
-        float clipMinX{clipRect.getX() + viewport[0]},                                           //
-            clipMinY{viewport[3] - (clipRect.getY() - viewport[1] - 1 + clipRect.getHeight())},  //
-            clipMaxX{clipMinX + clipRect.getWidth()},                                            //
-            clipMaxY{clipMinY + clipRect.getHeight()};                                           //
-
-        this->smoothClipShader->enable();
-        this->smoothClipShader->setUniform2f("rect_min", clipMinX, clipMinY);
-        this->smoothClipShader->setUniform2f("rect_max", clipMaxX, clipMaxY);
-        this->smoothClipShader->setUniform1f("edge_softness", edgeSoftness);
-        this->smoothClipShader->setUniform4f("col", m_data->color);
-    }
+    const bool fallbackClip = clipRectSpecified && !smoothClip;
+    if(fallbackClip) this->pushClipRect(clipRect);
 
     image->bind();
     {
@@ -446,10 +410,10 @@ void OpenGLInterface::drawImage(const Image *image, AnchorPoint anchor, float ed
     }
     image->unbind();
 
-    if(smoothedEdges) {
-        this->smoothClipShader->disable();
+    if(smoothClip) {
+        smoothClip->disable();
     } else if(fallbackClip) {
-        popClipRect();
+        this->popClipRect();
     }
 
     if(cv::r_debug_drawimage.getBool()) {
@@ -554,41 +518,6 @@ void OpenGLInterface::drawVAO(VertexArrayObject *vao) {
     glDrawArrays(SDLGLInterface::primitiveToOpenGLMap[vao->getPrimitive()], 0, static_cast<GLint>(drawCount));
 }
 
-void OpenGLInterface::setClipRect(McRect clipRect) {
-    if(cv::r_debug_disable_cliprect.getBool()) return;
-    // if (m_bIs3DScene) return; // TODO
-
-    // rendertargets change the current viewport
-    const auto &viewport{GLStateCache::getCurrentViewport()};
-
-    // debugLog("viewport = {}, {}, {}, {}", viewport[0], viewport[1], viewport[2], viewport[3]);
-
-    glEnable(GL_SCISSOR_TEST);
-    glScissor((int)clipRect.getX() + viewport[0],
-              viewport[3] - ((int)clipRect.getY() - viewport[1] - 1 + (int)clipRect.getHeight()),
-              (int)clipRect.getWidth(), (int)clipRect.getHeight());
-
-    // debugLog("scissor = {}, {}, {}, {}", (int)clipRect.getX()+viewport[0],
-}
-
-void OpenGLInterface::pushClipRect(McRect clipRect) {
-    if(this->clipRectStack.size() > 0)
-        this->clipRectStack.push_back(this->clipRectStack.back().intersect(clipRect));
-    else
-        this->clipRectStack.push_back(clipRect);
-
-    setClipRect(this->clipRectStack.back());
-}
-
-void OpenGLInterface::popClipRect() {
-    this->clipRectStack.pop_back();
-
-    if(this->clipRectStack.size() > 0)
-        setClipRect(this->clipRectStack.back());
-    else
-        setClipping(false);
-}
-
 void OpenGLInterface::pushViewport() {
     m_data->viewportStack.push_back(GLStateCache::getCurrentViewport());
     m_data->resolutionStack.push_back(this->vResolution);
@@ -610,13 +539,6 @@ void OpenGLInterface::popViewport() {
 
     GLStateCache::setViewport(m_data->viewportStack.back());
     m_data->viewportStack.pop_back();
-}
-
-void OpenGLInterface::setClipping(bool enabled) {
-    if(enabled) {
-        if(this->clipRectStack.size() > 0) glEnable(GL_SCISSOR_TEST);
-    } else
-        glDisable(GL_SCISSOR_TEST);
 }
 
 void OpenGLInterface::setAlphaTesting(bool enabled) {
@@ -736,21 +658,6 @@ void OpenGLInterface::onTransformUpdate() {
     glLoadMatrixf(m_data->worldMatrix.get());
 
     if(this->activeShader) this->activeShader->setMVP(m_data->MP);
-}
-
-void OpenGLInterface::initSmoothClipShader() {
-    if(this->smoothClipShader != nullptr) return;
-
-    this->smoothClipShader.reset(
-        this->createShaderFromSource(std::string_view(reinterpret_cast<const char *>(&GL_smoothclip_vsh[0]),
-                                                      static_cast<size_t>(GL_smoothclip_vsh_size)),
-                                     std::string_view(reinterpret_cast<const char *>(&GL_smoothclip_fsh[0]),
-                                                      static_cast<size_t>(GL_smoothclip_fsh_size))));
-
-    if(this->smoothClipShader != nullptr) {
-        this->smoothClipShader->loadAsync();
-        this->smoothClipShader->load();
-    }
 }
 
 #endif

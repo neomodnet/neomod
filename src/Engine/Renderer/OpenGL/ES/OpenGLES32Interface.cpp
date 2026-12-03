@@ -27,8 +27,6 @@
 
 #include "SDLGLInterface.h"
 
-#include "binary_embed.h"
-
 #include <span>
 #include <vector>
 
@@ -232,11 +230,6 @@ void OpenGLES32Interface::endScene() {
 
     this->processPendingScreenshot();
 
-    if(this->clipRectStack.size() > 0) {
-        engine->showMessageErrorFatal("ClipRect Stack Leak", "Make sure all push*() have a pop*()!");
-        engine->shutdown();
-    }
-
     m_bInScene = false;
     SDLGLInterface::endScene();
 }
@@ -275,13 +268,6 @@ void OpenGLES32Interface::drawRectf(const RectOptions &opts) {
             return;
         }
     }
-}
-
-vec2 OpenGLES32Interface::getSmoothClipMin(McRect clipRect) const {
-    // compensate for viewport changed by rendertargets
-    // flip Y for engine<->opengl coordinate origin
-    const auto &viewport{GLStateCache::getCurrentViewport()};
-    return {clipRect.getX() + viewport[0], viewport[3] - (clipRect.getY() - viewport[1] - 1 + clipRect.getHeight())};
 }
 
 void OpenGLES32Interface::drawVAO(VertexArrayObject *vao) {
@@ -427,23 +413,6 @@ void OpenGLES32Interface::drawVAO(VertexArrayObject *vao) {
     glDrawArrays(SDLGLInterface::primitiveToOpenGLMap[primitive], 0, finalVertices.size());
 }
 
-void OpenGLES32Interface::setClipRect(McRect clipRect) {
-    if(cv::r_debug_disable_cliprect.getBool()) return;
-    // if (m_bIs3DScene) return; // TODO
-
-    // rendertargets change the current viewport
-    const auto &viewport{GLStateCache::getCurrentViewport()};
-
-    // debugLog("viewport = {}, {}, {}, {}", viewport[0], viewport[1], viewport[2], viewport[3]);
-
-    glEnable(GL_SCISSOR_TEST);
-    glScissor((int)clipRect.getX() + viewport[0],
-              viewport[3] - ((int)clipRect.getY() - viewport[1] - 1 + (int)clipRect.getHeight()),
-              (int)clipRect.getWidth(), (int)clipRect.getHeight());
-
-    // debugLog("scissor = {}, {}, {}, {}", (int)clipRect.getX()+viewport[0],
-}
-
 void OpenGLES32Interface::pushViewport() {
     m_data->viewportStack.push_back(GLStateCache::getCurrentViewport());
     m_data->resolutionStack.push_back(m_vResolution);
@@ -465,13 +434,6 @@ void OpenGLES32Interface::popViewport() {
 
     GLStateCache::setViewport(m_data->viewportStack.back());
     m_data->viewportStack.pop_back();
-}
-
-void OpenGLES32Interface::setClipping(bool enabled) {
-    if(enabled) {
-        if(this->clipRectStack.size() > 0) glEnable(GL_SCISSOR_TEST);
-    } else
-        glDisable(GL_SCISSOR_TEST);
 }
 
 #ifndef MCENGINE_PLATFORM_WASM
@@ -648,13 +610,6 @@ void OpenGLES32Interface::updateAllShaderTransforms() {
             m_registeredShaders[i]->setMVP(m_data->MP);
         }
     }
-}
-
-Shader *OpenGLES32Interface::createSmoothClipShader() {
-    return this->createShaderFromSource(std::string_view(reinterpret_cast<const char *>(&GL_smoothclip_vsh[0]),
-                                                         static_cast<size_t>(GL_smoothclip_vsh_size)),
-                                        std::string_view(reinterpret_cast<const char *>(&GL_smoothclip_fsh[0]),
-                                                         static_cast<size_t>(GL_smoothclip_fsh_size)));
 }
 
 #endif
