@@ -32,16 +32,6 @@ enum class ImageDecodeResult : u8 {
     UNAVAILABLE  // decoder unavailable
 };
 
-namespace Mc::FFmpeg {
-#ifdef MCENGINE_FEATURE_FFMPEG
-ImageDecodeResult decodeFFmpegFromMemory(Image *this_, const u8 *inData, u64 size);
-#else
-inline ImageDecodeResult decodeFFmpegFromMemory(Image * /*this_*/, const u8 * /*inData*/, u64 /*size*/) {
-    return ImageDecodeResult::UNAVAILABLE;
-}
-#endif
-}  // namespace Mc::FFmpeg
-
 class Image : public Resource {
    public:
     // returns false on failure
@@ -106,10 +96,6 @@ class Image : public Resource {
         ~SizedRGBABytes() = default;
         SizedRGBABytes(SizedRGBABytes &&other) noexcept = default;
         SizedRGBABytes &operator=(SizedRGBABytes &&other) noexcept = default;
-
-        // for taking ownership of some raw pointer (stb)
-        explicit SizedRGBABytes(u8 *to_own, i32 width, i32 height) noexcept
-            : unique_ptr(to_own), width(width), height(height) {}
 
         explicit SizedRGBABytes(i32 width, i32 height) noexcept
             : unique_ptr(static_cast<u8 *>(malloc(static_cast<u64>(width) * height * Image::NUM_CHANNELS))),
@@ -211,8 +197,7 @@ class Image : public Resource {
 
     ImageDecodeResult decodeJPEGFromMemory(const u8 *inData, u64 size);
     ImageDecodeResult decodePNGFromMemory(const u8 *inData, u64 size);
-    ImageDecodeResult decodeSTBFromMemory(const u8 *inData, u64 size);
-    friend ImageDecodeResult Mc::FFmpeg::decodeFFmpegFromMemory(Image *this_, const u8 *inData, u64 size);
+    ImageDecodeResult decodeWuffsFromMemory(const u8 *inData, u64 size);
 };
 
 #endif

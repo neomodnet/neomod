@@ -1930,7 +1930,7 @@ Used by the following dependencies:
 - delegatesv2 (https://sakryukov.github.io/publications/2017-02-13.The-Impossibly-Fast-C++Delegates-Fixed.html)
 - demoji (William Horvath)
 - sha256 (https://github.com/LekKit/sha256)
-- stb_image.h (https://github.com/nothings/stb) [MIT option]
+- wuffs (https://github.com/google/wuffs) [MIT option]
 - simdutf (https://github.com/simdutf/simdutf) [MIT option]
 - fast_float (https://github.com/fastfloat/fast_float) [MIT option]
 

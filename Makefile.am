@@ -123,7 +123,7 @@ $(DEPS_CACHE)/rapidjson-$(RAPIDJSON_COMMIT).tar.gz:
 
 # --with-ffmpeg
 # if changing build params, to invalidate .built stamps (without updating version)
-FFMPEG_EPOCH := 2
+FFMPEG_EPOCH := 3
 FFMPEG_URL := https://ffmpeg.org/releases/ffmpeg-$(FFMPEG_VERSION).tar.xz
 FFMPEG_TARBALL := ffmpeg-$(FFMPEG_VERSION).tar.xz
 
@@ -468,9 +468,9 @@ FFMPEG_CONFIGURE_FLAGS += --disable-doc
 FFMPEG_CONFIGURE_FLAGS += --disable-avdevice --disable-avfilter --disable-network --disable-iamf --disable-pixelutils
 FFMPEG_CONFIGURE_FLAGS += --disable-everything
 FFMPEG_CONFIGURE_FLAGS += --enable-pic --enable-small
-FFMPEG_CONFIGURE_FLAGS += --enable-decoder=mp3,aac,vorbis,opus,flac,pcm_s16le,pcm_f32le,mjpeg,bmp,gif,tiff,webp,tga
-FFMPEG_CONFIGURE_FLAGS += --enable-demuxer=mp3,aac,ogg,flac,wav,mov,m4a,matroska,image2,image2pipe,image_jpeg_pipe,image_bmp_pipe,image_gif_pipe,image_tiff_pipe,image_webp_pipe
-FFMPEG_CONFIGURE_FLAGS += --enable-parser=aac,flac,mpegaudio,vorbis,opus,mjpeg
+FFMPEG_CONFIGURE_FLAGS += --enable-decoder=mp3,aac,vorbis,opus,flac,pcm_s16le,pcm_f32le
+FFMPEG_CONFIGURE_FLAGS += --enable-demuxer=mp3,aac,ogg,flac,wav,mov,m4a,matroska
+FFMPEG_CONFIGURE_FLAGS += --enable-parser=aac,flac,mpegaudio,vorbis,opus
 FFMPEG_CONFIGURE_FLAGS += --enable-protocol=file
 FFMPEG_CONFIGURE_FLAGS += --arch=$(host_cpu)
 FFMPEG_CONFIGURE_FLAGS += --target-os=$(if $(findstring mingw,$(host_os)),mingw32,$(if $(findstring darwin,$(host_os)),darwin,linux))

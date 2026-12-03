@@ -4,11 +4,13 @@
 #include "Paths.h"
 
 #include "AsyncPool.h"
+#include "Color.h"
 #include "ContainerRanges.h"
 #include "Engine.h"
 #include "KeyBindings.h"
 #include "MakeDelegateWrapper.h"
 #include "Mouse.h"
+#include "NullImage.h"
 #include "File.h"
 #include "FsPath.h"
 #include "RuntimePlatform.h"
@@ -1436,23 +1438,20 @@ bool Environment::setNormalCursorImage(const std::vector<CursorImageLayer> &laye
     for(const auto &layer : layers) {
         if(!composite) break;
 
-        std::unique_ptr<u8[]> fileBuffer;
-        size_t fileSize{0};
-        {
-            File file(layer.path);
-            if(!file.canRead() || (fileSize = file.getFileSize()) == 0) continue;
-            fileBuffer = file.takeFileBuffer();
-            if(!fileBuffer) continue;
-        }
+        // TODO: ugly API, needs manual pixel format conversion, should be supported through Image directly
+        NullImage loaded(layer.path, false, true);
+        loaded.loadAsync();
+        if(loaded.failedLoad()) continue;
 
-        SDL_Surface *loaded = SDL_LoadSurface_IO(SDL_IOFromConstMem(fileBuffer.get(), fileSize), true);
-        if(!loaded) {
-            debugLog("couldn't load cursor image {}: {}", layer.path, SDL_GetError());
-            continue;
-        }
-        SDL_Surface *img = SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32);
-        SDL_DestroySurface(loaded);
+        SDL_Surface *img = SDL_CreateSurface(loaded.getWidth(), loaded.getHeight(), SDL_PIXELFORMAT_RGBA32);
         if(!img) continue;
+        for(int y = 0; y < img->h; y++) {
+            u8 *px = (u8 *)img->pixels + (size_t)y * img->pitch;
+            for(int x = 0; x < img->w; x++, px += 4) {
+                const Color color = loaded.getPixel(x, y);
+                px[0] = color.r, px[1] = color.g, px[2] = color.b, px[3] = color.a;
+            }
+        }
 
         // compositing onto the transparent surface (and linear filtering) is only correct with premultiplied alpha,
         // straight alpha darkens translucent edges towards the cleared black

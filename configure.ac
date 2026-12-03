@@ -329,7 +329,7 @@ AC_ARG_WITH([ffmpeg],
     AS_HELP_STRING([--with-ffmpeg], [Build ffmpeg shared libraries (default: yes)]))
 
 AC_ARG_WITH([libjpeg],
-    AS_HELP_STRING([--with-libjpeg], [Decode jpegs with libjpeg-turbo instead of stb_image (faster, larger binary) (default: yes)]))
+    AS_HELP_STRING([--with-libjpeg], [Decode jpegs with libjpeg-turbo instead of wuffs (faster, supports more files, larger binary) (default: yes)]))
 
 AC_ARG_WITH([mimalloc],
     AS_HELP_STRING([--with-mimalloc], [Use mimalloc instead of the default memory allocator (faster) (default: on if not debug and not winx86)]))

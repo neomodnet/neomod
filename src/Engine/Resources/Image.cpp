@@ -28,25 +28,30 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <utility>
+#include <vector>
 
-/* ====== stb_image config ====== */
-#define STBI_NO_STDIO
-#define STBI_NO_HDR
-#define STBI_NO_PNM
-#define STBI_NO_PIC
-#define STBI_MINGW_ENABLE_SSE2                     // bring on the pain
-#define STB_IMAGE_STATIC                           // we only use stb_image in this translation unit
-#define STBI_MAX_DIMENSIONS (16384ULL * 16384ULL)  // there's no way we need anything more than this
+/* ====== wuffs config ====== */
+#define WUFFS_IMPLEMENTATION
+#define WUFFS_CONFIG__STATIC_FUNCTIONS  // we only use wuffs in this translation unit
+#define WUFFS_CONFIG__MODULES           // only compile the ones below (the formats and what they depend on)
+#define WUFFS_CONFIG__MODULE__BASE
+#define WUFFS_CONFIG__MODULE__ADLER32
+#define WUFFS_CONFIG__MODULE__CRC32
+#define WUFFS_CONFIG__MODULE__DEFLATE
+#define WUFFS_CONFIG__MODULE__ZLIB
+#define WUFFS_CONFIG__MODULE__BMP
+#define WUFFS_CONFIG__MODULE__GIF
+#define WUFFS_CONFIG__MODULE__JPEG
+#define WUFFS_CONFIG__MODULE__PNG
+#define WUFFS_CONFIG__MODULE__VP8
+#define WUFFS_CONFIG__MODULE__WEBP
+#define WUFFS_CONFIG__DST_PIXEL_FORMAT__ENABLE_ALLOWLIST
+#define WUFFS_CONFIG__DST_PIXEL_FORMAT__ALLOW_RGBA_NONPREMUL
 
-#ifndef _DEBUG
-#define STBI_ASSERT
-#endif
-
-#define STB_IMAGE_IMPLEMENTATION
-
-#include "stb_image.h"
-/* ==== end stb_image config ==== */
+#include "wuffs/wuffs.h"
+/* ==== end wuffs config ==== */
 
 #if defined(ZLIBNG_VERNUM)
 // this is complete bullshit and a bug in zlib-ng (probably, less likely libpng)
@@ -237,13 +242,51 @@ ImageDecodeResult Image::decodeJPEGFromMemory(const u8 *inData, u64 size) {
         return INTERRUPTED;
     }
 
-    // preallocate
-    this->rawImage = SizedRGBABytes{outWidth, outHeight};
+    // preallocate (zeroed, corrupt files might not fill it)
+    this->rawImage = SizedRGBABytes{outWidth, outHeight, true};
+    if(!this->rawImage.get()) {
+        debugLog("Image Error: Out of memory ({} x {})", outWidth, outHeight);
+        tj3Destroy(tjInstance);
+        return FAIL;
+    }
 
     // always convert to RGBA for consistency with PNG
     // decompress directly to RGBA
-    if(tj3Decompress8(tjInstance, inData, size, this->rawImage.get(), 0, TJPF_RGBA) < 0) {
-        debugLog("Image Error: tj3Decompress8 failed: {:s}", tj3GetErrorStr(tjInstance));
+    i32 result = tj3Decompress8(tjInstance, inData, size, this->rawImage.get(), 0, TJPF_RGBA);
+    if(result < 0) {
+        debugLog("Image Warning: tj3Decompress8 failed: {:s}", tj3GetErrorStr(tjInstance));
+
+        // zeroes the 0xff of byte pairs in the scan data that can't be a marker, which libjpeg gives up on.
+        // returns false if there were none
+        const auto clearBogusJPEGMarkers = [](u8 *data, u64 size) -> bool {
+            bool found = false;
+            for(u64 i = 2; i + 3 < size;) {
+                const u8 marker = data[i + 1];
+                if(data[i] != 0xff || marker == 0xff) {
+                    i++;
+                } else if(marker == 0xd9) {  // end of image
+                    break;
+                } else if(marker <= 0x01 ||
+                          (marker >= 0xd0 && marker <= 0xd8)) {  // stuffed zero or a marker without a length
+                    i += 2;
+                } else if(marker >= 0xc0) {
+                    i += 2 + ((static_cast<u64>(data[i + 2]) << 8) | data[i + 3]);
+                } else {
+                    data[i++] = 0;
+                    found = true;
+                }
+            }
+            return found;
+        };
+
+        std::vector<u8> repaired(inData, inData + size);
+        if(clearBogusJPEGMarkers(repaired.data(), size)) {
+            result = tj3Decompress8(tjInstance, repaired.data(), size, this->rawImage.get(), 0, TJPF_RGBA);
+        }
+    }
+
+    // corrupt files can still leave an incomplete image, where decoded pixels are opaque
+    if(result < 0 && this->rawImage[3] == 0) {
         tj3Destroy(tjInstance);
         return FAIL;
     }
@@ -257,41 +300,75 @@ ImageDecodeResult Image::decodeJPEGFromMemory(const u8 *inData, u64 size) {
 #endif
 }
 
-ImageDecodeResult Image::decodeSTBFromMemory(const u8 *inData, u64 size) {
+ImageDecodeResult Image::decodeWuffsFromMemory(const u8 *inData, u64 size) {
     using enum ImageDecodeResult;
 
-    // use stbi_info to validate dimensions before decoding
-    i32 outWidth, outHeight, channels;  // NOLINT
-    if(!stbi_info_from_memory(inData, static_cast<i32>(size), &outWidth, &outHeight, &channels)) {
-        debugLog("Image Error: stb_image info query failed: {:s}", stbi_failure_reason());
-        return FAIL;
+    // wuffs only reads from it
+    wuffs_base__io_buffer src = wuffs_base__ptr_u8__reader(const_cast<u8 *>(inData), size, true);
+
+    // takes the concrete decoder types because calls through wuffs_base__image_decoder trip -fsanitize=function
+    const auto decode = [&](auto decoder) -> ImageDecodeResult {
+        if(!decoder) return FAIL;
+        decoder->set_quirk_u64(WUFFS_BASE__QUIRK_IGNORE_CHECKSUM, 1);
+
+        wuffs_base__image_config config = wuffs_base__null_image_config();
+        if(const auto status = decoder->decode_image_config(&config, &src); !status.is_ok()) {
+            debugLog("Image Error: wuffs header decoding failed: {:s}", status.message());
+            return FAIL;
+        }
+
+        const u32 outWidth = config.pixcfg.width();
+        const u32 outHeight = config.pixcfg.height();
+        if(outWidth == 0 || outHeight == 0 || outWidth > 8192 || outHeight > 8192) {
+            debugLog("Image Error: Image size is invalid or too big ({} x {})", outWidth, outHeight);
+            return FAIL;
+        }
+
+        if(this->isInterrupted())  // cancellation point
+            return INTERRUPTED;
+
+        // zeroed, the first frame of an animation might not cover everything
+        this->rawImage = SizedRGBABytes{static_cast<i32>(outWidth), static_cast<i32>(outHeight), true};
+
+        const u64 workSize = decoder->workbuf_len().max_incl;
+        const std::unique_ptr<u8[], CFree> work{static_cast<u8 *>(malloc(Mc::max<u64>(workSize, 1)))};
+        if(!this->rawImage.get() || !work) {
+            debugLog("Image Error: Out of memory ({} x {})", outWidth, outHeight);
+            return FAIL;
+        }
+
+        config.pixcfg.set(WUFFS_BASE__PIXEL_FORMAT__RGBA_NONPREMUL, WUFFS_BASE__PIXEL_SUBSAMPLING__NONE, outWidth,
+                          outHeight);
+        wuffs_base__pixel_buffer pixels = wuffs_base__null_pixel_buffer();
+        auto status = pixels.set_from_slice(
+            &config.pixcfg, wuffs_base__make_slice_u8(this->rawImage.get(), this->rawImage.getNumBytes()));
+        if(status.is_ok()) {
+            status = decoder->decode_frame(&pixels, &src, WUFFS_BASE__PIXEL_BLEND__SRC,
+                                           wuffs_base__make_slice_u8(work.get(), workSize), nullptr);
+        }
+        if(!status.is_ok()) {
+            debugLog("Image Error: wuffs decoding failed: {:s}", status.message());
+            return FAIL;
+        }
+
+        return SUCCESS;
+    };
+
+    switch(wuffs_base__magic_number_guess_fourcc(src.reader_slice(), true)) {
+        case WUFFS_BASE__FOURCC__BMP:
+            return decode(wuffs_bmp__decoder::alloc());
+        case WUFFS_BASE__FOURCC__GIF:
+            return decode(wuffs_gif__decoder::alloc());
+        case WUFFS_BASE__FOURCC__JPEG:
+            return decode(wuffs_jpeg__decoder::alloc());
+        case WUFFS_BASE__FOURCC__PNG:
+            return decode(wuffs_png__decoder::alloc());
+        case WUFFS_BASE__FOURCC__WEBP:
+            return decode(wuffs_webp__decoder::alloc());
+        default:
+            debugLog("Image Error: Unsupported image format");
+            return FAIL;
     }
-
-    if(outWidth > 8192 || outHeight > 8192) {
-        debugLog("Image Error: Image size is too big ({} x {})", outWidth, outHeight);
-        return FAIL;
-    }
-
-    if(this->isInterrupted())  // cancellation point
-        return INTERRUPTED;
-
-    u8 *decoded =
-        stbi_load_from_memory(inData, static_cast<i32>(size), &outWidth, &outHeight, &channels, Image::NUM_CHANNELS);
-
-    if(!decoded) {
-        debugLog("Image Error: stb_image failed: {:s}", stbi_failure_reason());
-        return FAIL;
-    }
-
-    if(this->isInterrupted()) {  // cancellation point
-        stbi_image_free(decoded);
-        return INTERRUPTED;
-    }
-
-    // don't stbi_image_free, we own the data now
-    this->rawImage = SizedRGBABytes{decoded, outWidth, outHeight};
-
-    return SUCCESS;
 }
 
 namespace {
@@ -604,35 +681,21 @@ bool Image::loadRawImage() {
             }
         }
 
-        ImageDecodeResult res = ImageDecodeResult::FAIL;
+        // wuffs is the safer and faster decoder for everything but jpegs (it also doesn't support all of those)
+        ImageDecodeResult res = isJPEG ? decodeJPEGFromMemory(fileBuffer.get(), fileSize)
+                                       : decodeWuffsFromMemory(fileBuffer.get(), fileSize);
 
-        // try format-specific decoder first if format is recognized
-        if(isPNG) {
-            res = decodePNGFromMemory(fileBuffer.get(), fileSize);
-        } else if(isJPEG) {
-            if constexpr(Env::cfg(FEAT::LIBJPEG)) {
-                res = decodeJPEGFromMemory(fileBuffer.get(), fileSize);
-            } else {
-                res = decodeSTBFromMemory(fileBuffer.get(), fileSize);
+        if((isPNG || isJPEG) && (res == ImageDecodeResult::FAIL || res == ImageDecodeResult::UNAVAILABLE)) {
+            if(res == ImageDecodeResult::FAIL) {
+                debugLog("Image Warning: Primary decoder failed for {:s}, trying fallback...", this->sFilePath);
             }
+            res = isJPEG ? decodeWuffsFromMemory(fileBuffer.get(), fileSize)
+                         : decodePNGFromMemory(fileBuffer.get(), fileSize);
         }
 
         // early exit on interruption
         if(res == ImageDecodeResult::INTERRUPTED) {
             return exit();
-        }
-
-        // fallback to stb_image if primary decoder failed or format was unrecognized
-        if(res == ImageDecodeResult::FAIL && (!isJPEG || Env::cfg(FEAT::FFMPEG) || Env::cfg(FEAT::LIBJPEG))) {
-            if(isPNG || isJPEG) {
-                debugLog("Image Warning: Primary decoder failed for {:s}, trying fallback...", this->sFilePath);
-            }
-
-            // first try ffmpeg, then finally stb (stb returns corrupted data on some formats without giving an error, so it's not reliable to try first)
-            if((res = Mc::FFmpeg::decodeFFmpegFromMemory(this, fileBuffer.get(), fileSize)) !=
-               ImageDecodeResult::SUCCESS) {
-                res = decodeSTBFromMemory(fileBuffer.get(), fileSize);
-            }
         }
 
         // final result check

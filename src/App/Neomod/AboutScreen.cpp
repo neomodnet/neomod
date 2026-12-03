@@ -400,6 +400,7 @@ void AboutScreen::buildChangelog() {
     v45_03.changes = {
         R"(- Added "AllowSliderTrueEndTint" to skin.ini, to tint "slidertrueend" with the combo color)",
         R"(- Fixed various playfield rotation issues (fail animation, playfield_rotation, mirror + HR)",
+        R"(- Improved image loading safety and speed)",
     };
     changelogs.push_back(std::move(v45_03));
 

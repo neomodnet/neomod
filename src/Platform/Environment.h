@@ -305,7 +305,7 @@ class Environment {
 
     void setCursor(CURSORTYPE cur);
 
-    // an image file (png/jpg/bmp) drawn into a custom cursor, rect in window pixels relative to the hotspot
+    // an image file drawn into a custom cursor, rect in window pixels relative to the hotspot
     struct CursorImageLayer {
         std::string path;
         McRect rect;

@@ -520,7 +520,6 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/Engine/Sound/BASS/BassSound.cpp \
 	src/Engine/Sound/BASS/BassSoundEngine.cpp \
 	src/Engine/Resources/FFmpegInterop/FFmpegLoader.cpp \
-	src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp \
 	src/App/Tests/AlgorithmsTest.cpp \
 	src/App/Tests/AsyncPoolTest.cpp \
 	src/App/Tests/AudioTester/AudioTester.cpp \
@@ -611,8 +610,7 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 @USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassSound.$(OBJEXT) \
 @USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassSoundEngine.$(OBJEXT)
 am__objects_10 =
-@USE_FFMPEG_TRUE@am__objects_11 = src/Engine/Resources/FFmpegInterop/neomod-FFmpegLoader.$(OBJEXT) \
-@USE_FFMPEG_TRUE@	src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.$(OBJEXT)
+@USE_FFMPEG_TRUE@am__objects_11 = src/Engine/Resources/FFmpegInterop/neomod-FFmpegLoader.$(OBJEXT)
 @BUILD_TESTS_TRUE@am__objects_12 = src/App/Tests/neomod-AlgorithmsTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-AsyncPoolTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/AudioTester/neomod-AudioTester.$(OBJEXT) \
@@ -1235,7 +1233,6 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/Engine/Resources/$(DEPDIR)/neomod-Resource.Po \
 	src/Engine/Resources/$(DEPDIR)/neomod-TextureAtlas.Po \
 	src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-FFmpegLoader.Po \
-	src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Po \
 	src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-AsyncResourceLoader.Po \
 	src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-ResourceManager.Po \
 	src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Po \
@@ -1789,7 +1786,6 @@ PATH := $(DEPS_PREFIX):$(shell echo $$PATH)
 
 @USE_FFMPEG_TRUE@FFMPEG_SOURCES := \
 @USE_FFMPEG_TRUE@	src/Engine/Resources/FFmpegInterop/FFmpegLoader.cpp \
-@USE_FFMPEG_TRUE@	src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp \
 @USE_FFMPEG_TRUE@	$(NULL)
 
 @WIN_PLATFORM_TRUE@WIN_SOURCES := \
@@ -2066,7 +2062,7 @@ CURLCOMMAND = $(CURLBIN) -fsSLo $@ --retry 3 --retry-delay 5 --retry-all-errors 
 
 # --with-ffmpeg
 # if changing build params, to invalidate .built stamps (without updating version)
-FFMPEG_EPOCH := 2
+FFMPEG_EPOCH := 3
 FFMPEG_URL := https://ffmpeg.org/releases/ffmpeg-$(FFMPEG_VERSION).tar.xz
 FFMPEG_TARBALL := ffmpeg-$(FFMPEG_VERSION).tar.xz
 
@@ -2147,9 +2143,9 @@ PKG_CONFIG_PLUS_BUNDLED_OSSL = $(PKG_CONFIG) $(am__append_4)
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--disable-pixelutils \
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--disable-everything \
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--enable-pic --enable-small \
-@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--enable-decoder=mp3,aac,vorbis,opus,flac,pcm_s16le,pcm_f32le,mjpeg,bmp,gif,tiff,webp,tga \
-@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--enable-demuxer=mp3,aac,ogg,flac,wav,mov,m4a,matroska,image2,image2pipe,image_jpeg_pipe,image_bmp_pipe,image_gif_pipe,image_tiff_pipe,image_webp_pipe \
-@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--enable-parser=aac,flac,mpegaudio,vorbis,opus,mjpeg \
+@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--enable-decoder=mp3,aac,vorbis,opus,flac,pcm_s16le,pcm_f32le \
+@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--enable-demuxer=mp3,aac,ogg,flac,wav,mov,m4a,matroska \
+@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--enable-parser=aac,flac,mpegaudio,vorbis,opus \
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--enable-protocol=file \
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--arch=$(host_cpu) \
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@	--target-os=$(if \
@@ -3732,9 +3728,6 @@ src/Engine/Resources/FFmpegInterop/$(DEPDIR)/$(am__dirstamp):
 src/Engine/Resources/FFmpegInterop/neomod-FFmpegLoader.$(OBJEXT):  \
 	src/Engine/Resources/FFmpegInterop/$(am__dirstamp) \
 	src/Engine/Resources/FFmpegInterop/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.$(OBJEXT):  \
-	src/Engine/Resources/FFmpegInterop/$(am__dirstamp) \
-	src/Engine/Resources/FFmpegInterop/$(DEPDIR)/$(am__dirstamp)
 src/App/Tests/$(am__dirstamp):
 	@$(MKDIR_P) src/App/Tests
 	@: >>src/App/Tests/$(am__dirstamp)
@@ -4319,7 +4312,6 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Resources/$(DEPDIR)/neomod-Resource.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Resources/$(DEPDIR)/neomod-TextureAtlas.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-FFmpegLoader.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-AsyncResourceLoader.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-ResourceManager.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Po@am__quote@ # am--include-marker
@@ -8636,20 +8628,6 @@ src/Engine/Resources/FFmpegInterop/neomod-FFmpegLoader.obj: src/Engine/Resources
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Resources/FFmpegInterop/neomod-FFmpegLoader.obj `if test -f 'src/Engine/Resources/FFmpegInterop/FFmpegLoader.cpp'; then $(CYGPATH_W) 'src/Engine/Resources/FFmpegInterop/FFmpegLoader.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Resources/FFmpegInterop/FFmpegLoader.cpp'; fi`
 
-src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.o: src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.o -MD -MP -MF src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Tpo -c -o src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.o `test -f 'src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp' || echo '$(srcdir)/'`src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Tpo src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp' object='src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.o `test -f 'src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp' || echo '$(srcdir)/'`src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp
-
-src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.obj: src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.obj -MD -MP -MF src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Tpo -c -o src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.obj `if test -f 'src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp'; then $(CYGPATH_W) 'src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Tpo src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp' object='src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Resources/FFmpegInterop/neomod-ImageFFmpeg.obj `if test -f 'src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp'; then $(CYGPATH_W) 'src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp'; fi`
-
 src/App/Tests/neomod-AlgorithmsTest.o: src/App/Tests/AlgorithmsTest.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/neomod-AlgorithmsTest.o -MD -MP -MF src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Tpo -c -o src/App/Tests/neomod-AlgorithmsTest.o `test -f 'src/App/Tests/AlgorithmsTest.cpp' || echo '$(srcdir)/'`src/App/Tests/AlgorithmsTest.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Tpo src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Po
@@ -10281,7 +10259,6 @@ distclean: distclean-am
 	-rm -f src/Engine/Resources/$(DEPDIR)/neomod-Resource.Po
 	-rm -f src/Engine/Resources/$(DEPDIR)/neomod-TextureAtlas.Po
 	-rm -f src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-FFmpegLoader.Po
-	-rm -f src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Po
 	-rm -f src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-AsyncResourceLoader.Po
 	-rm -f src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-ResourceManager.Po
 	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Po
@@ -10692,7 +10669,6 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/Engine/Resources/$(DEPDIR)/neomod-Resource.Po
 	-rm -f src/Engine/Resources/$(DEPDIR)/neomod-TextureAtlas.Po
 	-rm -f src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-FFmpegLoader.Po
-	-rm -f src/Engine/Resources/FFmpegInterop/$(DEPDIR)/neomod-ImageFFmpeg.Po
 	-rm -f src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-AsyncResourceLoader.Po
 	-rm -f src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-ResourceManager.Po
 	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Po

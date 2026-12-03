@@ -64,7 +64,6 @@ endif
 if USE_FFMPEG
 FFMPEG_SOURCES := \
 	src/Engine/Resources/FFmpegInterop/FFmpegLoader.cpp \
-	src/Engine/Resources/FFmpegInterop/ImageFFmpeg.cpp \
 	$(NULL)
 endif
 
