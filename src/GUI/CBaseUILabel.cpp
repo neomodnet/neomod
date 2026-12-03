@@ -60,7 +60,7 @@ void CBaseUILabel::drawText() {
         if(this->bDrawTextShadow) {
             effectiveFX.offs_px *= fxScale;
         } else {
-            effectiveFX.col_shadow = 0;
+            effectiveFX.col_shadow = {};
         }
 
         g->pushTransform();

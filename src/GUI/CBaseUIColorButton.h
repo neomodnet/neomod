@@ -43,7 +43,7 @@ class CBaseUIColorButton final : public CBaseUIElement {
    private:
     CBaseUIPopupLayer &layer;
     std::function<void(Color)> changeCallback;
-    Color colour{0xff000000};
+    Color colour{Colors::BLACK};
     CBaseUIColorPicker *picker{nullptr};  // owned by the layer, there while isOpen()
     u32 popupId{0};
 };

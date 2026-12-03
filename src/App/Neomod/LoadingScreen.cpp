@@ -27,7 +27,7 @@ void LoadingScreen::tick() {
 
 void LoadingScreen::drawBackground() {
     // black background
-    g->setColor(0xff000000);
+    g->setColor(Colors::BLACK);
     g->fillRect(0, 0, osu->getVirtScreenWidth(), osu->getVirtScreenHeight());
 }
 
@@ -36,7 +36,7 @@ std::string LoadingScreen::getProgressMessage() const {
 }
 
 void LoadingScreen::drawProgress() {
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
 
     auto* font = osu->getSubTitleFont();
     const f32 shadowOffset = std::round(1.0f * Osu::getUIScale());
@@ -54,7 +54,7 @@ void LoadingScreen::drawProgress() {
 }
 
 void LoadingScreen::drawLoadingSpinner() {
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
 
     // spinner
     const float scale = Osu::getImageScale(osu->getSkin()->i_beatmap_import_spinner, 100);

@@ -737,21 +737,18 @@ bool Image::loadRawImage() {
 
 Color Image::getPixel(i32 x, i32 y) const {
     if(unlikely(x < 0 || y < 0 || this->totalBytes() < 1)) {
-        return this->bLoadedImageEntirelyTransparent ? 0x00000000 : 0xffffff00;
+        return this->bLoadedImageEntirelyTransparent ? Color{} : rgb(0xffff00);
     }
 
     const u64 indexEnd = static_cast<u64>(Image::NUM_CHANNELS) * y * this->rawImage.getX() +
                          static_cast<u64>(Image::NUM_CHANNELS) * x + Image::NUM_CHANNELS;
-    if(unlikely(indexEnd > this->totalBytes())) return 0xffffff00;
+    if(unlikely(indexEnd > this->totalBytes())) return rgb(0xffff00);
     const u64 indexBegin =
         static_cast<u64>(Image::NUM_CHANNELS) * y * this->rawImage.getX() + static_cast<u64>(Image::NUM_CHANNELS) * x;
 
-    const Channel &r{this->rawImage[indexBegin + 0]};
-    const Channel &g{this->rawImage[indexBegin + 1]};
-    const Channel &b{this->rawImage[indexBegin + 2]};
-    const Channel &a{this->rawImage[indexBegin + 3]};
-
-    return argb(a, r, g, b);
+    Color color;
+    std::memcpy(&color, &this->rawImage[indexBegin], sizeof(color));
+    return color;
 }
 
 void Image::setPixel(i32 x, i32 y, Color color) {
@@ -760,7 +757,7 @@ void Image::setPixel(i32 x, i32 y, Color color) {
         // allow setting fully transparent loaded images' pixels to non-transparent by creating a new rawImage
         // (since we deleted it in initAsync)
         // (not currently used, but support it to avoid surprises)
-        if(color == 0) {
+        if(color == Color{}) {
             return;  // we would not do anything trying to set an already entirely-transparent image pixel to entirely-transparent
         }
         this->rawImage = SizedRGBABytes{this->iWidth, this->iHeight, true};
@@ -776,12 +773,9 @@ void Image::setPixel(i32 x, i32 y, Color color) {
     const u64 indexBegin =
         static_cast<u64>(Image::NUM_CHANNELS) * y * this->rawImage.getX() + static_cast<u64>(Image::NUM_CHANNELS) * x;
 
-    this->rawImage[indexBegin + 0] = color.r;
-    this->rawImage[indexBegin + 1] = color.g;
-    this->rawImage[indexBegin + 2] = color.b;
-    this->rawImage[indexBegin + 3] = color.a;
+    std::memcpy(&this->rawImage[indexBegin], &color, sizeof(color));
     if(!this->bCreatedImage) {
-        if(color != 0) {
+        if(color != Color{}) {
             // play it safe, don't recompute the entire alpha channel visibility here
             this->bLoadedImageEntirelyTransparent = false;
         }

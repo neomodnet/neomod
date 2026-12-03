@@ -72,7 +72,7 @@ void UIAvatar::draw_avatar(float alpha) {
         {
             const vec2 scale{this->getSize() / vec2{avatar_image->getSize()}};
 
-            g->setColor(Color(0xffffffff).setA(alpha));
+            g->setColor(rgba(0xffffff, alpha));
             g->scale(scale);
             g->translate(this->getPos().x + this->getSize().x / 2.0f, this->getPos().y + this->getSize().y / 2.0f);
             g->drawImage(avatar_image);
@@ -87,7 +87,7 @@ void UIAvatar::draw_avatar(float alpha) {
 
             if(user->speaking) {
                 const f32 border = std::round(Mc::max(2.f, 3.f * Osu::getUIScale()));
-                g->setColor(Color(0xff2dff7a).setA(alpha));
+                g->setColor(rgba(0x2dff7a, alpha));
                 g->fillRectf(pos.x, pos.y, size.x, border);
                 g->fillRectf(pos.x, pos.y + size.y - border, size.x, border);
                 g->fillRectf(pos.x, pos.y + border, border, size.y - 2.f * border);
@@ -99,12 +99,12 @@ void UIAvatar::draw_avatar(float alpha) {
     // For debugging purposes
     // if(on_screen) {
     //     g->pushTransform();
-    //     g->setColor(0xff00ff00);
+    //     g->setColor(Colors::GREEN);
     //     g->drawQuad((int)this->getPos().x, (int)this->getPos().y, (int)this->getSize().x, (int)this->getSize().y);
     //     g->popTransform();
     // } else {
     //     g->pushTransform();
-    //     g->setColor(0xffff0000);
+    //     g->setColor(Colors::RED);
     //     g->drawQuad((int)this->getPos().x, (int)this->getPos().y, (int)this->getSize().x, (int)this->getSize().y);
     //     g->popTransform();
     // }

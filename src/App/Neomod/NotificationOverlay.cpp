@@ -129,7 +129,7 @@ void ToastElement::draw() {
         0.9f * static_cast<f32>(Mc::max(0.0, (this->creation_time + (this->timeout - 0.5)) - engine->getTime()));
 
     // background
-    g->setColor(Color(this->isMouseInside() ? 0xff222222 : 0xff111111).setA(alpha));
+    g->setColor(Color(this->isMouseInside() ? rgb(0x222222) : rgb(0x111111)).setA(alpha));
     g->fillRect(this->getPos(), this->getSize());
 
     // border
@@ -140,7 +140,7 @@ void ToastElement::draw() {
     f32 y = this->getPos().y;
     for(const auto &line : this->lines) {
         y += (this->font->getHeight() * 1.5f);
-        g->setColor(Color(0xffffffff).setA(alpha));
+        g->setColor(rgba(0xffffff, alpha));
 
         g->pushTransform();
         g->translate(this->getPos().x + TOAST_INNER_X_MARGIN, y);
@@ -217,7 +217,7 @@ void NotificationOverlay::draw() {
     if(!this->isVisible()) return;
 
     if(this->bWaitForKey) {
-        g->setColor(Color(0x22ffffff).setA((this->notification1.backgroundAnim / 0.5f) * 0.13f));
+        g->setColor(rgba(0xffffff, (this->notification1.backgroundAnim / 0.5f) * 0.13f));
 
         g->fillRect(0, 0, osu->getVirtScreenWidth(), osu->getVirtScreenHeight());
     }
@@ -292,7 +292,7 @@ void NotificationOverlay::addNotification(std::string text, Color textColor, boo
     // swap effect
     if(this->isVisible()) {
         this->notification2.text = this->notification1.text;
-        this->notification2.textColor = 0xffffffff;
+        this->notification2.textColor = Colors::WHITE;
 
         this->notification2.time = 0.0f;
         this->notification2.alpha = 0.5f;

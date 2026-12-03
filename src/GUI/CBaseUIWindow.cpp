@@ -45,11 +45,11 @@ CBaseUIWindow::CBaseUIWindow(float xPos, float yPos, float xSize, float ySize, s
     this->children = {this->titleBarContainer.get(), this->container.get()};
 
     // colors
-    this->frameColor = 0xffffffff;
-    this->backgroundColor = 0xff000000;
-    this->frameBrightColor = 0;
-    this->frameDarkColor = 0;
-    this->titleColor = 0xffffffff;
+    this->frameColor = Colors::WHITE;
+    this->backgroundColor = Colors::BLACK;
+    this->frameBrightColor = {};
+    this->frameDarkColor = {};
+    this->titleColor = Colors::WHITE;
 
     // events
     this->vResizeLimit = vec2(100, 90) * dpiScale;
@@ -90,7 +90,7 @@ void CBaseUIWindow::draw() {
 
     // draw frame
     if(this->bDrawFrame) {
-        if(this->frameDarkColor != 0 || this->frameBrightColor != 0)
+        if(this->frameDarkColor != Color{} || this->frameBrightColor != Color{})
             g->drawRect(this->getPos(), this->getSize(), this->frameDarkColor, this->frameBrightColor,
                         this->frameBrightColor, this->frameDarkColor);
         else {

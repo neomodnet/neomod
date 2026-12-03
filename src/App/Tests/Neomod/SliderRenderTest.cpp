@@ -149,8 +149,8 @@ void SliderRenderTest::rebuildBattery() {
 
     const int cols = solo ? 1 : 4, rows = solo ? 1 : 2;
     const f32 cellW = (f32)W / (f32)cols, cellH = (f32)H / (f32)rows;
-    constexpr std::array<Color, 7> palette = {0xff5599ff, 0xffff7755, 0xff66dd88, 0xffffcc44,
-                                              0xffcc66ff, 0xff44ddee, 0xffff55aa};
+    constexpr std::array<Color, 7> palette = {rgb(0x5599ff), rgb(0xff7755), rgb(0x66dd88), rgb(0xffcc44),
+                                              rgb(0xcc66ff), rgb(0x44ddee), rgb(0xff55aa)};
 
     for(uSz i = 0; i < shapes.size(); ++i) {
         if(solo && (int)i != soloShape) continue;
@@ -203,7 +203,7 @@ void SliderRenderTest::rebuildBattery() {
 }
 
 void SliderRenderTest::draw() {
-    g->setColor(0xff202028);
+    g->setColor(rgb(0x202028));
     g->fillRect(0, 0, engine->getScreenWidth(), engine->getScreenHeight());
 
     const Scene scene = currentScene();
@@ -214,7 +214,7 @@ void SliderRenderTest::draw() {
     if(scene.poison) {
         m_sliderRT->enable(/*clear=*/false);
         g->setBlending(false);
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->fillRect(0, 0, (int)m_sliderRT->getWidth(), (int)m_sliderRT->getHeight());
         g->setBlending(true);
         m_sliderRT->disable();
@@ -268,7 +268,7 @@ void SliderRenderTest::draw() {
 
     // HUD
     McFont *font = engine->getDefaultFont();
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         g->translate(12, font->getHeight() + 10);

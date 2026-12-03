@@ -161,8 +161,8 @@ MainMenu::MainMenu() : UIScreen() {
     this->updateAvailableButton.reset(
         static_cast<UIButton *>((new UIButton(0, 0, 0, 0, "", _("Checking for updates ...")))
                                     ->setUseDefaultSkin()
-                                    ->setColor(0x2200d900)
-                                    ->setTextColor(0x22ffffff)
+                                    ->setColor(rgba(0x00d900, 0x22))
+                                    ->setTextColor(rgba(0xffffff, 0x22))
                                     ->setClickCallback(SA::MakeDelegate<&MainMenu::onUpdatePressed>(this))));
 
     // loaded in Osu:: ctor, async
@@ -306,7 +306,7 @@ void MainMenu::drawFriend(const McRect &mainButtonRect, float pulse, bool haveTi
         }
 
         // left
-        g->setColor(Color(0xffc8faf1).setA(this->friendAnimPercent * cv::main_menu_alpha.getFloat()));
+        g->setColor(rgba(0xc8faf1, this->friendAnimPercent * cv::main_menu_alpha.getFloat()));
 
         g->drawVAO(&vao);
 
@@ -341,7 +341,7 @@ void MainMenu::drawFriend(const McRect &mainButtonRect, float pulse, bool haveTi
                          mainButtonRect.getY() + offsetY -
                              this->mainMenuAnimFriendEyeFollow.y * mainButtonRect.getWidth() * 0.5f);
 
-            g->setColor(Color(0xff000000).setA(cv::main_menu_alpha.getFloat()));
+            g->setColor(rgba(0x000000, cv::main_menu_alpha.getFloat()));
 
             g->fillRectf(0, 0, width, height);
             g->fillRectf(width - height / 2.0f, 0, height, width);
@@ -371,7 +371,7 @@ void MainMenu::drawFriend(const McRect &mainButtonRect, float pulse, bool haveTi
                 mainButtonRect.getX() + offsetX - this->mainMenuAnimFriendEyeFollow.x * mainButtonRect.getWidth(),
                 mainButtonRect.getY() + offsetY - this->mainMenuAnimFriendEyeFollow.y * mainButtonRect.getWidth());
 
-            g->setColor(Color(0xff000000).setA(cv::main_menu_alpha.getFloat()));
+            g->setColor(rgba(0x000000, cv::main_menu_alpha.getFloat()));
 
             g->fillRectf(0, 0, width, height);
         }
@@ -386,14 +386,14 @@ void MainMenu::drawFriend(const McRect &mainButtonRect, float pulse, bool haveTi
                     this->mainMenuAnimFriendEyeFollow.x * mainButtonRect.getWidth(),
                 mainButtonRect.getY() + offsetY - this->mainMenuAnimFriendEyeFollow.y * mainButtonRect.getWidth());
 
-            g->setColor(Color(0xff000000).setA(cv::main_menu_alpha.getFloat()));
+            g->setColor(rgba(0x000000, cv::main_menu_alpha.getFloat()));
 
             g->fillRectf(0, 0, width, height);
         }
         g->popTransform();
 
         // tear
-        g->setColor(Color(0xff000000).setA(cv::main_menu_alpha.getFloat()));
+        g->setColor(rgba(0x000000, cv::main_menu_alpha.getFloat()));
 
         g->fillRectf(mainButtonRect.getX() + offsetX + width * 0.375f -
                          this->mainMenuAnimFriendEyeFollow.x * mainButtonRect.getWidth(),
@@ -421,7 +421,7 @@ void MainMenu::drawFriend(const McRect &mainButtonRect, float pulse, bool haveTi
         const float animRightMoveRight = animLeftMoveUp * (this->animBeatCounter % 2 == 0 ? 1.0f : 0.0f);
 
         // left
-        g->setColor(Color(0xffd5f6fd).setA(this->friendAnimPercent * cv::main_menu_alpha.getFloat()));
+        g->setColor(rgba(0xd5f6fd, this->friendAnimPercent * cv::main_menu_alpha.getFloat()));
 
         g->pushTransform();
         {
@@ -663,7 +663,7 @@ void MainMenu::draw() {
         Image *backgroundImage = osu->getSkin()->i_menu_bg;
         if(backgroundImage != nullptr && backgroundImage != MISSING_TEXTURE && backgroundImage->isReady()) {
             const float scale = Osu::getImageScaleToFillResolution(backgroundImage, osu->getVirtScreenSize());
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->pushTransform();
             {
                 g->scale(scale, scale);
@@ -688,7 +688,7 @@ void MainMenu::draw() {
                                        this->versionButton->getSize().y * scale);
 
         const Mc::cstr_view notificationText = _("Changelog");
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->pushTransform();
         {
             McFont *smallFont = osu->getSubTitleFont();
@@ -701,7 +701,7 @@ void MainMenu::draw() {
         }
         g->popTransform();
 
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->pushTransform();
         {
             g->rotate(90.0f);
@@ -878,7 +878,7 @@ void MainMenu::tick() {
         case STATUS_DOWNLOADING_UPDATE:
             this->updateAvailableButton->setText(status == STATUS_CHECKING_FOR_UPDATE ? _("Checking for updates ...")
                                                                                       : _("Downloading ..."));
-            this->updateAvailableButton->setColor(0x2200d900);
+            this->updateAvailableButton->setColor(rgba(0x00d900, 0x22));
             this->updateAvailableButton->setVisible(true);
             break;
         case STATUS_DOWNLOAD_COMPLETE:
@@ -887,7 +887,7 @@ void MainMenu::tick() {
                 this->updateButtonTextTime = this->updateButtonAnimTime;
 
                 this->updateAvailableButton->setColor(rgb(0, 130, 200));
-                this->updateAvailableButton->setTextColor(0xffffffff);
+                this->updateAvailableButton->setTextColor(Colors::WHITE);
                 this->updateAvailableButton->setVisible(true);
 
                 const std::string readyText = tformat("A new version of {} is ready!", PACKAGE_NAME);
@@ -908,7 +908,7 @@ void MainMenu::tick() {
                 status == STATUS_ERROR ? _("Update Error! Click to retry ...")
                                        : _("A new version is available! Click to open the download page."));
             this->updateAvailableButton->setColor(status == STATUS_ERROR ? rgb(220, 0, 0) : rgb(0, 130, 200));
-            this->updateAvailableButton->setTextColor(0xffffffff);
+            this->updateAvailableButton->setTextColor(Colors::WHITE);
             this->updateAvailableButton->setVisible(true);
             break;
     }

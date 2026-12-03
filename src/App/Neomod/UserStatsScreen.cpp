@@ -33,7 +33,7 @@ UserStatsScreen::UserStatsScreen() : ScreenBackable() {
     m_contextMenu->setVisible2(false);
 
     m_scores = new CBaseUIScrollView();
-    m_scores->setBackgroundColor(0xff222222);
+    m_scores->setBackgroundColor(rgb(0x222222));
     m_scores->setHorizontalScrolling(false);
     m_scores->setVerticalScrolling(true);
     m_scores->setVisible(false);

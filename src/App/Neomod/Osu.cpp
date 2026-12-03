@@ -602,7 +602,7 @@ Osu::~Osu() {
 void Osu::draw() {
     if(!this->skin.get())  // sanity check
     {
-        g->setColor(0xff000000);
+        g->setColor(Colors::BLACK);
         g->fillRect(0, 0, this->getVirtScreenWidth(), this->getVirtScreenHeight());
         if(ui && ui->getMainMenu() && this->backgroundImageHandler && this->map_iface->getBeatmap()) {
             // try at least drawing background image during early loading
@@ -786,7 +786,7 @@ void Osu::update() {
                 ui->getNotificationOverlay()->addNotification(
                     tformat("Skin reloaded!{:s}",
                             !this->skin->name.empty() ? fmt::format(" ({:s})", this->skin->name) : ""),
-                    0xffffffff, false, 0.75f);
+                    Colors::WHITE, false, 0.75f);
             }
 
             // cv::skin may have changed while this one was loading (e.g. an .osk opened at launch)
@@ -1053,7 +1053,7 @@ void Osu::onKeyDown(KeyboardEvent &key) {
                         ui->getNotificationOverlay()->addNotification(postToggledState
                                                                           ? _("In-game interface has been enabled.")
                                                                           : _("In-game interface has been disabled."),
-                                                                      0xffffffff, false, 0.1f);
+                                                                      Colors::WHITE, false, 0.1f);
 
                         key.consume();
                     }
@@ -1063,7 +1063,7 @@ void Osu::onKeyDown(KeyboardEvent &key) {
                     const bool postToggledState = !scoreboardCvar->getBool();
                     scoreboardCvar->setValue(postToggledState);
                     ui->getNotificationOverlay()->addNotification(
-                        postToggledState ? _("Scoreboard is shown.") : _("Scoreboard is hidden."), 0xffffffff, false,
+                        postToggledState ? _("Scoreboard is shown.") : _("Scoreboard is hidden."), Colors::WHITE, false,
                         0.1f);
 
                     key.consume();
@@ -1362,7 +1362,7 @@ void Osu::saveScreenshot(bool upload) {
         if(pixelData.empty()) {
             static uint8_t once = 0;
             if(!once++)
-                ui->getNotificationOverlay()->addNotification(_("Error: Couldn't grab a screenshot :("), 0xffff0000,
+                ui->getNotificationOverlay()->addNotification(_("Error: Couldn't grab a screenshot :("), Colors::RED,
                                                               false, 3.0f);
             debugLog("failed to get pixel data for screenshot");
             return;
@@ -1467,7 +1467,7 @@ void Osu::saveScreenshot(bool upload) {
                 auto *notif = ui->getNotificationOverlay();
                 if(upload && !pngData.empty()) {
                     if(!BanchoState::is_online()) {
-                        notif->addNotification(_("Can't upload screenshot: not logged in."), 0xffff0000, false, 3.0f);
+                        notif->addNotification(_("Can't upload screenshot: not logged in."), Colors::RED, false, 3.0f);
                     } else {
                         const bool oauth = BanchoState::is_oauth;
                         const std::string user = oauth ? "$token" : BanchoState::get_username();
@@ -1500,7 +1500,7 @@ void Osu::saveScreenshot(bool upload) {
                                     notif->addNotification(
                                         tformat("Screenshot upload failed: {}",
                                                 body.empty() ? std::string_view{response.error_msg} : body),
-                                        0xffff0000, false, 3.0f);
+                                        Colors::RED, false, 3.0f);
                                     return;
                                 }
                                 auto url = fmt::format(
@@ -1515,7 +1515,7 @@ void Osu::saveScreenshot(bool upload) {
                     }
                 }
                 if(pngData.empty()) {
-                    notif->addNotification(std::move(error), 0xffff0000, false, 3.0f);
+                    notif->addNotification(std::move(error), Colors::RED, false, 3.0f);
                 } else if constexpr(Env::cfg(OS::WASM)) {
                     const bool copied = cv::screenshot_clipboard.getBool() && env->setClipBoardImage(pngData);
                     notif
@@ -1827,7 +1827,7 @@ void Osu::loadCJKFont() {
             ui->getTransferOverlay()->removeTransfer(osu->cjkFontTransfer);
             if(!response.success || response.response_code != 200 || response.body.empty()) {
                 osu->cjkFontTransfer = 0;
-                ui->getNotificationOverlay()->addNotification("Failed to download CJK font", 0xffff0000);
+                ui->getNotificationOverlay()->addNotification("Failed to download CJK font", Colors::RED);
                 return;
             }
             io->write(path, std::move(response.body), [path](bool success) {
@@ -1838,7 +1838,7 @@ void Osu::loadCJKFont() {
                       return;
                   }
                   Environment::deleteFile(path);
-                  ui->getNotificationOverlay()->addNotification("Failed to download CJK font", 0xffff0000);
+                  ui->getNotificationOverlay()->addNotification("Failed to download CJK font", Colors::RED);
               }).detach();
         });
 }
@@ -2513,7 +2513,7 @@ std::string Osu::getDefaultFallbackOsuFolder() {
 
 void Osu::openURLWithNotification(std::string_view url) const {
     if(!this->UIReady()) return;
-    this->ui_memb->getNotificationOverlay()->addNotification(_("Opening browser, please wait ..."), 0xffffffff, false,
-                                                             0.75f);
+    this->ui_memb->getNotificationOverlay()->addNotification(_("Opening browser, please wait ..."), Colors::WHITE,
+                                                             false, 0.75f);
     env->openURLInDefaultBrowser(url);
 }

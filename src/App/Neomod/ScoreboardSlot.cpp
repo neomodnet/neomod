@@ -72,7 +72,7 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
     start_y = std::round(start_y);
 
     if(this->fFlash > 0.f && !cv::avoid_flashes.getBool()) {
-        g->setColor(Color(0xffffffff).setA((f32)this->fFlash));
+        g->setColor(rgba(0xffffff, (f32)this->fFlash));
 
         g->fillRect(0, start_y, avatar_width + width, height);
     }
@@ -103,9 +103,8 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
     {
         const std::string indexString = fmt::format("{:d}", this->index + 1);
         const float scale = (avatar_height / font_bold->getHeight()) * 0.5f;
-        const TextFX indexShadow{.col_text = Color(0xffffffff).setA(0.7f * alpha),
-                                 .col_shadow = Color(0xff000000).setA(0.3f * alpha),
-                                 .offs_px = 0.5f};
+        const TextFX indexShadow{
+            .col_text = rgba(0xffffff, 0.7f * alpha), .col_shadow = rgba(0x000000, 0.3f * alpha), .offs_px = 0.5f};
 
         g->scale(scale, scale);
 
@@ -118,7 +117,7 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
     g->popTransform();
 
     const bool drawTextShadow = (cv::background_dim.getFloat() < 0.7f);
-    TextFX textShadow{.col_shadow = drawTextShadow ? Color(0x66000000).setA((f32)alpha) : Color(0)};
+    TextFX textShadow{.col_shadow = drawTextShadow ? rgba(0x000000, (f32)alpha) : Color{}};
 
     // Draw name
     const float nameScale = 0.315f;

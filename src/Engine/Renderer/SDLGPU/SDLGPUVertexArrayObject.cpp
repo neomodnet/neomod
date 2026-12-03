@@ -142,25 +142,25 @@ void SDLGPUVertexArrayObject::init() {
         if(hasColors && hasTCs) {
             for(size_t i = 0; i < numVerts; i++) {
                 dst[i].pos = srcVerts[i];
-                dst[i].col = SDLGPUSimpleVertex::packColor(srcColors[Mc::min(i, maxColorIdx)]);
+                dst[i].col = srcColors[Mc::min(i, maxColorIdx)];
                 dst[i].tex = srcTCs[i];
             }
         } else if(hasColors) {
             for(size_t i = 0; i < numVerts; i++) {
                 dst[i].pos = srcVerts[i];
-                dst[i].col = SDLGPUSimpleVertex::packColor(srcColors[Mc::min(i, maxColorIdx)]);
+                dst[i].col = srcColors[Mc::min(i, maxColorIdx)];
                 dst[i].tex = vec2(0.f, 0.f);
             }
         } else if(hasTCs) {
             for(size_t i = 0; i < numVerts; i++) {
                 dst[i].pos = srcVerts[i];
-                dst[i].col = {255, 255, 255, 255};
+                dst[i].col = Colors::WHITE;
                 dst[i].tex = srcTCs[i];
             }
         } else {
             for(size_t i = 0; i < numVerts; i++) {
                 dst[i].pos = srcVerts[i];
-                dst[i].col = {255, 255, 255, 255};
+                dst[i].col = Colors::WHITE;
                 dst[i].tex = vec2(0.f, 0.f);
             }
         }
@@ -246,7 +246,7 @@ void SDLGPUVertexArrayObject::uploadPartialUpdates() {
             const auto colorIdx = static_cast<u32>(idx);
             if(colorIdx > maxColorIdx) continue;
 
-            const auto col = SDLGPUSimpleVertex::packColor(this->colors[colorIdx]);
+            const Color col = this->colors[colorIdx];
 
             // baking clamps the color index, so the last color also feeds every vertex past the end of the array
             const u32 srcEnd = (colorIdx == maxColorIdx) ? numBakedSrc : colorIdx + 1;

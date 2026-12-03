@@ -70,14 +70,14 @@ void BaseFrameworkTest::draw() {
     McFont *testFont = engine->getDefaultFont();
 
     // test general drawing
-    g->setColor(0xffff0000);
+    g->setColor(Colors::RED);
     int blockSize = 100;
     g->fillRect(engine->getScreenWidth() / 2 - blockSize / 2 + std::sin(engine->getTime() * 3) * 100,
                 engine->getScreenHeight() / 2 - blockSize / 2 + std::sin(engine->getTime() * 3 * 1.5f) * 100, blockSize,
                 blockSize);
 
     // test font texture atlas
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     g->translate(100, 100);
     testFont->drawTextureAtlas();
@@ -85,7 +85,7 @@ void BaseFrameworkTest::draw() {
 
     // test image
     Image *testImage = resourceManager->getImage("TESTIMAGE");
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     g->translate(testImage->getWidth() / 2 + 50, testImage->getHeight() / 2 + 100);
     g->drawImage(testImage);
@@ -94,7 +94,7 @@ void BaseFrameworkTest::draw() {
     assert(MISSING_TEXTURE);
 
     // test smooth clipping
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         const float cx = engine->getScreenWidth() * 0.5f + 200;
@@ -133,13 +133,13 @@ void BaseFrameworkTest::draw() {
         VertexArrayObject vao;
         {
             vao.addVertex(-0.5f * triangleSizeMultiplier, 0.5f * triangleSizeMultiplier, 0.0f);
-            vao.addColor(0xffff0000);
+            vao.addColor(Colors::RED);
 
             vao.addVertex(0.0f, -0.5f * triangleSizeMultiplier, 0.0f);
-            vao.addColor(0xff00ff00);
+            vao.addColor(Colors::GREEN);
 
             vao.addVertex(0.5f * triangleSizeMultiplier, 0.5f * triangleSizeMultiplier, 0.0f);
-            vao.addColor(0xff0000ff);
+            vao.addColor(Colors::BLUE);
         }
         g->drawVAO(&vao);
     }
@@ -177,9 +177,10 @@ Sound *BaseFrameworkTest::getSound(ActionSound action) const {
 }
 
 void BaseFrameworkTest::showNotification(const NotificationInfo &notif) {
-    debugLog("text: {} color: {} duration: {} class: {} preset: {} cb: {:p}", notif.text, notif.custom_color,
-             notif.duration, static_cast<size_t>(notif.nclass), static_cast<size_t>(notif.preset),
-             fmt::ptr(&notif.callback));
+    const Color color = notif.custom_color;
+    debugLog("text: {} color: {:02x}{:02x}{:02x}{:02x} duration: {} class: {} preset: {} cb: {:p}", notif.text, color.r,
+             color.g, color.b, color.a, notif.duration, static_cast<size_t>(notif.nclass),
+             static_cast<size_t>(notif.preset), fmt::ptr(&notif.callback));
     if(notif.callback) {
         notif.callback();
     }

@@ -36,7 +36,7 @@ class UIButton : public CBaseUIButton {
     void onFocusStolen() override;
 
     bool bDefaultSkin{false};
-    Color color{0xffffffff};
+    Color color{Colors::WHITE};
     AnimFloat fClickAnim;
     float fHoverAlpha{0.f};
 

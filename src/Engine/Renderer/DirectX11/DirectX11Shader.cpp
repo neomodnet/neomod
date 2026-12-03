@@ -571,7 +571,6 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
         elements.reserve(sd.InputParameters);
         semanticNames.reserve(sd.InputParameters);
 
-        UINT alignedByteOffset = 0;
         bool ok = true;
         for(UINT i = 0; i < sd.InputParameters; i++) {
             D3D11_SIGNATURE_PARAMETER_DESC p;
@@ -597,7 +596,7 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
                         dxgiFormat = DXGI_FORMAT_R32G32B32_FLOAT;
                         break;
                     case 4:
-                        dxgiFormat = DXGI_FORMAT_R32G32B32A32_FLOAT;
+                        dxgiFormat = DXGI_FORMAT_R8G8B8A8_UNORM;  // only SimpleVertex::col has 4 components
                         break;
                     default:
                         break;
@@ -620,13 +619,11 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
                 element.SemanticIndex = p.SemanticIndex;
                 element.Format = dxgiFormat;
                 element.InputSlot = 0;
-                element.AlignedByteOffset = alignedByteOffset;
+                element.AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;
                 element.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
                 element.InstanceDataStepRate = 0;
             }
             elements.push_back(element);
-
-            alignedByteOffset += comps * 4;
         }
 
         vsRefl->lpVtbl->Release(vsRefl);

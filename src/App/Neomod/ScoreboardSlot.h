@@ -37,27 +37,27 @@ class ScoreboardSlot final {
     static constexpr const std::array<std::array<Color, COLEFFECT_MAX>, COLTYPE_MAX> slot_colors{
         std::array<Color, COLEFFECT_MAX>{
             // BKGND
-            Color{0xff114459},  // DEFAULT
-            Color{0xff777777},  // HIGHLIGHT
-            Color{0xff1b6a8c},  // TOP
-            Color{0xff660000},  // DEAD
-            Color{0xff9C205C},  // FRIEND
+            rgb(0x114459),  // DEFAULT
+            rgb(0x777777),  // HIGHLIGHT
+            rgb(0x1b6a8c),  // TOP
+            rgb(0x660000),  // DEAD
+            rgb(0x9C205C),  // FRIEND
         },
         std::array<Color, COLEFFECT_MAX>{
             // COMBOACC
-            Color{0xff5d9ca1},  // DEFAULT
-            Color{0xff99fafe},  // HIGHLIGHT
-            Color{0xff84dbe0},  // TOP
-            Color{0xff5d9ca1},  // DEAD (unused, same as default)
-            Color{0xff5d9ca1},  // FRIEND  (unused, same as default)
+            rgb(0x5d9ca1),  // DEFAULT
+            rgb(0x99fafe),  // HIGHLIGHT
+            rgb(0x84dbe0),  // TOP
+            rgb(0x5d9ca1),  // DEAD (unused, same as default)
+            rgb(0x5d9ca1),  // FRIEND  (unused, same as default)
         },
         std::array<Color, COLEFFECT_MAX>{
             // OTHER
-            Color{0xffaaaaaa},  // DEFAULT
-            Color{0xffffffff},  // HIGHLIGHT
-            Color{0xffeeeeee},  // TOP
-            Color{0xffee0000},  // DEAD
-            Color{0xffaaaaaa},  // FRIEND  (unused, same as default)
+            rgb(0xaaaaaa),  // DEFAULT
+            Colors::WHITE,  // HIGHLIGHT
+            rgb(0xeeeeee),  // TOP
+            rgb(0xee0000),  // DEAD
+            rgb(0xaaaaaa),  // FRIEND  (unused, same as default)
         }};
 
     [[nodiscard]] forceinline SlotColEffect getCurSlotEffect() const {

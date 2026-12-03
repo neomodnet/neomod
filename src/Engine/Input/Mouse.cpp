@@ -36,12 +36,12 @@ void Mouse::draw() {
     this->drawDebug();
 
     // green rect = virtual cursor pos
-    g->setColor(0xff00ff00);
+    g->setColor(Colors::GREEN);
     float size = 20.0f;
     g->drawRect(this->vPos.x - size / 2, this->vPos.y - size / 2, size, size);
 
     // red rect = real cursor pos
-    g->setColor(0xffff0000);
+    g->setColor(Colors::RED);
     const vec2 realPos = this->getRealPos();
     g->drawRect(realPos.x - size / 2, realPos.y - size / 2, size, size);
 
@@ -53,25 +53,25 @@ void Mouse::draw() {
     // red = cursor clip (the viewport)
     const McRect viewport = this->getAppViewport();
     if(env->isCursorClipped()) {
-        g->setColor(0xffff0000);
+        g->setColor(Colors::RED);
         g->drawRect(viewport.getMinX(), viewport.getMinY(), viewport.getWidth() - 1, viewport.getHeight() - 1);
     }
 
     // green = app viewport
-    g->setColor(0xff00ff00);
+    g->setColor(Colors::GREEN);
     g->drawRect(viewport.getMinX(), viewport.getMinY(), viewport.getWidth(), viewport.getHeight());
 }
 
 void Mouse::drawDebug() {
     vec2 pos = this->getPos();
 
-    g->setColor(0xff000000);
+    g->setColor(Colors::BLACK);
     g->drawLine(pos.x - 1, pos.y - 1, 0 - 1, pos.y - 1);
     g->drawLine(pos.x - 1, pos.y - 1, engine->getScreenWidth() - 1, pos.y - 1);
     g->drawLine(pos.x - 1, pos.y - 1, pos.x - 1, 0 - 1);
     g->drawLine(pos.x - 1, pos.y - 1, pos.x - 1, engine->getScreenHeight() - 1);
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->drawLine(pos.x, pos.y, 0, pos.y);
     g->drawLine(pos.x, pos.y, engine->getScreenWidth(), pos.y);
     g->drawLine(pos.x, pos.y, pos.x, 0);
@@ -81,10 +81,10 @@ void Mouse::drawDebug() {
     float aspectRatio = (float)engine->getScreenWidth() / (float)engine->getScreenHeight();
     vec2 rectSize = vec2(engine->getScreenWidth(), engine->getScreenHeight() * aspectRatio) * rectSizePercent;
 
-    g->setColor(0xff000000);
+    g->setColor(Colors::BLACK);
     g->drawRect(pos.x - rectSize.x / 2.0f - 1, pos.y - rectSize.y / 2.0f - 1, rectSize.x, rectSize.y);
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->drawRect(pos.x - rectSize.x / 2.0f, pos.y - rectSize.y / 2.0f, rectSize.x, rectSize.y);
 
     McFont *posFont = engine->getDefaultFont();

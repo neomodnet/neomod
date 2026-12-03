@@ -295,7 +295,7 @@ ConsoleWindow::~ConsoleWindow() { cv::console_window_alpha.removeAllCallbacks();
 
 void ConsoleWindow::onAlphaChangedCallback(float newValue) {
     // the body's opacity is the user's (the text, the frames and the popup are not affected)
-    this->setBackgroundColor(Color(0xff000000).setA(newValue));
+    this->setBackgroundColor(rgba(0x000000, newValue));
 }
 
 void ConsoleWindow::tick() {

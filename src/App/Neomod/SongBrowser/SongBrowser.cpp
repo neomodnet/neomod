@@ -570,7 +570,7 @@ class IconLabel final : public CBaseUILabel {
             g->scale(scale, scale);
             g->translate((f32)(i32)(this->getPos().x + paddingLeft),
                          (f32)(i32)(this->getPos().y + this->getSize().y / 2 + iconFont->getHeight() * scale / 2));
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->drawString(iconFont, this->sIconString);
         }
         g->popTransform();
@@ -587,7 +587,7 @@ class IconLabel final : public CBaseUILabel {
             g->translate((f32)(i32)(this->getPos().x + iconWidth + (this->getSize().x - iconWidth) / 2 -
                                     stringWidth * scale / 2),
                          (f32)(i32)(this->getPos().y + this->getSize().y / 2 + textFont->getHeight() * scale / 2));
-            g->setColor(0xff02c3e5);
+            g->setColor(rgb(0x02c3e5));
             g->drawString(textFont, this->sText);
         }
         g->popTransform();
@@ -1012,7 +1012,7 @@ SongBrowserImpl::~SongBrowserImpl() {
 }
 
 bool SongBrowserImpl::drawBeatmapOrMenuBackground() {
-    g->setColor(0xff000000);
+    g->setColor(Colors::BLACK);
     g->fillRect(0, 0, osu->getVirtScreenWidth(), osu->getVirtScreenHeight());
     bool drew = false;
 
@@ -1048,7 +1048,7 @@ bool SongBrowserImpl::drawBeatmapOrMenuBackground() {
 
             const float scale = Osu::getImageScaleToFillResolution(backgroundImage, osu->getVirtScreenSize());
 
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->pushTransform();
             {
                 g->scale(scale, scale);
@@ -1071,7 +1071,7 @@ void SongBrowserImpl::draw() {
     {
         f32 mode_osu_scale = SongBrowser::getSkinScale(osu->getSkin()->i_mode_osu);
 
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         // XXX: Flash based on song BPM (unless cv::avoid_flashes is set)
         g->setAlpha(0.1f);
 
@@ -1120,7 +1120,7 @@ void SongBrowserImpl::draw() {
     this->carousel->draw();
 
     // draw topbar background
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         auto screen = osu->getVirtScreenSize();
@@ -1170,7 +1170,7 @@ void SongBrowserImpl::draw() {
         McFont *subTitleFont = osu->getSubTitleFont();
         const vec2 center = osu->getVirtScreenSize() / 2.f;
 
-        g->setColor(Env::cfg(OS::WASM) ? 0xffffffff : 0xffff0000);
+        g->setColor(Env::cfg(OS::WASM) ? Colors::WHITE : Colors::RED);
         g->pushTransform();
         {
             g->translate((f32)(i32)(center.x - subTitleFont->getStringWidth(errorMessage1) / 2),
@@ -1179,7 +1179,7 @@ void SongBrowserImpl::draw() {
         }
         g->popTransform();
 
-        g->setColor(Env::cfg(OS::WASM) ? 0xffffffff : 0xff00ff00);
+        g->setColor(Env::cfg(OS::WASM) ? Colors::WHITE : Colors::GREEN);
         g->pushTransform();
         {
             g->translate((f32)(i32)(center.x - subTitleFont->getStringWidth(errorMessage2) / 2),
@@ -1194,7 +1194,7 @@ void SongBrowserImpl::draw() {
 
     // click pulse animation overlay
     if(this->fPulseAnimation > 0.0f) {
-        Color topColor = 0x00ffffff;
+        Color topColor = rgba(0xffffff, 0x00);
         Color bottomColor = argb((int)(25 * this->fPulseAnimation), 255, 255, 255);
 
         g->fillGradient(0, 0, osu->getVirtScreenWidth(), osu->getVirtScreenHeight(), topColor, topColor, bottomColor,
@@ -3120,12 +3120,12 @@ void SongBrowserImpl::onFilterScoresClicked(CBaseUIButton *button) {
             for(const auto &filter : filters) {
                 CBaseUIButton *button = this->contextMenu->addButton(filter);
                 if(filter == cv::songbrowser_scores_filteringtype.getString()) {
-                    button->setTextBrightColor(0xff00ff00);
+                    button->setTextBrightColor(Colors::GREEN);
                 }
             }
         } else {
             CBaseUIButton *button = this->contextMenu->addButton(_("Local"));
-            button->setTextBrightColor(0xff00ff00);
+            button->setTextBrightColor(Colors::GREEN);
         }
     }
     this->contextMenu->end(false, false);
@@ -3140,7 +3140,7 @@ void SongBrowserImpl::onSortScoresClicked(CBaseUIButton *button) {
         int i = 0;
         for(const auto &scoreSortingMethod : this->SCORE_SORTING_METHODS) {
             CBaseUIButton *button = this->contextMenu->addButton(std::string{scoreSortingMethod.name}, i);
-            if(i == cv::songbrowser_scores_sortingtype.getInt()) button->setTextBrightColor(0xff00ff00);
+            if(i == cv::songbrowser_scores_sortingtype.getInt()) button->setTextBrightColor(Colors::GREEN);
             i++;
         }
     }
@@ -3224,7 +3224,7 @@ void SongBrowserImpl::onGroupClicked(CBaseUIButton *button) {
         for(int gid = -1; const auto &gname : GROUP_NAMES) {
             ++gid;
             CBaseUIButton *button = this->contextMenu->addButton(std::string{gname}, gid);
-            if(gid == this->curGroup) button->setTextBrightColor(0xff00ff00);
+            if(gid == this->curGroup) button->setTextBrightColor(Colors::GREEN);
         }
     }
     this->contextMenu->end(false, false);
@@ -3280,7 +3280,7 @@ void SongBrowserImpl::onSortClicked(CBaseUIButton *button) {
             ++stype;
             if(name == sortmeth.name) {
                 CBaseUIButton *button = this->contextMenu->addButton(std::string{name}, stype);
-                if(stype == this->curSortMethod) button->setTextBrightColor(0xff00ff00);
+                if(stype == this->curSortMethod) button->setTextBrightColor(Colors::GREEN);
             }
         }
     }
@@ -3469,8 +3469,8 @@ void SongBrowserImpl::openSongContextMenu(vec2 pos) {
         if(this->curGroup == GroupType::COLLECTIONS) {
             CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
             spacer->setEnabled(false);
-            spacer->setTextColor(0xff888888);
-            spacer->setTextDarkColor(0xff000000);
+            spacer->setTextColor(rgb(0x888888));
+            spacer->setTextDarkColor(Colors::BLACK);
 
             if(map && this->contextMenuNode.isDiff()) {
                 cmenu->addButtonJustified("[-] Remove from Collection", TEXT_JUSTIFICATION::LEFT, 3);
@@ -3481,24 +3481,24 @@ void SongBrowserImpl::openSongContextMenu(vec2 pos) {
 
         CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
         spacer->setEnabled(false);
-        spacer->setTextColor(0xff888888);
-        spacer->setTextDarkColor(0xff000000);
+        spacer->setTextColor(rgb(0x888888));
+        spacer->setTextDarkColor(Colors::BLACK);
 
         if(map) {
             cmenu->addButtonJustified("[=] Export Beatmapset", TEXT_JUSTIFICATION::LEFT, 5);
 
             spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
             spacer->setEnabled(false);
-            spacer->setTextColor(0xff888888);
-            spacer->setTextDarkColor(0xff000000);
+            spacer->setTextColor(rgb(0x888888));
+            spacer->setTextDarkColor(Colors::BLACK);
 
             // the osu!stable songs folder is osu!stable's to manage: its sets get the items, greyed out
             const BeatmapSet *set = map->getParentSet() ? map->getParentSet() : map;
             const bool deletable = set->type == DatabaseBeatmap::BeatmapType::NEOMOD_BEATMAPSET;
             auto grey_out = [](CBaseUIButton *button) {
                 button->setEnabled(false);
-                button->setTextColor(0xff888888);
-                button->setTextDarkColor(0xff000000);
+                button->setTextColor(rgb(0x888888));
+                button->setTextDarkColor(Colors::BLACK);
             };
 
             // (a childless button stands for a single difficulty, a parent button for its set)
@@ -3535,8 +3535,8 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
                 if(!collection.get_maps().empty()) {
                     CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
                     spacer->setEnabled(false);
-                    spacer->setTextColor(0xff888888);
-                    spacer->setTextDarkColor(0xff000000);
+                    spacer->setTextColor(rgb(0x888888));
+                    spacer->setTextDarkColor(Colors::BLACK);
 
                     break;
                 }
@@ -3566,8 +3566,8 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
                     cmenu->addButtonJustified(collection.get_name(), TEXT_JUSTIFICATION::CENTERED, id);
                 if(!can_add_to_collection) {
                     collectionButton->setEnabled(false);
-                    collectionButton->setTextColor(0xff555555);
-                    collectionButton->setTextDarkColor(0xff000000);
+                    collectionButton->setTextColor(rgb(0x555555));
+                    collectionButton->setTextDarkColor(Colors::BLACK);
                 }
             }
         }
@@ -3592,8 +3592,8 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
 
             CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
             spacer->setEnabled(false);
-            spacer->setTextColor(0xff888888);
-            spacer->setTextDarkColor(0xff000000);
+            spacer->setTextColor(rgb(0x888888));
+            spacer->setTextDarkColor(Colors::BLACK);
 
             cmenu->addButtonJustified(std::string{_("Yes")}, TEXT_JUSTIFICATION::LEFT, id);
             cmenu->addButtonJustified(std::string{_("No")}, TEXT_JUSTIFICATION::LEFT);
@@ -3616,19 +3616,19 @@ void SongBrowserImpl::onAddToCollectionConfirmed(std::string_view text, int id) 
 
             CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
             spacer->setEnabled(false);
-            spacer->setTextColor(0xff888888);
-            spacer->setTextDarkColor(0xff000000);
+            spacer->setTextColor(rgb(0x888888));
+            spacer->setTextDarkColor(Colors::BLACK);
 
             cmenu->addTextbox("", id);
 
             spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
             spacer->setEnabled(false);
-            spacer->setTextColor(0xff888888);
-            spacer->setTextDarkColor(0xff000000);
+            spacer->setTextColor(rgb(0x888888));
+            spacer->setTextDarkColor(Colors::BLACK);
 
             label = cmenu->addButtonJustified("(Press ENTER to confirm.)", TEXT_JUSTIFICATION::CENTERED, id);
-            label->setTextColor(0xff555555);
-            label->setTextDarkColor(0xff000000);
+            label->setTextColor(rgb(0x555555));
+            label->setTextDarkColor(Colors::BLACK);
         }
         cmenu->end(false, false);
         cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onCreateNewCollectionConfirmed>(this));
@@ -3680,15 +3680,15 @@ void SongBrowserImpl::openGroupContextMenu(vec2 pos) {
 
         CBaseUIButton *spacer = cmenu->addButton("---");
         spacer->setEnabled(false);
-        spacer->setTextColor(0xff888888);
-        spacer->setTextDarkColor(0xff000000);
+        spacer->setTextColor(rgb(0x888888));
+        spacer->setTextDarkColor(Colors::BLACK);
 
         cmenu->addButton("[-]         Delete Collection", 2);
 
         CBaseUIButton *spacer2 = cmenu->addButton("---");
         spacer2->setEnabled(false);
-        spacer2->setTextColor(0xff888888);
-        spacer2->setTextDarkColor(0xff000000);
+        spacer2->setTextColor(rgb(0x888888));
+        spacer2->setTextDarkColor(Colors::BLACK);
 
         cmenu->addButton("[=]         Export Collection", 5);
     }
@@ -3720,8 +3720,8 @@ void SongBrowserImpl::onMissingMapsContextMenu(std::string_view /*text*/, int id
             cmenu->addButton(std::string{_("Really delete missing maps?")})->setEnabled(false);
             CBaseUIButton *spacer = cmenu->addButton("---");
             spacer->setEnabled(false);
-            spacer->setTextColor(0xff888888);
-            spacer->setTextDarkColor(0xff000000);
+            spacer->setTextColor(rgb(0x888888));
+            spacer->setTextDarkColor(Colors::BLACK);
             cmenu->addButton(std::string{_("Yes")}, 2);
             cmenu->addButton(std::string{_("No")});
         }
@@ -3757,19 +3757,19 @@ void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
 
             CBaseUIButton *spacer = cmenu->addButton("---");
             spacer->setEnabled(false);
-            spacer->setTextColor(0xff888888);
-            spacer->setTextDarkColor(0xff000000);
+            spacer->setTextColor(rgb(0x888888));
+            spacer->setTextDarkColor(Colors::BLACK);
 
             cmenu->addTextbox(std::string{collectionName}, id)->setCursorPosRight();
 
             spacer = cmenu->addButton("---");
             spacer->setEnabled(false);
-            spacer->setTextColor(0xff888888);
-            spacer->setTextDarkColor(0xff000000);
+            spacer->setTextColor(rgb(0x888888));
+            spacer->setTextDarkColor(Colors::BLACK);
 
             label = cmenu->addButton("(Press ENTER to confirm.)", id);
-            label->setTextColor(0xff555555);
-            label->setTextDarkColor(0xff000000);
+            label->setTextColor(rgb(0x555555));
+            label->setTextDarkColor(Colors::BLACK);
         }
         cmenu->end(false, false);
         cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onRenameCollectionConfirmed>(this));
@@ -3784,8 +3784,8 @@ void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
                 cmenu->addButton("Really delete collection?")->setEnabled(false);
                 CBaseUIButton *spacer = cmenu->addButton("---");
                 spacer->setEnabled(false);
-                spacer->setTextColor(0xff888888);
-                spacer->setTextDarkColor(0xff000000);
+                spacer->setTextColor(rgb(0x888888));
+                spacer->setTextDarkColor(Colors::BLACK);
                 cmenu->addButton(std::string{_("Yes")}, 2);
                 cmenu->addButton(std::string{_("No")});
             }

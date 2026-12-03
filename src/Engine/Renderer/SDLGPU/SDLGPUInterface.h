@@ -17,6 +17,7 @@
 #include "Hashing.h"
 #include "SyncMutex.h"
 #include "Algorithms.h"
+#include "Color.h"
 
 #include <vector>
 #include <array>
@@ -51,13 +52,12 @@ using SDL_PropertiesID = u32;
 
 struct SDLGPUSimpleVertex {
     vec3 pos;
-    std::array<u8, 4> col;  // rgba8 unorm, the shaders see a normalized vec4
+    Color col;  // rgba8 unorm, the shaders see a normalized vec4
     vec2 tex;
 
-    [[nodiscard]] static constexpr std::array<u8, 4> packColor(Color c) { return {c.r, c.g, c.b, c.a}; }
-    [[nodiscard]] static constexpr std::array<u8, 4> packColorMul(Color c, Color m) {
+    [[nodiscard]] static constexpr Color mulColor(Color c, Color m) {
         constexpr auto mul = [](u32 a, u32 b) { return static_cast<u8>((a * b + 127) / 255); };
-        return {mul(c.r, m.r), mul(c.g, m.g), mul(c.b, m.b), mul(c.a, m.a)};
+        return rgba(mul(c.r, m.r), mul(c.g, m.g), mul(c.b, m.b), mul(c.a, m.a));
     }
 };
 static_assert(sizeof(SDLGPUSimpleVertex) == 24);
@@ -427,7 +427,7 @@ class SDLGPUInterface final : public ModernGraphicsShared {
         Color col;
         [[nodiscard]] bool operator==(const DefaultFragState &) const = default;
     };
-    DefaultFragState m_defaultFragState{.texturing = false, .inversion = false, .colorless = false, .col = 0};
+    DefaultFragState m_defaultFragState{.texturing = false, .inversion = false, .colorless = false, .col = {}};
     // whether the default shader's mvp currently holds the identity (immediate draws are pre-transformed on the cpu)
     bool m_defaultMVPIsIdentity{false};
 
@@ -478,7 +478,7 @@ class SDLGPUInterface final : public ModernGraphicsShared {
         .depthTarget = nullptr,
         .resolveTarget = nullptr,
         .sampleCount = 0,
-        .clearColor = 0xff000000,
+        .clearColor = Colors::BLACK,
         .pendingClearColor = false,
         .pendingClearDepth = false,
         .pendingClearStencil = false,

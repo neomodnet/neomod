@@ -396,12 +396,12 @@ void HUD::draw() {
 
         if(cv::background_dim.getFloat() < 0.7f) {
             g->translate(1, 1);
-            g->setColor(0x66000000);
+            g->setColor(rgba(0x000000, 0x66));
             g->drawString(font, str);
             g->translate(-1, -1);
         }
 
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->drawString(font, str);
         g->popTransform();
     }
@@ -551,7 +551,7 @@ void HUD::drawCursor(vec2 pos, f32 alphaMultiplier, bool secondTrail, bool updat
     const f32 animatedScale = scale * (skin->o_cursor_expand && animated ? this->fCursorExpandAnim : 1.0f);
 
     // draw cursor
-    g->setColor(Color(0xffffffff).setA(cv::cursor_alpha.getFloat() * alphaMultiplier));
+    g->setColor(rgba(0xffffff, cv::cursor_alpha.getFloat() * alphaMultiplier));
 
     g->pushTransform();
     {
@@ -570,7 +570,7 @@ void HUD::drawCursor(vec2 pos, f32 alphaMultiplier, bool secondTrail, bool updat
 
     // draw cursor middle
     if(skin->useSmoothCursorTrail()) {
-        g->setColor(Color(0xffffffff).setA(cv::cursor_alpha.getFloat() * alphaMultiplier));
+        g->setColor(rgba(0xffffff, cv::cursor_alpha.getFloat() * alphaMultiplier));
 
         g->pushTransform();
         {
@@ -691,7 +691,7 @@ void HUD::drawCursorTrailInt(Shader *trailShader, CursorTrail &trail, vec2 pos, 
                 {
                     g->setBlendMode(DrawBlendMode::ADDITIVE);
                     {
-                        g->setColor(0xffffffff);
+                        g->setColor(Colors::WHITE);
                         g->drawVAO(this->cursorTrailVAO.get());
                     }
                     g->setBlendMode(DrawBlendMode::ALPHA);
@@ -719,7 +719,7 @@ void HUD::drawCursorTrailRaw(f32 alpha, vec2 pos) {
         (osu->getSkin()->o_cursor_expand && cv::cursor_trail_expand.getBool() ? this->fCursorExpandAnim : 1.0f) *
         cv::cursor_trail_scale.getFloat();
 
-    g->setColor(Color(0xffffffff).setA(alpha));
+    g->setColor(rgba(0xffffff, alpha));
 
     g->pushTransform();
     {
@@ -822,9 +822,9 @@ void HUD::drawFps() {
     {
         Color fpsColor{};
         if(fps >= yellow_refresh_rate)
-            fpsColor = 0xffffffff;
+            fpsColor = Colors::WHITE;
         else if(fps >= red_refresh_rate)
-            fpsColor = 0xffdddd00;
+            fpsColor = rgb(0xdddd00);
         else {
             const f32 pulse = std::abs(std::sin(engine->getTime() * 4));
             fpsColor = argb(1.0f, 1.0f, 0.26f * pulse, 0.26f * pulse);
@@ -841,9 +841,9 @@ void HUD::drawFps() {
         Color msColor{};
 
         if(old_worst_frametime <= yellow_refresh_time) {
-            msColor = 0xffffffff;
+            msColor = Colors::WHITE;
         } else if(old_worst_frametime <= red_refresh_time) {
-            msColor = 0xffdddd00;
+            msColor = rgb(0xdddd00);
         } else {
             const f32 pulse = std::abs(std::sin(engine->getTime() * 4));
             msColor = argb(1.0f, 1.0f, 0.26f * pulse, 0.26f * pulse);
@@ -884,8 +884,8 @@ void HUD::drawPlayfieldBorder(vec2 playfieldCenter, vec2 playfieldSize, f32 hitc
     vec2 playfieldBorderSize =
         vec2((i32)(playfieldSize.x + hitcircleDiameter), (i32)(playfieldSize.y + hitcircleDiameter));
 
-    const Color innerColor = 0x44ffffff;
-    const Color outerColor = 0x00000000;
+    const Color innerColor = rgba(0xffffff, 0x44);
+    const Color outerColor{};
 
     g->pushTransform();
     {
@@ -966,7 +966,7 @@ void HUD::drawLoadingSmall(std::string_view text) {
     const auto &loading_spinner = osu->getSkin()->i_loading_spinner;
     const f32 scale = Osu::getImageScale(loading_spinner, 29);
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         g->rotate((f32)std::fmod(engine->getTime(), 2.) * 180.f, 0, 0, 1);
@@ -977,7 +977,7 @@ void HUD::drawLoadingSmall(std::string_view text) {
     g->popTransform();
 
     const f32 &spinner_height = loading_spinner.getHeight() * scale;
-    g->setColor(0x44ffffff);
+    g->setColor(rgba(0xffffff, 0x44));
     g->pushTransform();
     {
         g->translate((i32)(osu->getVirtScreenWidth() / 2.f - osu->getSubTitleFont()->getStringWidth(text) / 2.f),
@@ -1052,7 +1052,7 @@ void HUD::drawComboSimple(i32 combo, f32 scale) {
 }
 
 void HUD::drawCombo(i32 combo) {
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
 
     constexpr i32 offset = 5;
 
@@ -1102,7 +1102,7 @@ void HUD::drawCombo(i32 combo) {
 }
 
 void HUD::drawScore(u64 score) {
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
 
     const u32 numDigits = 8;  // osu always left-pads with 8 digits
 
@@ -1127,7 +1127,7 @@ void HUD::drawScorebarBg(f32 alpha, f32 breakAnim) {
     const f32 ratio = Osu::getRectScale(vec2(1, 1), 1.0f);
 
     const vec2 breakAnimOffset = vec2(0, -20.0f * breakAnim) * ratio;
-    g->setColor(Color(0xffffffff).setA(alpha * (1.0f - breakAnim)));
+    g->setColor(rgba(0xffffff, alpha * (1.0f - breakAnim)));
 
     osu->getSkin()->i_scorebar_bg.draw(
         (osu->getSkin()->i_scorebar_bg.getSize() / 2.0f) * scale + (breakAnimOffset * scale), scale);
@@ -1135,7 +1135,7 @@ void HUD::drawScorebarBg(f32 alpha, f32 breakAnim) {
 
 void HUD::drawSectionPass(f32 alpha) {
     if(!osu->getSkin()->i_section_pass.isMissingTexture()) {
-        g->setColor(Color(0xffffffff).setA(alpha));
+        g->setColor(rgba(0xffffff, alpha));
 
         osu->getSkin()->i_section_pass.draw(osu->getVirtScreenSize() / 2.f);
     }
@@ -1143,7 +1143,7 @@ void HUD::drawSectionPass(f32 alpha) {
 
 void HUD::drawSectionFail(f32 alpha) {
     if(!osu->getSkin()->i_section_fail.isMissingTexture()) {
-        g->setColor(Color(0xffffffff).setA(alpha));
+        g->setColor(rgba(0xffffff, alpha));
 
         osu->getSkin()->i_section_fail.draw(osu->getVirtScreenSize() / 2.f);
     }
@@ -1164,7 +1164,7 @@ void HUD::drawHPBar(double health, f32 alpha, f32 breakAnim) {
     const vec2 breakAnimOffset = vec2(0, -20.0f * breakAnim) * ratio;
 
     // lerp color depending on health
-    Color healthColor{0xffffffff};
+    Color healthColor{Colors::WHITE};
     if(useNewDefault) {
         if(health < 0.2) {
             const f32 factor = Mc::max(0.0, (0.2 - health) / 0.2);
@@ -1225,7 +1225,7 @@ void HUD::drawAccuracySimple(f32 accuracy, f32 scale) {
 
         // draw dot '.' between the integer and fractional part
         if(skin->i_score_dot != MISSING_TEXTURE) {
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->translate(skin->i_score_dot.getWidth() * 0.5f * scale, 0);
             g->drawImage(skin->i_score_dot);
             g->translate(skin->i_score_dot.getWidth() * 0.5f * scale, 0);
@@ -1236,7 +1236,7 @@ void HUD::drawAccuracySimple(f32 accuracy, f32 scale) {
 
         // draw '%' at the end
         if(skin->i_score_percent != MISSING_TEXTURE) {
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->translate(skin->i_score_percent.getWidth() * 0.5f * scale, 0);
             g->drawImage(skin->i_score_percent);
         }
@@ -1247,7 +1247,7 @@ void HUD::drawAccuracySimple(f32 accuracy, f32 scale) {
 void HUD::drawAccuracy(f32 accuracy) {
     const Skin *skin = osu->getSkin();
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
 
     const i32 offset = 5;
     const f32 scale =
@@ -1293,7 +1293,7 @@ void HUD::drawAccuracy(f32 accuracy) {
 void HUD::drawSkip() {
     const f32 scale = cv::hud_scale.getFloat();
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     osu->getSkin()->i_play_skip.draw(osu->getVirtScreenSize() - (osu->getSkin()->i_play_skip.getSize() / 2.f) * scale,
                                      cv::hud_scale.getFloat());
 }
@@ -1319,7 +1319,7 @@ void HUD::drawWarningArrows(f32 /*hitcircleDiameter*/) {
     const f32 divider = 18.0f;
     const f32 part = GameRules::getPlayfieldSize().y * (1.0f / divider);
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     HUD::drawWarningArrow(
         vec2(Osu::getUIScale(28), GameRules::getPlayfieldCenter().y - GameRules::getPlayfieldSize().y / 2 + part * 2),
         false);
@@ -1779,14 +1779,14 @@ void HUD::drawHitErrorBarInt2(vec2 center, i32 ur) {
                     1);
 
             // shadow
-            g->setColor(Color(0xff000000).setA(alpha));
+            g->setColor(rgba(0x000000, alpha));
 
             g->drawString(urTextFont, urText);
 
             g->translate(-1, -1);
 
             // text
-            g->setColor(Color(0xffffffff).setA(alpha));
+            g->setColor(rgba(0xffffff, alpha));
 
             g->drawString(urTextFont, urText);
         }
@@ -1821,9 +1821,9 @@ void HUD::drawClock(f32 percent, bool waiting) {
     f32 y = -radius;  // we start at the top
 
     if(waiting)
-        g->setColor(0xaa00f200);
+        g->setColor(rgba(0x00f200, 0xaa));
     else
-        g->setColor(0xaaf2f2f2);
+        g->setColor(rgba(0xf2f2f2, 0xaa));
 
     {
         triVAO.clear();
@@ -1859,7 +1859,7 @@ void HUD::drawClock(f32 percent, bool waiting) {
     }
 
     // draw circularmetre
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         g->scale(circularMetreScale, circularMetreScale);
@@ -2099,10 +2099,10 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
     const f32 dpiScale = Osu::getUIScale();
     const vec2 cursorPos{new_cursor_pos.x, osu->getVirtScreenHeight() * 0.8f};
 
-    const Color grey = 0xffbbbbbb;
-    const Color greyTransparent = 0xbbbbbbbb;
-    const Color greyDark = 0xff777777;
-    const Color green = 0xff00ff00;
+    const Color grey = rgb(0xbbbbbb);
+    const Color greyTransparent = rgba(0xbbbbbb, 0xbb);
+    const Color greyDark = rgb(0x777777);
+    const Color green = Colors::GREEN;
 
     McFont *timeFont = osu->getSubTitleFont();
 
@@ -2155,7 +2155,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
     }
 
     // line
-    g->setColor(Color(0xff000000).setA(galpha));
+    g->setColor(rgba(0x000000, galpha));
 
     g->drawLine(0, cursorPos.y + 1, osu->getVirtScreenWidth(), cursorPos.y + 1);
     g->setColor(Color(grey).setA(galpha));
@@ -2167,7 +2167,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
     g->pushTransform();
     {
         g->translate(triangleTip.x + 1, triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() / 2.0f + 1);
-        g->setColor(Color(0xff000000).setA(galpha));
+        g->setColor(rgba(0x000000, galpha));
 
         g->drawImage(osu->getSkin()->i_seek_triangle);
         g->translate(-1, -1);
@@ -2187,7 +2187,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
                                         currentTimeLeftRightTextOffset) +
                          1,
                      triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() - currentTimeTopTextOffset + 1);
-        g->setColor(Color(0xff000000).setA(galpha));
+        g->setColor(rgba(0x000000, galpha));
 
         g->drawString(timeFont, currentTimeText);
         g->translate(-1, -1);
@@ -2204,7 +2204,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
     {
         g->translate((i32)(startAndEndTimeTextOffset + 1),
                      (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight() + 1));
-        g->setColor(Color(0xff000000).setA(galpha));
+        g->setColor(rgba(0x000000, galpha));
 
         g->drawString(timeFont, startTimeText);
         g->translate(-1, -1);
@@ -2221,7 +2221,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
         g->translate(
             (i32)(osu->getVirtScreenWidth() - timeFont->getStringWidth(endTimeText) - startAndEndTimeTextOffset + 1),
             (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight() + 1));
-        g->setColor(Color(0xff000000).setA(galpha));
+        g->setColor(rgba(0x000000, galpha));
 
         g->drawString(timeFont, endTimeText);
         g->translate(-1, -1);
@@ -2239,7 +2239,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
         {
             g->rotate(180);
             g->translate(triangleTip.x + 1, triangleTip.y + osu->getSkin()->i_seek_triangle.getHeight() / 2.0f + 1);
-            g->setColor(Color(0xff000000).setA(galpha));
+            g->setColor(rgba(0x000000, galpha));
 
             g->drawImage(osu->getSkin()->i_seek_triangle);
             g->translate(-1, -1);
@@ -2264,7 +2264,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
                                currentTimeTopTextOffset *
                                    Mc::max(1.0f, HUD::getCursorScaleFactor() * cv::cursor_scale.getFloat()) *
                                    cv::hud_scrubbing_timeline_hover_tooltip_offset_multiplier.getFloat()));
-            g->setColor(Color(0xff000000).setA(galpha));
+            g->setColor(rgba(0x000000, galpha));
 
             g->drawString(timeFont, endTimeText);
             g->translate(-1, -1);
@@ -2291,11 +2291,11 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
                   currentTimeTopTextOffset * Mc::max(1.0f, HUD::getCursorScaleFactor() * cv::cursor_scale.getFloat()) *
                       cv::hud_scrubbing_timeline_hover_tooltip_offset_multiplier.getFloat() * 2.0f -
                   1));
-        g->setColor(Color(0xff000000).setA(galpha));
+        g->setColor(rgba(0x000000, galpha));
 
         g->drawString(timeFont, hoverTimeText);
         g->translate(-1, -1);
-        g->setColor(Color(0xff666666).setA(galpha));
+        g->setColor(rgba(0x666666, galpha));
 
         g->drawString(timeFont, hoverTimeText);
     }
@@ -2493,7 +2493,7 @@ void HUD::drawInputOverlay(i32 numK1, i32 numK2, i32 numM1, i32 numM2) {
         const f32 xOffset = (inputoverlayBackground.getSize().y / 2);
         const f32 yOffset = (inputoverlayBackground.getSize().x / 2) * xScale;
 
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->pushTransform();
         {
             g->scale(xScale, 1.0f);

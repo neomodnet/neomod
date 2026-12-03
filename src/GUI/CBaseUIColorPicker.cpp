@@ -29,9 +29,9 @@ constexpr float PREVIEW_WIDTH{64.f};
 
 // a frame around the place a drag set, dark outside and light inside so that it shows on any colour
 void drawMarker(const McRect &rect) {
-    g->setColor(0xff000000);
+    g->setColor(Colors::BLACK);
     g->drawRect(rect);
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->drawRect(McRect{rect.getX() + 1.f, rect.getY() + 1.f, rect.getWidth() - 2.f, rect.getHeight() - 2.f});
 }
 
@@ -51,7 +51,7 @@ std::optional<Color> parseHex(std::string_view text) {
         // the digits in a short code count twice
         number = text.size() == 3 ? (number << 8) | (u32)(digit * 17) : (number << 4) | (u32)digit;
     }
-    return Color{0xff000000u | number};
+    return rgb((number >> 16) & 0xff, (number >> 8) & 0xff, number & 0xff);
 }
 }  // namespace
 
@@ -68,8 +68,8 @@ class CBaseUIColorPicker::Square : public CBaseUIElement {
         if(!this->isVisible()) return;
         // every saturation in the hue from left to right, darkened to black from top to bottom
         const Color full = fromHSV(this->picker.hue, 1.f, 1.f);
-        g->fillGradient(this->getPos(), this->getSize(), 0xffffffff, full, 0xffffffff, full);
-        g->fillGradient(this->getPos(), this->getSize(), 0x00000000, 0x00000000, 0xff000000, 0xff000000);
+        g->fillGradient(this->getPos(), this->getSize(), Colors::WHITE, full, Colors::WHITE, full);
+        g->fillGradient(this->getPos(), this->getSize(), Color{}, Color{}, Colors::BLACK, Colors::BLACK);
         g->setColor(uiStyle().palette.border);
         g->drawRect(this->getRect());
 

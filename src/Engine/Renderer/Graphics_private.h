@@ -26,7 +26,7 @@ struct GraphicsPrivateData {
     vec3 v3dSceneOffset{0.f};
 
     // info
-    Color color{(Color)-1};
+    Color color{Colors::WHITE};
     DrawBlendMode currentBlendMode{DrawBlendMode::ALPHA};
     bool bBlendingEnabled{true};
     bool bTransformUpToDate{false};

@@ -161,7 +161,7 @@ void TransferRow::draw() {
     // text: outlined to match OsuDirect's TextFX usage
     const TextFX fx{
         .col_text = rgb(255, 255, 255),
-        .col_shadow = 0,
+        .col_shadow = {},
         .col_outline = rgb(40, 40, 40),
         .outline_px = 1.f * scale,
         .shadow_softness_px = 0.5f * scale,

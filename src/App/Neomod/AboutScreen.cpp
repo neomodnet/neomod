@@ -39,7 +39,7 @@ class ChangelogLabel final : public CBaseUIButton {
 
     void draw() override {
         if(this->bVisible && this->isMouseInside()) {
-            g->setColor(0x3fffffff);
+            g->setColor(rgba(0xffffff, 0x3f));
 
             const int margin = 0;
             const int marginX = margin + 10;
@@ -104,7 +104,7 @@ class ChangelogTitleLabel final : public CBaseUILabel {
     void draw() override {
         if(this->bVisible && this->isMouseInside() && !this->clickableURL.empty()) {
             // highlight if we have a clickable url
-            g->setColor(0x3fffffff);
+            g->setColor(rgba(0xffffff, 0x3f));
 
             const int marginY = 10;
             const int marginX = 10;
@@ -268,9 +268,9 @@ void AboutScreen::addAllChangelogs(std::vector<CHANGELOG> &&logtexts) {
         changelog.title =
             new ChangelogTitleLabel(changelogs[i].title, i < changelogs.size() - 1 ? changelogs[i + 1].title : "");
         if(i == 0)
-            changelog.title->setTextColor(0xff00ff00);
+            changelog.title->setTextColor(Colors::GREEN);
         else
-            changelog.title->setTextColor(0xff888888);
+            changelog.title->setTextColor(rgb(0x888888));
 
         changelog.title->setSizeToContent();
         changelog.title->setDrawBackground(false);
@@ -283,7 +283,7 @@ void AboutScreen::addAllChangelogs(std::vector<CHANGELOG> &&logtexts) {
             CBaseUIButton *change = new ChangelogLabel(std::move(changeText));
             change->setClickCallback(SA::MakeDelegate<&AboutScreen::onChangeClicked>(this));
 
-            if(i > 0) change->setTextColor(0xff888888);
+            if(i > 0) change->setTextColor(rgb(0x888888));
 
             change->setSizeToContent();
             change->setDrawBackground(false);

@@ -105,50 +105,46 @@ void UserCard2::draw() {
         case PLAYING:
         case PAUSED:
             // Grey - Playing a beatmap in solo
-            g->setColor(0xff839595);
+            g->setColor(rgb(0x839595));
             break;
         case WATCHING:
             // Light Blue - Watching a replay or spectating someone.
-            g->setColor(0xff36368f);
+            g->setColor(rgb(0x36368f));
             break;
         case EDITING:
             // Red - Editing their own beatmap.
-            g->setColor(0xff933838);
+            g->setColor(rgb(0x933838));
             break;
         case TESTING:
             // Purple - Test playing a beatmap in the editor.
-            g->setColor(0xff913791);
+            g->setColor(rgb(0x913791));
             break;
         case SUBMITTING:
             // Turquoise - Submitting (either uploading or updating) the beatmap that they have made.
             // We use a darker hue since we don't have text shadow.
-            g->setColor(0xff528d6a);
+            g->setColor(rgb(0x528d6a));
             break;
         case MODDING:
             // Green - Modding or editing someone else's beatmap.
-            g->setColor(0xff348a34);
+            g->setColor(rgb(0x348a34));
             break;
         case MULTIPLAYER:
             // Brown - User is in multiplayer, but not playing.
-            g->setColor(0xff8e5d18);
+            g->setColor(rgb(0x8e5d18));
             break;
         case MULTIPLAYING:
             // Yellow - Currently playing in multiplayer.
-            g->setColor(0xffc9ad00);
+            g->setColor(rgb(0xc9ad00));
             break;
         case AFK:
             // Black - Inactive or away from keyboard (afk).
-            g->setColor(0xff313131);
-            break;
-            g->setColor(0xff);
-            break;
-            g->setColor(0xff);
+            g->setColor(rgb(0x313131));
             break;
         case IDLE:
         case OSU_DIRECT:
         default:
             // Dark Blue - Player is currently idle or not doing anything or just chatting.
-            g->setColor(0xff091b47);
+            g->setColor(rgb(0x091b47));
             break;
     }
     g->fillRect(this->getPos(), this->getSize());
@@ -160,7 +156,7 @@ void UserCard2::draw() {
     }
 
     // draw user icon
-    g->setColor(0xff1a1a1a);
+    g->setColor(rgb(0x1a1a1a));
     g->fillRect(this->getPos().x + AVATAR_MARGIN, this->getPos().y + AVATAR_MARGIN, this->avatar->getSize().x,
                 this->avatar->getSize().y);
     this->avatar->draw_avatar(1.f);
@@ -187,7 +183,7 @@ void UserCard2::draw() {
 
         g->scale(scale, scale);
         g->translate(this->getPos().x + xCounter, this->getPos().y + yCounter);
-        g->setColor(UIUserLabel::getUserColor(this->info).value_or(0xffffffff));
+        g->setColor(UIUserLabel::getUserColor(this->info).value_or(Colors::WHITE));
         g->drawString(usernameFont, this->info->name);
     }
     g->popTransform();
@@ -199,7 +195,7 @@ void UserCard2::draw() {
     if(this->info->global_rank > 0) {
         const std::string rank = fmt::format("#{}", this->info->global_rank);
         g->pushTransform();
-        g->setColor(0xffcccccc);
+        g->setColor(rgb(0xcccccc));
         g->scale(status_scale, status_scale);
         g->translate(
             this->getPos().x + this->getSize().x - AVATAR_MARGIN * 2 - font->getStringWidth(rank) * status_scale,
@@ -215,7 +211,7 @@ void UserCard2::draw() {
         yCounter += (font->getHeight() * status_scale * 1.5);
 
         g->pushTransform();
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->scale(status_scale, status_scale);
         g->translate(this->getPos().x + xCounter, this->getPos().y + yCounter);
         g->drawString(font, line);

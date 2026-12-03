@@ -147,14 +147,14 @@ void EditorScreen::draw() {
     const vec2 center = this->getPos() + this->getSize() / 2.f;
     McFont *reasonFont = osu->getSubTitleFont();
     McFont *hintFont = engine->getDefaultFont();
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         g->translate(std::round(center.x - reasonFont->getStringWidth(reason) / 2.f), std::round(center.y));
         g->drawString(reasonFont, reason);
     }
     g->popTransform();
-    g->setColor(0xffaaaaaa);
+    g->setColor(rgb(0xaaaaaa));
     g->pushTransform();
     {
         g->translate(std::round(center.x - hintFont->getStringWidth(hint) / 2.f),

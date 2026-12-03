@@ -59,7 +59,7 @@ class CBaseUISelectableTextView : public CBaseUIScrollView {
     void onCapturedMouseMove() override;
     void onCapturedMoveThrough() override;
 
-    Color selectionColor{0xff2a5a9a};
+    Color selectionColor{rgb(0x2a5a9a)};
 
    private:
     // a position in the text: run index + byte offset into it (x = that boundary's offset in font units, derived

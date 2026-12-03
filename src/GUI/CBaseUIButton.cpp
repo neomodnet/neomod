@@ -51,7 +51,7 @@ CBaseUIButton *CBaseUIButton::setBackgroundColor(Color backgroundColor) {
 }
 CBaseUIButton *CBaseUIButton::setTextColor(Color textColor) {
     this->textColor = textColor;
-    this->textBrightColor = this->textDarkColor = 0;
+    this->textBrightColor = this->textDarkColor = std::nullopt;
     return this;
 }
 CBaseUIButton *CBaseUIButton::setTextBrightColor(Color textBrightColor) {
@@ -163,10 +163,10 @@ void CBaseUIButton::drawText() {
             g->translate((i32)(this->getPos().x + xPosAdd),
                          (i32)(this->getPos().y + this->getSize().y / 2.f + this->fStringHeight / 2.f));
 
-            const Color actualTextColor{this->textBrightColor ? this->textBrightColor : this->textColor};
+            const Color actualTextColor = this->textBrightColor.value_or(this->textColor);
             if(this->bDrawShadow) {
                 const f32 shadowOffset = std::round((f32)this->font->getDPI() / 96.f);  // NOTE: abusing font dpi
-                const Color shadowColor{this->textDarkColor ? this->textDarkColor : Colors::invert(this->textColor)};
+                const Color shadowColor = this->textDarkColor.value_or(Colors::invert(this->textColor));
                 g->drawString(this->font, this->getText(),
                               TextFX{.col_text = actualTextColor, .col_shadow = shadowColor, .offs_px = shadowOffset});
             } else {

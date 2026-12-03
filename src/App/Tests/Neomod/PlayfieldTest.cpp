@@ -154,7 +154,7 @@ void PlayfieldTest::drawCorpusFrame() {
 }
 
 void PlayfieldTest::draw() {
-    g->setColor(0xff000000);
+    g->setColor(Colors::BLACK);
     g->fillRect(0, 0, engine->getScreenWidth(), engine->getScreenHeight());
     if(!m_skin->isReady()) return;
 
@@ -167,7 +167,7 @@ void PlayfieldTest::draw() {
     this->drawAt((i32)m_timeMS);
 
     McFont *font = engine->getDefaultFont();
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         g->translate(12, font->getHeight() + 10);

@@ -245,7 +245,7 @@ void BeatmapInterface::drawBackground() {
         int y = 50;
 
         if(this->bIsPaused) {
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->fillRect(50, y, 15, 50);
             g->fillRect(50 + 50 - 15, y, 15, 50);
         }
@@ -253,14 +253,14 @@ void BeatmapInterface::drawBackground() {
         y += 100;
 
         if(this->bIsWaiting) {
-            g->setColor(0xff00ff00);
+            g->setColor(Colors::GREEN);
             g->fillRect(50, y, 50, 50);
         }
 
         y += 100;
 
         if(this->bIsPlaying) {
-            g->setColor(0xff0000ff);
+            g->setColor(Colors::BLUE);
             g->fillRect(50, y, 50, 50);
         }
 
@@ -271,7 +271,7 @@ void BeatmapInterface::drawBackground() {
             const u32 lastHitObject = this->judge->getHitObjectsSortedByEndTime().back();
             if(objects.finished[lastHitObject] &&
                this->fCurMusicPos > objects.endTimes[lastHitObject] + (i32)cv::end_skip_time.getInt()) {
-                g->setColor(0xff00ffff);
+                g->setColor(rgb(0x00ffff));
                 g->fillRect(50, y, 50, 50);
             }
 
@@ -760,7 +760,7 @@ bool BeatmapInterface::start() {
 
     if(this->beatmap->getLocalOffset() != 0)
         ui->getNotificationOverlay()->addNotification(
-            fmt::format("Using local beatmap offset ({} ms)", this->beatmap->getLocalOffset()), 0xffffffff, false,
+            fmt::format("Using local beatmap offset ({} ms)", this->beatmap->getLocalOffset()), Colors::WHITE, false,
             0.75f);
 
     osu->iQuickSaveMS = 0;  // reset
@@ -1095,8 +1095,9 @@ bool BeatmapInterface::failPlay(bool force_death) {
 
         if(cv::drain_kill_notification_duration.getFloat() > 0.0f) {
             if(!osu->getScore()->hasDied())
-                ui->getNotificationOverlay()->addNotification("You have failed, but you can keep playing!", 0xffffffff,
-                                                              false, cv::drain_kill_notification_duration.getFloat());
+                ui->getNotificationOverlay()->addNotification("You have failed, but you can keep playing!",
+                                                              Colors::WHITE, false,
+                                                              cv::drain_kill_notification_duration.getFloat());
         }
     }
 
@@ -1605,7 +1606,7 @@ void BeatmapInterface::draw() {
     if(cv::mod_fps.getBool()) {
         const int length = 15;
         vec2 center = this->osuCoords2Pixels(vec2(GameRules::OSU_COORD_WIDTH / 2, GameRules::OSU_COORD_HEIGHT / 2));
-        g->setColor(0xff777777);
+        g->setColor(rgb(0x777777));
         g->drawLine(center.x, (int)(center.y - length), center.x, (int)(center.y + length + 1));
         g->drawLine((int)(center.x - length), center.y, (int)(center.x + length + 1), center.y);
     }
@@ -1634,7 +1635,7 @@ void BeatmapInterface::draw() {
     // debug stuff
     if(cv::debug_hiterrorbar_misaims.getBool()) {
         for(const u32 misaimObject : this->judge->getMisaimObjects()) {
-            g->setColor(0xbb00ff00);
+            g->setColor(rgba(0x00ff00, 0xbb));
             vec2 pos = this->osuCoords2Pixels(this->judge->getHitObjects()[misaimObject].getRawPosAt(0));
             g->fillRect(pos.x - 50, pos.y - 50, 100, 100);
         }
@@ -1643,7 +1644,7 @@ void BeatmapInterface::draw() {
     // this is barely even useful for debugging in its current state, don't use it
     if(cv::debug_draw_gameplay_clicks.getBool()) {
         for(auto &click : this->all_clicks) {
-            g->setColor(0xbb0000ff);
+            g->setColor(rgba(0x0000ff, 0xbb));
             g->fillRect(click.cursorPos.x - 2, click.cursorPos.y - 2, 4, 4);
         }
     }
@@ -1747,7 +1748,7 @@ void BeatmapInterface::drawContinue() {
     g->popTransform();
 
     // unpause click message
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         g->scale(unpauseScale, unpauseScale);

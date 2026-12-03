@@ -232,11 +232,11 @@ class CBaseUIScrollView : public CBaseUIElement {
     void scrollToXInt(int scrollPosX, bool animated = true, bool slow = true);
 
     // vars
-    Color backgroundColor{0xff000000};
-    Color frameColor{0xffffffff};
-    Color frameBrightColor{0};
-    Color frameDarkColor{0};
-    Color scrollbarColor{0xaaffffff};
+    Color backgroundColor{Colors::BLACK};
+    Color frameColor{Colors::WHITE};
+    Color frameBrightColor{};
+    Color frameDarkColor{};
+    Color scrollbarColor{rgba(0xffffff, 0xaa)};
 
     AnimVec2D vScrollPos{1., 1.};
     dvec2 vScrollPosBackup{0., 0.};

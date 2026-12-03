@@ -44,7 +44,7 @@ void EmojiRenderTest::draw() {
     };
 
     // -- emoji basics --
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     drawLine(m_font16, "😀🎉🌍🔥"sv);
     drawLine(m_font24, "😀🎉🌍🔥"sv);
 
@@ -52,14 +52,14 @@ void EmojiRenderTest::draw() {
     drawLine(m_font24, "Hello 👋 World 🌍"sv);
 
     // colored text (emoji should stay unmodified)
-    g->setColor(0xffff4444);
+    g->setColor(rgb(0xff4444));
     drawLine(m_font24, "Red text 🔥"sv);
-    g->setColor(0xff44ff44);
+    g->setColor(rgb(0x44ff44));
     drawLine(m_font24, "Green text 🎉"sv);
 
     // -- shadow effects --
     y += 10.f;
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
 
     // hard shadow (text only)
     drawLine(m_font24, "Hard shadow"sv,
@@ -133,14 +133,14 @@ void EmojiRenderTest::draw() {
 
     // -- misc --
     y += 10.f;
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     drawLine(m_font24, "Misc: ✅ ❌ ✨ ☀️"sv);
 
     // stress: a window sliding over the emoji blocks, more glyphs than the 96pt font's atlas has room for at its
     // maximum size, so it grows all the way and then evicts
     if(m_stress) {
         constexpr u32 FIRST = 0x1F300, RANGE = 0x700, PER_ROW = 10, ROWS = 4;
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         for(u32 row = 0; row < ROWS; row++) {
             std::u32string line;
             for(u32 i = 0; i < PER_ROW; i++) {
@@ -161,7 +161,7 @@ void EmojiRenderTest::draw() {
     }
 
     // instructions
-    g->setColor(0xaa888888);
+    g->setColor(rgba(0x888888, 0xaa));
     g->pushTransform();
     g->translate(x, (f32)engine->getScreenHeight() - 30.f);
     g->drawString(m_font16, "Press TAB to toggle atlas view, S to toggle the glyph stress test"sv);

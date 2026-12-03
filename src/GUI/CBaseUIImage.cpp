@@ -30,7 +30,7 @@ CBaseUIImage::CBaseUIImage(const std::string& imageResourceName, float xPos, flo
 
     this->frameColor = argb(255, 255, 255, 255);
     this->backgroundColor = argb(255, 0, 0, 0);
-    this->color = 0xffffffff;
+    this->color = Colors::WHITE;
 
     this->bDrawFrame = false;
     this->bDrawBackground = false;

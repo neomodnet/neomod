@@ -108,7 +108,7 @@ void UIModList::setMods(const Replay::Mods &mods) {
 }
 
 void UIModList::draw() {
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     vec2 mod_pos = this->getPos();
 
     const auto *skin = osu->getSkin();
@@ -206,7 +206,7 @@ RoomScreen::RoomScreen() : UIScreen() {
     this->settings = new CBaseUIScrollView(0, 0, 0, 0, "room_settings");
     this->settings->setDrawFrame(false);  // it's off by 1 pixel, turn it OFF
     this->settings->setDrawBackground(true);
-    this->settings->setBackgroundColor(0xdd000000);
+    this->settings->setBackgroundColor(rgba(0x000000, 0xdd));
     this->settings->setHorizontalScrolling(false);
     this->addBaseUIElement(this->settings);
 
@@ -218,23 +218,23 @@ RoomScreen::RoomScreen() : UIScreen() {
     this->room_name_ipt->setText(_("Multiplayer room"));
 
     this->change_password_btn = new UIButton(0, 0, 0, 0, "change_password_btn", _("Change password"));
-    this->change_password_btn->setColor(0xff0c7c99);
+    this->change_password_btn->setColor(rgb(0x0c7c99));
     this->change_password_btn->setUseDefaultSkin();
     this->change_password_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onChangePasswordClicked>(this));
 
     INIT_LABEL(this->win_condition, _("Win condition: Score"), false);
     this->change_win_condition_btn = new UIButton(0, 0, 0, 0, "change_win_condition_btn", _("Win condition: Score"));
-    this->change_win_condition_btn->setColor(0xff00d900);
+    this->change_win_condition_btn->setColor(rgb(0x00d900));
     this->change_win_condition_btn->setUseDefaultSkin();
     this->change_win_condition_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onChangeWinConditionClicked>(this));
 
     INIT_LABEL(map_label, _("Beatmap"), true);
     this->select_map_btn = new UIButton(0, 0, 0, 0, "select_map_btn", _("Select map"));
-    this->select_map_btn->setColor(0xff0c7c99);
+    this->select_map_btn->setColor(rgb(0x0c7c99));
     this->select_map_btn->setUseDefaultSkin();
     this->select_map_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onSelectMapClicked>(this));
     this->online_maps_btn = new UIButton(0, 0, 0, 0, "online_maps_btn", _("Download maps"));
-    this->online_maps_btn->setColor(0xff0c7c99);
+    this->online_maps_btn->setColor(rgb(0x0c7c99));
     this->online_maps_btn->setUseDefaultSkin();
     this->online_maps_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onDownloadMapsClicked>(this));
 
@@ -244,7 +244,7 @@ RoomScreen::RoomScreen() : UIScreen() {
 
     INIT_LABEL(mods_label, _("Mods"), true);
     this->select_mods_btn = new UIButton(0, 0, 0, 0, "select_mods_btn", _("Select mods [F1]"));
-    this->select_mods_btn->setColor(0xff0c7c99);
+    this->select_mods_btn->setColor(rgb(0x0c7c99));
     this->select_mods_btn->setUseDefaultSkin();
     this->select_mods_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onSelectModsClicked>(this));
     this->freemod = new UICheckbox(0, 0, 0, 0, "allow_freemod", _("Freemod"));
@@ -255,7 +255,7 @@ RoomScreen::RoomScreen() : UIScreen() {
     INIT_LABEL(this->no_mods_selected, _("No mods selected."), false);
 
     this->ready_btn = new UIButton(0, 0, 0, 0, "start_game_btn", _("Start game"));
-    this->ready_btn->setColor(0xff00d900);
+    this->ready_btn->setColor(rgb(0x00d900));
     this->ready_btn->setUseDefaultSkin();
     this->ready_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onReadyButtonClick>(this));
     this->ready_btn->is_loading = true;
@@ -270,7 +270,7 @@ RoomScreen::RoomScreen() : UIScreen() {
     this->slotlist = new CBaseUIScrollView(50, 90, 0, 0, "slot_list");
     this->slotlist->setDrawFrame(true);
     this->slotlist->setDrawBackground(true);
-    this->slotlist->setBackgroundColor(0xdd000000);
+    this->slotlist->setBackgroundColor(rgba(0x000000, 0xdd));
     this->slotlist->setHorizontalScrolling(false);
     this->addBaseUIElement(this->slotlist);
 
@@ -385,7 +385,7 @@ void RoomScreen::onKeyDown(KeyboardEvent &key) {
         if(last_escape_press + 1.0 < engine->getTime()) {
             last_escape_press = engine->getTime();
             ui->getNotificationOverlay()->addNotification(_("Hit 'Escape' once more to exit this multiplayer match."),
-                                                          0xffffffff, false, 0.75f);
+                                                          Colors::WHITE, false, 0.75f);
         } else {
             this->ragequit();
         }
@@ -535,10 +535,10 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
                 ? std::string{_("Start game")}
                 : tformat("Force start ({:d}/{:d})", nb_ready, BanchoState::room.nb_players);
         this->ready_btn->setText(force_start_str);
-        this->ready_btn->setColor(0xff00d900);
+        this->ready_btn->setColor(rgb(0x00d900));
     } else {
         this->ready_btn->setText(is_ready ? _("Not ready") : _("Ready!"));
-        this->ready_btn->setColor(is_ready ? 0xffd90000 : 0xff00d900);
+        this->ready_btn->setColor(is_ready ? rgb(0xd90000) : rgb(0x00d900));
     }
     PAD(20.f);
     ADD_ELEMENT_WITH_PADDING(this->ready_btn, button_padding * 10, button_padding * 1.5);
@@ -580,14 +580,14 @@ void RoomScreen::updateLayout(vec2 newResolution) {
             nb_shown++;
             const auto *user_info = BANCHO::User::get_user_info(slot.player_id, true);
 
-            auto color = 0xffffffff;
+            Color color = Colors::WHITE;
             std::string username = user_info->name;
             if(slot.is_player_playing()) {
                 username = tformat("[playing] {}", user_info->name);
             } else if(slot.no_map()) {
                 username = tformat("[no map] {}", user_info->name);
             } else if(slot.is_ready()) {
-                color = 0xff00ff00;
+                color = Colors::GREEN;
             }
 
             const f32 SLOT_HEIGHT = 40.f * dpiScale;

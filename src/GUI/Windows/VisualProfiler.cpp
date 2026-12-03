@@ -243,7 +243,7 @@ void VisualProfiler::draw() {
         }
 
         if(this->textLines.size() > 0) {
-            const Color textColor = 0xffffffff;
+            const Color textColor = Colors::WHITE;
             const int margin = cv::vprof_graph_margin.getFloat() * env->getDPIScale();
             const int marginBox = 6 * env->getDPIScale();
 
@@ -260,9 +260,9 @@ void VisualProfiler::draw() {
                                   (textFont->getHeight() * textScale * 1.5f) * (this->textLines.size() - 1);
 
             // draw background
-            g->setColor(0xaa000000);
+            g->setColor(rgba(0x000000, 0xaa));
             g->fillRect(boxX - 1, boxY - 1, boxWidth + 1, boxHeight + 1);
-            g->setColor(0xff777777);
+            g->setColor(rgb(0x777777));
             g->drawRect(boxX - 1, boxY - 1, boxWidth + 1, boxHeight + 1);
 
             // draw text
@@ -305,7 +305,7 @@ void VisualProfiler::draw() {
     if(cv::debug_vprof.getBool()) {
         VPROF_BUDGET("DebugText", VPROF_BUDGETGROUP_DRAW);
 
-        g->setColor(0xffcccccc);
+        g->setColor(rgb(0xcccccc));
         g->pushTransform();
         {
             g->translate(0, this->font->getHeight());
@@ -355,14 +355,14 @@ void VisualProfiler::draw() {
                 std::optional<TextFX> outline = std::nullopt;
                 if(cv::vprof_details_textoutline.getBool()) {
                     outline = TextFX{
-                        .col_text = 0xffcccccc,
+                        .col_text = rgb(0xcccccc),
                         .offs_px = 0.f,
-                        .col_outline = 0xdd111111,
+                        .col_outline = rgba(0x111111, 0xdd),
                         .outline_px = std::round((float)Mc::min(env->getDPI(), this->font->getDPI()) / 96.0f),
                     };
                 }
 
-                g->setColor(0xffcccccc);
+                g->setColor(rgb(0xcccccc));
                 g->pushTransform();
                 {
                     g->translate(0, this->font->getHeight());
@@ -401,13 +401,13 @@ void VisualProfiler::draw() {
                          (mouse->isMiddleDown() ? mouse->getPos().y - engine->getScreenHeight() : 0);
 
         // draw background
-        g->setColor(0xaa000000);
+        g->setColor(rgba(0x000000, 0xaa));
         g->fillRect(xPos - 1, yPos - 1, width + 1, height + 1);
-        g->setColor(0xff777777);
+        g->setColor(rgb(0x777777));
         g->drawRect(xPos - 1, yPos - 1, width + 1, height + 1);
 
         // draw lines
-        g->setColor(0xff00aa00);
+        g->setColor(rgb(0x00aa00));
         g->pushTransform();
         {
             const int stride = 2 * this->iPrevVaoGroups;
@@ -465,7 +465,7 @@ void VisualProfiler::draw() {
                 if(cv::vprof_spike.getInt() == 1) {
                     const int margin = 6 * env->getDPIScale();
 
-                    g->setColor(0xffcccccc);
+                    g->setColor(rgb(0xcccccc));
                     g->pushTransform();
                     {
                         g->translate((int)(xPos + margin), (int)(yPos - 2 * margin));
@@ -556,23 +556,23 @@ void VisualProfiler::tick() {
             if(strcmp(group.name, VPROF_BUDGETGROUP_ROOT) ==
                0)  // NOTE: VPROF_BUDGETGROUP_ROOT is used for drawing the profiling overhead time if
                    // cv::vprof_graph_draw_overhead is enabled
-                group.color = 0xffffffff;
+                group.color = Colors::WHITE;
             else if(strcmp(group.name, VPROF_BUDGETGROUP_SLEEP) == 0)
-                group.color = 0xff5555bb;
+                group.color = rgb(0x5555bb);
             else if(strcmp(group.name, VPROF_BUDGETGROUP_BETWEENFRAMES) == 0)
-                group.color = 0xff7777bb;
+                group.color = rgb(0x7777bb);
             else if(strcmp(group.name, VPROF_BUDGETGROUP_EVENTS) == 0)
-                group.color = 0xffffff00;
+                group.color = rgb(0xffff00);
             else if(strcmp(group.name, VPROF_BUDGETGROUP_UPDATE) == 0)
-                group.color = 0xff00bb00;
+                group.color = rgb(0x00bb00);
             else if(strcmp(group.name, VPROF_BUDGETGROUP_DRAW) == 0) {
-                group.color = 0xffbf6500;
+                group.color = rgb(0xbf6500);
                 this->iDrawGroupID = group.id;
             } else if(strcmp(group.name, VPROF_BUDGETGROUP_DRAW_SWAPBUFFERS) == 0) {
-                group.color = 0xffff0000;
+                group.color = Colors::RED;
                 this->iDrawSwapBuffersGroupID = group.id;
             } else
-                group.color = 0xff00ffff;  // default to turquoise
+                group.color = rgb(0x00ffff);  // default to turquoise
 
             this->groups.push_back(group);
         }

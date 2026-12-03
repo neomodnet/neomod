@@ -343,8 +343,8 @@ struct UniformCache {
     f32 borderSizeMultiplier{-1.0f};
 
     // uniforms that change often (colors)
-    Color lastBorderColor{0};
-    Color lastBodyColor{0};
+    Color lastBorderColor{};
+    Color lastBodyColor{};
 
     bool needsConfigUpdate{true};  // for convar-based uniforms
 };
@@ -486,7 +486,7 @@ void render_fields(uSz first) {
         // only the composite areas have to start out empty: clearing the whole target instead makes tile-based GPUs
         // clear and store every tile of it
         g->setBlending(false);
-        g->setColor(0);
+        g->setColor({});
         for(uSz i = first; i < s_batch.residentEnd; ++i) {
             if(s_batch.entries[i].debug) continue;
             const McIRect &area = s_batch.entries[i].area;

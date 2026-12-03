@@ -55,7 +55,7 @@ void UserCard::draw() {
         this->avatar->setSize(iconWidth, iconHeight);
         this->avatar->draw_avatar(1.f);
     } else {
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->pushClipRect(McRect(this->getPos().x + 1, this->getPos().y + 2, iconWidth, iconHeight));
         g->pushTransform();
         {
@@ -87,7 +87,7 @@ void UserCard::draw() {
 
         g->scale(scale, scale);
         g->translate((int)(this->getPos().x + iconWidth + usernamePaddingLeft), yCounter);
-        g->setColor(UIUserLabel::getUserColor(BANCHO::User::try_get_user_info(this->user_id)).value_or(0xffffffff));
+        g->setColor(UIUserLabel::getUserColor(BANCHO::User::try_get_user_info(this->user_id)).value_or(Colors::WHITE));
         g->drawString(usernameFont, this->getText());
     }
     g->popTransform();
@@ -113,7 +113,7 @@ void UserCard::draw() {
 
             g->scale(scale, scale);
             g->translate((int)(this->getPos().x + iconWidth + usernamePaddingLeft), yCounter);
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             if(cv::user_draw_pp.getBool()) g->drawString(performanceFont, performanceString);
 
             yCounter += performanceFont->getHeight() * scale + paddingMiddle;
@@ -140,7 +140,7 @@ void UserCard::draw() {
             // HACK: Horizontal scaling a bit so font size is closer to stable
             g->scale(scale * 0.9f, scale);
             g->translate((int)(this->getPos().x + iconWidth + usernamePaddingLeft), yCounter);
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             if(cv::user_draw_level.getBool()) g->drawString(scoreFont, scoreString);
         }
         g->popTransform();
@@ -150,13 +150,13 @@ void UserCard::draw() {
             const float barBorder = 1.f;
             const float barHeight = (int)(this->getSize().y - 2 * barBorder) * 0.15f;
             const float barWidth = (int)((this->getSize().x - 2 * barBorder) * 0.61f);
-            g->setColor(0xff272727);  // WYSI
+            g->setColor(rgb(0x272727));  // WYSI
             g->fillRect(this->getPos().x + this->getSize().x - barWidth - barBorder - 1,
                         this->getPos().y + this->getSize().y - barHeight - barBorder, barWidth, barHeight);
-            g->setColor(0xff888888);
+            g->setColor(rgb(0x888888));
             g->drawRect(this->getPos().x + this->getSize().x - barWidth - barBorder - 1,
                         this->getPos().y + this->getSize().y - barHeight - barBorder, barWidth, barHeight);
-            g->setColor(0xffbf962a);
+            g->setColor(rgb(0xbf962a));
             g->fillRect(this->getPos().x + this->getSize().x - barWidth - barBorder - 1,
                         this->getPos().y + this->getSize().y - barHeight - barBorder,
                         barWidth * Mc::clamp<float>(this->fPercentToNextLevel, 0.0f, 1.0f), barHeight);
@@ -193,12 +193,12 @@ void UserCard::draw() {
                 g->translate((int)textPos.x, (int)textPos.y);
 
                 g->translate(1, 1);
-                g->setColor(Color(0xff000000).setA((f32)this->fPPDeltaAnim));
+                g->setColor(rgba(0x000000, (f32)this->fPPDeltaAnim));
 
                 g->drawString(deltaFont, performanceDeltaString);
 
                 g->translate(-1, -1);
-                g->setColor(Color(this->fPPDelta > 0.0f ? 0xff00ff00 : 0xffff0000).setA((f32)this->fPPDeltaAnim));
+                g->setColor(Color(this->fPPDelta > 0.0f ? Colors::GREEN : Colors::RED).setA((f32)this->fPPDeltaAnim));
 
                 g->drawString(deltaFont, performanceDeltaString);
             }

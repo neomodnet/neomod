@@ -41,7 +41,7 @@ void UIRankingScreenRankingPanel::draw() {
     const int globalYOffset = Osu::getUIScale(globalYOffsetRaw);
 
     // draw score
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     float scale = Osu::getImageScale(score0img, 20.0f) * globalScoreScale;
     g->pushTransform();
     {

@@ -14,6 +14,7 @@
 
 #include "BaseEnvironment.h"
 #include "ModernGraphicsShared.h"
+#include "Color.h"
 
 class DirectX11Shader;
 
@@ -53,9 +54,10 @@ class DirectX11Interface final : public ModernGraphicsShared {
    public:
     struct SimpleVertex {
         vec3 pos;
-        vec4 col;
+        Color col;
         vec2 tex;
     };
+    static_assert(sizeof(SimpleVertex) == 24);
 
    public:
     DirectX11Interface(HWND hwnd);
@@ -279,7 +281,7 @@ class DirectX11Interface final : public ModernGraphicsShared {
 
     // persistent vars
     DirectX11Shader *activeShader{nullptr};
-    Color color{(Color)-1};
+    Color color{Colors::WHITE};
     bool bVSync{false};
     bool bColorInversion{false};
     bool bTexturingEnabled{false};

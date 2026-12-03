@@ -6,18 +6,17 @@
 #include "Registration.h"
 #include "UIScreen.h"
 #include "Algorithms.h"
+#include "Color.h"
 
 #include <functional>
 #include <memory>
 #include <string_view>
 
-enum ToastTypeColor : u32 {
-    CHAT_TOAST = 0xff8a2be2,
-    INFO_TOAST = 0xffffdd00,
-    ERROR_TOAST = 0xffdd0000,
-    SUCCESS_TOAST = 0xff00ff00,
-    STATUS_TOAST = 0xff003bff,
-};
+inline constexpr Color CHAT_TOAST = rgb(0x8a2be2);
+inline constexpr Color INFO_TOAST = rgb(0xffdd00);
+inline constexpr Color ERROR_TOAST = rgb(0xdd0000);
+inline constexpr Color SUCCESS_TOAST = Colors::GREEN;
+inline constexpr Color STATUS_TOAST = rgb(0x003bff);
 
 class ToastElement final : public CBaseUIButton {
     NOCOPY_NOMOVE(ToastElement)
@@ -70,7 +69,7 @@ class NotificationOverlay final : public UIScreen {
     Mc::Registration addToast(std::string text, Color borderColor, ToastClickCallback callback,
                               ToastElement::TYPE type = ToastElement::TYPE::SYSTEM);
 
-    void addNotification(std::string text, Color textColor = 0xffffffff, bool waitForKey = false,
+    void addNotification(std::string text, Color textColor = Colors::WHITE, bool waitForKey = false,
                          float duration = -1.0f);
 
     void stopWaitingForKey();

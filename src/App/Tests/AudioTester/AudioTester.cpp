@@ -360,7 +360,7 @@ void AudioTesterImpl::drawBassComparison(float startY) {
 
     const float lineH = font->getHeight() * 1.5f;
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         g->translate(20.0f, startY + font->getHeight());
@@ -369,10 +369,10 @@ void AudioTesterImpl::drawBassComparison(float startY) {
         g->translate(0, lineH * 1.2f);
 
         if(m_compState == COMP_IDLE) {
-            g->setColor(0xffaaaaaa);
+            g->setColor(rgb(0xaaaaaa));
             g->drawString(font, "Press B to start (plays muted audio through both engines, ~20s)");
         } else if(!m_compDone) {
-            g->setColor(0xffffff66);
+            g->setColor(rgb(0xffff66));
             if(m_compSpeedIdx < static_cast<int>(std::size(COMP_SPEEDS))) {
                 auto status = fmt::format("Testing speed {:.2f}x ({:d}/{:d})... {:s}", COMP_SPEEDS[m_compSpeedIdx],
                                           m_compSpeedIdx + 1, static_cast<int>(std::size(COMP_SPEEDS)),
@@ -403,13 +403,13 @@ void AudioTesterImpl::drawBassComparison(float startY) {
                 auto line = fmt::format("{:.2f}x | {:>+8.2f}ms  | {:>+7.2f}ms", cr.speed, cr.avgDiffS * 1000.0,
                                         baselined * 1000.0);
 
-                g->setColor(std::abs(baselined) < 0.003 ? 0xffffffff : 0xffff8888);
+                g->setColor(std::abs(baselined) < 0.003 ? Colors::WHITE : rgb(0xff8888));
                 g->drawString(font, line);
                 g->translate(0, lineH);
             }
 
             g->translate(0, lineH * 0.5f);
-            g->setColor(0xffaaaaaa);
+            g->setColor(rgb(0xaaaaaa));
             g->drawString(font,
                           fmt::format("Baseline (1.0x raw diff): {:>+.2f}ms | Press B to re-run", baseline * 1000.0));
             g->translate(0, lineH);
@@ -457,9 +457,10 @@ Sound *AudioTester::getSound(ActionSound action) const {
     return nullptr;
 }
 void AudioTester::showNotification(const NotificationInfo &notif) {
-    debugLog("text: {} color: {} duration: {} class: {} preset: {} cb: {:p}", notif.text, notif.custom_color,
-             notif.duration, static_cast<size_t>(notif.nclass), static_cast<size_t>(notif.preset),
-             fmt::ptr(&notif.callback));
+    const Color color = notif.custom_color;
+    debugLog("text: {} color: {:02x}{:02x}{:02x}{:02x} duration: {} class: {} preset: {} cb: {:p}", notif.text, color.r,
+             color.g, color.b, color.a, notif.duration, static_cast<size_t>(notif.nclass),
+             static_cast<size_t>(notif.preset), fmt::ptr(&notif.callback));
     if(notif.callback) {
         notif.callback();
     }

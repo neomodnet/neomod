@@ -137,7 +137,9 @@ std::string dumpGameLoad(const std::string &path, const std::string &relative, s
                    static_cast<int>(c.error.errc), c.version, c.AR, c.CS, c.OD, c.HP, c.stackLeniency,
                    c.sliderMultiplier, c.sliderTickRate, c.defaultSampleSet, c.totalBreakDuration);
     for(const auto &b : c.breaks) fmt::format_to(std::back_inserter(out), "brk {} {}\n", b.startTime, b.endTime);
-    for(const auto col : c.combocolors) fmt::format_to(std::back_inserter(out), "col {:08x}\n", col);
+    for(const auto col : c.combocolors) {
+        fmt::format_to(std::back_inserter(out), "col {:02x}{:02x}{:02x}{:02x}\n", col.a, col.r, col.g, col.b);
+    }
     for(const auto &tp : c.timingpoints) {
         fmt::format_to(std::back_inserter(out), "tp {} {} {} {} {} {} {}\n", tp.offset, tp.msPerBeat, tp.sampleSet,
                        tp.sampleIndex, tp.volume, tp.uninherited, tp.kiai);

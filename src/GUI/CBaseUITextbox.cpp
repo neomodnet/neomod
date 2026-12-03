@@ -104,10 +104,10 @@ CBaseUITextbox::CBaseUITextbox(float xPos, float yPos, float xSize, float ySize,
     : CBaseUIElement(xPos, yPos, xSize, ySize, std::move(name)) {
     this->font = engine->getDefaultFont();
 
-    this->textColor = this->frameColor = this->caretColor = 0xffffffff;
-    this->backgroundColor = 0xff000000;
-    this->frameBrightColor = 0;
-    this->frameDarkColor = 0;
+    this->textColor = this->frameColor = this->caretColor = Colors::WHITE;
+    this->backgroundColor = Colors::BLACK;
+    this->frameBrightColor = {};
+    this->frameDarkColor = {};
 
     this->bDrawFrame = true;
     this->bDrawBackground = true;
@@ -155,7 +155,7 @@ void CBaseUITextbox::draw() {
 
     // draw base frame
     if(this->bDrawFrame) {
-        if(this->frameDarkColor != 0 || this->frameBrightColor != 0)
+        if(this->frameDarkColor != Color{} || this->frameBrightColor != Color{})
             g->drawRect(this->getPos(), this->getSize(), this->frameDarkColor, this->frameBrightColor,
                         this->frameBrightColor, this->frameDarkColor);
         else {

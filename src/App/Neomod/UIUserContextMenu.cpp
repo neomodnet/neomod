@@ -78,19 +78,19 @@ void UIUserContextMenuScreen::open(i32 user_id, bool is_song_browser_button) {
     // offline user switcher (own card only)
     if(!BanchoState::is_online() && user_id == BanchoState::get_uid()) {
         auto *header = this->menu->addButtonJustified(_("Switch User:"));
-        header->setTextColor(0xff888888);
-        header->setTextDarkColor(0xff000000);
+        header->setTextColor(rgb(0x888888));
+        header->setTextDarkColor(Colors::BLACK);
         header->setEnabled(false);
 
         for(const auto &name : db->getPlayerNamesWithScoresForUserSwitcher()) {
             auto *nameButton = this->menu->addButton(name, UA_SWITCH_USER);
-            if(name == cv::name.getString()) nameButton->setTextBrightColor(0xff00ff00);
+            if(name == cv::name.getString()) nameButton->setTextBrightColor(Colors::GREEN);
         }
 
         CBaseUIButton *spacer = this->menu->addButton("---");
         spacer->setEnabled(false);
-        spacer->setTextColor(0xff888888);
-        spacer->setTextDarkColor(0xff000000);
+        spacer->setTextColor(rgb(0x888888));
+        spacer->setTextDarkColor(Colors::BLACK);
 
         this->menu->addButton(_("Set custom name"), UA_CHANGE_NAME);
     }
@@ -257,19 +257,19 @@ void UIUserContextMenuScreen::on_action(std::string_view text, int user_action) 
 
                 CBaseUIButton *spacer = this->menu->addButton("---");
                 spacer->setEnabled(false);
-                spacer->setTextColor(0xff888888);
-                spacer->setTextDarkColor(0xff000000);
+                spacer->setTextColor(rgb(0x888888));
+                spacer->setTextDarkColor(Colors::BLACK);
 
                 this->menu->addTextbox(cv::name.getString(), UA_SWITCH_USER)->setCursorPosRight();
 
                 spacer = this->menu->addButton("---");
                 spacer->setEnabled(false);
-                spacer->setTextColor(0xff888888);
-                spacer->setTextDarkColor(0xff000000);
+                spacer->setTextColor(rgb(0x888888));
+                spacer->setTextDarkColor(Colors::BLACK);
 
                 CBaseUIButton *hint = this->menu->addButton(_("(Press ENTER to confirm.)"), UA_SWITCH_USER);
-                hint->setTextColor(0xff555555);
-                hint->setTextDarkColor(0xff000000);
+                hint->setTextColor(rgb(0x555555));
+                hint->setTextDarkColor(Colors::BLACK);
             }
             if(this->from_user_button) {
                 auto userPos = osu->getUserButton()->getPos();

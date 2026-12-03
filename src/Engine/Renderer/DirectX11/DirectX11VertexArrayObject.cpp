@@ -115,12 +115,7 @@ void DirectX11VertexArrayObject::init() {
         for(size_t i = 0; i < finalVertices.size(); i++) {
             this->convertedVertices[i].pos = finalVertices[i];
 
-            if(hasColors) {
-                const Color clr = finalColors[Mc::min(i, maxColorIndex)];
-                this->convertedVertices[i].col = vec4(clr.Rf(), clr.Gf(), clr.Bf(), clr.Af());
-            } else {
-                this->convertedVertices[i].col = vec4(1.0f, 1.0f, 1.0f, 1.0f);
-            }
+            this->convertedVertices[i].col = hasColors ? finalColors[Mc::min(i, maxColorIndex)] : Colors::WHITE;
 
             // TODO: multitexturing
             if(hasTexCoords0) this->convertedVertices[i].tex = finalTexcoords[i];

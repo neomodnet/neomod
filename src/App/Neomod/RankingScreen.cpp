@@ -67,8 +67,8 @@ class RankingScreenIndexLabel final : public CBaseUILabel {
         if(!this->bVisible || !this->bVisible2) return;
 
         // draw background gradient
-        const Color topColor = 0xdd634e13;
-        const Color bottomColor = 0xdd785f15;
+        const Color topColor = rgba(0x634e13, 0xdd);
+        const Color bottomColor = rgba(0x785f15, 0xdd);
         g->fillGradient(this->getPos(), this->getSize(), topColor, topColor, bottomColor, bottomColor);
 
         // draw ranking index text
@@ -81,7 +81,7 @@ class RankingScreenIndexLabel final : public CBaseUILabel {
             g->translate((int)(this->getPos().x + this->getSize().x / 2 - this->fStringWidth * scale / 2),
                          (int)(this->getPos().y + this->getSize().y / 2 + this->font->getHeight() * scale / 2));
             g->translate(1, 1);
-            g->setColor(0xff000000);
+            g->setColor(Colors::BLACK);
             g->drawString(this->font, this->sText);
             g->translate(-1, -1);
             g->setColor(this->getTextColor());
@@ -106,8 +106,8 @@ class RankingScreenBottomElement final : public CBaseUILabel {
         if(!this->bVisible || !this->bVisible2) return;
 
         // draw background gradient
-        const Color topColor = 0xdd3a2e0c;
-        const Color bottomColor = 0xdd493a0f;
+        const Color topColor = rgba(0x3a2e0c, 0xdd);
+        const Color bottomColor = rgba(0x493a0f, 0xdd);
         g->fillGradient(this->getPos(), this->getSize(), topColor, topColor, bottomColor, bottomColor);
     }
 
@@ -137,8 +137,8 @@ class RankingScreenOnlinePanel final : public CBaseUIElement {
     void draw() override {
         if(!this->bVisible) return;
 
-        const Color topColor = 0xdd3a2e0c;
-        const Color bottomColor = 0xdd493a0f;
+        const Color topColor = rgba(0x3a2e0c, 0xdd);
+        const Color bottomColor = rgba(0x493a0f, 0xdd);
         g->fillGradient(this->getPos(), this->getSize(), topColor, topColor, bottomColor, bottomColor);
 
         McFont *titleFont = osu->getSongBrowserFontBold();
@@ -226,7 +226,7 @@ struct RankingScreen::RankingScreenImpl {
         this->rankingIndex = new RankingScreenIndexLabel();
         this->rankingIndex->setDrawFrame(false);
         this->rankingIndex->setTextJustification(TEXT_JUSTIFICATION::CENTERED);
-        this->rankingIndex->setTextColor(0xffffcb21);
+        this->rankingIndex->setTextColor(rgb(0xffcb21));
         this->rankings->container.addBaseUIElement(this->rankingIndex);
 
         this->retry_btn = new UIButton(0, 0, 0, 0, "", _("Retry"));
@@ -305,7 +305,7 @@ void RankingScreen::draw() {
         osu->getBackgroundImageHandler()->draw(db->getBeatmapDifficulty(m_impl->storedScore.beatmap_hash));
 
         // draw top black bar
-        g->setColor(0xff000000);
+        g->setColor(Colors::BLACK);
         g->fillRect(0, 0, osu->getVirtScreenWidth(),
                     m_impl->rankingTitle->getSize().y * cv::rankingscreen_topbar_height_percent.getFloat());
     }
@@ -343,7 +343,7 @@ void RankingScreen::draw() {
         const int backgroundWidth = maxStringWidth + 2 * backgroundMargin;
         const int backgroundHeight = experimentalModHeight * m_impl->extraMods.size() + 2 * backgroundMargin;
 
-        g->setColor(0x77000000);
+        g->setColor(rgba(0x000000, 0x77));
         g->fillRect((int)experimentalModPos.x - backgroundMargin,
                     (int)experimentalModPos.y - experimentalModFont->getHeight() - backgroundMargin, backgroundWidth,
                     backgroundHeight);
@@ -355,10 +355,10 @@ void RankingScreen::draw() {
                 const std::string experimentalModName = prefix + enabledExperimentalMod;
 
                 g->translate(1.5f, 1.5f);
-                g->setColor(0xff000000);
+                g->setColor(Colors::BLACK);
                 g->drawString(experimentalModFont, experimentalModName);
                 g->translate(-1.5f, -1.5f);
-                g->setColor(0xffffffff);
+                g->setColor(Colors::WHITE);
                 g->drawString(experimentalModFont, experimentalModName);
                 g->translate(0, experimentalModHeight);
             }
@@ -374,10 +374,10 @@ void RankingScreen::draw() {
         g->pushTransform();
         {
             g->translate((int)ppPos.x + 2, (int)ppPos.y + 2);
-            g->setColor(0xff000000);
+            g->setColor(Colors::BLACK);
             g->drawString(osu->getTitleFont(), ppString);
             g->translate(-2, -2);
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->drawString(osu->getTitleFont(), ppString);
         }
         g->popTransform();
@@ -396,7 +396,7 @@ void RankingScreen::tick() {
 }
 
 void RankingScreen::drawModImage(const SkinImage &image, vec2 &pos, vec2 &max) const {
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     image.draw(vec2(pos.x - image.getSize().x / 2.0f, pos.y));
 
     pos.x -= Osu::getUIScale(20);
@@ -504,8 +504,8 @@ void RankingScreen::setScore(const FinishedScore &newscore) {
 
     if(!sc.has_possible_replay()) {  // e.g. mcosu scores will never have replays
         m_impl->watch_btn->setEnabled(false);
-        m_impl->watch_btn->setTextColor(0xff888888);
-        m_impl->watch_btn->setTextDarkColor(0xff000000);
+        m_impl->watch_btn->setTextColor(rgb(0x888888));
+        m_impl->watch_btn->setTextDarkColor(Colors::BLACK);
     } else {
         m_impl->watch_btn->setEnabled(true);
         // why isnt there just a way to have enabled/disabled buttons present differently
@@ -721,7 +721,7 @@ void RankingScreen::updateLayout() {
 
     m_impl->rankingIndex->setFont(osu->getSongBrowserFont());
     m_impl->rankingIndex->setSize(m_impl->rankings->getSize().x + 2, osu->getVirtScreenHeight() * 0.07f * uiScale);
-    m_impl->rankingIndex->setBackgroundColor(0xff745e13);
+    m_impl->rankingIndex->setBackgroundColor(rgb(0x745e13));
     m_impl->rankingIndex->setRelPosY(m_impl->rankings->getSize().y + 1);
 
     m_impl->rankingBottom->setSize(m_impl->rankings->getSize().x + 2, osu->getVirtScreenHeight() * 0.2f);

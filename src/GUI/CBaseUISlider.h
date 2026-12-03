@@ -139,7 +139,7 @@ class CBaseUISlider : public CBaseUIElement {
     // 0 == no outline
     // size is # of pixels extended out from the line (e.g. size 2 is 5 pixels across)
     int iLineOutlineSize{0};
-    Color outlineColor{0xff000000};
+    Color outlineColor{Colors::BLACK};
 
     bool bDrawFrame;
     bool bDrawBackground;

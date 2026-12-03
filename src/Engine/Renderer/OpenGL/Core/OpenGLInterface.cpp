@@ -376,7 +376,7 @@ void OpenGLInterface::drawImage(const Image *image, AnchorPoint anchor, float ed
         if(image && cv::r_debug_drawimage.getBool()) {
             const vec2 size = image->getSize();
             const vec2 pos = getAnchoredOrigin(anchor, size);
-            this->setColor(0xbbff00ff);
+            this->setColor(rgba(0xff00ff, 0xbb));
             Graphics::drawRectf(pos.x, pos.y, size.x, size.y);
         }
         return;
@@ -423,8 +423,7 @@ void OpenGLInterface::drawImage(const Image *image, AnchorPoint anchor, float ed
         this->smoothClipShader->setUniform2f("rect_min", clipMinX, clipMinY);
         this->smoothClipShader->setUniform2f("rect_max", clipMaxX, clipMaxY);
         this->smoothClipShader->setUniform1f("edge_softness", edgeSoftness);
-        this->smoothClipShader->setUniform4f("col", m_data->color.Rf(), m_data->color.Gf(), m_data->color.Bf(),
-                                             m_data->color.Af());
+        this->smoothClipShader->setUniform4f("col", m_data->color);
     }
 
     image->bind();
@@ -454,7 +453,7 @@ void OpenGLInterface::drawImage(const Image *image, AnchorPoint anchor, float ed
     }
 
     if(cv::r_debug_drawimage.getBool()) {
-        this->setColor(0xbbff00ff);
+        this->setColor(rgba(0xff00ff, 0xbb));
         this->drawRect(x, y, width - 1, height - 1);
     }
 }
@@ -536,30 +535,9 @@ void OpenGLInterface::drawVAO(VertexArrayObject *vao) {
     }
 
     // handle colors
-    static std::vector<Color> swapped_colors;
     if(hasColors) {
-        // check if any color needs conversion (only R and B are swapped)
-        bool needsConversion = false;
-        MC_UNROLL
-        for(size_t i = 0; i < drawCount; ++i) {
-            if(colors[i].r != colors[i].b) {
-                needsConversion = true;
-                break;
-            }
-        }
-        // (create temporary swapped buffer for correct RGBA byte order)
-        // TODO: just store them properly in the first place
         GLStateCache::enableClientState(GL_COLOR_ARRAY);
-        if(needsConversion) {
-            swapped_colors.clear();
-            swapped_colors.reserve(drawCount);
-            for(size_t i = 0; i < drawCount; ++i) {
-                swapped_colors.push_back(abgr(colors[i]));
-            }
-            glColorPointer(4, GL_UNSIGNED_BYTE, 0, swapped_colors.data());
-        } else {
-            glColorPointer(4, GL_UNSIGNED_BYTE, 0, colors.data());
-        }
+        glColorPointer(4, GL_UNSIGNED_BYTE, 0, colors.data());
     } else {
         GLStateCache::disableClientState(GL_COLOR_ARRAY);
     }

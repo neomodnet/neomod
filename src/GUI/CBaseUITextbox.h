@@ -173,7 +173,7 @@ class CBaseUITextbox : public CBaseUIElement, public TextInputClient {
     Color frameDarkColor;
     Color caretColor;
     Color backgroundColor;
-    Color selectionColor{0xff56bcff};
+    Color selectionColor{rgb(0x56bcff)};
 
     // between the left edge and the text (negative: ui_textbox_text_offset_x)
     int iTextOffsetX{-1};

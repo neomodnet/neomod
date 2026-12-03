@@ -41,7 +41,7 @@ void UIRankingScreenInfoLabel::draw() {
     const f32 fontHeight = this->font->getHeight();
 
     // draw title
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         const f32 scale = globalScale;
@@ -53,7 +53,7 @@ void UIRankingScreenInfoLabel::draw() {
     g->popTransform();
 
     // draw subtitle
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         const f32 scale = this->fSubTitleScale * globalScale;
@@ -69,7 +69,7 @@ void UIRankingScreenInfoLabel::draw() {
     g->popTransform();
 
     // draw subsubtitle (player text + datetime)
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         const f32 scale = this->fSubTitleScale * globalScale;

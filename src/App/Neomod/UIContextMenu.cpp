@@ -41,7 +41,7 @@ void UIContextMenuButton::draw() {
     const std::string glyph = UniString::to_utf8(std::u32string_view{&Icons::TIMES, 1});
     const McRect rect = this->getRemoveRect();
     const float scale = rect.getSize().y * 0.5f / iconFont->getHeight();
-    g->setColor(this->isMouseInsideRemove() ? 0xffff4444 : 0xff888888);
+    g->setColor(this->isMouseInsideRemove() ? rgb(0xff4444) : rgb(0x888888));
     g->pushTransform();
     {
         g->scale(scale, scale);
@@ -189,7 +189,7 @@ void UIContextMenu::draw() {
 
         if(this->highlighted != nullptr) {
             g->pushClipRect(this->searchList->getRect());
-            g->setColor(Color(0xff404040).setA((f32)this->fAnimation));
+            g->setColor(rgba(0x404040, (f32)this->fAnimation));
             g->fillRect(this->getPos().x + 1, this->highlighted->getPos().y, this->getSize().x - 1,
                         this->highlighted->getSize().y);
             g->popClipRect();

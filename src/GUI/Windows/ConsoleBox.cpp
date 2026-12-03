@@ -82,7 +82,7 @@ void ConsoleBox::drawLogOverlay() {
 
     const int shadowOffset = 1 * logScale;
 
-    g->setColor(0xff000000);
+    g->setColor(Colors::BLACK);
     const float alpha =
         1.0f - (this->fLogYPos / (this->logFont->getHeight() * (cv::console_overlay_lines.getInt() + 1)));
     if(this->fLogYPos != 0.0f) g->setAlpha(alpha);
@@ -98,7 +98,7 @@ void ConsoleBox::drawLogOverlay() {
     }
     g->popTransform();
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     if(this->fLogYPos != 0.0f) g->setAlpha(alpha);
 
     g->pushTransform();

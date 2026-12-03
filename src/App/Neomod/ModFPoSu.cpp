@@ -179,22 +179,22 @@ void ModFPoSu::draw() {
                         vec3 pos = vec3(0, 0, 0);
                         float length = 1.0f;
 
-                        lineVAO.addColor(0xffff0000);
+                        lineVAO.addColor(Colors::RED);
                         lineVAO.addVertex(pos.x, pos.y, pos.z);
-                        lineVAO.addColor(0xffff0000);
+                        lineVAO.addColor(Colors::RED);
                         lineVAO.addVertex(pos.x + length, pos.y, pos.z);
 
-                        lineVAO.addColor(0xff00ff00);
+                        lineVAO.addColor(Colors::GREEN);
                         lineVAO.addVertex(pos.x, pos.y, pos.z);
-                        lineVAO.addColor(0xff00ff00);
+                        lineVAO.addColor(Colors::GREEN);
                         lineVAO.addVertex(pos.x, pos.y + length, pos.z);
 
-                        lineVAO.addColor(0xff0000ff);
+                        lineVAO.addColor(Colors::BLUE);
                         lineVAO.addVertex(pos.x, pos.y, pos.z);
-                        lineVAO.addColor(0xff0000ff);
+                        lineVAO.addColor(Colors::BLUE);
                         lineVAO.addVertex(pos.x, pos.y, pos.z + length);
                     }
-                    g->setColor(0xffffffff);
+                    g->setColor(Colors::WHITE);
                     g->drawVAO(&lineVAO);
                 }
 
@@ -215,7 +215,7 @@ void ModFPoSu::draw() {
                             }
                             g->setWorldMatrixMul(modelMatrix);
 
-                            g->setColor(0xffffffff);
+                            g->setColor(Colors::WHITE);
                             skybox.bind();
                             {
                                 m_impl->skyboxModel->draw3D();
@@ -258,7 +258,7 @@ void ModFPoSu::draw() {
             {
                 osu->getPlayfieldBuffer()->bind();
                 {
-                    g->setColor(0xffffffff);
+                    g->setColor(Colors::WHITE);
                     g->drawVAO(m_impl->vao);
                 }
                 osu->getPlayfieldBuffer()->unbind();

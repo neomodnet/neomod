@@ -97,7 +97,7 @@ void UISearchOverlay::draw() {
     }
 
     // draw text
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         g->translate(lineX, lineY);
@@ -106,10 +106,10 @@ void UISearchOverlay::draw() {
         g->pushTransform();
         {
             g->translate(1, 1);
-            g->setColor(0xff000000);
+            g->setColor(Colors::BLACK);
             g->drawString(searchTextFont, searchText1);
             g->translate(-1, -1);
-            g->setColor(0xff00ff00);
+            g->setColor(Colors::GREEN);
             g->drawString(searchTextFont, searchText1);
 
             if(hasHardcodedSearch) {
@@ -118,10 +118,10 @@ void UISearchOverlay::draw() {
                     g->translate(searchText1Width, 0);
 
                     g->translate(1, 1);
-                    g->setColor(0xff000000);
+                    g->setColor(Colors::BLACK);
                     g->drawString(searchTextFont, this->sHardcodedSearchString);
                     g->translate(-1, -1);
-                    g->setColor(0xff34ab94);
+                    g->setColor(rgb(0x34ab94));
                     g->drawString(searchTextFont, this->sHardcodedSearchString);
                 }
                 g->popTransform();
@@ -132,11 +132,11 @@ void UISearchOverlay::draw() {
             g->translate((int)searchText1Width, 0);
             const std::string_view shown = drawnText.empty() ? std::string_view{searchText2} : drawnText;
             g->translate(1, 1);
-            g->setColor(0xff000000);
+            g->setColor(Colors::BLACK);
             g->drawString(searchTextFont, shown);
 
             g->translate(-1, -1);
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->drawString(searchTextFont, shown);
 
             // what the IME composes after the search text is underlined, the part it converts thicker
@@ -163,13 +163,13 @@ void UISearchOverlay::draw() {
             g->translate(1, 1);
 
             if(this->bSearching) {
-                g->setColor(0xff000000);
+                g->setColor(Colors::BLACK);
                 g->drawString(searchTextFont, searchingText2);
                 g->translate(-1, -1);
-                g->setColor(0xffffffff);
+                g->setColor(Colors::WHITE);
                 g->drawString(searchTextFont, searchingText2);
             } else {
-                g->setColor(0xff000000);
+                g->setColor(Colors::BLACK);
                 g->drawString(searchTextFont, this->iNumFoundResults > -1
                                                   ? (this->iNumFoundResults > 0
                                                          ? fmt::format("{:d} match{:s} found!", this->iNumFoundResults,
@@ -177,7 +177,7 @@ void UISearchOverlay::draw() {
                                                          : noMatchesFoundText1)
                                                   : noMatchesFoundText2);
                 g->translate(-1, -1);
-                g->setColor(0xffffffff);
+                g->setColor(Colors::WHITE);
                 g->drawString(searchTextFont, this->iNumFoundResults > -1
                                                   ? (this->iNumFoundResults > 0
                                                          ? fmt::format("{:d} match{:s} found!", this->iNumFoundResults,

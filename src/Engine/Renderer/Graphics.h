@@ -35,7 +35,7 @@ class Graphics {
     struct RectOptions {
         float x{0.f}, y{0.f}, width{0.f}, height{0.f}, lineThickness{1.f};
         float cornerRadius{0.f};
-        Color top{(Color)-1}, right{(Color)-1}, bottom{(Color)-1}, left{(Color)-1};
+        Color top{Colors::WHITE}, right{Colors::WHITE}, bottom{Colors::WHITE}, left{Colors::WHITE};
         bool withColor{false};
     };
 
@@ -87,8 +87,9 @@ class Graphics {
                               Color bottomLeftColor, Color bottomRightColor) = 0;
 
     // passthroughs to convert various kinds of arguments to the base implementation
-    inline void drawRectf(float x, float y, float width, float height, bool withColor = false, Color top = -1,
-                          Color right = -1, Color bottom = -1, Color left = -1) {
+    inline void drawRectf(float x, float y, float width, float height, bool withColor = false,
+                          Color top = Colors::WHITE, Color right = Colors::WHITE, Color bottom = Colors::WHITE,
+                          Color left = Colors::WHITE) {
         return this->drawRectf(RectOptions{.x = x,
                                            .y = y,
                                            .width = width,

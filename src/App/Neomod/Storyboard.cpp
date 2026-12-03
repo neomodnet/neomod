@@ -1462,7 +1462,7 @@ void Storyboard::draw(Layer first, Layer last, const View &view) const {
         if(batchAdditive) g->setBlendMode(DrawBlendMode::ALPHA);
         quads.clear();
     };
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
 
     for(auto layer = (uSz)first; layer <= (uSz)last; layer++) {
         if(((Layer)layer == Layer::FAIL && sb.passing) || ((Layer)layer == Layer::PASS && !sb.passing)) continue;

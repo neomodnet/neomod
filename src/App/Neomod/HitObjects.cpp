@@ -90,7 +90,7 @@ void HitObjectDrawing::drawHitResult(const PlayfieldView &view, vec2 pos, LiveHi
     // determine color/transparency
     {
         if(!cv::hitresult_delta_colorize.getBool() || result == LiveHitResult::HIT_MISS)
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
         else {
             // NOTE: hitDeltaRangePercent is within -1.0f to 1.0f
             // -1.0f means early miss
@@ -958,7 +958,7 @@ void Circle::drawHitCircleNumber(const Skin *skin, f32 numberScale, f32 overlapS
     // set color
     // g->setColor(argb(1.0f, colorRGBMultiplier, colorRGBMultiplier, colorRGBMultiplier)); // see
     // https://github.com/ppy/osu/issues/24506
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     if(cv::circle_number_rainbow.getBool()) {
         const f64 frequency = 0.3;
         const f64 time = engine->getTime() * 20.0;
@@ -1055,7 +1055,7 @@ void drawCircleObject(const PlayfieldView &view, HitObjects &objects, uSz index)
     if(l.trailAlpha > 0.0f) {
         skin->i_hitcircleoverlay.setAnimationTimeOffset(skin->anim_speed, animTimeOffset);
         Circle::drawCircleIn(view, objects.positions[index], objects.comboNumbers[index], objects.colorCounters[index],
-                             0xffffffff, 1.0f, l.trailAlpha, l.trailAlpha, true, false);
+                             Colors::WHITE, 1.0f, l.trailAlpha, l.trailAlpha, true, false);
         return;
     }
 
@@ -1331,7 +1331,7 @@ void drawSliderObject(const PlayfieldView &view, HitObjects &objects, uSz index,
         const f32 sliderSnake = snakeRange(objects, index).second;
 
         // draw slider ticks
-        Color tickColor = 0xffffffff;
+        Color tickColor = Colors::WHITE;
         tickColor = Colors::scale(tickColor, l.hittableDimRGBColorMultiplierPct);
         const f32 tickImageScale =
             (view.getHitcircleDiameter() / (16.0f * (skin->i_slider_score_point.scale()))) * 0.125f;
@@ -1407,7 +1407,7 @@ void drawSliderObject(const PlayfieldView &view, HitObjects &objects, uSz index,
         skin->i_hitcircleoverlay.setAnimationTimeOffset(skin->anim_speed, animTimeOffset);
         skin->i_slider_start_circle_overlay2.setAnimationTimeOffset(skin->anim_speed, animTimeOffset);
         Circle::drawCircleIn(view, s.pointAt(0.0f), objects.comboNumbers[index], objects.colorCounters[index],
-                             0xffffffff, 1.0f, l.trailAlpha, l.trailAlpha, true, true);
+                             Colors::WHITE, 1.0f, l.trailAlpha, l.trailAlpha, true, true);
     }
 
     if(drawParts) {
@@ -1418,10 +1418,10 @@ void drawSliderObject(const PlayfieldView &view, HitObjects &objects, uSz index,
         if(reverseEnd || reverseStart) {
             // if the combo color is nearly white, blacken the reverse arrow
             Color comboColor = view.getComboColor(objects.colorCounters[index], objects.colorOffsets[index]);
-            Color reverseArrowColor = 0xffffffff;
+            Color reverseArrowColor = Colors::WHITE;
             if((comboColor.Rf() + comboColor.Gf() + comboColor.Bf()) / 3.0f >
                cv::slider_reverse_arrow_black_threshold.getFloat())
-                reverseArrowColor = 0xff000000;
+                reverseArrowColor = Colors::BLACK;
 
             reverseArrowColor = Colors::scale(reverseArrowColor, l.hittableDimRGBColorMultiplierPct);
 
@@ -1597,7 +1597,7 @@ void drawSliderObject2(const PlayfieldView &view, const HitObjects &objects, uSz
         }
         f32 tickAnimationScale = 1.0f + tickAnimation * cv::slider_followcircle_tick_pulse_scale.getFloat();
 
-        g->setColor(Color(0xffffffff).setA(s.followCircleAnimationAlpha));
+        g->setColor(rgba(0xffffff, s.followCircleAnimationAlpha));
 
         skin->i_slider_follow_circle.setAnimationTimeOffset(skin->anim_speed, objects.clickTimes[index]);
         skin->i_slider_follow_circle.drawRaw(
@@ -1692,7 +1692,7 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
                                                        cv::hitresult_fadeout_duration.getFloat(),
                                                    0.f, 1.f));
         if(osuAlpha > 0.f) {
-            g->setColor(Color(0xffffffff).setA(osuAlpha));
+            g->setColor(rgba(0xffffff, osuAlpha));
             drawSprite(skin->i_spinner_osu, windowPos(0.f, -68.f), spinnerScale / skin->i_spinner_osu.scale());
         }
     }
@@ -1722,8 +1722,8 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
 
     // spun out / autopilot spinners are drawn dimmed
     const Color tint = l.tint                                                                    ? *l.tint
-                       : flags::any<ModFlags::SpunOut | ModFlags::Autopilot>(view.getModFlags()) ? Color(0xff808080)
-                                                                                                 : Color(0xffffffff);
+                       : flags::any<ModFlags::SpunOut | ModFlags::Autopilot>(view.getModFlags()) ? rgb(0x808080)
+                                                                                                 : Colors::WHITE;
 
     // "SPIN!" starts fading out on the first (half) spin, but not before 500 ms in, and "CLEAR!" can't show up before
     // that either
@@ -1732,7 +1732,7 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
 
     if(skin->o_spinner_fade_playfield) {
         // black bars above and below the spinner-background, covering the rest of stable's 4:3 window
-        g->setColor(Color(0xff000000).setA(alpha));
+        g->setColor(rgba(0x000000, alpha));
         g->fillRect(windowPos(-320.f, -248.f), vec2{640.f, 29.f} * windowScale);
         g->fillRect(windowPos(-320.f, 213.f), vec2{640.f, 19.f} * windowScale);
     }
@@ -1834,7 +1834,7 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
         }
 
         if(skin->i_spinner_middle2 != MISSING_TEXTURE) {
-            g->setColor(Color(0xffffffff).setA(alpha));
+            g->setColor(rgba(0xffffff, alpha));
             drawSprite(skin->i_spinner_middle2, center, spinnerScale / skin->i_spinner_middle2.scale() * finishScale,
                        s.drawRot);
         }
@@ -1858,7 +1858,7 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
         const f32 bounce = t < 240.f ? std::lerp(2.f, 0.8f, easeOut(t / 240.f))
                                      : std::lerp(0.8f, 1.f, Mc::clamp<f32>((t - 240.f) / 160.f, 0.f, 1.f));
 
-        g->setColor(Color(0xffffffff).setA(fadeIn * fadeOut));
+        g->setColor(rgba(0xffffff, fadeIn * fadeOut));
         drawSprite(skin->i_spinner_clear, windowPos(0.f, -104.f),
                    spinnerScale / skin->i_spinner_clear.scale() * bounce);
     }
@@ -1889,7 +1889,7 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
         }
 
         if(spinAlpha > 0.f) {
-            g->setColor(Color(0xffffffff).setA(spinAlpha));
+            g->setColor(rgba(0xffffff, spinAlpha));
             drawSprite(skin->i_spinner_spin, windowPos(0.f, 116.f), spinnerScale / skin->i_spinner_spin.scale());
         }
     }
@@ -1944,8 +1944,8 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
     } else if(l.deltaMS < 0 && cv::skin_always_draw_spinner_rpm.getBool()) {
         McFont *rpmFont = engine->getDefaultFont();
         const f32 stringWidth = rpmFont->getStringWidth("RPM: 477");
-        g->setColor(Color(0xffffffff)
-                        .setA(l.alphaWithoutHidden * l.alphaWithoutHidden * l.alphaWithoutHidden * alphaMultiplier));
+        g->setColor(
+            rgba(0xffffff, l.alphaWithoutHidden * l.alphaWithoutHidden * l.alphaWithoutHidden * alphaMultiplier));
 
         g->pushTransform();
         {
@@ -2402,7 +2402,7 @@ void drawFollowPoints(const PlayfieldView &view, const HitObjects &objects, uSz 
                     alpha = 0.0f;
 
                 // draw it
-                g->setColor(Color(0xffffffff).setA(alpha));
+                g->setColor(rgba(0xffffff, alpha));
 
                 g->pushTransform();
                 {

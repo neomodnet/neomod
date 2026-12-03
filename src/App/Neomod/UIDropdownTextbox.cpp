@@ -27,7 +27,7 @@ void UIDropdownTextbox::draw() {
     McFont *iconFont = osu->getFontIcons();
     const std::string glyph = UniString::to_utf8(std::u32string_view{&Icons::CARET_DOWN, 1});
     const float scale = rect.getSize().y * 0.5f / iconFont->getHeight();
-    g->setColor(this->isMouseInsideDropdown() ? 0xffffffff : 0xffaaaaaa);
+    g->setColor(this->isMouseInsideDropdown() ? Colors::WHITE : rgb(0xaaaaaa));
     g->pushTransform();
     {
         g->scale(scale, scale);

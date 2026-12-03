@@ -185,7 +185,7 @@ void CBaseUIScrollView::draw() {
 
     // draw base frame
     if(this->bDrawFrame) {
-        if(this->frameDarkColor != 0 || this->frameBrightColor != 0)
+        if(this->frameDarkColor != Color{} || this->frameBrightColor != Color{})
             g->drawRect(this->getPos(), this->getSize(), this->frameDarkColor, this->frameBrightColor,
                         this->frameBrightColor, this->frameDarkColor);
         else {

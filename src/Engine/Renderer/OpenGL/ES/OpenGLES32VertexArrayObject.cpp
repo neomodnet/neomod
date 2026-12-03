@@ -54,17 +54,12 @@ void OpenGLES32VertexArrayObject::init() {
             for(size_t i = 0; i < this->partialUpdateColorIndices.size(); i++) {
                 const int offsetIndex = this->partialUpdateColorIndices[i];
 
-                this->colors[offsetIndex] = abgr(this->colors[offsetIndex]);
-
                 // group by continuous chunks to reduce calls
                 int numContinuousIndices = 1;
                 while((i + 1) < this->partialUpdateColorIndices.size()) {
                     if((this->partialUpdateColorIndices[i + 1] - this->partialUpdateColorIndices[i]) == 1) {
                         numContinuousIndices++;
                         i++;
-
-                        this->colors[this->partialUpdateColorIndices[i]] =
-                            abgr(this->colors[this->partialUpdateColorIndices[i]]);
                     } else
                         break;
                 }
@@ -100,11 +95,6 @@ void OpenGLES32VertexArrayObject::init() {
     // build and fill color buffer
     if(this->colors.size() > 0) {
         m_iNumColors = this->colors.size();
-
-        // convert ARGB to ABGR for OpenGL
-        for(auto &color : this->colors) {
-            color = abgr(color);
-        }
 
         glGenBuffers(1, &m_iColorBuffer);
         glBindBuffer(GL_ARRAY_BUFFER, m_iColorBuffer);

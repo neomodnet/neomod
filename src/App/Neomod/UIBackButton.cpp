@@ -28,7 +28,7 @@ void UIBackButton::draw() {
     // draw button image
     g->pushTransform();
     {
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
 
         const SkinImage &backimg =
             this->bUseDefaultBack ? osu->getSkin()->i_menu_back2_DEFAULTSKIN : osu->getSkin()->i_menu_back2;

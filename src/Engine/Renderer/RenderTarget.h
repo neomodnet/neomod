@@ -67,8 +67,8 @@ class RenderTarget : public Resource {
     vec2 vPos{0.f};
     vec2 vSize{0.f};
 
-    Color color{static_cast<uint32_t>(-1)};
-    Color clearColor{0};
+    Color color{Colors::WHITE};
+    Color clearColor{};
 
     MultisampleType multiSampleType;
 };

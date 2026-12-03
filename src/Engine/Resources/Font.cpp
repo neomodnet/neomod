@@ -529,11 +529,9 @@ void McFontImpl::drawStringShadered(const TextFX &sc) {
     const float atlasH = static_cast<float>(m_textureAtlas->getAtlasImage()->getHeight());
 
     s_textShader->enable();
-    s_textShader->setUniform4f("col", sc.col_text.Rf(), sc.col_text.Gf(), sc.col_text.Bf(), sc.col_text.Af());
-    s_textShader->setUniform4f("col_shadow", sc.col_shadow.Rf(), sc.col_shadow.Gf(), sc.col_shadow.Bf(),
-                               sc.col_shadow.Af());
-    s_textShader->setUniform4f("col_outline", sc.col_outline.Rf(), sc.col_outline.Gf(), sc.col_outline.Bf(),
-                               sc.col_outline.Af());
+    s_textShader->setUniform4f("col", sc.col_text);
+    s_textShader->setUniform4f("col_shadow", sc.col_shadow);
+    s_textShader->setUniform4f("col_outline", sc.col_outline);
     s_textShader->setUniform4f("params", sc.offs_px / atlasW, sc.offs_px / atlasH, sc.outline_px / atlasW,
                                sc.outline_px / atlasH);
     s_textShader->setUniform4f("params2", sc.shadow_softness_px / atlasW, sc.shadow_softness_px / atlasH, 0.f, 0.f);
@@ -1819,7 +1817,7 @@ void McFont::cleanupSharedResources() {
 void McFont::drawTextureAtlas() const {
     if(!this->isReady()) return;
     // debug
-    g->setColor((Color)-1);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     {
         const auto *img = pImpl->m_textureAtlas->getAtlasImage();

@@ -32,7 +32,7 @@ void ConsoleTextbox::drawText() {
        keyboard->getComposition(this) == nullptr) {
         const std::string_view top = this->suggestions->getTopCommand();
         if(top.starts_with(this->text)) {
-            g->setColor(0xff666666);
+            g->setColor(rgb(0x666666));
             g->pushTransform();
             {
                 g->translate((int)(this->getPos().x + this->iTextAddX + this->fTextScrollAddX),
@@ -146,7 +146,7 @@ class ConsoleSuggestionButton final : public CBaseUIButton {
                                        helpTextSeparatorStringWidth * scale),
                                  (int)(this->getPos().y + this->getSize().y / 2.0f + this->fStringHeight / 2.0f -
                                        this->font->getHeight() * (1.0f - scale) / 2.0f));
-                    g->setColor(0xff666666);
+                    g->setColor(rgb(0x666666));
                     g->drawString(this->font, helpTextSeparator);
                     g->translate(helpTextOffset * scale, 0);
                     g->drawString(this->font, this->sHelpText);
@@ -233,10 +233,10 @@ std::string ConsoleSuggestionList::cycle(int dir) {
     for(int i = 0; i < count; i++) {
         auto *button = static_cast<CBaseUIButton *>(buttons[i]);
         if(i == this->iSelected) {
-            button->setTextColor(0xff00ff00);
-            button->setTextDarkColor(0xff000000);
+            button->setTextColor(Colors::GREEN);
+            button->setTextDarkColor(Colors::BLACK);
         } else
-            button->setTextColor(0xffffffff);
+            button->setTextColor(Colors::WHITE);
     }
     this->scrollToElement(buttons[this->iSelected]);
 

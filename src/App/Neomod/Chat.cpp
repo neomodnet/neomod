@@ -152,7 +152,7 @@ ChatChannel::ChatChannel(Chat *chat, std::string name_arg) {
 
     this->ui = new ChatLogView();
     this->ui->setDrawFrame(false);
-    this->ui->setBackgroundColor(0xdd000000);
+    this->ui->setBackgroundColor(rgba(0x000000, 0xdd));
     this->ui->setHorizontalScrolling(false);
     this->ui->setDrawScrollbars(true);
     this->ui->setAutoscroll(true);
@@ -182,7 +182,7 @@ void ChatChannel::onChannelButtonClick(CBaseUIButton * /*btn*/) {
 
 void ChatChannel::add_message(ChatMessage msg) {
     const float line_height = 20.f * ((f32)chat_font->getDPI() / 96.f);
-    const Color system_color = 0xffffff00;
+    const Color system_color = rgb(0xffff00);
 
     float x = 10;
 
@@ -210,7 +210,7 @@ void ChatChannel::add_message(ChatMessage msg) {
     if(!is_system_message) {
         float name_width = chat_font->getStringWidth(msg.author_name);
         auto user_box = new UIUserLabel(msg.author_id, msg.author_name);
-        user_box->setTextColor(0xff2596be);
+        user_box->setTextColor(rgb(0x2596be));
         user_box->setPos(x, this->y_total);
         user_box->setSize(name_width, line_height);
         this->ui->addRun(user_box, "");
@@ -406,14 +406,14 @@ Chat::Chat() : UIScreen() {
 
     this->join_channel_btn = new UIButton(0, 0, 0, 0, "chat_join_channel", "+");
     this->join_channel_btn->setUseDefaultSkin();
-    this->join_channel_btn->setColor(0xffd9d948);
+    this->join_channel_btn->setColor(rgb(0xd9d948));
     this->join_channel_btn->setSize(this->button_height + 2, this->button_height + 2);
     this->join_channel_btn->setClickCallback(SA::MakeDelegate<&Chat::askWhatChannelToJoin>(this));
     this->button_container->addBaseUIElement(this->join_channel_btn);
 
     this->user_sort_btn = new UIButton(0, 0, 0, 0, "chat_user_sort", "");
     this->user_sort_btn->setUseDefaultSkin();
-    this->user_sort_btn->setColor(0xff2a8a8a);
+    this->user_sort_btn->setColor(rgb(0x2a8a8a));
     this->user_sort_btn->setVisible(false);
     this->user_sort_btn->setClickCallback(
         [] { cv::chat_userlist_sort.setValue((cv::chat_userlist_sort.getInt() + 1) % 2); });
@@ -423,13 +423,13 @@ Chat::Chat() : UIScreen() {
     this->input_box = new CBaseUITextbox(0, 0, 0, 0, "chat_input");
     this->input_box->setDrawFrame(false);
     this->input_box->setDrawBackground(true);
-    this->input_box->setBackgroundColor(0xdd000000);
+    this->input_box->setBackgroundColor(rgba(0x000000, 0xdd));
     this->addBaseUIElement(this->input_box);
 
     this->user_list = new CBaseUIScrollView(0, 0, 0, 0, "chat_user_list");
     this->user_list->setDrawFrame(false);
     this->user_list->setDrawBackground(true);
-    this->user_list->setBackgroundColor(0xcc000000);
+    this->user_list->setBackgroundColor(rgba(0x000000, 0xcc));
     this->user_list->setHorizontalScrolling(false);
     this->user_list->setDrawScrollbars(true);
     this->user_list->setVisible(false);
@@ -1258,12 +1258,12 @@ void Chat::updateButtonLayout(vec2 screen) {
         btn->setSize(button_width + border, this->button_height + border);
 
         if(this->selected_channel->name == btn->getText()) {
-            btn->setColor(0xffc9c9c9);
+            btn->setColor(rgb(0xc9c9c9));
         } else {
             if(chan->read) {
-                btn->setColor(0xff20265e);
+                btn->setColor(rgb(0x20265e));
             } else {
-                btn->setColor(0xff677abc);
+                btn->setColor(rgb(0x677abc));
             }
         }
 

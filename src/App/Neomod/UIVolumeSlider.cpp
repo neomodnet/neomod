@@ -38,7 +38,7 @@ UIVolumeSlider::UIVolumeSlider(float xPos, float yPos, float xSize, float ySize,
         }
     }
 
-    this->setFrameColor(0xff7f7f7f);
+    this->setFrameColor(rgb(0x7f7f7f));
 }
 
 UIVolumeSlider::~UIVolumeSlider() = default;
@@ -69,7 +69,7 @@ void UIVolumeSlider::drawBlock() {
             g->scale(scale, scale);
             g->translate(std::round(blockCenter.x - iconFont->getStringWidth(glyph) * scale / 2.0f),
                          std::round(blockCenter.y + glyphHeight * scale / 2.0f));
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->drawString(iconFont, glyph);
         }
         g->popTransform();
@@ -85,7 +85,7 @@ void UIVolumeSlider::drawBlock() {
             g->scale((this->vBlockSize.y / img->getSize().x) * scaleMultiplier,
                      (this->vBlockSize.y / img->getSize().y) * scaleMultiplier);
             g->translate(blockCenter.x, blockCenter.y + 1);
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->drawImage(img);
         }
         g->popTransform();
@@ -99,10 +99,10 @@ void UIVolumeSlider::drawBlock() {
     {
         g->translate((int)(this->getPos().x + this->getSize().x + this->getSize().x * 0.0335f),
                      (int)(this->getPos().y + this->getSize().y / 2 + this->font->getHeight() / 2));
-        g->setColor(0xff000000);
+        g->setColor(Colors::BLACK);
         g->translate(1, 1);
         g->drawString(this->font, valueText);
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->translate(-1, -1);
         g->drawString(this->font, valueText);
     }
@@ -119,11 +119,11 @@ void UIVolumeSlider::setSelected(bool selected) {
     this->bSelected = selected;
 
     if(this->bSelected) {
-        this->setFrameColor(0xffffffff);
+        this->setFrameColor(Colors::WHITE);
         this->fSelectionAnim.set(1.0f, 0.1f, anim::QuadOut);
         this->fSelectionAnim.append(0.0f, 0.15f, anim::QuadIn, 0.1f);
     } else {
-        this->setFrameColor(0xff7f7f7f);
+        this->setFrameColor(rgb(0x7f7f7f));
         this->fSelectionAnim.set(0.0f, 0.15f * this->fSelectionAnim, anim::Linear);
     }
 }

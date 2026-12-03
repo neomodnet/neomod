@@ -136,7 +136,7 @@ void Smoke::draw(const Image *image, vec2 origin, vec2 axisX, vec2 axisY) const 
     }
 
     g->setBlendMode(DrawBlendMode::ADDITIVE);
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     image->bind();
     g->drawVAO(&quads);
     image->unbind();

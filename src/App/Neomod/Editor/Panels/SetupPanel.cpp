@@ -287,7 +287,7 @@ SetupPanel::SetupPanel(EditorState &state, CBaseUIPopupLayer &popups)
             fmt::format("editor_setup_colour_{}", i + 1), Step::COLOURS,
             [i](const Document &document) {
                 const std::vector<Color> played = comboColours(document);
-                return i < played.size() ? played[i] : Color{0xff000000};
+                return i < played.size() ? played[i] : Colors::BLACK;
             },
             [this, i](Change &c, Color colour) {
                 const Document &document = *this->state.document;

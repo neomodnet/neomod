@@ -338,7 +338,7 @@ ModSelector::ModSelector() : UIScreen() {
         ->setDrawFrame(false)                                                                         //
         ->setDrawBackground(false)                                                                    //
         ->setText(_("WARNING: Score submission will be disabled due to non-vanilla mod selection."))  //
-        ->setTextColor(0xffff0000)                                                                    //
+        ->setTextColor(Colors::RED)                                                                   //
         ->setTextJustification(TEXT_JUSTIFICATION::CENTERED)                                          //
         ->setVisible(false);                                                                          //
     this->addBaseUIElement(this->nonSubmittableWarning);
@@ -353,11 +353,11 @@ ModSelector::ModSelector() : UIScreen() {
 
     // build action buttons
     this->resetModsButton = this->addActionButton(_("1. Reset All Mods"));
-    this->resetModsButton->setColor(0xffc62b00);
+    this->resetModsButton->setColor(rgb(0xc62b00));
     this->resetModsButton->setClickCallback(SA::MakeDelegate<&ModSelector::resetModsUserInitiated>(this));
     this->closeButton = this->addActionButton(_("2. Close"));
     this->closeButton->setClickCallback(SA::MakeDelegate<&ModSelector::close>(this));
-    this->closeButton->setColor(0xff636363);
+    this->closeButton->setColor(rgb(0x636363));
 
     this->updateButtons(true);
     this->updateLayout();
@@ -519,7 +519,7 @@ void ModSelector::draw() {
 
     // for compact mode (and experimental mods)
     const int margin = 10;
-    const Color backgroundColor = 0x88000000;
+    const Color backgroundColor = rgba(0x000000, 0x88);
 
     const float experimentalModsAnimationTranslation =
         -(this->experimentalContainer->getSize().x + 2.0f) * (1.0f - this->fExperimentalAnimation);
@@ -630,7 +630,7 @@ void ModSelector::draw() {
                     (int)(experimentalTextHeight / 3.0f + Mc::max(0.0f, experimentalModsAnimationTranslation +
                                                                             this->experimentalContainer->getSize().x)),
                     (int)(osu->getVirtScreenHeight() / 2 - experimentalTextWidth / 2));
-                g->setColor(Color(0xff999999).setA(1.0f - this->fExperimentalAnimation * this->fExperimentalAnimation));
+                g->setColor(rgba(0x999999, 1.0f - this->fExperimentalAnimation * this->fExperimentalAnimation));
 
                 g->drawString(experimentalFont, experimentalText);
             }

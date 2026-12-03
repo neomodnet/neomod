@@ -25,7 +25,7 @@ void CBaseUIImageButton::draw() {
     // draw image
     Image *image = resourceManager->getImage(this->sImageResourceName);
     if(image != nullptr) {
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->pushTransform();
 
         // scale

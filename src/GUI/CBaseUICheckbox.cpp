@@ -70,7 +70,7 @@ void CBaseUICheckbox::draw() {
             /// blockBorder*2 + blockSize, this->getPos().y + m_vSize.y/2.0f + m_fStringHeight/2.0f);
 
             g->translate(shadowOffset, shadowOffset);
-            g->setColor(0xff212121);
+            g->setColor(rgb(0x212121));
             g->drawString(this->font, this->getText());
 
             g->translate(-shadowOffset, -shadowOffset);

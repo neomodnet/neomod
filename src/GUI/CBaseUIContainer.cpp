@@ -190,19 +190,19 @@ void CBaseUIContainer::draw() {
 }
 
 void CBaseUIContainer::draw_debug() {
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->drawRect(this->getRect());
 
     if(this->isMouseInside()) {
-        g->setColor(0x44333377);
+        g->setColor(rgba(0x333377, 0x44));
         g->fillRect(this->getRect());
     }
 
-    g->setColor(0xff0000ff);
+    g->setColor(Colors::BLUE);
     for(auto *e : this->vElements) {
         g->drawRect(e->getRect());
         if(e->isMouseInside()) {
-            g->setColor(0x55995555);
+            g->setColor(rgba(0x995555, 0x55));
             g->fillRect(e->getRect());
         }
     }

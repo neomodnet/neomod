@@ -235,7 +235,7 @@ void Database::onDBLoadComplete() {
         ui->getNotificationOverlay()->addNotification(
             this->rescan_created > 0 ? tformat("Added {:d} new beatmapset(s).", this->rescan_created)
                                      : std::string{_("No new beatmaps detected.")},
-            0xff00ff00);
+            Colors::GREEN);
     }
 
     // will find maps/scores needing recalc dynamically

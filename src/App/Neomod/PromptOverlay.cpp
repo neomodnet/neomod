@@ -24,13 +24,13 @@ PromptOverlay::PromptOverlay() : UIScreen() {
     this->addBaseUIElement(this->prompt_input);
 
     this->ok_btn = new UIButton(0, 0, 110, 35, "ok_btn", _("OK"));
-    this->ok_btn->setColor(0xff00d900);
+    this->ok_btn->setColor(rgb(0x00d900));
     this->ok_btn->setUseDefaultSkin();
     this->ok_btn->setClickCallback(SA::MakeDelegate<&PromptOverlay::on_ok>(this));
     this->addBaseUIElement(this->ok_btn);
 
     this->cancel_btn = new UIButton(0, 0, 110, 35, "cancel_btn", _("Cancel"));
-    this->cancel_btn->setColor(0xff0c7c99);
+    this->cancel_btn->setColor(rgb(0x0c7c99));
     this->cancel_btn->setUseDefaultSkin();
     this->cancel_btn->setClickCallback(SA::MakeDelegate<&PromptOverlay::close>(this));
     this->addBaseUIElement(this->cancel_btn);

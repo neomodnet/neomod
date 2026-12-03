@@ -134,7 +134,7 @@ SpectatorScreen::SpectatorScreen() {
     this->background = new CBaseUIScrollView(0, 0, 0, 0, "spectator_bg");
     this->background->setDrawFrame(true);
     this->background->setDrawBackground(true);
-    this->background->setBackgroundColor(0xdd000000);
+    this->background->setBackgroundColor(rgba(0x000000, 0xdd));
     this->background->setHorizontalScrolling(false);
     this->background->setVerticalScrolling(false);
     this->addBaseUIElement(this->background);
@@ -150,7 +150,7 @@ SpectatorScreen::SpectatorScreen() {
 
     this->stop_btn = new UIButton(0, 0, 190, 40, "stop_spec_btn", _("Stop spectating"));
     this->stop_btn->setDrawsOnTop(true);
-    this->stop_btn->setColor(0xff00d900);
+    this->stop_btn->setColor(rgb(0x00d900));
     this->stop_btn->setUseDefaultSkin();
     this->stop_btn->setClickCallback(SA::MakeDelegate<&SpectatorScreen::onStopSpectatingClicked>(this));
     this->addBaseUIElement(this->stop_btn);

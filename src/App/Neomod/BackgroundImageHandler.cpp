@@ -268,7 +268,7 @@ void BGImageHandlerImpl::draw(const Image *image, f32 alpha) const {
     f32 scale = Osu::getImageScaleToFillResolution(image, osu->getVirtScreenSize());
     g->pushTransform();
     {
-        g->setColor(Color(0xff999999).setA(alpha));
+        g->setColor(rgba(0x999999, alpha));
         g->scale(scale, scale);
         g->translate(osu->getVirtScreenWidth() / 2, osu->getVirtScreenHeight() / 2);
         g->drawImage(image);

@@ -105,7 +105,7 @@ void SongDifficultyButton::draw() {
         g->popTransform();
 
         // fill leftover space up to 10 stars total (background stars)
-        g->setColor(0x1effffff);
+        g->setColor(rgba(0xffffff, 0x1e));
         const float backgroundStarScale = 0.6f;
 
         g->setBlendMode(DrawBlendMode::ADDITIVE);

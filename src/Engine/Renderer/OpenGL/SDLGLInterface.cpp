@@ -12,6 +12,7 @@
 #include "Logging.h"
 #include "Environment.h"
 #include "ConVar.h"
+#include "Color.h"
 #include "LaunchArgs.h"
 
 namespace cv {
@@ -118,7 +119,7 @@ bool SDLGLInterface::init() {
 
     if(success) {
         // entirely transparent images are never uploaded, binding them samples this instead of whatever was bound before
-        const u32 noColor = 0x00000000;
+        const Color noColor{};
         glGenTextures(1, &this->transparentTexture);
         glBindTexture(GL_TEXTURE_2D, this->transparentTexture);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);

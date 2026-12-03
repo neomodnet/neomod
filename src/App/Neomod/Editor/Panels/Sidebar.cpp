@@ -60,7 +60,7 @@ class Sidebar::Swatch final : public CBaseUIElement {
                      this->getSize().y - 2.f * inset);
     }
 
-    Color colour{0};
+    Color colour{};
     bool chosen{false};
 
    protected:

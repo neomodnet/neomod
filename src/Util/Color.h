@@ -5,45 +5,22 @@
 
 #include "noinclude.h"
 #include "types.h"
-#include "Algorithms.h"
 
-#ifndef BUILD_TOOLS_ONLY  // avoid an unnecessary dependency on fmt when building tools only
-#include "fmt/format.h"
-#endif
-
+#include <bit>
 #include <cstdint>
-#include <cstring>
 #include <type_traits>
 
 static_assert(true);  // clangd breaks otherwise... lol
 
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wpedantic"
-#elif defined(__clang__)
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wgnu-anonymous-struct"
-#pragma clang diagnostic ignored "-Wnested-anon-types"
-#elif defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable : 4201)  // nonstandard extension used : nameless struct/union
-#endif
-
-#if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && defined(__ORDER_BIG_ENDIAN__)
-#define IS_LITTLE_ENDIAN (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
-#elif defined(__LITTLE_ENDIAN__) || defined(__ARMEL__) || defined(__THUMBEL__) || defined(__AARCH64EL__) || \
-    defined(_MIPSEL) || defined(__MIPSEL) || defined(__MIPSEL__) || defined(__i386) || defined(__i386__) || \
-    defined(__x86_64) || defined(__x86_64__) || defined(_M_IX86) || defined(_M_X64) || defined(_M_AMD64)
-#define IS_LITTLE_ENDIAN 1
-#elif defined(__BIG_ENDIAN__) || defined(__ARMEB__) || defined(__THUMBEB__) || defined(__AARCH64EB__) || \
-    defined(_MIPSEB) || defined(__MIPSEB) || defined(__MIPSEB__)
-#define IS_LITTLE_ENDIAN 0
-#else
-#error "impossible"
-#endif
-
 using Channel = u8;
 namespace Colors {
+
+template <typename T>
+[[nodiscard]] constexpr const T& clamp([[clang::lifetimebound]] const T& v, [[clang::lifetimebound]] const T& lo,
+                                       [[clang::lifetimebound]] const T& hi) {
+    return (v < lo) ? lo : (hi < v) ? hi : v;
+}
+
 template <typename T>
 concept Numeric = std::is_arithmetic_v<T>;
 
@@ -68,174 +45,131 @@ inline constexpr bool argb_compatible_v =
 
 forceinline constexpr Channel to_byte(Numeric auto value) {
     if constexpr(std::is_floating_point_v<decltype(value)>)
-        return static_cast<Channel>(Mc::clamp<decltype(value)>(value, 0, 1) * 255);
+        return static_cast<Channel>(clamp<decltype(value)>(value, 0, 1) * 255);
     else
-        return static_cast<Channel>(Mc::clamp<std::common_type_t<decltype(value), int>>(value, 0, 255));
+        return static_cast<Channel>(clamp<std::common_type_t<decltype(value), int>>(value, 0, 255));
 }
 }  // namespace Colors
 
-// argb colors (TODO: non-argb)
+// the channels are bytes in r, g, b, a order in memory, like RGBA8 pixels and vertex colors
 struct alignas(u32) Color {
-    union {
-#if IS_LITTLE_ENDIAN
-        struct {
-            u8 b, g, r, a;
-        };
-        struct {
-            u8 u4, u3, u2, u1;
-        };
-#else
-        struct {
-            u8 a, r, g, b;
-        };
-        struct {
-            u8 u1, u2, u3, u4;
-        };
-#endif
-        u32 data;
-    };
+    u8 r, g, b, a;
 
-#undef IS_LITTLE_ENDIAN
-
-#define A_ this->a
-#define R_ this->r
-#define G_ this->g
-#define B_ this->b
-
+    // not an aggregate on purpose: Color(0xff112233) would compile and only set r
     constexpr Color() = default;
 
-    constexpr operator u32() const { return data; }
+    friend constexpr bool operator==(Color x, Color y) { return std::bit_cast<u32>(x) == std::bit_cast<u32>(y); }
 
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init, hicpp-member-init)
-    constexpr Color(u32 val) { data = val; }
-    constexpr Color(i32 val) : Color(static_cast<u32>(val)) {}
-    constexpr Color(u8 val) : Color(static_cast<u32>(val)) {}
-    constexpr Color(i8 val) : Color(static_cast<u32>(val)) {}
+    // float accessors (normalized to 0.0-1.0)
+    template <typename T = float>
+    [[nodiscard]] constexpr T Rf() const {
+        return static_cast<T>(static_cast<float>(this->r) / 255.0f);
+    }
+    template <typename T = float>
+    [[nodiscard]] constexpr T Gf() const {
+        return static_cast<T>(static_cast<float>(this->g) / 255.0f);
+    }
+    template <typename T = float>
+    [[nodiscard]] constexpr T Bf() const {
+        return static_cast<T>(static_cast<float>(this->b) / 255.0f);
+    }
+    template <typename T = float>
+    [[nodiscard]] constexpr T Af() const {
+        return static_cast<T>(static_cast<float>(this->a) / 255.0f);
+    }
 
-    template <typename A, typename R, typename G, typename B>
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init, hicpp-member-init)
-    constexpr Color(A a, R r, G g, B b)
-        requires Colors::Numeric<A> && Colors::Numeric<R> && Colors::Numeric<G> && Colors::Numeric<B> &&
-                 Colors::argb_compatible_v<A, R, G, B>
-        : data{(static_cast<u32>(Colors::to_byte(a)) << 24) | (static_cast<u32>(Colors::to_byte(r)) << 16) |
-               (static_cast<u32>(Colors::to_byte(g)) << 8) | static_cast<u32>(Colors::to_byte(b))} {}
-
-    template <typename A, typename R, typename G, typename B>
-    constexpr Color(A a, R r, G g, B b)
-        requires Colors::Numeric<A> && Colors::Numeric<R> && Colors::Numeric<G> && Colors::Numeric<B> &&
-                     (!Colors::argb_compatible_v<A, R, G, B>)
-    = delete; /* ("parameters should have compatible types"); */
-
-    friend constexpr inline bool operator==(Color a, Color b) { return a.data == b.data; }
-    friend constexpr inline bool operator==(Color a, u32 b) { return a.data == b; }
-    friend constexpr inline bool operator==(u32 a, Color b) { return a == b.data; }
-    friend constexpr inline bool operator==(Color a, i32 b) { return a.data == static_cast<u32>(b); }
-    friend constexpr inline bool operator==(i32 a, Color b) { return static_cast<u32>(a) == b.data; }
-
-    // clang-format off
-
-	// float accessors (normalized to 0.0-1.0)
-	template <typename T = float>
-	[[nodiscard]] constexpr T Af() const { return static_cast<T>(static_cast<float>(A_) / 255.0f); }
-	template <typename T = float>
-	[[nodiscard]] constexpr T Rf() const { return static_cast<T>(static_cast<float>(R_) / 255.0f); }
-	template <typename T = float>
-	[[nodiscard]] constexpr T Gf() const { return static_cast<T>(static_cast<float>(G_) / 255.0f); }
-	template <typename T = float>
-	[[nodiscard]] constexpr T Bf() const { return static_cast<T>(static_cast<float>(B_) / 255.0f); }
-
-	template <typename T = Channel>
-	constexpr Color &setA(T a) { data = (data & 0x00FFFFFFu) | (static_cast<u32>(Colors::to_byte(a)) << 24); return *this; }
-	template <typename T = Channel>
-	constexpr Color &setR(T r) { data = (data & 0xFF00FFFFu) | (static_cast<u32>(Colors::to_byte(r)) << 16); return *this; }
-	template <typename T = Channel>
-	constexpr Color &setG(T g) { data = (data & 0xFFFF00FFu) | (static_cast<u32>(Colors::to_byte(g)) << 8); return *this; }
-	template <typename T = Channel>
-	constexpr Color &setB(T b) { data = (data & 0xFFFFFF00u) | static_cast<u32>(Colors::to_byte(b)); return *this; }
-
-    // clang-format on
-#undef A_
-#undef R_
-#undef G_
-#undef B_
+    constexpr Color& setR(Colors::Numeric auto r) {
+        this->r = Colors::to_byte(r);
+        return *this;
+    }
+    constexpr Color& setG(Colors::Numeric auto g) {
+        this->g = Colors::to_byte(g);
+        return *this;
+    }
+    constexpr Color& setB(Colors::Numeric auto b) {
+        this->b = Colors::to_byte(b);
+        return *this;
+    }
+    constexpr Color& setA(Colors::Numeric auto a) {
+        // written as a whole word: a byte store stalls the next read of the whole color
+        constexpr int shift = std::endian::native == std::endian::little ? 24 : 0;
+        return *this = std::bit_cast<Color>((std::bit_cast<u32>(*this) & ~(0xffu << shift)) |
+                                            (static_cast<u32>(Colors::to_byte(a)) << shift));
+    }
 };
+static_assert(sizeof(Color) == 4 && std::is_trivially_copyable_v<Color> && !std::is_aggregate_v<Color>);
 
-// main conversion func
+namespace Colors {
+void hex_color_is_not_0xRRGGBB();  // never defined, calling it ends constant evaluation
+
+// an opaque 0xRRGGBB constant, alpha is always a separate argument
+struct Hex {
+    consteval Hex(u32 value) : value(value) {
+        if(value > 0xffffff) hex_color_is_not_0xRRGGBB();
+    }
+    u32 value;
+};
+}  // namespace Colors
+
+// the names give the order of the parameters. channels are 0-255 integers or 0.0-1.0 floats, alpha may be either
+template <typename R, typename G, typename B, typename A>
+constexpr Color rgba(R r, G g, B b, A a)
+    requires Colors::Numeric<A> && Colors::Numeric<R> && Colors::Numeric<G> && Colors::Numeric<B> &&
+             Colors::argb_compatible_v<A, R, G, B>
+{
+    Color color;  // NOLINT
+    color.r = Colors::to_byte(r);
+    color.g = Colors::to_byte(g);
+    color.b = Colors::to_byte(b);
+    color.a = Colors::to_byte(a);
+    return color;
+}
+
 template <typename A, typename R, typename G, typename B>
 constexpr Color argb(A a, R r, G g, B b) {
-    return Color{a, r, g, b};
+    return rgba(r, g, b, a);
 }
-
-// convenience
-template <typename R, typename G, typename B, typename A>
-constexpr Color rgba(R r, G g, B b, A a) {
-    return Color{a, r, g, b};
-}
-
-constexpr Color argb(Color rgbacol) { return Color{rgbacol.b, rgbacol.a, rgbacol.r, rgbacol.g}; }
-
-// for opengl
-constexpr Color rgba(Color argbcol) { return Color{argbcol.r, argbcol.g, argbcol.b, argbcol.a}; }
-
-// for opengl
-constexpr Color abgr(Color argbcol) { return Color{argbcol.a, argbcol.b, argbcol.g, argbcol.r}; }
 
 template <typename R, typename G, typename B>
 constexpr Color rgb(R r, G g, B b)
     requires Colors::Numeric<R> && Colors::Numeric<G> && Colors::Numeric<B> && Colors::all_compatible_v<R, G, B, R>
 {
-    return {255, Colors::to_byte(r), Colors::to_byte(g), Colors::to_byte(b)};
+    return rgba(Colors::to_byte(r), Colors::to_byte(g), Colors::to_byte(b), Channel{255});
 }
 
-template <typename R, typename G, typename B>
-[[deprecated("parameters should have compatible types")]]
-constexpr Color rgb(R r, G g, B b)
-    requires Colors::Numeric<R> && Colors::Numeric<G> && Colors::Numeric<B> && (!Colors::all_compatible_v<R, G, B, R>)
-{
-    return {255, Colors::to_byte(r), Colors::to_byte(g), Colors::to_byte(b)};
+// rgb(0x0c7c99), rgba(0x0c7c99, 0.5f)
+constexpr Color rgba(Colors::Hex hex, Colors::Numeric auto a) {
+    return rgba(static_cast<u8>(hex.value >> 16), static_cast<u8>(hex.value >> 8), static_cast<u8>(hex.value), a);
 }
+constexpr Color rgb(Colors::Hex hex) { return rgba(hex, Channel{255}); }
 
 namespace Colors {
 constexpr Color scale(Color color, float factor) {
     return argb(color.Af(), color.Rf() * factor, color.Gf() * factor, color.Bf() * factor);
 }
 
-constexpr Color invert(Color color) { return {color.a, 255 - color.r, 255 - color.g, 255 - color.b}; }
+constexpr Color invert(Color color) { return argb(color.a, 255 - color.r, 255 - color.g, 255 - color.b); }
 
 constexpr Color multiply(Color color1, Color color2) {
     return rgb(color1.Rf() * color2.Rf(), color1.Gf() * color2.Gf(), color1.Bf() * color2.Bf());
 }
 
 constexpr Color add(Color color1, Color color2) {
-    return rgb(Mc::clamp(color1.Rf() + color2.Rf(), 0.0f, 1.0f), Mc::clamp(color1.Gf() + color2.Gf(), 0.0f, 1.0f),
-               Mc::clamp(color1.Bf() + color2.Bf(), 0.0f, 1.0f));
+    return rgb(clamp(color1.Rf() + color2.Rf(), 0.0f, 1.0f), clamp(color1.Gf() + color2.Gf(), 0.0f, 1.0f),
+               clamp(color1.Bf() + color2.Bf(), 0.0f, 1.0f));
 }
 
 constexpr Color subtract(Color color1, Color color2) {
-    return rgb(Mc::clamp(color1.Rf() - color2.Rf(), 0.0f, 1.0f), Mc::clamp(color1.Gf() - color2.Gf(), 0.0f, 1.0f),
-               Mc::clamp(color1.Bf() - color2.Bf(), 0.0f, 1.0f));
+    return rgb(clamp(color1.Rf() - color2.Rf(), 0.0f, 1.0f), clamp(color1.Gf() - color2.Gf(), 0.0f, 1.0f),
+               clamp(color1.Bf() - color2.Bf(), 0.0f, 1.0f));
 }
 
+inline constexpr Color BLACK{rgb(0x000000)};
+inline constexpr Color RED{rgb(0xff0000)};
+inline constexpr Color GREEN{rgb(0x00ff00)};
+inline constexpr Color BLUE{rgb(0x0000ff)};
+inline constexpr Color WHITE{rgb(0xffffff)};
+
 }  // namespace Colors
-
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic pop
-#elif defined(__clang__)
-#pragma clang diagnostic pop
-#elif defined(_MSC_VER)
-#pragma warning(pop)
-#endif
-
-#ifndef BUILD_TOOLS_ONLY
-namespace fmt {
-template <>
-struct formatter<Color> : formatter<u32> {
-    template <typename FormatContext>
-    auto format(const Color &col, FormatContext &ctx) const noexcept {
-        return formatter<u32>::format(static_cast<u32>(col), ctx);
-    }
-};
-}  // namespace fmt
-#endif
 
 #endif /* MCENGINE_COLOR_H */

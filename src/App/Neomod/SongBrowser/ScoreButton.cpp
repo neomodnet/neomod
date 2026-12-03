@@ -70,7 +70,7 @@ void ScoreButton::draw() {
     // background
     if(this->style == STYLE::SONG_BROWSER) {
         // XXX: Make it flash with song BPM
-        g->setColor(Color(0xff000000).setA(0.59f * (0.5f + 0.5f * this->fIndexNumberAnim)));
+        g->setColor(rgba(0x000000, 0.59f * (0.5f + 0.5f * this->fIndexNumberAnim)));
 
         const auto &backgroundImage = osu->getSkin()->i_menu_button_bg;
         g->pushTransform();
@@ -83,7 +83,7 @@ void ScoreButton::draw() {
         }
         g->popTransform();
     } else if(this->style == STYLE::TOP_RANKS) {
-        g->setColor(Color(0xff666666).setA(0.59f * (0.5f + 0.5f * this->fIndexNumberAnim)));  // from 33413c to 4e7466
+        g->setColor(rgba(0x666666, 0.59f * (0.5f + 0.5f * this->fIndexNumberAnim)));  // from 33413c to 4e7466
 
         g->fillRect(this->getPos(), this->getSize());
     }
@@ -113,11 +113,11 @@ void ScoreButton::draw() {
                            indexNumberFont->getStringWidth(indexNumberString) * scale / 2.0f),
                      (int)(yPos + this->getSize().y / 2.0f + indexNumberFont->getHeight() * scale / 2.0f));
         g->translate(0.5f, 0.5f);
-        g->setColor(Color(0xff000000).setA(1.0f - (1.0f - this->fIndexNumberAnim)));
+        g->setColor(rgba(0x000000, 1.0f - (1.0f - this->fIndexNumberAnim)));
 
         g->drawString(indexNumberFont, indexNumberString);
         g->translate(-0.5f, -0.5f);
-        g->setColor(Color(0xffffffff).setA(1.0f - (1.0f - this->fIndexNumberAnim) * (1.0f - this->fIndexNumberAnim)));
+        g->setColor(rgba(0xffffff, 1.0f - (1.0f - this->fIndexNumberAnim) * (1.0f - this->fIndexNumberAnim)));
 
         g->drawString(indexNumberFont, indexNumberString);
     }
@@ -134,7 +134,7 @@ void ScoreButton::draw() {
             vec2(this->getSize().x * (1.0f - indexNumberWidthPercent), this->getSize().y * gradeHeightPercent));
         gradeWidth = gradeImg.getSizeBaseRaw().x * scale;
 
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         gradeImg.drawRaw(vec2((int)(this->getPos().x + this->getSize().x * indexNumberWidthPercent + gradeWidth / 2.0f),
                               (int)(this->getPos().y + this->getSize().y / 2.0f)),
                          scale);
@@ -161,11 +161,11 @@ void ScoreButton::draw() {
             (int)(this->getPos().x + this->getSize().x * indexNumberWidthPercent + gradeWidth + gradePaddingRight),
             (int)(yPos + height / 2.0f + usernameFont->getHeight() * scale / 2.0f + paddingTop));
         g->translate(0.75f, 0.75f);
-        g->setColor(Color(0xff000000).setA(0.75f));
+        g->setColor(rgba(0x000000, 0.75f));
 
         g->drawString(usernameFont, string);
         g->translate(-0.75f, -0.75f);
-        g->setColor(this->is_friend ? 0xffD424B0 : 0xffffffff);
+        g->setColor(this->is_friend ? rgb(0xD424B0) : Colors::WHITE);
         g->drawString(usernameFont, string);
     }
     g->popTransform();
@@ -183,9 +183,9 @@ void ScoreButton::draw() {
         const float scale = (height / scoreFont->getHeight()) * scoreScale;
 
         // TODO: these variable names like "sScoreScorePPWeightedWeight" are so ridiculous
-        constexpr Color topRanksColor = 0xffdeff87;
-        constexpr Color topRanksScorePPWeightedWeightColor = 0xffbbbbbb;
-        constexpr Color songBrowserColor = 0xffffffff;
+        constexpr Color topRanksColor = rgb(0xdeff87);
+        constexpr Color topRanksScorePPWeightedWeightColor = rgb(0xbbbbbb);
+        constexpr Color songBrowserColor = Colors::WHITE;
 
         // TODO: use outlines here, shadows look crunchy at lower resolutions
         TextFX shadow{.col_text = (this->style == STYLE::TOP_RANKS ? topRanksColor : songBrowserColor), .offs_px = 1.f};
@@ -234,11 +234,11 @@ void ScoreButton::draw() {
                            rightSidePaddingRight),
                      (int)(yPos + height * 0.5f + modFont->getHeight() * scale / 2.0f + paddingTop));
         g->translate(0.75f, 0.75f);
-        g->setColor(Color(0xff000000).setA(0.75f));
+        g->setColor(rgba(0x000000, 0.75f));
 
         g->drawString(modFont, this->sScoreMods);
         g->translate(-0.75f, -0.75f);
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->drawString(modFont, this->sScoreMods);
     }
     g->popTransform();
@@ -261,11 +261,11 @@ void ScoreButton::draw() {
                            rightSidePaddingRight),
                      (int)(yPos + height * 1.5f + accFont->getHeight() * scale / 2.0f + paddingTop));
         g->translate(0.75f, 0.75f);
-        g->setColor(Color(0xff000000).setA(0.75f));
+        g->setColor(rgba(0x000000, 0.75f));
 
         g->drawString(accFont, scoreAccuracy);
         g->translate(-0.75f, -0.75f);
-        g->setColor((this->style == STYLE::TOP_RANKS ? 0xffffcc22 : 0xffffffff));
+        g->setColor((this->style == STYLE::TOP_RANKS ? rgb(0xffcc22) : Colors::WHITE));
         g->drawString(accFont, scoreAccuracy);
     }
     g->popTransform();
@@ -286,11 +286,11 @@ void ScoreButton::draw() {
                                customFont->getStringWidth(this->sCustom) * scale - rightSidePaddingRight),
                          (int)(yPos + height * 2.325f + customFont->getHeight() * scale / 2.0f + paddingTop));
             g->translate(0.75f, 0.75f);
-            g->setColor(Color(0xff000000).setA(0.75f));
+            g->setColor(rgba(0x000000, 0.75f));
 
             g->drawString(customFont, this->sCustom);
             g->translate(-0.75f, -0.75f);
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->drawString(customFont, this->sCustom);
         }
         g->popTransform();
@@ -312,11 +312,11 @@ void ScoreButton::draw() {
                                weightFont->getStringWidth(this->sScoreWeight) * scale - rightSidePaddingRight),
                          (int)(yPos + height * 2.5f + weightFont->getHeight() * scale / 2.0f - paddingBottom));
             g->translate(0.75f, 0.75f);
-            g->setColor(Color(0xff000000).setA(0.75f));
+            g->setColor(rgba(0x000000, 0.75f));
 
             g->drawString(weightFont, this->sScoreWeight);
             g->translate(-0.75f, -0.75f);
-            g->setColor(0xff999999);
+            g->setColor(rgb(0x999999));
             g->drawString(weightFont, this->sScoreWeight);
         }
         g->popTransform();
@@ -339,11 +339,11 @@ void ScoreButton::draw() {
             g->translate((int)(this->getPos().x + this->getSize().x + iconPaddingLeft),
                          (int)(yPos + this->getSize().y / 2 + iconHeight / 2));
             g->translate(1, 1);
-            g->setColor(Color(0xff000000).setA(0.75f));
+            g->setColor(rgba(0x000000, 0.75f));
 
             g->drawString(iconFont, recentScoreIconString);
             g->translate(-1, -1);
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             g->drawString(iconFont, recentScoreIconString);
         }
         g->popTransform();
@@ -363,11 +363,11 @@ void ScoreButton::draw() {
                                    iconFont->getStringWidth(recentScoreIconString) * iconScale + timePaddingLeft),
                              (int)(yPos + this->getSize().y / 2 + timeFont->getHeight() * timeScale / 2));
                 g->translate(0.75f, 0.75f);
-                g->setColor(Color(0xff000000).setA(0.85f));
+                g->setColor(rgba(0x000000, 0.85f));
 
                 g->drawString(timeFont, timeString);
                 g->translate(-0.75f, -0.75f);
-                g->setColor(this->is_submitting ? 0xffaaaaaa : 0xffffffff);
+                g->setColor(this->is_submitting ? rgb(0xaaaaaa) : Colors::WHITE);
                 g->drawString(timeFont, timeString);
             }
             g->popTransform();
@@ -377,7 +377,7 @@ void ScoreButton::draw() {
     // TODO: difference to below score in list, +12345
 
     if(this->style == STYLE::TOP_RANKS) {
-        g->setColor(0xff111111);
+        g->setColor(rgb(0x111111));
         g->drawRect(this->getPos(), this->getSize());
     }
 }
@@ -563,23 +563,23 @@ void ScoreButton::onRightMouseUpInside() {
             if(!sc.has_possible_replay())  // e.g. mcosu scores will never have replays
             {
                 replayButton->setEnabled(false);
-                replayButton->setTextColor(0xff888888);
-                replayButton->setTextDarkColor(0xff000000);
+                replayButton->setTextColor(rgb(0x888888));
+                replayButton->setTextDarkColor(Colors::BLACK);
                 // debugLog("disallowing replay button, client: {}", this->score.client);
             }
 
             if(!sc.is_online_score) {
                 CBaseUIButton *spacer = this->contextMenu->addButton("---");
                 spacer->setEnabled(false);
-                spacer->setTextColor(0xff888888);
-                spacer->setTextDarkColor(0xff000000);
+                spacer->setTextColor(rgb(0x888888));
+                spacer->setTextDarkColor(Colors::BLACK);
                 CBaseUIButton *deleteButton = this->contextMenu->addButton("Delete Score", 3);
                 if(sc.is_peppy_imported()) {
                     // XXX: gray it out and have hover reason why user can't delete instead
                     //      ...or allow delete and just store it as hidden in db
                     deleteButton->setEnabled(false);
-                    deleteButton->setTextColor(0xff888888);
-                    deleteButton->setTextDarkColor(0xff000000);
+                    deleteButton->setTextColor(rgb(0x888888));
+                    deleteButton->setTextDarkColor(Colors::BLACK);
                 }
             }
         }
@@ -638,8 +638,8 @@ void ScoreButton::onDeleteScoreClicked() {
             this->contextMenu->addButton("Really delete score?")->setEnabled(false);
             CBaseUIButton *spacer = this->contextMenu->addButton("---");
             spacer->setEnabled(false);
-            spacer->setTextColor(0xff888888);
-            spacer->setTextDarkColor(0xff000000);
+            spacer->setTextColor(rgb(0x888888));
+            spacer->setTextDarkColor(Colors::BLACK);
             this->contextMenu->addButton(std::string{_("Yes")}, 1);
             this->contextMenu->addButton(std::string{_("No")});
         }

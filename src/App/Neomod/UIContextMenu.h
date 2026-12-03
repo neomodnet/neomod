@@ -91,8 +91,8 @@ class UIContextMenu final : public CBaseUIScrollView {
         return this->bVisible2 ? this->searchTextbox : nullptr;
     }
 
-    static constexpr const Color defaultBGColor{0xff222222};
-    static constexpr const Color defaultFrameColor{0xffffffff};
+    static constexpr const Color defaultBGColor{rgb(0x222222)};
+    static constexpr const Color defaultFrameColor{Colors::WHITE};
 
    private:
     void onMouseDownOutside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;

@@ -28,7 +28,6 @@
 #include "SDLGLInterface.h"
 
 #include "binary_embed.h"
-#include "ContainerRanges.h"
 
 #include <span>
 #include <vector>
@@ -295,8 +294,7 @@ void OpenGLES32Interface::drawVAO(VertexArrayObject *vao) {
     if(defaultShaderActive) {
         m_shaderTexturedGeneric->setMVP(m_data->MP);
         if(m_shaderTexturedGenericPrevColor != m_data->color) {
-            m_shaderTexturedGeneric->setUniform4f("col", m_data->color.Rf(), m_data->color.Gf(), m_data->color.Bf(),
-                                                  m_data->color.Af());
+            m_shaderTexturedGeneric->setUniform4f("col", m_data->color);
             m_shaderTexturedGenericPrevColor = m_data->color;
         }
         if(m_bShaderTexturedGenericPrevColorInversion != m_bColorInversion) {
@@ -347,23 +345,11 @@ void OpenGLES32Interface::drawVAO(VertexArrayObject *vao) {
     const auto vertices = vao->getVertices();
     [[maybe_unused]] const auto normals = vao->getNormals();
     const auto texcoords = vao->getTexcoords();
-    const auto vcolors = vao->getColors();
+    const auto colors = vao->getColors();
 
     if(vertices.size() < 2) return;
 
     // TODO: update quad draws to triangle draws to avoid the rewrite overhead here
-
-    std::vector<Color> swappedColors;
-    std::span<const Color> colors = vcolors;
-    // check if any color needs conversion (only R and B are swapped)
-    if(Mc::ranges::any_of(vcolors, [](Color color) { return color.r != color.b; })) {
-        swappedColors.reserve(vcolors.size());
-        MC_UNROLL
-        for(auto color : vcolors) {
-            swappedColors.push_back(abgr(color));
-        }
-        colors = swappedColors;
-    }
 
     std::span<const vec3> finalVertices = vertices;
     std::span<const vec2> finalTexcoords = texcoords;

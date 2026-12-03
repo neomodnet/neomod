@@ -31,8 +31,8 @@ class UIUserLabel final : public CBaseUILabel {
     UIUserLabel(i32 user_id, std::string username);
 
     // twitch purple, for users who are live
-    static constexpr Color LIVE_COLOR{0xff9146ff};
-    static constexpr Color SUPPORTER_COLOR{0xffffcc22};
+    static constexpr Color LIVE_COLOR{rgb(0x9146ff)};
+    static constexpr Color SUPPORTER_COLOR{rgb(0xffcc22)};
 
     // the name color implied by the user privileges, if any
     static std::optional<Color> getUserColor(const UserInfo* user);

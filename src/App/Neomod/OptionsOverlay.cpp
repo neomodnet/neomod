@@ -459,7 +459,7 @@ class ResetButton final : public CBaseUIButton {
 
         Color left = argb((int)(255 * this->fAnim), 255, 233, 50);
         Color middle = argb((int)(255 * this->fAnim), 255, 211, 50);
-        Color right = 0x00000000;
+        Color right{};
 
         g->fillGradient(this->getPos().x, this->getPos().y, this->getSize().x * 1.25f, this->getSize().y, middle, right,
                         middle, right);
@@ -728,8 +728,8 @@ class OptionsMenuKeyBindLabel final : public CBaseUILabel {
         this->scanCode = -1;
         this->bindButton = bindButton;
 
-        this->textColorBound = 0xffffd700;
-        this->textColorUnbound = 0xffbb0000;
+        this->textColorBound = rgb(0xffd700);
+        this->textColorUnbound = rgb(0xbb0000);
     }
 
     void tick() override {
@@ -874,14 +874,14 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->options = new CBaseUIScrollView(0, -1, 0, 0, "options_contents");
     this->options->setDrawFrame(true);
     this->options->setDrawBackground(true);
-    this->options->setBackgroundColor(0xdd000000);
+    this->options->setBackgroundColor(rgba(0x000000, 0xdd));
     this->options->setHorizontalScrolling(false);
     parent->addBaseUIElement(this->options);
 
     this->categories = new CBaseUIScrollView(0, -1, 0, 0, "options_categories");
     this->categories->setDrawFrame(true);
     this->categories->setDrawBackground(true);
-    this->categories->setBackgroundColor(0xff000000);
+    this->categories->setBackgroundColor(Colors::BLACK);
     this->categories->setHorizontalScrolling(false);
     this->categories->setVerticalScrolling(true);
     this->categories->setScrollResistance(30);  // since all categories are always visible anyway
@@ -910,9 +910,9 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     // Only renders if server submission policy is unknown
     {
         this->addLabel(tformat("If the server admins don't explicitly allow {},", PACKAGE_NAME))
-            ->setTextColor(0xff666666);
+            ->setTextColor(rgb(0x666666));
         this->elemContainers.back()->render_condition = RenderCondition::SCORE_SUBMISSION_POLICY;
-        this->addLabel(_("you might get banned!"))->setTextColor(0xff666666);
+        this->addLabel(_("you might get banned!"))->setTextColor(rgb(0x666666));
         this->elemContainers.back()->render_condition = RenderCondition::SCORE_SUBMISSION_POLICY;
         this->addLabel("");
         this->elemContainers.back()->render_condition = RenderCondition::SCORE_SUBMISSION_POLICY;
@@ -952,8 +952,8 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
 
         this->logInButton->setHandleRightMouse(true);  // for canceling logins
         this->logInButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onLogInClicked>(this));
-        this->logInButton->setColor(0xff00d900);
-        this->logInButton->setTextColor(0xffffffff);
+        this->logInButton->setColor(rgb(0x00d900));
+        this->logInButton->setTextColor(Colors::WHITE);
 
         auto *keepCbx = static_cast<UICheckbox *>(loginElement->baseElems[KEEPSIGNEDCBX].get());
         keepCbx->setChecked(cv::mp_autologin.getBool());
@@ -982,9 +982,9 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
 
 #ifndef MCENGINE_PLATFORM_WASM
     this->addSubSection(_("osu! folder"));
-    this->addLabel(_("1) If you have an existing osu!stable installation:"))->setTextColor(0xff666666);
-    this->addLabel(_("2) osu! > Options > \"Open osu! folder\""))->setTextColor(0xff666666);
-    this->addLabel(_("3) Copy paste the full path into the textbox:"))->setTextColor(0xff666666);
+    this->addLabel(_("1) If you have an existing osu!stable installation:"))->setTextColor(rgb(0x666666));
+    this->addLabel(_("2) osu! > Options > \"Open osu! folder\""))->setTextColor(rgb(0x666666));
+    this->addLabel(_("3) Copy paste the full path into the textbox:"))->setTextColor(rgb(0x666666));
     this->addLabel("");
     this->osuFolderTextbox = this->addTextbox(cv::osu_folder.getString(), &cv::osu_folder);
     this->osuFolderTextbox->setName("options_osufolder_box");
@@ -1107,7 +1107,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         this->addSlider(_("Max Queued Frames"), 1.0f, 3.0f, &cv::r_sync_max_frames, -1.0f, true);
     prerenderedFramesSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
     prerenderedFramesSlider->setKeyDelta(1);
-    this->addLabel(_("Raise for higher fps, decrease for lower latency"))->setTextColor(0xff666666);
+    this->addLabel(_("Raise for higher fps, decrease for lower latency"))->setTextColor(rgb(0x666666));
 
     this->addSpacer();
 
@@ -1332,17 +1332,17 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                 SA::MakeDelegate<&OptionsOverlayImpl::onWASAPIBufferChange>(this));
             this->wasapiBufferSizeSlider->setKeyDelta(0.001f);
             this->wasapiBufferSizeSlider->setAnimated(false);
-            this->addLabel(_("Windows 7: Start at 11 ms,"))->setTextColor(0xff666666);
-            this->addLabel(_("Windows 10: Start at 1 ms,"))->setTextColor(0xff666666);
-            this->addLabel(_("and if crackling: increment until fixed."))->setTextColor(0xff666666);
-            this->addLabel(_("(lower is better, non-wasapi has ~40 ms minimum)"))->setTextColor(0xff666666);
+            this->addLabel(_("Windows 7: Start at 11 ms,"))->setTextColor(rgb(0x666666));
+            this->addLabel(_("Windows 10: Start at 1 ms,"))->setTextColor(rgb(0x666666));
+            this->addLabel(_("and if crackling: increment until fixed."))->setTextColor(rgb(0x666666));
+            this->addLabel(_("(lower is better, non-wasapi has ~40 ms minimum)"))->setTextColor(rgb(0x666666));
             this->addCheckbox(
                 _("Exclusive Mode"),
                 _("Dramatically reduces latency, but prevents other applications from capturing/playing audio."),
                 &cv::win_snd_wasapi_exclusive);
             this->addLabel("");
             this->addLabel("");
-            this->addLabel(_("WARNING: Only if you know what you are doing"))->setTextColor(0xffff0000);
+            this->addLabel(_("WARNING: Only if you know what you are doing"))->setTextColor(Colors::RED);
             this->wasapiPeriodSizeSlider =
                 this->addSlider(_("Period Size:"), 0.0f, 0.050f, &cv::win_snd_wasapi_period_size);
             this->wasapiPeriodSizeSlider->setChangeCallback(
@@ -1351,7 +1351,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             this->wasapiPeriodSizeSlider->setAnimated(false);
             UIButton *restartSoundEngine = this->addButton(_("Restart SoundEngine"));
             restartSoundEngine->setClickCallback(onOutputDeviceRestartCB);
-            restartSoundEngine->setColor(0xff003947);
+            restartSoundEngine->setColor(rgb(0x003947));
             this->addLabel("");
         }
         auto wasapi_end_idx = this->elemContainers.size();
@@ -1372,10 +1372,10 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             this->addLabel("");
             UIButton *asio_settings_btn = this->addButton(_("Open ASIO settings"));
             asio_settings_btn->setClickCallback(SA::MakeDelegate<&SoundEngine::openDeviceControlPanel>(soundEngine));
-            asio_settings_btn->setColor(0xff003947);
+            asio_settings_btn->setColor(rgb(0x003947));
             UIButton *restartSoundEngine = this->addButton(_("Restart SoundEngine"));
             restartSoundEngine->setClickCallback(onOutputDeviceRestartCB);
-            restartSoundEngine->setColor(0xff003947);
+            restartSoundEngine->setColor(rgb(0x003947));
         }
         auto asio_end_idx = this->elemContainers.size();
         for(auto i = asio_idx; i < asio_end_idx; i++) {
@@ -1444,7 +1444,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addSkinPreview();
     {
         if constexpr(Env::cfg(OS::WASM)) {
-            this->addLabel(_("To import a skin, just drop the .osk file on this window!"))->setTextColor(0xff666666);
+            this->addLabel(_("To import a skin, just drop the .osk file on this window!"))->setTextColor(rgb(0x666666));
             this->addSpacer();
         }
 
@@ -1490,7 +1490,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             _("Temporary, does not change your configured skin (reload to reset).\nUse \"skin_random 1\" to "
               "randomize on every skin reload.\nUse \"skin_random_elements 1\" to mix multiple skins.\nUse "
               "\"skin_export\" to export the currently active skin."));
-        skinRandomBtn->setColor(0xff003947);
+        skinRandomBtn->setColor(rgb(0x003947));
     }
     this->addSpacer();
     this->addCheckbox(_("Let Skins Change Settings"),
@@ -1589,7 +1589,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             []() -> bool { return cv::mouse_sensitivity.getFloat() != 1.f; }};
         this->addLabel("");
         this->elemContainers.back()->render_condition = sensWarningCondition;
-        this->addLabel(_("WARNING: Set Sensitivity to 1 for tablets!"))->setTextColor(0xffff0000);
+        this->addLabel(_("WARNING: Set Sensitivity to 1 for tablets!"))->setTextColor(Colors::RED);
         this->elemContainers.back()->render_condition = sensWarningCondition;
         this->addLabel("");
         this->elemContainers.back()->render_condition = sensWarningCondition;
@@ -1625,7 +1625,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         }
     }
     UIButton *resetAllKeyBindingsButton = this->addButton(_("Reset all key bindings"));
-    resetAllKeyBindingsButton->setColor(0xffd90000);
+    resetAllKeyBindingsButton->setColor(rgb(0xd90000));
     resetAllKeyBindingsButton->setClickCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onKeyBindingsResetAllPressed>(this));
     this->addSubSection(_("Keys - In-Game"), keyboardSectionTags);
@@ -1733,11 +1733,11 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->notelockSelectResetButton->setClickCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onNotelockSelectResetClicked>(this));
     this->addLabel("");
-    this->addLabel(_("Info about different notelock algorithms:"))->setTextColor(0xff666666);
+    this->addLabel(_("Info about different notelock algorithms:"))->setTextColor(rgb(0x666666));
     this->addLabel("");
-    this->addLabel(_("- McOsu: Auto miss previous circle, always."))->setTextColor(0xff666666);
-    this->addLabel(_("- osu!stable: Locked until previous circle is miss."))->setTextColor(0xff666666);
-    this->addLabel(_("- osu!lazer 2020: Auto miss previous circle if > time."))->setTextColor(0xff666666);
+    this->addLabel(_("- McOsu: Auto miss previous circle, always."))->setTextColor(rgb(0x666666));
+    this->addLabel(_("- osu!stable: Locked until previous circle is miss."))->setTextColor(rgb(0x666666));
+    this->addLabel(_("- osu!lazer 2020: Auto miss previous circle if > time."))->setTextColor(rgb(0x666666));
     this->addLabel("");
     this->addSpacer();
     this->addSubSection(_("Backgrounds"), "image thumbnail");
@@ -1979,9 +1979,9 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxChangeWithLayoutUpdate>(this));
     const size_t fposuOptionsStart = this->elemContainers.size();
     this->addLabel("");
-    this->addLabel(_("NOTE: Use CTRL + O during gameplay to get here!"))->setTextColor(0xff555555);
+    this->addLabel(_("NOTE: Use CTRL + O during gameplay to get here!"))->setTextColor(rgb(0x555555));
     this->addLabel("");
-    this->addLabel(_("LEFT/RIGHT arrow keys to precisely adjust sliders."))->setTextColor(0xff555555);
+    this->addLabel(_("LEFT/RIGHT arrow keys to precisely adjust sliders."))->setTextColor(rgb(0x555555));
     this->addLabel("");
     CBaseUISlider *fposuDistanceSlider = this->addSlider(_("Distance:"), 0.01f, 5.0f, &cv::fposu_distance, -1.0f, true);
     fposuDistanceSlider->setKeyDelta(0.01f);
@@ -2012,7 +2012,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     cm360CalculatorLinkButton->setClickCallback(
         SA::MakeDelegate([]() -> void { osu->openURLWithNotification("https://www.mouse-sensitivity.com/"); }));
 
-    cm360CalculatorLinkButton->setColor(0xff0e4a59);
+    cm360CalculatorLinkButton->setColor(rgb(0x0e4a59));
     this->addLabel("");
     this->dpiTextbox = this->addTextbox(cv::fposu_mouse_dpi.getString(), _("DPI:"), &cv::fposu_mouse_dpi);
     this->cm360Textbox =
@@ -2093,7 +2093,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             return;
         }
 
-        ui->getNotificationOverlay()->addNotification(_("Opening file browser ..."), 0xffffffff, false, 0.75f);
+        ui->getNotificationOverlay()->addNotification(_("Opening file browser ..."), Colors::WHITE, false, 0.75f);
         // (only globals in there, so it may answer after the options are gone)
         Mc::Registration dialog = env->openFolderWindow([conclude_import](const std::vector<std::string> &paths) {
             if(paths.empty()) {
@@ -2114,7 +2114,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
 
     UIButton *resetAllSettingsButton = this->addButton(_("Reset all settings"));
     resetAllSettingsButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onResetEverythingClicked>(this));
-    resetAllSettingsButton->setColor(0xffd90000);
+    resetAllSettingsButton->setColor(rgb(0xd90000));
 
     //**************************************************************************************************************************//
 
@@ -2241,13 +2241,13 @@ void OptionsOverlayImpl::draw() {
 void OptionsOverlayImpl::update_login_button(bool loggedIn) {
     if(loggedIn || BanchoState::is_online()) {
         this->logInButton->setText(_("Disconnect"));
-        this->logInButton->setColor(0xffd90000);
+        this->logInButton->setColor(rgb(0xd90000));
     } else if(BanchoState::get_online_status() == OnlineStatus::POLLING) {
         this->logInButton->setText(_("Waiting for browser..."));
-        this->logInButton->setColor(0xffd9d900);
+        this->logInButton->setColor(rgb(0xd9d900));
     } else {
         this->logInButton->setText(_("Log in"));
-        this->logInButton->setColor(0xff00d900);
+        this->logInButton->setColor(rgb(0x00d900));
     }
     this->logInButton->is_loading = BanchoState::is_logging_in();
 }
@@ -2304,7 +2304,7 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
         float redness = std::fabs(std::sin((this->fOsuFolderTextboxInvalidAnim - engine->getTime()) * 3.)) * 0.5f;
         this->osuFolderTextbox->setBackgroundColor(argb(1.f, redness, 0.f, 0.f));
     } else
-        this->osuFolderTextbox->setBackgroundColor(0xff000000);
+        this->osuFolderTextbox->setBackgroundColor(Colors::BLACK);
 
     // highlight active category depending on scroll position
     if(this->categoryButtons.size() > 0) {
@@ -2312,7 +2312,7 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
         for(auto categoryButton : this->categoryButtons) {
             if(categoryButton != nullptr && categoryButton->getSection() != nullptr) {
                 categoryButton->setActiveCategory(false);
-                categoryButton->setTextColor(0xff737373);
+                categoryButton->setTextColor(rgb(0x737373));
 
                 if(categoryButton->getSection()->getPos().y < this->options->getSize().y * 0.4)
                     activeCategoryButton = categoryButton;
@@ -2320,7 +2320,7 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
         }
         if(activeCategoryButton != nullptr) {
             activeCategoryButton->setActiveCategory(true);
-            activeCategoryButton->setTextColor(0xffffffff);
+            activeCategoryButton->setTextColor(Colors::WHITE);
         }
     }
 
@@ -3170,7 +3170,7 @@ void OptionsOverlayImpl::updateSkinNameLabel() {
     } else {
         this->skinLabel->setText(cv::skin.getString());
     }
-    this->skinLabel->setTextColor(0xffffffff);
+    this->skinLabel->setTextColor(Colors::WHITE);
 }
 
 void OptionsOverlayImpl::updateNotelockSelectLabel() {
@@ -3311,8 +3311,8 @@ void OptionsOverlayImpl::onSkinSelectFoldersFinished(const std::vector<std::stri
 
         this->contextMenu->begin(250 * Osu::getUIScale(), false, true);
 
-        constexpr Color fallbackColor = 0xffff8800;
-        constexpr Color selectedColor = 0xff00ff00;
+        constexpr Color fallbackColor = rgb(0xff8800);
+        constexpr Color selectedColor = Colors::GREEN;
 
         const auto &fallbackSkin = cv::skin_fallback.getString();
         CBaseUIButton *buttonDefault = this->contextMenu->addButton("default");
@@ -3397,7 +3397,7 @@ void OptionsOverlayImpl::onResolutionSelect() {
         std::string resolution{fmt::format("{}x{}", i.x, i.y)};
         CBaseUIButton *button = this->contextMenu->addButton(resolution);
         if(this->resolutionLabel != nullptr && resolution == this->resolutionLabel->getText())
-            button->setTextBrightColor(0xff00ff00);
+            button->setTextBrightColor(Colors::GREEN);
     }
     for(const auto customResolution : customResolutions) {
         this->contextMenu->addButton(fmt::format("{}x{}", customResolution.x, customResolution.y));
@@ -3440,7 +3440,7 @@ void OptionsOverlayImpl::onOutputDeviceSelect() {
     this->contextMenu->begin();
     for(const auto &device : soundEngine->getOutputDevices()) {
         CBaseUIButton *button = this->contextMenu->addButton(device.name);
-        if(device.name == soundEngine->getOutputDeviceName()) button->setTextBrightColor(0xff00ff00);
+        if(device.name == soundEngine->getOutputDeviceName()) button->setTextBrightColor(Colors::GREEN);
     }
     this->contextMenu->end(false, true);
     this->contextMenu->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onOutputDeviceSelect2>(this));
@@ -3547,7 +3547,7 @@ void OptionsOverlayImpl::onAccountsClicked() {
         CBaseUIButton *button = this->contextMenu->addRemovableButton(
             account.username.empty() ? account.server : fmt::format("{} ({})", account.server, account.username));
         button->setName(account.server);
-        if(account.server == cv::mp_server.getString()) button->setTextBrightColor(0xff00ff00);
+        if(account.server == cv::mp_server.getString()) button->setTextBrightColor(Colors::GREEN);
     }
     this->contextMenu->end(false, false);
     this->contextMenu->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onAccountSelected>(this));
@@ -3593,7 +3593,7 @@ void OptionsOverlayImpl::onNotelockSelect() {
     {
         for(int i = 0; i < this->notelockTypes.size(); i++) {
             CBaseUIButton *button = this->contextMenu->addButton(this->notelockTypes[i], i);
-            if(i == cv::notelock_type.getInt()) button->setTextBrightColor(0xff00ff00);
+            if(i == cv::notelock_type.getInt()) button->setTextBrightColor(Colors::GREEN);
         }
     }
     this->contextMenu->end(false, false);
@@ -3650,7 +3650,7 @@ void OptionsOverlayImpl::onStartupChoiceSelect(CBaseUIButton *button) {
     this->contextMenu->begin(button->getSize().x);
     for(int i = 0; i < static_cast<int>(it->choices.size()); i++) {
         CBaseUIButton *item = this->contextMenu->addButton(it->choices[i].name, i);
-        if(SString::strcase_equal(it->choices[i].value, it->cvar->getString())) item->setTextBrightColor(0xff00ff00);
+        if(SString::strcase_equal(it->choices[i].value, it->cvar->getString())) item->setTextBrightColor(Colors::GREEN);
     }
     this->contextMenu->end(false, false);
     this->contextMenu->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onStartupChoiceSelected>(this));
@@ -3736,7 +3736,7 @@ void OptionsOverlayImpl::onChoiceSelect(CBaseUIButton *button) {
     this->contextMenu->begin(button->getSize().x);
     for(int i = 0; const auto &choice : this->openMenuElement->choices) {
         CBaseUIButton *item = this->contextMenu->addButton(choice.name, i++);
-        if(choice.value == this->openMenuElement->cvar->getString()) item->setTextBrightColor(0xff00ff00);
+        if(choice.value == this->openMenuElement->cvar->getString()) item->setTextBrightColor(Colors::GREEN);
     }
     this->contextMenu->end(false, false);
     this->contextMenu->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onChoiceSelected>(this));
@@ -3933,7 +3933,7 @@ void OptionsOverlayImpl::onKeyBindingButtonPressed(CBaseUIButton *button) {
 
         const bool waitForKey = true;
         auto notificationText = tformat("Press new key for {}:", button->getText());
-        ui->getNotificationOverlay()->addNotification(notificationText, 0xffffffff, waitForKey);
+        ui->getNotificationOverlay()->addNotification(notificationText, Colors::WHITE, waitForKey);
     }
 }
 
@@ -3961,14 +3961,14 @@ void OptionsOverlayImpl::onKeyBindingsResetAllPressed(CBaseUIButton * /*button*/
 
         this->scheduleLayoutUpdate();
 
-        ui->getNotificationOverlay()->addNotification(_("All key bindings have been reset."), 0xff00ff00);
+        ui->getNotificationOverlay()->addNotification(_("All key bindings have been reset."), Colors::GREEN);
     } else {
         if(remainingUntilReset > 1)
             ui->getNotificationOverlay()->addNotification(
                 tformat("Press {:d} more times to confirm.", remainingUntilReset));
         else
             ui->getNotificationOverlay()->addNotification(
-                tformat("Press {:d} more time to confirm!", remainingUntilReset), 0xffffff00);
+                tformat("Press {:d} more time to confirm!", remainingUntilReset), rgb(0xffff00));
     }
 }
 
@@ -4271,14 +4271,14 @@ void OptionsOverlayImpl::onResetEverythingClicked(CBaseUIButton * /*button*/) {
             if(resetButton != nullptr && resetButton->isEnabled()) resetButton->click();
         }
 
-        ui->getNotificationOverlay()->addNotification(_("All settings have been reset."), 0xff00ff00);
+        ui->getNotificationOverlay()->addNotification(_("All settings have been reset."), Colors::GREEN);
     } else {
         if(remainingUntilReset > 1)
             ui->getNotificationOverlay()->addNotification(
                 tformat("Press {:d} more times to confirm.", remainingUntilReset));
         else
             ui->getNotificationOverlay()->addNotification(
-                tformat("Press {:d} more time to confirm!", remainingUntilReset), 0xffffff00);
+                tformat("Press {:d} more time to confirm!", remainingUntilReset), rgb(0xffff00));
     }
 }
 
@@ -4286,7 +4286,7 @@ void OptionsOverlayImpl::addSpacer() { this->elemContainers.emplace_back(new Opt
 
 CBaseUILabel *OptionsOverlayImpl::addSection(const std::string &text) {
     auto *label = new CBaseUILabel(0, 0, this->options->getSize().x, 25, text, text);
-    // label->setTextColor(0xff58dafe);
+    // label->setTextColor(rgb(0x58dafe));
     label->setFont(osu->getTitleFont());
     label->setSizeToContent(0, 0);
     label->setTextJustification(TEXT_JUSTIFICATION::RIGHT);
@@ -4336,7 +4336,7 @@ CBaseUILabel *OptionsOverlayImpl::addLabel(const std::string &text) {
 
 UIButton *OptionsOverlayImpl::addButton(const std::string &text, ConVar *cvar) {
     auto *button = new UIButton(0, 0, this->options->getSize().x, 50, text, text);
-    button->setColor(0xff0c7c99);
+    button->setColor(rgb(0x0c7c99));
     button->setUseDefaultSkin();
     this->options->container.addBaseUIElement(button);
 
@@ -4352,7 +4352,7 @@ UIButton *OptionsOverlayImpl::addButton(const std::string &text, ConVar *cvar) {
 OptionsElement *OptionsOverlayImpl::addButton(const std::string &text, const std::string &labelText,
                                               bool withResetButton, ConVar *cvar) {
     auto *button = new UIButton(0, 0, this->options->getSize().x, 50, text, text);
-    button->setColor(0xff0c7c99);
+    button->setColor(rgb(0x0c7c99));
     button->setUseDefaultSkin();
     this->options->container.addBaseUIElement(button);
 
@@ -4377,12 +4377,12 @@ OptionsElement *OptionsOverlayImpl::addButton(const std::string &text, const std
 
 OptionsElement *OptionsOverlayImpl::addButtonButton(const std::string &text1, const std::string &text2, ConVar *cvar) {
     auto *button = new UIButton(0, 0, this->options->getSize().x, 50, text1, text1);
-    button->setColor(0xff0c7c99);
+    button->setColor(rgb(0x0c7c99));
     button->setUseDefaultSkin();
     this->options->container.addBaseUIElement(button);
 
     auto *button2 = new UIButton(0, 0, this->options->getSize().x, 50, text2, text2);
-    button2->setColor(0xff0c7c99);
+    button2->setColor(rgb(0x0c7c99));
     button2->setUseDefaultSkin();
     this->options->container.addBaseUIElement(button2);
 
@@ -4401,12 +4401,12 @@ OptionsElement *OptionsOverlayImpl::addButtonButtonLabel(const std::string &text
                                                          const std::string &labelText, bool withResetButton,
                                                          ConVar *cvar) {
     auto *button = new UIButton(0, 0, this->options->getSize().x, 50, text1, text1);
-    button->setColor(0xff0c7c99);
+    button->setColor(rgb(0x0c7c99));
     button->setUseDefaultSkin();
     this->options->container.addBaseUIElement(button);
 
     auto *button2 = new UIButton(0, 0, this->options->getSize().x, 50, text2, text2);
-    button2->setColor(0xff0c7c99);
+    button2->setColor(rgb(0x0c7c99));
     button2->setUseDefaultSkin();
     this->options->container.addBaseUIElement(button2);
 
@@ -4435,14 +4435,14 @@ KeyBindButton *OptionsOverlayImpl::addKeyBindButton(const std::string &text, Osu
     /// UString unbindIconString; unbindIconString.insert(0, Icons::UNDO);
     auto *unbindButton = new UIButton(0, 0, this->options->getSize().x, 50, text, "");
     unbindButton->setTooltipText(_("Unbind"));
-    unbindButton->setColor(0x77d90000);
+    unbindButton->setColor(rgba(0xd90000, 0x77));
     unbindButton->setUseDefaultSkin();
     unbindButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onKeyUnbindButtonPressed>(this));
     /// unbindButton->setFont(osu->getFontIcons());
     this->options->container.addBaseUIElement(unbindButton);
 
     auto *bindButton = new KeyBindButton(0, 0, this->options->getSize().x, 50, text, text);
-    bindButton->setColor(0xff0c7c99);
+    bindButton->setColor(rgb(0x0c7c99));
     bindButton->setUseDefaultSkin();
     bindButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onKeyBindingButtonPressed>(this));
     this->options->container.addBaseUIElement(bindButton);
@@ -4533,7 +4533,7 @@ void OptionsOverlayImpl::addChoice(const std::string &text, const std::string &t
 
 OptionsElement *OptionsOverlayImpl::addButtonCheckbox(const std::string &buttontext, const std::string &cbxtooltip) {
     auto *button = new UIButton(0, 0, this->options->getSize().x, 50, buttontext, buttontext);
-    button->setColor(0xff0c7c99);
+    button->setColor(rgb(0x0c7c99));
     button->setUseDefaultSkin();
     this->options->container.addBaseUIElement(button);
 

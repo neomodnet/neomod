@@ -52,7 +52,7 @@ struct NotificationInfo {
 
     NotificationCallback callback{nullptr};
     std::string text;
-    Color custom_color{0xffffffff};
+    Color custom_color{Colors::WHITE};
     float duration{-1.f};
     NotificationClass nclass{NotificationClass::TOAST};
     NotificationPreset preset{NotificationPreset::INFO};

@@ -449,7 +449,7 @@ JudgeTest::~JudgeTest() = default;
 
 void JudgeTest::draw() {
     if(!m_drawn || !m_drawn->started) return;
-    g->setColor(0xff000000);
+    g->setColor(Colors::BLACK);
     g->fillRect(0, 0, engine->getScreenWidth(), engine->getScreenHeight());
     m_drawn->draw();
 }

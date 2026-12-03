@@ -9,6 +9,7 @@
 #include <functional>
 #include <utility>
 #include <memory>
+#include <optional>
 
 class McFont;
 
@@ -122,8 +123,8 @@ class CBaseUIButton : public CBaseUIElement {
     Color frameColor{argb(255, 255, 255, 255)};
     Color backgroundColor{argb(255, 0, 0, 0)};
     Color textColor{argb(255, 255, 255, 255)};
-    Color textBrightColor{argb(0, 0, 0, 0)};
-    Color textDarkColor{argb(0, 0, 0, 0)};
+    std::optional<Color> textBrightColor;  // instead of the text color
+    std::optional<Color> textDarkColor;    // instead of the inverted text color for the shadow
 
     // settings
     TEXT_JUSTIFICATION textJustification{TEXT_JUSTIFICATION::CENTERED};

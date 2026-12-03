@@ -56,7 +56,7 @@ InfoLabel::InfoLabel(f32 xPos, f32 yPos, f32 xSize, f32 ySize, std::string name)
 void InfoLabel::draw() {
     // debug bounding box
     if(cv::debug_osu.getBool()) {
-        g->setColor(0xffff0000);
+        g->setColor(Colors::RED);
         g->drawLine(this->getPos().x, this->getPos().y, this->getPos().x + this->getSize().x, this->getPos().y);
         g->drawLine(this->getPos().x, this->getPos().y, this->getPos().x, this->getPos().y + this->getSize().y);
         g->drawLine(this->getPos().x, this->getPos().y + this->getSize().y, this->getPos().x + this->getSize().x,
@@ -89,12 +89,12 @@ void InfoLabel::draw() {
         g->scale(scale, scale);
         g->translate((i32)(this->getPos().x), yCounter);
         g->drawString(this->titleFont, titleText,
-                      TextFX{.col_text = 0xffffffff, .col_shadow = 0xff000000, .offs_px = titleShadowOffset});
+                      TextFX{.col_text = Colors::WHITE, .col_shadow = Colors::BLACK, .offs_px = titleShadowOffset});
     }
     g->popTransform();
 
     const f32 shadowOffset = std::round((f32)this->font->getDPI() / 96.0f);  // NOTE: abusing font dpi
-    TextFX shadow{.col_text = 0xffffffff, .col_shadow = 0xff000000, .offs_px = shadowOffset};
+    TextFX shadow{.col_text = Colors::WHITE, .col_shadow = Colors::BLACK, .offs_px = shadowOffset};
 
     // draw subtitle (mapped by)
     g->pushTransform();
@@ -116,8 +116,8 @@ void InfoLabel::draw() {
     g->pushTransform();
     {
         shadow.col_text = (osu->getMapInterface()->getSpeedMultiplier() != 1.0f
-                               ? (osu->getMapInterface()->getSpeedMultiplier() > 1.0f ? 0xffff7f7f : 0xffadd8e6)
-                               : 0xffffffff);
+                               ? (osu->getMapInterface()->getSpeedMultiplier() > 1.0f ? rgb(0xff7f7f) : rgb(0xadd8e6))
+                               : Colors::WHITE);
         const f32 scale = this->fSongInfoScale * globalScale * 0.9f;
 
         yCounter += this->font->getHeight() * scale + (SPACING_MARGIN / 2) * globalScale * 1.0f;
@@ -132,7 +132,7 @@ void InfoLabel::draw() {
     // draw diff info (CS, AR, OD, HP, Stars)
     g->pushTransform();
     {
-        shadow.col_text = osu->getModEZ() ? 0xffadd8e6 : (osu->getModHR() ? 0xffff7f7f : 0xffffffff);
+        shadow.col_text = osu->getModEZ() ? rgb(0xadd8e6) : (osu->getModHR() ? rgb(0xff7f7f) : Colors::WHITE);
         const f32 scale = this->fDiffInfoScale * globalScale * 0.9f;
 
         yCounter += this->font->getHeight() * scale + SPACING_MARGIN * globalScale * 0.85f;
@@ -147,7 +147,7 @@ void InfoLabel::draw() {
     if(this->iLocalOffset != 0 || this->iOnlineOffset != 0) {
         g->pushTransform();
         {
-            shadow.col_text = 0xffffffff;
+            shadow.col_text = Colors::WHITE;
             const f32 scale = this->fOffsetInfoScale * globalScale * 0.8f;
 
             yCounter += this->font->getHeight() * scale + SPACING_MARGIN * globalScale * 0.85f;

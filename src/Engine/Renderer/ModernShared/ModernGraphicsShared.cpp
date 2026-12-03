@@ -268,7 +268,7 @@ void ModernGraphicsShared::drawImage(const Image *image, AnchorPoint anchor, flo
         if(image && cv::r_debug_drawimage.getBool()) {
             const vec2 size = image->getSize();
             const vec2 pos = getAnchoredOrigin(anchor, size);
-            this->setColor(0xbbff00ff);
+            this->setColor(rgba(0xff00ff, 0xbb));
             Graphics::drawRectf(pos.x, pos.y, size.x, size.y);
         }
         return;
@@ -310,8 +310,7 @@ void ModernGraphicsShared::drawImage(const Image *image, AnchorPoint anchor, flo
         this->smoothClipShader->setUniform2f("rect_min", clipMin.x, clipMin.y);
         this->smoothClipShader->setUniform2f("rect_max", clipMax.x, clipMax.y);
         this->smoothClipShader->setUniform1f("edge_softness", edgeSoftness);
-        this->smoothClipShader->setUniform4f("col", m_data->color.Rf(), m_data->color.Gf(), m_data->color.Bf(),
-                                             m_data->color.Af());
+        this->smoothClipShader->setUniform4f("col", m_data->color);
         this->smoothClipShader->setMVP(m_data->MP);
     }
 
@@ -340,7 +339,7 @@ void ModernGraphicsShared::drawImage(const Image *image, AnchorPoint anchor, flo
     }
 
     if(cv::r_debug_drawimage.getBool()) {
-        this->setColor(0xbbff00ff);
+        this->setColor(rgba(0xff00ff, 0xbb));
         Graphics::drawRectf(x, y, width, height);
     }
 }

@@ -63,7 +63,7 @@ void CarouselButton::draw() {
         const vec2 pos = this->getActualPos();
         const vec2 size = this->getActualSize();
 
-        g->setColor(0xffff00ff);
+        g->setColor(rgb(0xff00ff));
         g->drawLine(pos.x, pos.y, pos.x + size.x, pos.y);
         g->drawLine(pos.x, pos.y, pos.x, pos.y + size.y);
         g->drawLine(pos.x, pos.y + size.y, pos.x + size.x, pos.y + size.y);
@@ -72,7 +72,7 @@ void CarouselButton::draw() {
 
     // debug outer/actual bounding box
     if(cv::debug_osu.getBool()) {
-        g->setColor(0xffff0000);
+        g->setColor(Colors::RED);
         g->drawLine(this->getPos().x, this->getPos().y, this->getPos().x + this->getSize().x, this->getPos().y);
         g->drawLine(this->getPos().x, this->getPos().y, this->getPos().x, this->getPos().y + this->getSize().y);
         g->drawLine(this->getPos().x, this->getPos().y + this->getSize().y, this->getPos().x + this->getSize().x,

@@ -49,7 +49,7 @@ struct Body final {
     f32 to = 1.0f;
 
     SkinSettings skinSettings{};
-    Color undimmedColor = 0xffffffff;
+    Color undimmedColor = Colors::WHITE;
     std::optional<Color> borderColor{};  // instead of the skin colour (or the combo colour, or rainbow)
     f32 colorRGBMultiplier = 1.0f;
     f32 alpha = 1.0f;

@@ -79,17 +79,17 @@ Skin::Skin(std::string name, std::string filepath, std::string fallbackDir)
       skin_dir(std::move(filepath)),
       fallback_dir(std::move(fallbackDir)),
       // vars
-      c_spinner_approach_circle(0xffffffff),
+      c_spinner_approach_circle(Colors::WHITE),
       c_spinner_bg(rgb(100, 100, 100)),  // https://osu.ppy.sh/wiki/en/Skinning/skin.ini#[colours]
-      c_slider_border(0xffffffff),
+      c_slider_border(Colors::WHITE),
       c_slider_track_override(
           rgb(0, 0, 0)),  // initial value (not actually used until a SliderTrackOverride is parsed from skin.ini)
-      c_slider_ball(0xffffffff),  // NOTE: 0xff02aaff is a hardcoded special case for osu!'s default skin, but it
-                                  // does not apply to user skins
+      c_slider_ball(Colors::WHITE),  // NOTE: rgb(0x02aaff) is a hardcoded special case for osu!'s default skin, but it
+                                     // does not apply to user skins
       c_slider_true_end_tint(rgb(255, 255, 255)),
-      c_song_select_inactive_text(0xffffffff),
-      c_song_select_active_text(0xff000000),
-      c_input_overlay_text(0xff000000),
+      c_song_select_inactive_text(Colors::WHITE),
+      c_song_select_active_text(Colors::BLACK),
+      c_input_overlay_text(Colors::BLACK),
       // custom
       o_random(cv::skin_random.getBool()),
       o_random_elements(cv::skin_random_elements.getBool()) {
@@ -351,9 +351,9 @@ void Skin::load() {
     // delayed error notifications due to resource loading potentially blocking engine time
     if(auto *notifOverlay = ui && ui->getNotificationOverlay() ? ui->getNotificationOverlay() : nullptr) {
         if(!parseSkinIni1Status && parseSkinIni2Status && cv::skin.getString() != "default")
-            notifOverlay->addNotification("Error: Couldn't load skin.ini!", 0xffff0000);
+            notifOverlay->addNotification("Error: Couldn't load skin.ini!", Colors::RED);
         else if(!parseSkinIni2Status)
-            notifOverlay->addNotification("Error: Couldn't load DEFAULT skin.ini!!!", 0xffff0000);
+            notifOverlay->addNotification("Error: Couldn't load DEFAULT skin.ini!!!", Colors::RED);
     }
 }
 

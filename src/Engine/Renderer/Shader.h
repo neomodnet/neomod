@@ -2,6 +2,7 @@
 // Copyright (c) 2012, PG, All rights reserved.
 #include "Resource.h"
 #include "Matrices_fwd.h"
+#include "Color.h"
 
 #include <vector>
 #include <cstring>
@@ -24,6 +25,7 @@ class Shader : public Resource {
     void setUniform3f(std::string_view name, float x, float y, float z);
     void setUniform3fv(std::string_view name, int count, const float *const vectors);
     void setUniform4f(std::string_view name, float x, float y, float z, float w);
+    void setUniform4f(std::string_view name, Color color);
     void setUniformMatrix4fv(std::string_view name, const Matrix4 &matrix);
     void setUniformMatrix4fv(std::string_view name, const float *const v);
 

@@ -440,10 +440,10 @@ void OnlineMapListing::onResolutionChange(vec2 /*newResolution*/) {
         icon->setDrawTextShadow(false);  // only outline
         icon->setAutoscaleFX(false);     // use osu scaling
 
-        const Color text_color = diff.star_rating > 0.f ? get_difficulty_color(diff.star_rating) : (Color)-1;
+        const Color text_color = diff.star_rating > 0.f ? get_difficulty_color(diff.star_rating) : Colors::WHITE;
         icon->setTooltipText(label);
         icon->setTextFX({.col_text = text_color,
-                         .col_shadow = 0,
+                         .col_shadow = {},
                          .col_outline = Colors::invert(text_color),  // TODO: this is kind of ugly
                          .outline_px = 1.f * scale,
                          .shadow_softness_px = 0.5f * scale});
@@ -473,7 +473,7 @@ void OnlineMapListing::draw() {
         // Map thumbnail
         const f32 scale = Osu::getImageScaleToFillResolution(map_thumbnail, map_bg_size);
         g->pushTransform();
-        g->setColor(Color(0xffffffff));
+        g->setColor(Colors::WHITE);
         g->scale(scale, scale);
 
         g->translate(pos_counter);  // needs to be *after* scale
@@ -481,7 +481,7 @@ void OnlineMapListing::draw() {
         g->popTransform();
     } else {
         // Map thumbnail placeholder
-        g->setColor(Color(0x55000000));
+        g->setColor(rgba(0x000000, 0x55));
         g->fillRect(pos_counter, map_bg_size);
     }
 
@@ -522,7 +522,7 @@ void OnlineMapListing::draw() {
 
         const f32 outline_scale = Osu::getUIScale();
         const TextFX string_style{.col_text = rgb(255, 255, 255),
-                                  .col_shadow = 0,  // no shadow
+                                  .col_shadow = {},  // no shadow
                                   .col_outline = rgb(50, 50, 50),
                                   .outline_px = 1.f * outline_scale,
                                   .shadow_softness_px = 0.5f * outline_scale};
@@ -620,7 +620,7 @@ void PreviewAudioToggle::draw() {
                      std::round(rect.getCenter().y + icon_font->getHeight() * glyph_scale / 2.f));
         g->drawString(icon_font, glyph,
                       TextFX{.col_text = rgb(255, 255, 255),
-                             .col_shadow = 0,
+                             .col_shadow = {},
                              .col_outline = rgb(40, 40, 40),
                              .outline_px = 1.f * scale,
                              .shadow_softness_px = 0.5f * scale});
@@ -661,12 +661,12 @@ OnlineMapPreview::OnlineMapPreview() : CBaseUIContainer(0, 0, 0, 0, "direct_prev
     this->addBaseUIElement(this->primary_button);
 
     this->page_button = new UIButton(0, 0, 0, 0, "direct_preview_page", _("View beatmap page"));
-    this->page_button->setColor(0xff0c7c99);
+    this->page_button->setColor(rgb(0x0c7c99));
     this->page_button->setClickCallback([this]() { open_beatmap_page(this->meta->set_id); });
     this->addBaseUIElement(this->page_button);
 
     this->close_button = new UIButton(0, 0, 0, 0, "direct_preview_close", _("Close"));
-    this->close_button->setColor(0xff636363);
+    this->close_button->setColor(rgb(0x636363));
     this->close_button->setClickCallback([this]() { this->clear(); });
     this->addBaseUIElement(this->close_button);
 }
@@ -763,15 +763,15 @@ void OnlineMapPreview::update_primary_button() {
     switch(action) {
         case DOWNLOAD:
             this->primary_button->setText(_("Download"));
-            this->primary_button->setColor(0xff3ca84c);
+            this->primary_button->setColor(rgb(0x3ca84c));
             break;
         case CANCEL_DOWNLOAD:
             this->primary_button->setText(_("Cancel download"));
-            this->primary_button->setColor(0xffc62b00);
+            this->primary_button->setColor(rgb(0xc62b00));
             break;
         case GO_TO_BEATMAP:
             this->primary_button->setText(_("Go to beatmap"));
-            this->primary_button->setColor(0xff3ca84c);
+            this->primary_button->setColor(rgb(0x3ca84c));
             break;
         case NONE:
             break;
@@ -991,14 +991,14 @@ void OnlineMapPreview::draw() {
                 const f32 thumb_scale = Osu::getImageScaleToFillResolution(thumbnail, thumb_rect.getSize());
                 g->pushClipRect(thumb_rect);
                 g->pushTransform();
-                g->setColor(0xffffffff);
+                g->setColor(Colors::WHITE);
                 g->scale(thumb_scale, thumb_scale);
                 g->translate(thumb_rect.getCenter());  // needs to be *after* scale
                 g->drawImage(thumbnail);
                 g->popTransform();
                 g->popClipRect();
             } else {
-                g->setColor(Color(0x55000000));
+                g->setColor(rgba(0x000000, 0x55));
                 g->fillRect(thumb_rect);
             }
         }
@@ -1018,7 +1018,7 @@ void OnlineMapPreview::draw() {
             g->translate(std::round(pos.x + run.relpos.x), std::round(pos.y + run.relpos.y));
             g->drawString(run.font, run.text,
                           TextFX{.col_text = run.color,
-                                 .col_shadow = 0,
+                                 .col_shadow = {},
                                  .col_outline = run.outline,
                                  .outline_px = 1.f * scale,
                                  .shadow_softness_px = 0.5f * scale});
@@ -1036,11 +1036,11 @@ OsuDirectScreen::OsuDirectScreen() {
     this->addBaseUIElement(this->title);
 
     this->search_bar = new CBaseUITextbox();
-    this->search_bar->setBackgroundColor(0xaa000000);
+    this->search_bar->setBackgroundColor(rgba(0x000000, 0xaa));
     this->addBaseUIElement(this->search_bar);
 
     this->newest_btn = new UIButton(0, 0, 0, 0, "", _("Newest maps"));
-    this->newest_btn->setColor(0xff88FF00);
+    this->newest_btn->setColor(rgb(0x88FF00));
     this->newest_btn->setClickCallback([this]() {
         this->reset();
         this->search(NEWEST_QUERY);
@@ -1048,7 +1048,7 @@ OsuDirectScreen::OsuDirectScreen() {
     this->addBaseUIElement(this->newest_btn);
 
     this->best_rated_btn = new UIButton(0, 0, 0, 0, "", _("Best maps"));
-    this->best_rated_btn->setColor(0xffFF006A);
+    this->best_rated_btn->setColor(rgb(0xFF006A));
     this->best_rated_btn->setClickCallback([this]() {
         this->reset();
         this->search(TOP_RATED_QUERY);
@@ -1072,7 +1072,7 @@ OsuDirectScreen::OsuDirectScreen() {
     this->addBaseUIElement(this->auto_select);
 
     this->results = new CBaseUIScrollView();
-    this->results->setBackgroundColor(0xaa000000);
+    this->results->setBackgroundColor(rgba(0x000000, 0xaa));
     this->results->setHorizontalScrolling(false);
     this->results->setVerticalScrolling(true);
     this->addBaseUIElement(this->results);
@@ -1160,7 +1160,7 @@ void OsuDirectScreen::draw() {
     if(this->loading) {
         const f32 spinner_size = (40.f * Osu::getUIScale());
         const f32 scale = spinner_size / (f32)osu->getSkin()->i_loading_spinner.getSize().y;
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->pushTransform();
         g->rotate((f32)std::fmod(engine->getTime(), 2.) * 180.f, 0, 0, 1);
         g->scale(scale, scale);

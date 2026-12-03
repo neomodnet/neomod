@@ -105,11 +105,11 @@ class CBaseUILabel : public CBaseUIElement {
     float fStringWidth{0.f};
     float fStringHeight{0.f};
 
-    Color frameColor{0xffffffff};
-    Color backgroundColor{0xff000000};
+    Color frameColor{Colors::WHITE};
+    Color backgroundColor{Colors::BLACK};
     TextFX tfx{
-        .col_text{0xffffffff},           //
-        .col_shadow{0xff000000},         //
+        .col_text{Colors::WHITE},        //
+        .col_shadow{Colors::BLACK},      //
         .offs_px = 1.f,                  // NOTE: will be scaled by font dpi (if autoscale is enabled)
         .col_outline{argb(0, 0, 0, 0)},  //
         .outline_px = 1.f,               // NOTE: will be scaled by font dpi (if autoscale is enabled)

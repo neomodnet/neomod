@@ -44,7 +44,7 @@ class SliderRenderTest : public App {
         std::string name;
         SliderRenderer::Mesh mesh;
         std::vector<vec2> screenPoints;  // baked screen-space curve points (for the snake caps)
-        Color color{0xffffffff};
+        Color color{Colors::WHITE};
     };
 
     // one drawn copy of a test slider

@@ -51,7 +51,7 @@ void UIModSelectorModButton::draw() {
 
             if(this->fRot != 0.0f) g->rotate(this->fRot);
 
-            g->setColor(0xffffffff);
+            g->setColor(Colors::WHITE);
             activeImage->draw(this->getPos() + this->getSize() / 2.f);
         }
         g->popTransform();
@@ -60,13 +60,13 @@ void UIModSelectorModButton::draw() {
     if(!this->bAvailable) {
         const int size = this->getSize().x > this->getSize().y ? this->getSize().x : this->getSize().y;
 
-        g->setColor(0xff000000);
+        g->setColor(Colors::BLACK);
         g->drawLine(this->getPos().x + 1, this->getPos().y, this->getPos().x + size + 1, this->getPos().y + size);
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->drawLine(this->getPos().x, this->getPos().y, this->getPos().x + size, this->getPos().y + size);
-        g->setColor(0xff000000);
+        g->setColor(Colors::BLACK);
         g->drawLine(this->getPos().x + size + 1, this->getPos().y, this->getPos().x + 1, this->getPos().y + size);
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->drawLine(this->getPos().x + size, this->getPos().y, this->getPos().x, this->getPos().y + size);
     }
 }

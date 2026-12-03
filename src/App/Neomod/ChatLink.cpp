@@ -25,7 +25,7 @@ ChatLink::ChatLink(float xPos, float yPos, float xSize, float ySize, std::string
     this->link = std::move(link);
     this->setDrawFrame(false);
     this->setDrawBackground(true);
-    this->setBackgroundColor(0xff2e3784);
+    this->setBackgroundColor(rgb(0x2e3784));
 }
 
 void ChatLink::updateInput(CBaseUIEventCtx &c) {
@@ -36,9 +36,9 @@ void ChatLink::updateInput(CBaseUIEventCtx &c) {
         ui->getTooltipOverlay()->addLine(fmt::format("link: {}", this->link));
         ui->getTooltipOverlay()->end();
 
-        this->setBackgroundColor(0xff3d48ac);
+        this->setBackgroundColor(rgb(0x3d48ac));
     } else {
-        this->setBackgroundColor(0xff2e3784);
+        this->setBackgroundColor(rgb(0x2e3784));
     }
 }
 

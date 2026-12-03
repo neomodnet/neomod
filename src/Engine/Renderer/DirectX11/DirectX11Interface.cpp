@@ -471,7 +471,7 @@ void DirectX11Interface::drawPixel(int x, int y) {
 
     this->vertices.push_back(SimpleVertex{
         .pos = {static_cast<float>(x), static_cast<float>(y), 0.f},
-        .col = {m_data->color.Rf(), m_data->color.Gf(), m_data->color.Bf(), m_data->color.Af()},
+        .col = m_data->color,
         .tex = {0.0f, 0.0f},
     });
 
@@ -541,19 +541,12 @@ void DirectX11Interface::drawVAO(VertexArrayObject *vao) {
         // textured draws with no per-vertex colors use white (the col uniform carries m_color); non-textured
         // colorless draws read the col uniform in the default shader (misc.z is set below), but m_color is
         // still written into the vertices for custom shaders which read the vertex color directly
-        const vec4 color = hasTexcoords0
-                               ? vec4(1.f, 1.f, 1.f, 1.f)
-                               : vec4(m_data->color.Rf(), m_data->color.Gf(), m_data->color.Bf(), m_data->color.Af());
+        const Color color = hasTexcoords0 ? Colors::WHITE : m_data->color;
 
         for(size_t i = 0; i < finalVertices.size(); i++) {
             this->vertices[i].pos = finalVertices[i];
 
-            if(hasColors) {
-                const Color clr = finalColors[Mc::min(i, maxColorIndex)];
-                this->vertices[i].col = vec4(clr.Rf(), clr.Gf(), clr.Bf(), clr.Af());
-            } else {
-                this->vertices[i].col = color;
-            }
+            this->vertices[i].col = hasColors ? finalColors[Mc::min(i, maxColorIndex)] : color;
 
             // TODO: multitexturing
             if(hasTexcoords0) this->vertices[i].tex = finalTexcoords[Mc::clamp<size_t>(i, 0, maxTexcoords0Index)];
@@ -1006,8 +999,7 @@ void DirectX11Interface::syncColUniform() {
     if(!this->bColUniformDirty) return;
 
     this->bColUniformDirty = false;
-    this->shaderTexturedGeneric->setUniform4f("col", m_data->color.Rf(), m_data->color.Gf(), m_data->color.Bf(),
-                                              m_data->color.Af());
+    this->shaderTexturedGeneric->setUniform4f("col", m_data->color);
 }
 
 Image *DirectX11Interface::createImage(std::string filePath, bool mipmapped, bool keepInSystemMemory) {

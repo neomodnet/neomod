@@ -66,7 +66,7 @@ RoomUIElement::RoomUIElement(Lobby* multi, const Room& room, float x, float y, f
     this->join_btn = new UIButton(margin, line_y, 0.f, 0.f, {}, _("Join room"));
     this->join_btn->setSizeToContent((i32)(2 * margin), (i32)line_padding);
     this->join_btn->setUseDefaultSkin();
-    this->join_btn->setColor(0xff00d900);
+    this->join_btn->setColor(rgb(0x00d900));
     this->join_btn->setClickCallback(SA::MakeDelegate<&RoomUIElement::onRoomJoinButtonClick>(this));
     this->container.addBaseUIElement(this->join_btn);
 
@@ -102,14 +102,14 @@ Lobby::Lobby() : UIScreen() {
 
     this->create_room_btn = new UIButton(0.f, 0.f, 200.f, 50.f, {}, _("Create new room"));
     this->create_room_btn->setUseDefaultSkin();
-    this->create_room_btn->setColor(0xff00d900);
+    this->create_room_btn->setColor(rgb(0x00d900));
     this->create_room_btn->setClickCallback(SA::MakeDelegate<&Lobby::on_create_room_clicked>(this));
     this->addBaseUIElement(this->create_room_btn);
 
     this->list = new CBaseUIScrollView(0.f, 0.f, 0.f, 0.f, {});
     this->list->setDrawFrame(false);
     this->list->setDrawBackground(true);
-    this->list->setBackgroundColor(0xdd000000);
+    this->list->setBackgroundColor(rgba(0x000000, 0xdd));
     this->list->setHorizontalScrolling(false);
     this->addBaseUIElement(this->list);
 

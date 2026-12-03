@@ -59,7 +59,7 @@ void AppRunner::draw() {
     const float startY = 50.f + font->getHeight();
 
     // title
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->pushTransform();
     g->translate(startX, startY);
     g->drawString(font, "apps (ESC to return here)");
@@ -70,12 +70,12 @@ void AppRunner::draw() {
         const float y = startY + lineHeight * (float)(i + 1);
 
         if((int)i == m_iHoveredIndex) {
-            g->setColor(0x40ffffff);
+            g->setColor(rgba(0xffffff, 0x40));
             g->fillRect((int)(startX - 5.f), (int)(y - font->getHeight()),
                         (int)(font->getStringWidth(allApps[i].name) + 10.f), (int)(font->getHeight() + 4.f));
         }
 
-        g->setColor((int)i == m_iHoveredIndex ? 0xff00ffff : 0xffcccccc);
+        g->setColor((int)i == m_iHoveredIndex ? rgb(0x00ffff) : rgb(0xcccccc));
         g->pushTransform();
         g->translate(startX, y);
         g->drawString(font, allApps[i].name);

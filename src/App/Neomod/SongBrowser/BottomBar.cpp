@@ -186,7 +186,7 @@ void draw() {
     {
         const f32 bar_height = get_min_height();
         const Image* img = skin->i_songselect_bot;
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         g->scale((f32)screen_size.x / (f32)img->getWidth(), bar_height / (f32)img->getHeight());
         g->translate(0, screen_size.y - bar_height);
         g->drawImage(img, AnchorPoint::TOP_LEFT);
@@ -202,7 +202,7 @@ void draw() {
     // (we don't match stable perfectly, but close enough)
     osu->getUserButton()->draw();
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
 
     // Careful, these buttons are often used as overlays
     // eg. selection-mode usually covers the whole screen, drawing topbar, bottom right osu cookie etc
@@ -235,7 +235,7 @@ void draw() {
     if(!mos_img.isMissingTexture()) {
         f32 mos_scale = SongBrowser::getSkinScale(mos_img);
         g->setBlendMode(DrawBlendMode::ADDITIVE);
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         mos_img.drawRaw(vec2(btns[MODE].rect.getX() + (btns[MODS].rect.getX() - btns[MODE].rect.getX()) / 2.f,
                              screen_size.y - SongBrowser::getUIScale(56.f)),
                         mos_scale, AnchorPoint::CENTER);
@@ -243,7 +243,7 @@ void draw() {
     }
 
     // background task busy notification
-    g->setColor(0xff333333);
+    g->setColor(rgb(0x333333));
 
     // XXX: move this to permanent toasts
     McFont* font = engine->getDefaultFont();

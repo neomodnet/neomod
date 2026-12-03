@@ -1438,7 +1438,7 @@ bool Environment::setNormalCursorImage(const std::vector<CursorImageLayer> &laye
     for(const auto &layer : layers) {
         if(!composite) break;
 
-        // TODO: ugly API, needs manual pixel format conversion, should be supported through Image directly
+        // TODO: ugly API, should be supported through Image directly
         NullImage loaded(layer.path, false, true);
         loaded.loadAsync();
         if(loaded.failedLoad()) continue;
@@ -1446,11 +1446,8 @@ bool Environment::setNormalCursorImage(const std::vector<CursorImageLayer> &laye
         SDL_Surface *img = SDL_CreateSurface(loaded.getWidth(), loaded.getHeight(), SDL_PIXELFORMAT_RGBA32);
         if(!img) continue;
         for(int y = 0; y < img->h; y++) {
-            u8 *px = (u8 *)img->pixels + (size_t)y * img->pitch;
-            for(int x = 0; x < img->w; x++, px += 4) {
-                const Color color = loaded.getPixel(x, y);
-                px[0] = color.r, px[1] = color.g, px[2] = color.b, px[3] = color.a;
-            }
+            auto *row = reinterpret_cast<Color *>(static_cast<u8 *>(img->pixels) + (size_t)y * img->pitch);
+            for(int x = 0; x < img->w; x++) row[x] = loaded.getPixel(x, y);
         }
 
         // compositing onto the transparent surface (and linear filtering) is only correct with premultiplied alpha,

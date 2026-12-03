@@ -109,7 +109,7 @@ void SongButton::drawBeatmapBackgroundThumbnail(const Image *image) {
         vec2 clipRectPos = vec2(clipRect.getX(), clipRect.getY() - 1);
         vec2 clipRectSize = vec2(clipRect.getWidth(), clipRect.getHeight());
 
-        g->setColor(0xffffff00);
+        g->setColor(rgb(0xffff00));
         g->drawLine(clipRectPos.x, clipRectPos.y, clipRectPos.x + clipRectSize.x, clipRectPos.y);
         g->drawLine(clipRectPos.x, clipRectPos.y, clipRectPos.x, clipRectPos.y + clipRectSize.y);
         g->drawLine(clipRectPos.x, clipRectPos.y + clipRectSize.y, clipRectPos.x + clipRectSize.x,
@@ -128,7 +128,7 @@ void SongButton::drawGrade() {
     g->pushTransform();
     {
         const float scale = this->calculateGradeScale();
-        g->setColor(0xffffffff);
+        g->setColor(Colors::WHITE);
         gradeImg.drawRaw(vec2(pos.x + this->fGradeOffset, pos.y + size.y / 2), scale, AnchorPoint::LEFT);
     }
     g->popTransform();

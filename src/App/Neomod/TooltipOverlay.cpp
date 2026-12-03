@@ -60,12 +60,12 @@ void TooltipOverlay::draw() {
         }
 
         // draw background
-        g->setColor(Color(0xff000000).setA(backgroundAlpha));
+        g->setColor(rgba(0x000000, backgroundAlpha));
 
         g->fillRect((int)cursorPos.x + offset.x, (int)cursorPos.y + offset.y, width + 2 * margin, height + 2 * margin);
 
         // draw text
-        g->setColor(Color(0xffffffff).setA(borderTextAlpha));
+        g->setColor(rgba(0xffffff, borderTextAlpha));
 
         g->pushTransform();
         g->translate((int)(cursorPos.x + offset.x + margin),
@@ -77,7 +77,7 @@ void TooltipOverlay::draw() {
         g->popTransform();
 
         // draw border
-        g->setColor(Color(0xffffffff).setA(borderTextAlpha));
+        g->setColor(rgba(0xffffff, borderTextAlpha));
 
         g->drawRect((int)cursorPos.x + offset.x, (int)cursorPos.y + offset.y, width + 2 * margin, height + 2 * margin);
     }

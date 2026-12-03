@@ -41,6 +41,10 @@ void Shader::setUniform4f(std::string_view name, float x, float y, float z, floa
     writeUniform(name, UNI_4F, &v[0], sizeof(v));
 }
 
+void Shader::setUniform4f(std::string_view name, Color color) {
+    this->setUniform4f(name, color.Rf(), color.Gf(), color.Bf(), color.Af());
+}
+
 void Shader::setUniformMatrix4fv(std::string_view name, const Matrix4 &matrix) {
     setUniformMatrix4fv(name, matrix.get());
 }

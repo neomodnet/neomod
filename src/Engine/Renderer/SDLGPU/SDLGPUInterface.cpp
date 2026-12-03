@@ -287,7 +287,7 @@ bool SDLGPUInterface::init() {
         m_dummySampler = SDL_CreateGPUSampler(m_device, &sampInfo);
 
         if(m_dummyTexture && m_whiteTexture && m_dummySampler) {
-            const u32 pixels[2] = {0x00000000, 0xffffffff};
+            const Color pixels[2] = {Color{}, Colors::WHITE};
             SDL_GPUTransferBufferCreateInfo dummyTbInfo{
                 .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
                 .size = sizeof(pixels),
@@ -584,7 +584,7 @@ void SDLGPUInterface::beginScene() {
     m_curRTState.pendingClearColor = true;
     m_curRTState.pendingClearDepth = true;
     m_curRTState.pendingClearStencil = false;
-    m_curRTState.clearColor = 0xff000000;
+    m_curRTState.clearColor = Colors::BLACK;
 
     // clear deferred draw state
     resetPendingDraws();
@@ -771,10 +771,10 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
     // white vertex color when textured, m_color when not, vertex colors as-is, per-draw mvp
     const float *mp = m_data->MP.get();  // column-major
     const bool preTransform = defaultShader && mp[3] == 0.f && mp[7] == 0.f && mp[11] == 0.f && mp[15] == 1.f;
-    Color constColor = hasTexcoords ? Color{0xffffffff} : m_data->color;
-    Color colorMul{0xffffffff};
+    Color constColor = hasTexcoords ? Colors::WHITE : m_data->color;
+    Color colorMul{Colors::WHITE};
     if(defaultShader) {
-        applyDefaultFragState(true, false, 0xffffffff);
+        applyDefaultFragState(true, false, Colors::WHITE);
         constColor = m_data->color;
         if(hasTexcoords) colorMul = m_data->color;
         if(preTransform) {
@@ -789,7 +789,6 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
     } else {
         m_activeShader->setMVP(m_data->MP);
     }
-    const auto packedConst = SDLGPUSimpleVertex::packColor(constColor);
     // fewer colors/texcoords than vertices is a "programmer error", but clamp instead of crashing
     const uSz maxColorIdx = hasVColors ? vcolors.size() - 1 : 0;
     const uSz maxTexIdx = hasTexcoords ? texcoords.size() - 1 : 0;
@@ -807,8 +806,7 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
             bounds.max = {Mc::max(bounds.max.x, p.x), Mc::max(bounds.max.y, p.y)};
         }
         dst->pos = p;
-        dst->col =
-            hasVColors ? SDLGPUSimpleVertex::packColorMul(vcolors[Mc::min(vi, maxColorIdx)], colorMul) : packedConst;
+        dst->col = hasVColors ? SDLGPUSimpleVertex::mulColor(vcolors[Mc::min(vi, maxColorIdx)], colorMul) : constColor;
         dst->tex = hasTexcoords ? texcoords[Mc::min(vi, maxTexIdx)] : vec2{};
         ++dst;
     };
@@ -1683,8 +1681,7 @@ void SDLGPUInterface::applyDefaultFragState(bool texturing, bool colorless, Colo
         m_defaultShader->setUniform4f("misc", texturing ? 1.f : 0.f, m_colorInversion ? 1.f : 0.f,
                                       colorless ? 1.f : 0.f, 0.f);
     }
-    if(state.col != m_defaultFragState.col)
-        m_defaultShader->setUniform4f("col", col.Rf(), col.Gf(), col.Bf(), col.Af());
+    if(state.col != m_defaultFragState.col) m_defaultShader->setUniform4f("col", col);
 
     m_defaultFragState = state;
 }

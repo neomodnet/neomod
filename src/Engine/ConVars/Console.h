@@ -53,7 +53,7 @@ struct LogRange {
 
 // any thread. newlines must be stripped before being sent here (see Logging.cpp), embedded newlines split into
 // multiple entries
-void log(std::string_view text, Color color = 0xffffffff);
+void log(std::string_view text, Color color = Colors::WHITE);
 
 // everything below is main thread only
 

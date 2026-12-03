@@ -64,7 +64,7 @@ void StrainGraph::draw(std::span<const f32> aimStrains, std::span<const f32> spe
     const f32 rectW = this->columnWidth * 2.f * margin;
     const f32 rectH = stackHeight + 2.f * margin * this->columnWidth;
 
-    g->setColor(0xffffffff);
+    g->setColor(Colors::WHITE);
     g->setAlpha(alpha);
     g->drawRect((i32)rectX, (i32)rectY, (i32)rectW, (i32)rectH);
     g->setAlpha(alpha * 0.5f);

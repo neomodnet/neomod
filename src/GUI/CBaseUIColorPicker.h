@@ -48,8 +48,8 @@ class CBaseUIColorPicker final : public CBaseUIBox {
     void settle();
 
     std::function<void(Color)> changeCallback;
-    Color colour{0xff000000};
-    Color settled{0xff000000};  // the colour its user knows
+    Color colour{Colors::BLACK};
+    Color settled{Colors::BLACK};  // the colour its user knows
     std::optional<Color> reference;
     // where the colour is in the strip and the square: a grey keeps the hue it had, black its saturation too
     float hue{0.f};
