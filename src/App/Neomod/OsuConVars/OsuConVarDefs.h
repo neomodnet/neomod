@@ -386,7 +386,7 @@ CONVAR(hud_statistics_offset_y, 50.0f, CLIENT | SKINS | SERVER);
 CONVAR(hud_statistics_perfectpp_offset_x, 0.0f, CLIENT | SKINS | SERVER);
 CONVAR(hud_statistics_perfectpp_offset_y, 0.0f, CLIENT | SKINS | SERVER);
 CONVAR(hud_statistics_pp_decimal_places, 0, CLIENT | SKINS | SERVER,
-       "number of decimal places for the live pp counter (min = 0, max = 2)");
+       "number of decimal places for the live pp counter (min = 0, max = 2)", Range{0, 2});
 CONVAR(hud_statistics_pp_offset_x, 0.0f, CLIENT | SKINS | SERVER);
 CONVAR(hud_statistics_pp_offset_y, 0.0f, CLIENT | SKINS | SERVER);
 CONVAR(hud_statistics_retries_offset_x, 0.0f, CLIENT | SKINS | SERVER);

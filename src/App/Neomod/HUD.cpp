@@ -281,14 +281,7 @@ void HUD::draw() {
                 this->fScoreBarBreakAnim);
 
         // NOTE: moved to draw behind hitobjects in Beatmap::draw()
-        if(cv::mod_fposu.getBool()) {
-            if(cv::draw_hiterrorbar.getBool() &&
-               (pf == nullptr || (!pf->isSpinnerActive() || !cv::hud_hiterrorbar_hide_during_spinner.getBool())) &&
-               !pf->isLoading()) {
-                this->drawHitErrorBar(pf->getHitWindow300(), pf->getHitWindow100(), pf->getHitWindow50(),
-                                      GameRules::HITWINDOW_MISS, score->getUnstableRate());
-            }
-        }
+        if(cv::mod_fposu.getBool()) this->drawHitErrorBar(pf);
 
         if(cv::draw_score.getBool()) this->drawScore(score->getScore());
 
@@ -311,14 +304,7 @@ void HUD::draw() {
         }
 
         // NOTE: moved to draw behind hitobjects in Beatmap::draw()
-        if(cv::mod_fposu.getBool()) {
-            if(cv::draw_hiterrorbar.getBool() &&
-               (pf == nullptr || (!pf->isSpinnerActive() || !cv::hud_hiterrorbar_hide_during_spinner.getBool())) &&
-               !pf->isLoading()) {
-                this->drawHitErrorBar(pf->getHitWindow300(), pf->getHitWindow100(), pf->getHitWindow50(),
-                                      GameRules::HITWINDOW_MISS, score->getUnstableRate());
-            }
-        }
+        if(cv::mod_fposu.getBool()) this->drawHitErrorBar(pf);
     }
 
     // don't overlap pass/fail over press to continue
@@ -1567,72 +1553,47 @@ void HUD::drawHitErrorBar(BeatmapInterface *pf) {
 }
 
 void HUD::drawHitErrorBar(f32 hitWindow300, f32 hitWindow100, f32 hitWindow50, f32 hitWindowMiss, i32 ur) {
-    const vec2 center = vec2(osu->getVirtScreenWidth() / 2.0f,
-                             osu->getVirtScreenHeight() -
-                                 osu->getVirtScreenHeight() * 2.15f * cv::hud_hiterrorbar_height_percent.getFloat() *
-                                     cv::hud_scale.getFloat() * cv::hud_hiterrorbar_scale.getFloat() -
-                                 osu->getVirtScreenHeight() * cv::hud_hiterrorbar_offset_percent.getFloat());
+    const f32 screenWidth = osu->getVirtScreenWidth();
+    const f32 screenHeight = osu->getVirtScreenHeight();
+
+    const f32 bottomY = screenHeight -
+                        screenHeight * 2.15f * cv::hud_hiterrorbar_height_percent.getFloat() *
+                            cv::hud_scale.getFloat() * cv::hud_hiterrorbar_scale.getFloat() -
+                        screenHeight * cv::hud_hiterrorbar_offset_percent.getFloat();
+    // the other sides keep the same distance from their screen edge
+    const f32 edgeDistance = screenHeight - bottomY;
+
+    // mirror/rotate the horizontal bottom bar onto its side, then move it to its center
+    const auto drawSide = [&](vec2 center, vec2 mirror, f32 rotation) {
+        g->pushTransform();
+        {
+            g->scale(mirror.x, mirror.y);
+            g->rotate(rotation);
+            g->translate(center.x, center.y);
+            this->drawHitErrorBarInt(hitWindow300, hitWindow100, hitWindow50, hitWindowMiss);
+        }
+        g->popTransform();
+    };
 
     if(cv::draw_hiterrorbar_bottom.getBool()) {
-        g->pushTransform();
-        {
-            const vec2 localCenter = vec2(center.x, center.y - (osu->getVirtScreenHeight() *
-                                                                cv::hud_hiterrorbar_offset_bottom_percent.getFloat()));
-
-            this->drawHitErrorBarInt2(localCenter, ur);
-            g->translate(localCenter.x, localCenter.y);
-            this->drawHitErrorBarInt(hitWindow300, hitWindow100, hitWindow50, hitWindowMiss);
-        }
-        g->popTransform();
+        const vec2 center{screenWidth / 2.0f,
+                          bottomY - screenHeight * cv::hud_hiterrorbar_offset_bottom_percent.getFloat()};
+        this->drawHitErrorBarInt2(center, ur);
+        drawSide(center, {1, 1}, 0);
     }
 
-    if(cv::draw_hiterrorbar_top.getBool()) {
-        g->pushTransform();
-        {
-            const vec2 localCenter =
-                vec2(center.x, osu->getVirtScreenHeight() - center.y +
-                                   (osu->getVirtScreenHeight() * cv::hud_hiterrorbar_offset_top_percent.getFloat()));
+    if(cv::draw_hiterrorbar_top.getBool())
+        drawSide({screenWidth / 2.0f, edgeDistance + screenHeight * cv::hud_hiterrorbar_offset_top_percent.getFloat()},
+                 {1, -1}, 0);
 
-            g->scale(1, -1);
-            // drawHitErrorBarInt2(localCenter, ur);
-            g->translate(localCenter.x, localCenter.y);
-            this->drawHitErrorBarInt(hitWindow300, hitWindow100, hitWindow50, hitWindowMiss);
-        }
-        g->popTransform();
-    }
+    if(cv::draw_hiterrorbar_left.getBool())
+        drawSide({edgeDistance + screenWidth * cv::hud_hiterrorbar_offset_left_percent.getFloat(), screenHeight / 2.0f},
+                 {1, 1}, 90);
 
-    if(cv::draw_hiterrorbar_left.getBool()) {
-        g->pushTransform();
-        {
-            const vec2 localCenter =
-                vec2(osu->getVirtScreenHeight() - center.y +
-                         (osu->getVirtScreenWidth() * cv::hud_hiterrorbar_offset_left_percent.getFloat()),
-                     osu->getVirtScreenHeight() / 2.0f);
-
-            g->rotate(90);
-            // drawHitErrorBarInt2(localCenter, ur);
-            g->translate(localCenter.x, localCenter.y);
-            this->drawHitErrorBarInt(hitWindow300, hitWindow100, hitWindow50, hitWindowMiss);
-        }
-        g->popTransform();
-    }
-
-    if(cv::draw_hiterrorbar_right.getBool()) {
-        g->pushTransform();
-        {
-            const vec2 localCenter =
-                vec2(osu->getVirtScreenWidth() - (osu->getVirtScreenHeight() - center.y) -
-                         (osu->getVirtScreenWidth() * cv::hud_hiterrorbar_offset_right_percent.getFloat()),
-                     osu->getVirtScreenHeight() / 2.0f);
-
-            g->scale(-1, 1);
-            g->rotate(-90);
-            // drawHitErrorBarInt2(localCenter, ur);
-            g->translate(localCenter.x, localCenter.y);
-            this->drawHitErrorBarInt(hitWindow300, hitWindow100, hitWindow50, hitWindowMiss);
-        }
-        g->popTransform();
-    }
+    if(cv::draw_hiterrorbar_right.getBool())
+        drawSide({screenWidth - edgeDistance - screenWidth * cv::hud_hiterrorbar_offset_right_percent.getFloat(),
+                  screenHeight / 2.0f},
+                 {-1, 1}, -90);
 }
 
 void HUD::drawHitErrorBarInt(f32 hitWindow300, f32 hitWindow100, f32 hitWindow50, f32 hitWindowMiss) {
@@ -1649,21 +1610,17 @@ void HUD::drawHitErrorBarInt(f32 hitWindow300, f32 hitWindow100, f32 hitWindow50
     const Color color50 = RGB_CV_TO_COL(hud_hiterrorbar_entry_50).setA(alphaBarInt);
     const Color colorMiss = RGB_CV_TO_COL(hud_hiterrorbar_entry_miss).setA(alphaBarInt);
 
-    vec2 size = vec2(osu->getVirtScreenWidth() * cv::hud_hiterrorbar_width_percent.getFloat(),
-                     osu->getVirtScreenHeight() * cv::hud_hiterrorbar_height_percent.getFloat()) *
-                cv::hud_scale.getFloat() * cv::hud_hiterrorbar_scale.getFloat();
-    if(cv::hud_hiterrorbar_showmisswindow.getBool())
-        size = vec2(osu->getVirtScreenWidth() * cv::hud_hiterrorbar_width_percent_with_misswindow.getFloat(),
-                    osu->getVirtScreenHeight() * cv::hud_hiterrorbar_height_percent.getFloat()) *
-               cv::hud_scale.getFloat() * cv::hud_hiterrorbar_scale.getFloat();
-
-    const vec2 center = vec2(0, 0);  // NOTE: moved to drawHitErrorBar()
+    const bool showMissWindow = cv::hud_hiterrorbar_showmisswindow.getBool();
+    const vec2 size =
+        vec2(osu->getVirtScreenWidth() * (showMissWindow ? cv::hud_hiterrorbar_width_percent_with_misswindow.getFloat()
+                                                         : cv::hud_hiterrorbar_width_percent.getFloat()),
+             osu->getVirtScreenHeight() * cv::hud_hiterrorbar_height_percent.getFloat()) *
+        cv::hud_scale.getFloat() * cv::hud_hiterrorbar_scale.getFloat();
 
     const f32 entryHeight = size.y * cv::hud_hiterrorbar_bar_height_scale.getFloat();
     const f32 entryWidth = size.y * cv::hud_hiterrorbar_bar_width_scale.getFloat();
 
-    f32 totalHitWindowLength = hitWindow50;
-    if(cv::hud_hiterrorbar_showmisswindow.getBool()) totalHitWindowLength = hitWindowMiss;
+    const f32 totalHitWindowLength = showMissWindow ? hitWindowMiss : hitWindow50;
 
     const f32 percent50 = hitWindow50 / totalHitWindowLength;
     const f32 percent100 = hitWindow100 / totalHitWindowLength;
@@ -1674,71 +1631,51 @@ void HUD::drawHitErrorBarInt(f32 hitWindow300, f32 hitWindow100, f32 hitWindow50
         const bool half = cv::mod_halfwindow.getBool();
         const bool halfAllow300s = cv::mod_halfwindow_allow_300s.getBool();
 
-        if(cv::hud_hiterrorbar_showmisswindow.getBool()) {
-            g->setColor(colorMiss);
-            g->fillRect(center.x - size.x / 2.0f, center.y - size.y / 2.0f, size.x, size.y);
-        }
+        const auto drawWindow = [&size](Color color, f32 percent, bool halved) {
+            g->setColor(color);
+            g->fillRect(-size.x * percent / 2.0f, -size.y / 2.0f, size.x * percent * (halved ? 0.5f : 1.0f), size.y);
+        };
 
-        if(!cv::mod_no100s.getBool() && !cv::mod_no50s.getBool()) {
-            g->setColor(color50);
-            g->fillRect(center.x - size.x * percent50 / 2.0f, center.y - size.y / 2.0f,
-                        size.x * percent50 * (half ? 0.5f : 1.0f), size.y);
-        }
-
-        if(!cv::mod_ming3012.getBool() && !cv::mod_no100s.getBool()) {
-            g->setColor(color100);
-            g->fillRect(center.x - size.x * percent100 / 2.0f, center.y - size.y / 2.0f,
-                        size.x * percent100 * (half ? 0.5f : 1.0f), size.y);
-        }
-
-        g->setColor(color300);
-        g->fillRect(center.x - size.x * percent300 / 2.0f, center.y - size.y / 2.0f,
-                    size.x * percent300 * (half && !halfAllow300s ? 0.5f : 1.0f), size.y);
+        if(showMissWindow) drawWindow(colorMiss, 1.0f, false);
+        if(!cv::mod_no100s.getBool() && !cv::mod_no50s.getBool()) drawWindow(color50, percent50, half);
+        if(!cv::mod_ming3012.getBool() && !cv::mod_no100s.getBool()) drawWindow(color100, percent100, half);
+        drawWindow(color300, percent300, half && !halfAllow300s);
     }
 
     // draw hit errors
     {
-        if(cv::hud_hiterrorbar_entry_additive.getBool()) g->setBlendMode(DrawBlendMode::ADDITIVE);
+        const bool additive = cv::hud_hiterrorbar_entry_additive.getBool();
+        if(additive) g->setBlendMode(DrawBlendMode::ADDITIVE);
 
         const bool modMing3012 = cv::mod_ming3012.getBool();
         const f32 hitFadeDuration = cv::hud_hiterrorbar_entry_hit_fade_time.getFloat();
         const f32 missFadeDuration = cv::hud_hiterrorbar_entry_miss_fade_time.getFloat();
         for(i32 i = this->hiterrors.size() - 1; i >= 0; i--) {
-            const f32 percent = Mc::clamp<f32>((f32)this->hiterrors[i].delta / (f32)totalHitWindowLength, -5.0f, 5.0f);
+            const HITERROR &hitError = this->hiterrors[i];
+            const bool missed = hitError.miss || hitError.misaim;
+
+            const f32 percent = Mc::clamp<f32>((f32)hitError.delta / totalHitWindowLength, -5.0f, 5.0f);
             f32 fade = Mc::clamp<f32>(
-                (this->hiterrors[i].time - engine->getTime()) /
-                    (this->hiterrors[i].miss || this->hiterrors[i].misaim ? missFadeDuration : hitFadeDuration),
-                0.0f, 1.0f);
+                (hitError.time - engine->getTime()) / (missed ? missFadeDuration : hitFadeDuration), 0.0f, 1.0f);
             fade *= fade;  // quad out
 
-            Color barColor{};
-            {
-                if(this->hiterrors[i].miss || this->hiterrors[i].misaim)
-                    barColor = colorMiss;
-                else
-                    barColor = (std::abs(percent) <= percent300
-                                    ? color300
-                                    : (std::abs(percent) <= percent100 && !modMing3012 ? color100 : color50));
-            }
+            Color barColor = missed                                            ? colorMiss
+                             : std::abs(percent) <= percent300                 ? color300
+                             : std::abs(percent) <= percent100 && !modMing3012 ? color100
+                                                                               : color50;
+            g->setColor(barColor.setA(alphaEntry * fade));
 
-            g->setColor(Color(barColor).setA(alphaEntry * fade));
-
-            f32 missHeightMultiplier = 1.0f;
-            if(this->hiterrors[i].miss) missHeightMultiplier = 1.5f;
-            if(this->hiterrors[i].misaim) missHeightMultiplier = 4.0f;
-
-            g->fillRect(center.x - (entryWidth / 2.0f) + percent * (size.x / 2.0f),
-                        center.y - (entryHeight * missHeightMultiplier) / 2.0f, entryWidth,
-                        (entryHeight * missHeightMultiplier));
+            const f32 height = entryHeight * (hitError.misaim ? 4.0f : hitError.miss ? 1.5f : 1.0f);
+            g->fillRect(-entryWidth / 2.0f + percent * (size.x / 2.0f), -height / 2.0f, entryWidth, height);
         }
 
-        if(cv::hud_hiterrorbar_entry_additive.getBool()) g->setBlendMode(DrawBlendMode::ALPHA);
+        if(additive) g->setBlendMode(DrawBlendMode::ALPHA);
     }
 
     // white center line
     if(alphaCenterlineInt > 0) {
         g->setColor(RGB_CV_TO_COL(hud_hiterrorbar_centerline).setA(alphaCenterlineInt));
-        g->fillRect(center.x - entryWidth / 2.0f / 2.0f, center.y - entryHeight / 2.0f, entryWidth / 2.0f, entryHeight);
+        g->fillRect(-entryWidth / 2.0f / 2.0f, -entryHeight / 2.0f, entryWidth / 2.0f, entryHeight);
     }
 }
 
@@ -1903,7 +1840,7 @@ void HUD::drawStatistics(const HUDStats &s) {
         g->translate((f32)cv::hud_statistics_offset_x.getInt(),
                      (f32)(i32)(font->getHeight() * scale) + ((f32)cv::hud_statistics_offset_y.getInt() * offsetScale));
 
-        auto addStatistic = [font, yDelta](const std::string &text, i32 xOffset, i32 yOffset) {
+        const auto addStatistic = [font, yDelta](std::string_view text, i32 xOffset, i32 yOffset) {
             if(text.length() < 1) return;
 
             g->translate((f32)xOffset, (f32)yOffset);
@@ -1917,14 +1854,13 @@ void HUD::drawStatistics(const HUDStats &s) {
         if(cv::draw_statistics_audio_offset.getBool()) addStatistic(getOffsetStatText(), 0, 0);
 
         if(cv::draw_statistics_pp.getBool())
-            addStatistic(
-                tformat("{:.{}f}pp", s.pp, Mc::clamp<i32>(cv::hud_statistics_pp_decimal_places.getInt(), 0, 2)),
-                cv::hud_statistics_pp_offset_x.getInt(), cv::hud_statistics_pp_offset_y.getInt());
+            addStatistic(tformat("{:.{}f}pp", s.pp, cv::hud_statistics_pp_decimal_places.getInt()),
+                         cv::hud_statistics_pp_offset_x.getInt(), cv::hud_statistics_pp_offset_y.getInt());
 
         if(cv::draw_statistics_perfectpp.getBool())
-            addStatistic(
-                tformat("SS: {:.{}f}pp", s.ppfc, Mc::clamp<i32>(cv::hud_statistics_pp_decimal_places.getInt(), 0, 2)),
-                cv::hud_statistics_perfectpp_offset_x.getInt(), cv::hud_statistics_perfectpp_offset_y.getInt());
+            addStatistic(tformat("SS: {:.{}f}pp", s.ppfc, cv::hud_statistics_pp_decimal_places.getInt()),
+                         cv::hud_statistics_perfectpp_offset_x.getInt(),
+                         cv::hud_statistics_perfectpp_offset_y.getInt());
 
         if(cv::draw_statistics_misses.getBool())
             addStatistic(tformat("Miss: {:d}", s.misses), cv::hud_statistics_misses_offset_x.getInt(),
