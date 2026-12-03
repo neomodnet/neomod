@@ -102,5 +102,5 @@ class Storyboard {
     struct Impl;
 
    private:
-    StaticPImpl<Impl, 816> impl;
+    StaticPImpl<Impl, 1000> impl;
 };
