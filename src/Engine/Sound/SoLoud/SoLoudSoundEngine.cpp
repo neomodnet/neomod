@@ -1,11 +1,11 @@
 // Copyright (c) 2025, WH, All rights reserved.
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_SOLOUD
 
 #include "SoLoudSoundEngine.h"
 
+#include "Algorithms.h"
 #include "MakeDelegateWrapper.h"
 #include "ContainerRanges.h"
 #include "SString.h"

@@ -5,7 +5,6 @@
 // $NoKeywords: $dx11i
 //===============================================================================//
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_DIRECTX11
 #include "DirectX11Interface.h"
@@ -21,6 +20,7 @@
 #include "Logging.h"
 #include "RuntimePlatform.h"
 #include "Startup.h"
+#include "Algorithms.h"
 
 #include "Graphics_private.h"
 

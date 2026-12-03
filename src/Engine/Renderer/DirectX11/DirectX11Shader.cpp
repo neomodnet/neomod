@@ -8,7 +8,6 @@
 // TODO: prime full cache on load anyway
 // TODO: individually remember m_bConstantBuffersUpToDate per constant buffer
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_DIRECTX11
 
@@ -18,6 +17,7 @@
 #include "Engine.h"
 #include "Logging.h"
 #include "Matrices.h"
+#include "Algorithms.h"
 
 #include "DirectX11Interface.h"
 

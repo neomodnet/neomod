@@ -5,7 +5,6 @@
 // $NoKeywords: $sdlgpui
 //===============================================================================//
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_SDLGPU
 
@@ -19,6 +18,7 @@
 #include "SDLGPUShader.h"
 #include "SDLGPUVertexArrayObject.h"
 
+#include "Algorithms.h"
 #include "MakeDelegateWrapper.h"
 #include "Camera.h"
 #include "ConVar.h"

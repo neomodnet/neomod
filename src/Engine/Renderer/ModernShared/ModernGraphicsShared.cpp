@@ -1,6 +1,5 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "config.h"
-#include "Algorithms.h"
 
 #if (defined(MCENGINE_FEATURE_GLES32) || defined(MCENGINE_FEATURE_DIRECTX11) || defined(MCENGINE_FEATURE_SDLGPU))
 
@@ -12,6 +11,7 @@
 #include "Image.h"
 #include "Shader.h"
 #include "VertexArrayObject.h"
+#include "Algorithms.h"
 
 #include "Graphics_private.h"
 

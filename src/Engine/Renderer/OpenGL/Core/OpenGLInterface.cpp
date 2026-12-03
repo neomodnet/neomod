@@ -1,6 +1,5 @@
 // Copyright (c) 2016, PG, All rights reserved.
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_OPENGL
 #include "OpenGLInterface.h"
@@ -9,6 +8,7 @@
 #include "Matrices.h"
 #include "ConVar.h"
 #include "Engine.h"
+#include "Algorithms.h"
 
 #include "Font.h"
 #include "OpenGLHeaders.h"

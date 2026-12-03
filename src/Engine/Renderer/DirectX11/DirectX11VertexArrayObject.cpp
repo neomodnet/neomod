@@ -5,7 +5,6 @@
 // $NoKeywords: $dxvao
 //===============================================================================//
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_DIRECTX11
 
@@ -13,6 +12,7 @@
 
 #include "Engine.h"
 #include "Logging.h"
+#include "Algorithms.h"
 
 #include "DirectX11Interface.h"
 #include "ModernGraphicsShared.h"

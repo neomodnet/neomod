@@ -5,7 +5,6 @@
 // $NoKeywords: $dximg
 //===============================================================================//
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_DIRECTX11
 #include "DirectX11Image.h"
@@ -14,6 +13,7 @@
 #include "ConVar.h"
 #include "Graphics.h"
 #include "Logging.h"
+#include "Algorithms.h"
 
 #include "DirectX11Interface.h"
 

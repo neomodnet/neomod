@@ -6,7 +6,6 @@
 //===============================================================================//
 
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_SDLGPU
 
@@ -16,6 +15,7 @@
 
 #include "SDLGPUInterface.h"
 
+#include "Algorithms.h"
 #include "ConVar.h"
 #include "Engine.h"
 #include "Graphics.h"

@@ -5,7 +5,6 @@
 // $NoKeywords: $sdlgpuvao
 //===============================================================================//
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_SDLGPU
 
@@ -15,6 +14,7 @@
 #include "SDLGPUInterface.h"
 #include "ModernGraphicsShared.h"
 
+#include "Algorithms.h"
 #include "ContainerRanges.h"
 #include "Engine.h"
 #include "Logging.h"

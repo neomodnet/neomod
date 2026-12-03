@@ -2,7 +2,6 @@
 #include "DiscordInterface.h"
 
 #include "config.h"
-#include "Algorithms.h"
 
 #ifndef MCENGINE_FEATURE_DISCORD
 namespace Discord {
@@ -14,6 +13,7 @@ void on_rich_presence_change() {}
 
 #else
 
+#include "Algorithms.h"
 #include "ConVar.h"
 #include "ContainerRanges.h"
 #include "Environment.h"

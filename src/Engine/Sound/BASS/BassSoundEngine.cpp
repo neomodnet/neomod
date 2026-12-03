@@ -1,12 +1,13 @@
 // Copyright (c) 2014, PG, All rights reserved.
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_BASS
 
 #include "BassManager.h"
 #include "BassSoundEngine.h"
 #include "BassSound.h"
+
+#include "Algorithms.h"
 #include "ConVar.h"
 #include "Engine.h"
 #include "ResourceManager.h"

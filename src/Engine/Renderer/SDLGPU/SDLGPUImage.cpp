@@ -5,7 +5,6 @@
 // $NoKeywords: $sdlgpuimg
 //===============================================================================//
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_FEATURE_SDLGPU
 
@@ -13,6 +12,7 @@
 
 #include "SDLGPUImage.h"
 
+#include "Algorithms.h"
 #include "ConVar.h"
 #include "Engine.h"
 #include "Graphics.h"

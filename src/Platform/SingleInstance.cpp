@@ -2,7 +2,6 @@
 #include "SingleInstance.h"
 
 #include "config.h"
-#include "Algorithms.h"
 
 #ifdef MCENGINE_PLATFORM_WASM
 
@@ -16,6 +15,7 @@ void release() noexcept {}
 
 #else
 
+#include "Algorithms.h"
 #include "BaseEnvironment.h"
 #include "Logging.h"
 #include "noinclude.h"
