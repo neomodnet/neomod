@@ -281,7 +281,6 @@ class DirectX11Interface final : public ModernGraphicsShared {
 
     // persistent vars
     DirectX11Shader *activeShader{nullptr};
-    Color color{Colors::WHITE};
     bool bVSync{false};
     bool bColorInversion{false};
     bool bTexturingEnabled{false};
