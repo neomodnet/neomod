@@ -15,7 +15,12 @@ using jthread = std::jthread;
 
 #else
 
+#include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <tuple>
+#include <type_traits>
+#include <utility>
 
 // fwd decls to avoid including SDL things here
 #ifndef CDECLCALL
@@ -47,6 +52,32 @@ class sdl_jthread {
 
     static SDL_Thread* create_thread_internal(void* ctx, void* entry) noexcept;
 
+    template <typename F, typename... Args>
+    struct thread_context {
+        F func;
+        std::tuple<Args...> args;
+        stop_token token;
+
+        template <size_t... I>
+        static int CDECLCALL entry(void* data) {
+            // as of now, just sets up some thread-local state we want for every thread created
+            // (like DAZ + CTZ for SSE / FTZ for ARM)
+            McThread::on_thread_init();
+
+            auto* ctx = static_cast<thread_context*>(data);
+
+            // call with or without stop_token depending on signature
+            if constexpr(std::is_invocable_v<F, stop_token, Args...>) {
+                std::move(ctx->func)(std::move(ctx->token), std::get<I>(std::move(ctx->args))...);
+            } else {
+                std::move(ctx->func)(std::get<I>(std::move(ctx->args))...);
+            }
+
+            delete ctx;
+            return 0;
+        }
+    };
+
    public:
     using id = SDL_ThreadID;
     using native_handle_type = SDL_Thread*;
@@ -55,44 +86,24 @@ class sdl_jthread {
 
     template <typename F, typename... Args>
     explicit sdl_jthread(F&& f, Args&&... args) {
-        // wrapper context
-        struct thread_context {
-            std::decay_t<F> func;
-            std::tuple<std::decay_t<Args>...> args;
-            stop_token token;
-
-            static int CDECLCALL invoke(void* data) {
-                // as of now, just sets up some thread-local state we want for every thread created
-                // (like DAZ + CTZ for SSE / FTZ for ARM)
-                McThread::on_thread_init();
-
-                auto* ctx = static_cast<thread_context*>(data);
-
-                // invoke with or without stop_token depending on signature
-                if constexpr(std::is_invocable_v<std::decay_t<F>, stop_token, std::decay_t<Args>...>) {
-                    std::apply(
-                        [&](auto&&... a) { std::invoke(ctx->func, ctx->token, std::forward<decltype(a)>(a)...); },
-                        std::move(ctx->args));
-                } else {
-                    std::apply([&](auto&&... a) { std::invoke(ctx->func, std::forward<decltype(a)>(a)...); },
-                               std::move(ctx->args));
-                }
-
-                delete ctx;
-                return 0;
-            }
-        };
+        using context = thread_context<std::decay_t<F>, std::decay_t<Args>...>;
 
         // allocate the context/arg wrapper
-        auto* ctx = new thread_context{std::forward<F>(f), std::make_tuple(std::forward<Args>(args)...),
-                                       m_stop_source.get_token()};
+        auto* ctx = new context{std::forward<F>(f), {std::forward<Args>(args)...}, m_stop_source.get_token()};
 
-        m_thread = create_thread_internal(ctx, (void*)&thread_context::invoke);
+        m_thread = [ctx]<size_t... I>(std::index_sequence<I...>) {
+            return create_thread_internal(ctx, (void*)&context::template entry<I...>);
+        }(std::index_sequence_for<Args...>{});
 
         if(!m_thread) {
             delete ctx;  // cleanup on failure
         }
     }
+
+    // member pointers have no call syntax of their own
+    template <typename M, typename C, typename... Args>
+    explicit sdl_jthread(M C::* member, Args&&... args)
+        : sdl_jthread(std::mem_fn(member), std::forward<Args>(args)...) {}
 
     ~sdl_jthread() {
         if(joinable()) {
