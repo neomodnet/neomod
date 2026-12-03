@@ -14,6 +14,8 @@
 #include "types.h"
 
 #include <array>
+#include <string_view>
+#include <unordered_map>
 #include <utility>  // std::unreachable on gcc
 
 namespace i18n {

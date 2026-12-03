@@ -23,6 +23,7 @@
 #include <queue>
 #include <atomic>
 #include <optional>
+#include <unordered_map>
 
 #if defined(MCENGINE_PLATFORM_LINUX)
 #include <sys/socket.h>

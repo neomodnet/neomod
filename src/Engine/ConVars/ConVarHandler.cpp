@@ -392,8 +392,7 @@ void ConVarHandler::ConVarBuiltins::listcommands(void) {
 
 void ConVarHandler::ConVarBuiltins::dumpcommands(void) {
     // in assets/misc/convar_template.html
-    assert(ALL_BINMAP.contains("convar_template"));
-    std::string html_template{ALL_BINMAP.at("convar_template")};
+    std::string html_template{reinterpret_cast<const char *>(convar_template), static_cast<uSz>(convar_template_size)};
 
     std::vector<ConVar *> convars = cvars().getConVarArray();
     Mc::ranges::sort(convars, {}, &ConVar::getName);
