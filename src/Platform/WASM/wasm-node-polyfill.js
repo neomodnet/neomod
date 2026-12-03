@@ -31,6 +31,36 @@ if(typeof window === 'undefined') {
             configurable: true,
         });
 
+        // node has no XMLHttpRequest, which emscripten_fetch needs. with this one every request fails like it does
+        // in an offline browser.
+        globalThis.XMLHttpRequest = class {
+            readyState = 0;
+            status = 0;
+            statusText = '';
+            response = null;
+            responseText = '';
+            responseURL = '';
+            open(method, url, async = true) {
+                this.async = async;
+                this.readyState = 1;
+            }
+            setRequestHeader() {}
+            getAllResponseHeaders() { return ''; }
+            send() {
+                if(!this.async) throw new Error('Network is unavailable.');
+                this.pending = setTimeout(() => this.finish('onerror'));
+            }
+            abort() {
+                clearTimeout(this.pending);
+                this.finish('onabort');
+            }
+            finish(event) {
+                this.readyState = 4;
+                this.onreadystatechange?.();
+                this[event]?.();
+            }
+        };
+
         // non-blocking stdin line buffer for headless mode.
         // pthreads proxy all stdio to the main thread, so blocking reads from a
         // worker thread don't work in Node.js. instead, buffer lines here and
