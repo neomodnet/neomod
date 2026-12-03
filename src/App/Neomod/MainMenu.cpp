@@ -264,7 +264,7 @@ void MainMenu::drawFriend(const McRect &mainButtonRect, float pulse, bool haveTi
 
         const float offset = mainButtonRect.getWidth() * 0.02f;
 
-        VertexArrayObject vao;
+        auto vao = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
         {
             const vec2 pos = vec2(mainButtonRect.getX(), mainButtonRect.getY() - offset);
 
@@ -276,45 +276,45 @@ void MainMenu::drawFriend(const McRect &mainButtonRect, float pulse, bool haveTi
 
             vec2 innerLeft = left + perpendicular(top - right) * margin;
 
-            vao.addVertex(left.x, left.y);
-            vao.addVertex(top.x, top.y);
-            vao.addVertex(innerLeft.x, innerLeft.y);
+            vao->addVertex(left.x, left.y);
+            vao->addVertex(top.x, top.y);
+            vao->addVertex(innerLeft.x, innerLeft.y);
 
             vec2 innerTop = top + perpendicular(right - left) * margin;
 
-            vao.addVertex(top.x, top.y);
-            vao.addVertex(innerTop.x, innerTop.y);
-            vao.addVertex(innerLeft.x, innerLeft.y);
+            vao->addVertex(top.x, top.y);
+            vao->addVertex(innerTop.x, innerTop.y);
+            vao->addVertex(innerLeft.x, innerLeft.y);
 
             vec2 innerRight = right + perpendicular(left - top) * margin;
 
-            vao.addVertex(top.x, top.y);
-            vao.addVertex(innerRight.x, innerRight.y);
-            vao.addVertex(innerTop.x, innerTop.y);
+            vao->addVertex(top.x, top.y);
+            vao->addVertex(innerRight.x, innerRight.y);
+            vao->addVertex(innerTop.x, innerTop.y);
 
-            vao.addVertex(top.x, top.y);
-            vao.addVertex(right.x, right.y);
-            vao.addVertex(innerRight.x, innerRight.y);
+            vao->addVertex(top.x, top.y);
+            vao->addVertex(right.x, right.y);
+            vao->addVertex(innerRight.x, innerRight.y);
 
-            vao.addVertex(left.x, left.y);
-            vao.addVertex(innerLeft.x, innerLeft.y);
-            vao.addVertex(innerRight.x, innerRight.y);
+            vao->addVertex(left.x, left.y);
+            vao->addVertex(innerLeft.x, innerLeft.y);
+            vao->addVertex(innerRight.x, innerRight.y);
 
-            vao.addVertex(left.x, left.y);
-            vao.addVertex(innerRight.x, innerRight.y);
-            vao.addVertex(right.x, right.y);
+            vao->addVertex(left.x, left.y);
+            vao->addVertex(innerRight.x, innerRight.y);
+            vao->addVertex(right.x, right.y);
         }
 
         // left
         g->setColor(rgba(0xc8faf1, this->friendAnimPercent * cv::main_menu_alpha.getFloat()));
 
-        g->drawVAO(&vao);
+        g->drawVAO(vao.get());
 
         // right
         g->pushTransform();
         {
             g->translate(mainButtonRect.getWidth() - width, 0);
-            g->drawVAO(&vao);
+            g->drawVAO(vao.get());
         }
         g->popTransform();
     }

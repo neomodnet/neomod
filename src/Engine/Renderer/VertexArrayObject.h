@@ -6,6 +6,7 @@
 #include "Graphics_fwd.h"
 #include "Color.h"
 #include "Vectors.h"
+#include "noinclude.h"
 
 #include <span>
 #include <utility>
@@ -18,6 +19,12 @@ class VertexArrayObject : public Resource {
                                 DrawUsageType usage = DrawUsageType{0} /* STATIC */, bool keepInSystemMemory = false)
         : Resource(VAO), primitive(primitive), usage(usage), bKeepInSystemMemory(keepInSystemMemory) {}
     ~VertexArrayObject() override = default;
+
+    class Temp;
+
+    // an empty scratch vao for immediate draws on the main thread, borrowed until the returned handle goes out of scope.
+    // handles nest, so code holding one can call anything else that draws.
+    [[nodiscard]] static Temp temp(DrawPrimitive primitive) noexcept;
 
     void clear() noexcept;
 
@@ -129,6 +136,22 @@ class VertexArrayObject : public Resource {
     bool bKeepInSystemMemory;
     bool bHasTexcoords{false};
     bool bHasColors{false};
+};
+
+class VertexArrayObject::Temp {
+    NOCOPY_NOMOVE(Temp)
+   public:
+    ~Temp();
+
+    [[nodiscard]] VertexArrayObject *get() const noexcept { return this->vao; }
+    VertexArrayObject *operator->() const noexcept { return this->vao; }
+    VertexArrayObject &operator*() const noexcept { return *this->vao; }
+
+   private:
+    friend class VertexArrayObject;
+    explicit Temp(VertexArrayObject *vao) noexcept : vao(vao) {}
+
+    VertexArrayObject *vao;
 };
 
 #endif

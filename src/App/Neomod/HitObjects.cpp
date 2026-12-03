@@ -1650,11 +1650,7 @@ void rebuildSliderMesh(const PlayfieldView &view, HitObjects &objects, uSz index
     s.mesh = SliderRenderer::generateMesh(view.getScreenSize(), osuCoordPoints, view.getRawHitcircleDiameter(),
                                           /*skipOOBPoints=*/true);
 }
-}  // namespace
 
-static CONSTINIT VertexArrayObject spinnerMetreVAO{DrawPrimitive::QUADS};
-
-namespace {
 void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index) {
     const HitObjectLook &l = objects.looks[index];
     SpinnerState &s = objects.spinnerAt(index);
@@ -1788,18 +1784,18 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
                     g->scale(metreScale, metreScale);
                     g->translate(topLeft.x, topLeft.y);
 
-                    spinnerMetreVAO.clear();
-                    spinnerMetreVAO.addVertex(0.f, height * hidden);
-                    spinnerMetreVAO.addTexcoord(0.f, hidden);
-                    spinnerMetreVAO.addVertex(0.f, height);
-                    spinnerMetreVAO.addTexcoord(0.f, 1.f);
-                    spinnerMetreVAO.addVertex(width, height);
-                    spinnerMetreVAO.addTexcoord(1.f, 1.f);
-                    spinnerMetreVAO.addVertex(width, height * hidden);
-                    spinnerMetreVAO.addTexcoord(1.f, hidden);
+                    auto spinnerMetreVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
+                    spinnerMetreVAO->addVertex(0.f, height * hidden);
+                    spinnerMetreVAO->addTexcoord(0.f, hidden);
+                    spinnerMetreVAO->addVertex(0.f, height);
+                    spinnerMetreVAO->addTexcoord(0.f, 1.f);
+                    spinnerMetreVAO->addVertex(width, height);
+                    spinnerMetreVAO->addTexcoord(1.f, 1.f);
+                    spinnerMetreVAO->addVertex(width, height * hidden);
+                    spinnerMetreVAO->addTexcoord(1.f, hidden);
 
                     skin->i_spinner_metre.bind();
-                    g->drawVAO(&spinnerMetreVAO);
+                    g->drawVAO(spinnerMetreVAO.get());
                     skin->i_spinner_metre.unbind();
                 }
                 g->popTransform();

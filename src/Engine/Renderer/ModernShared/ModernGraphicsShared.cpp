@@ -19,12 +19,6 @@
 #include <tuple>
 
 namespace {
-// temp vao buffers
-static CONSTINIT VertexArrayObject lineVAO{DrawPrimitive::LINES};
-static CONSTINIT VertexArrayObject triStripVAO{DrawPrimitive::TRIANGLE_STRIP};
-static CONSTINIT VertexArrayObject triFanVAO{DrawPrimitive::TRIANGLE_FAN};
-static CONSTINIT VertexArrayObject lineStripVAO{DrawPrimitive::LINE_STRIP};
-
 // emit outer/inner vertex pairs for a triangle strip outline
 inline void addArcStripVertices(VertexArrayObject &vao, float cx, float cy, float rInner, float rOuter,
                                 float startAngle, float endAngle) {
@@ -128,12 +122,12 @@ void ModernGraphicsShared::drawLinef(float x1, float y1, float x2, float y2) {
     this->updateTransform();
     this->setTexturing(false);
 
+    auto lineVAO = VertexArrayObject::temp(DrawPrimitive::LINES);
     {
-        lineVAO.clear();
-        lineVAO.addVertex(x1, y1);
-        lineVAO.addVertex(x2, y2);
+        lineVAO->addVertex(x1, y1);
+        lineVAO->addVertex(x2, y2);
     }
-    this->drawVAO(&lineVAO);
+    this->drawVAO(lineVAO.get());
 }
 
 void ModernGraphicsShared::drawRectf(const RectOptions &opts) {
@@ -149,17 +143,17 @@ void ModernGraphicsShared::drawRectf(const RectOptions &opts) {
     const float x2 = opts.x + opts.width, y2 = opts.y + opts.height;
     const float hw = opts.lineThickness / 2.f;
     const float rInner = r - hw, rOuter = r + hw;
+    auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
     {
-        triStripVAO.clear();
-        addArcStripVertices(triStripVAO, opts.x + r, opts.y + r, rInner, rOuter, PI_F, 1.5f * PI_F);
-        addArcStripVertices(triStripVAO, x2 - r, opts.y + r, rInner, rOuter, 1.5f * PI_F, 2.f * PI_F);
-        addArcStripVertices(triStripVAO, x2 - r, y2 - r, rInner, rOuter, 0.f, 0.5f * PI_F);
-        addArcStripVertices(triStripVAO, opts.x + r, y2 - r, rInner, rOuter, 0.5f * PI_F, PI_F);
+        addArcStripVertices(*triStripVAO, opts.x + r, opts.y + r, rInner, rOuter, PI_F, 1.5f * PI_F);
+        addArcStripVertices(*triStripVAO, x2 - r, opts.y + r, rInner, rOuter, 1.5f * PI_F, 2.f * PI_F);
+        addArcStripVertices(*triStripVAO, x2 - r, y2 - r, rInner, rOuter, 0.f, 0.5f * PI_F);
+        addArcStripVertices(*triStripVAO, opts.x + r, y2 - r, rInner, rOuter, 0.5f * PI_F, PI_F);
         // close back to first vertex pair
-        triStripVAO.addVertex(opts.x - hw, opts.y + r);
-        triStripVAO.addVertex(opts.x + hw, opts.y + r);
+        triStripVAO->addVertex(opts.x - hw, opts.y + r);
+        triStripVAO->addVertex(opts.x + hw, opts.y + r);
     }
-    this->drawVAO(&triStripVAO);
+    this->drawVAO(triStripVAO.get());
 }
 
 void ModernGraphicsShared::fillRectf(const FillRectOptions &opts) {
@@ -169,27 +163,27 @@ void ModernGraphicsShared::fillRectf(const FillRectOptions &opts) {
     if(opts.cornerRadius > 0.f) {
         const float r = opts.cornerRadius;
         const float x2 = opts.x + opts.width, y2 = opts.y + opts.height;
+        auto triFanVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_FAN);
         {
-            triFanVAO.clear();
-            triFanVAO.addVertex(opts.x + opts.width * 0.5f, opts.y + opts.height * 0.5f);  // center (fan hub)
+            triFanVAO->addVertex(opts.x + opts.width * 0.5f, opts.y + opts.height * 0.5f);  // center (fan hub)
 
-            addArcVertices(triFanVAO, opts.x + r, opts.y + r, r, PI_F, 1.5f * PI_F);
-            addArcVertices(triFanVAO, x2 - r, opts.y + r, r, 1.5f * PI_F, 2.f * PI_F);
-            addArcVertices(triFanVAO, x2 - r, y2 - r, r, 0.f, 0.5f * PI_F);
-            addArcVertices(triFanVAO, opts.x + r, y2 - r, r, 0.5f * PI_F, PI_F);
+            addArcVertices(*triFanVAO, opts.x + r, opts.y + r, r, PI_F, 1.5f * PI_F);
+            addArcVertices(*triFanVAO, x2 - r, opts.y + r, r, 1.5f * PI_F, 2.f * PI_F);
+            addArcVertices(*triFanVAO, x2 - r, y2 - r, r, 0.f, 0.5f * PI_F);
+            addArcVertices(*triFanVAO, opts.x + r, y2 - r, r, 0.5f * PI_F, PI_F);
             // close the fan back to the first perimeter vertex
-            triFanVAO.addVertex(opts.x, opts.y + r);
+            triFanVAO->addVertex(opts.x, opts.y + r);
         }
-        this->drawVAO(&triFanVAO);
+        this->drawVAO(triFanVAO.get());
     } else {
+        auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
         {
-            triStripVAO.clear();
-            triStripVAO.addVertex(opts.x, opts.y);
-            triStripVAO.addVertex(opts.x, opts.y + opts.height);
-            triStripVAO.addVertex(opts.x + opts.width, opts.y);
-            triStripVAO.addVertex(opts.x + opts.width, opts.y + opts.height);
+            triStripVAO->addVertex(opts.x, opts.y);
+            triStripVAO->addVertex(opts.x, opts.y + opts.height);
+            triStripVAO->addVertex(opts.x + opts.width, opts.y);
+            triStripVAO->addVertex(opts.x + opts.width, opts.y + opts.height);
         }
-        this->drawVAO(&triStripVAO);
+        this->drawVAO(triStripVAO.get());
     }
 }
 
@@ -197,11 +191,11 @@ void ModernGraphicsShared::drawArcf(float cx, float cy, float radius, float star
     this->updateTransform();
     this->setTexturing(false);
 
+    auto lineStripVAO = VertexArrayObject::temp(DrawPrimitive::LINE_STRIP);
     {
-        lineStripVAO.clear();
-        addArcVertices(lineStripVAO, cx, cy, radius, startAngle, endAngle);
+        addArcVertices(*lineStripVAO, cx, cy, radius, startAngle, endAngle);
     }
-    this->drawVAO(&lineStripVAO);
+    this->drawVAO(lineStripVAO.get());
 }
 
 void ModernGraphicsShared::fillGradient(int x, int y, int width, int height, Color topLeftColor, Color topRightColor,
@@ -209,36 +203,36 @@ void ModernGraphicsShared::fillGradient(int x, int y, int width, int height, Col
     this->updateTransform();
     this->setTexturing(false);  // disable texturing
 
+    auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
     {
-        triStripVAO.clear();
-        triStripVAO.addVertex((float)x, (float)y);
-        triStripVAO.addColor(topLeftColor);
-        triStripVAO.addVertex((float)x, (float)y + (float)height);
-        triStripVAO.addColor(bottomLeftColor);
-        triStripVAO.addVertex((float)x + (float)width, (float)y);
-        triStripVAO.addColor(topRightColor);
-        triStripVAO.addVertex((float)x + (float)width, (float)y + (float)height);
-        triStripVAO.addColor(bottomRightColor);
+        triStripVAO->addVertex((float)x, (float)y);
+        triStripVAO->addColor(topLeftColor);
+        triStripVAO->addVertex((float)x, (float)y + (float)height);
+        triStripVAO->addColor(bottomLeftColor);
+        triStripVAO->addVertex((float)x + (float)width, (float)y);
+        triStripVAO->addColor(topRightColor);
+        triStripVAO->addVertex((float)x + (float)width, (float)y + (float)height);
+        triStripVAO->addColor(bottomRightColor);
     }
-    this->drawVAO(&triStripVAO);
+    this->drawVAO(triStripVAO.get());
 }
 
 void ModernGraphicsShared::drawQuad(int x, int y, int width, int height) {
     this->updateTransform();
     this->setTexturing(true);  // enable texturing
 
+    auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
     {
-        triStripVAO.clear();
-        triStripVAO.addVertex((float)x, (float)y);
-        triStripVAO.addTexcoord(0, 0);
-        triStripVAO.addVertex((float)x, (float)y + (float)height);
-        triStripVAO.addTexcoord(0, 1);
-        triStripVAO.addVertex((float)x + (float)width, (float)y);
-        triStripVAO.addTexcoord(1, 0);
-        triStripVAO.addVertex((float)x + (float)width, (float)y + (float)height);
-        triStripVAO.addTexcoord(1, 1);
+        triStripVAO->addVertex((float)x, (float)y);
+        triStripVAO->addTexcoord(0, 0);
+        triStripVAO->addVertex((float)x, (float)y + (float)height);
+        triStripVAO->addTexcoord(0, 1);
+        triStripVAO->addVertex((float)x + (float)width, (float)y);
+        triStripVAO->addTexcoord(1, 0);
+        triStripVAO->addVertex((float)x + (float)width, (float)y + (float)height);
+        triStripVAO->addTexcoord(1, 1);
     }
-    this->drawVAO(&triStripVAO);
+    this->drawVAO(triStripVAO.get());
 }
 
 void ModernGraphicsShared::drawQuad(vec2 topLeft, vec2 topRight, vec2 bottomRight, vec2 bottomLeft, Color topLeftColor,
@@ -246,18 +240,18 @@ void ModernGraphicsShared::drawQuad(vec2 topLeft, vec2 topRight, vec2 bottomRigh
     this->updateTransform();
     this->setTexturing(false);  // disable texturing
 
+    auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
     {
-        triStripVAO.clear();
-        triStripVAO.addVertex(topLeft.x, topLeft.y);
-        triStripVAO.addColor(topLeftColor);
-        triStripVAO.addVertex(bottomLeft.x, bottomLeft.y);
-        triStripVAO.addColor(bottomLeftColor);
-        triStripVAO.addVertex(topRight.x, topRight.y);
-        triStripVAO.addColor(topRightColor);
-        triStripVAO.addVertex(bottomRight.x, bottomRight.y);
-        triStripVAO.addColor(bottomRightColor);
+        triStripVAO->addVertex(topLeft.x, topLeft.y);
+        triStripVAO->addColor(topLeftColor);
+        triStripVAO->addVertex(bottomLeft.x, bottomLeft.y);
+        triStripVAO->addColor(bottomLeftColor);
+        triStripVAO->addVertex(topRight.x, topRight.y);
+        triStripVAO->addColor(topRightColor);
+        triStripVAO->addVertex(bottomRight.x, bottomRight.y);
+        triStripVAO->addColor(bottomRightColor);
     }
-    this->drawVAO(&triStripVAO);
+    this->drawVAO(triStripVAO.get());
 }
 
 void ModernGraphicsShared::drawImage(const Image *image, AnchorPoint anchor, float edgeSoftness, McRect clipRect) {
@@ -288,21 +282,21 @@ void ModernGraphicsShared::drawImage(const Image *image, AnchorPoint anchor, flo
     const bool fallbackClip = clipRectSpecified && !smoothClip;
     if(fallbackClip) this->pushClipRect(clipRect);
 
-    triStripVAO.clear();
+    auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
     {
-        triStripVAO.addVertex(x, y);
-        triStripVAO.addTexcoord(0, 0);
-        triStripVAO.addVertex(x, y + height);
-        triStripVAO.addTexcoord(0, 1);
-        triStripVAO.addVertex(x + width, y);
-        triStripVAO.addTexcoord(1, 0);
-        triStripVAO.addVertex(x + width, y + height);
-        triStripVAO.addTexcoord(1, 1);
+        triStripVAO->addVertex(x, y);
+        triStripVAO->addTexcoord(0, 0);
+        triStripVAO->addVertex(x, y + height);
+        triStripVAO->addTexcoord(0, 1);
+        triStripVAO->addVertex(x + width, y);
+        triStripVAO->addTexcoord(1, 0);
+        triStripVAO->addVertex(x + width, y + height);
+        triStripVAO->addTexcoord(1, 1);
     }
 
     image->bind();
     {
-        this->drawVAO(&triStripVAO);
+        this->drawVAO(triStripVAO.get());
     }
     image->unbind();
 

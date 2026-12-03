@@ -130,18 +130,18 @@ void BaseFrameworkTest::draw() {
         g->translate(engine->getScreenWidth() * 0.75f - triangleSizeMultiplier * 0.5f,
                      engine->getScreenHeight() * 0.75f - triangleSizeMultiplier * 0.5f);
 
-        VertexArrayObject vao;
+        auto vao = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
         {
-            vao.addVertex(-0.5f * triangleSizeMultiplier, 0.5f * triangleSizeMultiplier, 0.0f);
-            vao.addColor(Colors::RED);
+            vao->addVertex(-0.5f * triangleSizeMultiplier, 0.5f * triangleSizeMultiplier, 0.0f);
+            vao->addColor(Colors::RED);
 
-            vao.addVertex(0.0f, -0.5f * triangleSizeMultiplier, 0.0f);
-            vao.addColor(Colors::GREEN);
+            vao->addVertex(0.0f, -0.5f * triangleSizeMultiplier, 0.0f);
+            vao->addColor(Colors::GREEN);
 
-            vao.addVertex(0.5f * triangleSizeMultiplier, 0.5f * triangleSizeMultiplier, 0.0f);
-            vao.addColor(Colors::BLUE);
+            vao->addVertex(0.5f * triangleSizeMultiplier, 0.5f * triangleSizeMultiplier, 0.0f);
+            vao->addColor(Colors::BLUE);
         }
-        g->drawVAO(&vao);
+        g->drawVAO(vao.get());
     }
     g->popTransform();
 }

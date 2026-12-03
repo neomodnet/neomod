@@ -3,11 +3,35 @@
 
 #include "ContainerRanges.h"
 #include "Algorithms.h"
+#include "Thread.h"
+#include "noinclude.h"
 
+#include <array>
+#include <cassert>
 #include <utility>
 
 static_assert(DrawUsageType::STATIC == DrawUsageType{0});
 static_assert(DrawPrimitive::TRIANGLES == DrawPrimitive{2});
+
+namespace {
+// a stack: handles are scoped, so they are always returned in reverse order
+CONSTINIT std::array<VertexArrayObject, 4> s_tempVAOs{};
+CONSTINIT size_t s_tempDepth{0};
+}  // namespace
+
+VertexArrayObject::Temp VertexArrayObject::temp(DrawPrimitive primitive) noexcept {
+    assert(McThread::is_main_thread() && "temp vaos belong to the main thread");
+    assert(s_tempDepth < s_tempVAOs.size() && "temp vaos nested too deep");
+    VertexArrayObject &vao = s_tempVAOs[s_tempDepth++];
+    vao.VertexArrayObject::destroy();
+    vao.primitive = primitive;
+    return Temp{&vao};
+}
+
+VertexArrayObject::Temp::~Temp() {
+    assert(this->vao == &s_tempVAOs[s_tempDepth - 1]);
+    --s_tempDepth;
+}
 
 void VertexArrayObject::init() {
     // this->bReady may only be set in inheriting classes, if baking was successful

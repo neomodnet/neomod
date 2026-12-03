@@ -148,10 +148,6 @@ ModFPoSu::~ModFPoSu() {
     cv::fposu_cube_size.removeAllCallbacks();
 }
 
-namespace {
-static CONSTINIT VertexArrayObject lineVAO{DrawPrimitive::LINES};
-}
-
 void ModFPoSu::draw() {
     if(!cv::mod_fposu.getBool()) return;
 
@@ -174,28 +170,28 @@ void ModFPoSu::draw() {
             {
                 // axis lines at (0, 0, 0)
                 if(cv::fposu_noclip.getBool()) {
-                    lineVAO.clear();
+                    auto lineVAO = VertexArrayObject::temp(DrawPrimitive::LINES);
                     {
                         vec3 pos = vec3(0, 0, 0);
                         float length = 1.0f;
 
-                        lineVAO.addColor(Colors::RED);
-                        lineVAO.addVertex(pos.x, pos.y, pos.z);
-                        lineVAO.addColor(Colors::RED);
-                        lineVAO.addVertex(pos.x + length, pos.y, pos.z);
+                        lineVAO->addColor(Colors::RED);
+                        lineVAO->addVertex(pos.x, pos.y, pos.z);
+                        lineVAO->addColor(Colors::RED);
+                        lineVAO->addVertex(pos.x + length, pos.y, pos.z);
 
-                        lineVAO.addColor(Colors::GREEN);
-                        lineVAO.addVertex(pos.x, pos.y, pos.z);
-                        lineVAO.addColor(Colors::GREEN);
-                        lineVAO.addVertex(pos.x, pos.y + length, pos.z);
+                        lineVAO->addColor(Colors::GREEN);
+                        lineVAO->addVertex(pos.x, pos.y, pos.z);
+                        lineVAO->addColor(Colors::GREEN);
+                        lineVAO->addVertex(pos.x, pos.y + length, pos.z);
 
-                        lineVAO.addColor(Colors::BLUE);
-                        lineVAO.addVertex(pos.x, pos.y, pos.z);
-                        lineVAO.addColor(Colors::BLUE);
-                        lineVAO.addVertex(pos.x, pos.y, pos.z + length);
+                        lineVAO->addColor(Colors::BLUE);
+                        lineVAO->addVertex(pos.x, pos.y, pos.z);
+                        lineVAO->addColor(Colors::BLUE);
+                        lineVAO->addVertex(pos.x, pos.y, pos.z + length);
                     }
                     g->setColor(Colors::WHITE);
-                    g->drawVAO(&lineVAO);
+                    g->drawVAO(lineVAO.get());
                 }
 
                 // skybox/cube (both loaded on demand, nothing is drawn until they're ready)

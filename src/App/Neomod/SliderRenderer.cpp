@@ -158,8 +158,6 @@ void draw_shape(const Body &b, vec2 target) {
     if(!b.alwaysPoints.empty()) draw_discs(b.alwaysPoints, radius, target);
 }
 
-static CONSTINIT VertexArrayObject s_quadDebugVAO{DrawPrimitive::QUADS};
-
 // draws a hitcircle image at every drawn point, or the mesh (of squares when baked in debug mode)
 void draw_debug(const Body &b) {
     const Image *hitcircleImage = b.skinSettings.i_hitcircle;
@@ -198,21 +196,21 @@ void draw_debug(const Body &b) {
         for(uSz i = first; i < last; i++) {
             const vec2 point = b.points[i] * circleImageScaleInv;
 
-            s_quadDebugVAO.clear();
+            auto quad = VertexArrayObject::temp(DrawPrimitive::QUADS);
             {
-                s_quadDebugVAO.addTexcoord(0, 0);
-                s_quadDebugVAO.addVertex(point.x + x, point.y + y, z);
+                quad->addTexcoord(0, 0);
+                quad->addVertex(point.x + x, point.y + y, z);
 
-                s_quadDebugVAO.addTexcoord(0, 1);
-                s_quadDebugVAO.addVertex(point.x + x, point.y + y + height, z);
+                quad->addTexcoord(0, 1);
+                quad->addVertex(point.x + x, point.y + y + height, z);
 
-                s_quadDebugVAO.addTexcoord(1, 1);
-                s_quadDebugVAO.addVertex(point.x + x + width, point.y + y + height, z);
+                quad->addTexcoord(1, 1);
+                quad->addVertex(point.x + x + width, point.y + y + height, z);
 
-                s_quadDebugVAO.addTexcoord(1, 0);
-                s_quadDebugVAO.addVertex(point.x + x + width, point.y + y, z);
+                quad->addTexcoord(1, 0);
+                quad->addVertex(point.x + x + width, point.y + y, z);
             }
-            g->drawVAO(&s_quadDebugVAO);
+            g->drawVAO(quad.get());
         }
     }
     g->popTransform();

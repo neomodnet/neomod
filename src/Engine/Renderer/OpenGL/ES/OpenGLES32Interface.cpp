@@ -236,10 +236,6 @@ void OpenGLES32Interface::endScene() {
 
 void OpenGLES32Interface::clearDepthBuffer() { glClear(GL_DEPTH_BUFFER_BIT); }
 
-namespace {
-static CONSTINIT VertexArrayObject lineLoopVAO{DrawPrimitive::LINE_LOOP};
-}
-
 void OpenGLES32Interface::drawRectf(const RectOptions &opts) {
     if(opts.cornerRadius <= 0.f || opts.lineThickness > 1.f) {
         // delegate to shared impl if we're not drawing rounded, or if line thickness > 1
@@ -251,20 +247,20 @@ void OpenGLES32Interface::drawRectf(const RectOptions &opts) {
         if(opts.cornerRadius > 0.f) {
             const float r = opts.cornerRadius;
             const float x2 = opts.x + opts.width, y2 = opts.y + opts.height;
+            auto lineLoopVAO = VertexArrayObject::temp(DrawPrimitive::LINE_LOOP);
             {
-                lineLoopVAO.clear();
-                addArcVertices(lineLoopVAO, opts.x + r, opts.y + r, r, PI_F, 1.5f * PI_F);
-                addArcVertices(lineLoopVAO, x2 - r, opts.y + r, r, 1.5f * PI_F, 2.f * PI_F);
+                addArcVertices(*lineLoopVAO, opts.x + r, opts.y + r, r, PI_F, 1.5f * PI_F);
+                addArcVertices(*lineLoopVAO, x2 - r, opts.y + r, r, 1.5f * PI_F, 2.f * PI_F);
                 // extend the right edge 0.5px past the BR arc start to ensure the junction
                 // pixel is rasterized (diamond-exit rule: line ending exactly at pixel center
                 // doesn't exit the diamond, so the pixel isn't drawn without this)
-                lineLoopVAO.addVertex(x2, y2 - r + 0.5f);
-                addArcVertices(lineLoopVAO, x2 - r, y2 - r, r, 0.f, 0.5f * PI_F);
-                addArcVertices(lineLoopVAO, opts.x + r, y2 - r, r, 0.5f * PI_F, PI_F);
+                lineLoopVAO->addVertex(x2, y2 - r + 0.5f);
+                addArcVertices(*lineLoopVAO, x2 - r, y2 - r, r, 0.f, 0.5f * PI_F);
+                addArcVertices(*lineLoopVAO, opts.x + r, y2 - r, r, 0.5f * PI_F, PI_F);
                 // close; also needed for backends without native line loop
-                lineLoopVAO.addVertex(opts.x, opts.y + r);
+                lineLoopVAO->addVertex(opts.x, opts.y + r);
             }
-            this->drawVAO(&lineLoopVAO);
+            this->drawVAO(lineLoopVAO.get());
             return;
         }
     }

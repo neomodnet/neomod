@@ -162,12 +162,6 @@ void HUD::updateInput(CBaseUIEventCtx &c) {
     this->seekArea->updateInput(c);
 }
 
-// temp vao buffers
-namespace {
-static CONSTINIT VertexArrayObject quadVAO{DrawPrimitive::QUADS};
-static CONSTINIT VertexArrayObject triVAO{DrawPrimitive::TRIANGLES};
-}  // namespace
-
 HUD::HUD() : UIScreen() {
     // resources
     this->tempFont = engine->getDefaultFont();
@@ -893,70 +887,70 @@ void HUD::drawPlayfieldBorder(vec2 playfieldCenter, vec2 playfieldSize, f32 hitc
 
         // top
         {
-            quadVAO.clear();
+            auto quadVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
 
-            quadVAO.addVertex(playfieldBorderTopLeft);
-            quadVAO.addColor(outerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + borderSize * 2, 0));
-            quadVAO.addColor(outerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + borderSize, borderSize));
-            quadVAO.addColor(innerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(borderSize, borderSize));
-            quadVAO.addColor(innerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft);
+            quadVAO->addColor(outerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + borderSize * 2, 0));
+            quadVAO->addColor(outerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + borderSize, borderSize));
+            quadVAO->addColor(innerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(borderSize, borderSize));
+            quadVAO->addColor(innerColor);
 
-            g->drawVAO(&quadVAO);
+            g->drawVAO(quadVAO.get());
         }
 
         // left
         {
-            quadVAO.clear();
+            auto quadVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
 
-            quadVAO.addVertex(playfieldBorderTopLeft);
-            quadVAO.addColor(outerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(borderSize, borderSize));
-            quadVAO.addColor(innerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(borderSize, playfieldBorderSize.y + borderSize));
-            quadVAO.addColor(innerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(0, playfieldBorderSize.y + 2 * borderSize));
-            quadVAO.addColor(outerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft);
+            quadVAO->addColor(outerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(borderSize, borderSize));
+            quadVAO->addColor(innerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(borderSize, playfieldBorderSize.y + borderSize));
+            quadVAO->addColor(innerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(0, playfieldBorderSize.y + 2 * borderSize));
+            quadVAO->addColor(outerColor);
 
-            g->drawVAO(&quadVAO);
+            g->drawVAO(quadVAO.get());
         }
 
         // right
         {
-            quadVAO.clear();
+            auto quadVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
 
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + 2 * borderSize, 0));
-            quadVAO.addColor(outerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft +
-                              vec2(playfieldBorderSize.x + 2 * borderSize, playfieldBorderSize.y + 2 * borderSize));
-            quadVAO.addColor(outerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft +
-                              vec2(playfieldBorderSize.x + borderSize, playfieldBorderSize.y + borderSize));
-            quadVAO.addColor(innerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + borderSize, borderSize));
-            quadVAO.addColor(innerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + 2 * borderSize, 0));
+            quadVAO->addColor(outerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft +
+                               vec2(playfieldBorderSize.x + 2 * borderSize, playfieldBorderSize.y + 2 * borderSize));
+            quadVAO->addColor(outerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft +
+                               vec2(playfieldBorderSize.x + borderSize, playfieldBorderSize.y + borderSize));
+            quadVAO->addColor(innerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + borderSize, borderSize));
+            quadVAO->addColor(innerColor);
 
-            g->drawVAO(&quadVAO);
+            g->drawVAO(quadVAO.get());
         }
 
         // bottom
         {
-            quadVAO.clear();
+            auto quadVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
 
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(borderSize, playfieldBorderSize.y + borderSize));
-            quadVAO.addColor(innerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft +
-                              vec2(playfieldBorderSize.x + borderSize, playfieldBorderSize.y + borderSize));
-            quadVAO.addColor(innerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft +
-                              vec2(playfieldBorderSize.x + 2 * borderSize, playfieldBorderSize.y + 2 * borderSize));
-            quadVAO.addColor(outerColor);
-            quadVAO.addVertex(playfieldBorderTopLeft + vec2(0, playfieldBorderSize.y + 2 * borderSize));
-            quadVAO.addColor(outerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(borderSize, playfieldBorderSize.y + borderSize));
+            quadVAO->addColor(innerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft +
+                               vec2(playfieldBorderSize.x + borderSize, playfieldBorderSize.y + borderSize));
+            quadVAO->addColor(innerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft +
+                               vec2(playfieldBorderSize.x + 2 * borderSize, playfieldBorderSize.y + 2 * borderSize));
+            quadVAO->addColor(outerColor);
+            quadVAO->addVertex(playfieldBorderTopLeft + vec2(0, playfieldBorderSize.y + 2 * borderSize));
+            quadVAO->addColor(outerColor);
 
-            g->drawVAO(&quadVAO);
+            g->drawVAO(quadVAO.get());
         }
     }
     g->popTransform();
@@ -1826,7 +1820,7 @@ void HUD::drawClock(f32 percent, bool waiting) {
         g->setColor(rgba(0xf2f2f2, 0xaa));
 
     {
-        triVAO.clear();
+        auto triVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
 
         vec2 prevVertex{0.f};
         for(i32 i = 0; i < num_segments + 1; i++) {
@@ -1838,9 +1832,9 @@ void HUD::drawClock(f32 percent, bool waiting) {
 
             // add vertex, triangle strip style (counter clockwise)
             if(i > 0) {
-                triVAO.addVertex(curVertex);
-                triVAO.addVertex(prevVertex);
-                triVAO.addVertex(center);
+                triVAO->addVertex(curVertex);
+                triVAO->addVertex(prevVertex);
+                triVAO->addVertex(center);
             }
 
             // apply the rotation
@@ -1854,7 +1848,7 @@ void HUD::drawClock(f32 percent, bool waiting) {
 
         // draw it
         /// g->setAntialiasing(true); // commented for now
-        g->drawVAO(&triVAO);
+        g->drawVAO(triVAO.get());
         /// g->setAntialiasing(false);
     }
 

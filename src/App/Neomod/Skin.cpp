@@ -1162,10 +1162,8 @@ bool Skin::parseSkinINI(std::string_view filepath, std::vector<std::pair<ConVar 
 }
 
 void Skin::parseFallbackPrefixes(const std::string &iniPath) {
-    File file(iniPath);
-    if(!file.canRead() || !file.getFileSize()) return;
-
-    std::string content = UniString::to_utf8(file.readToString());
+    const std::string content{UniString::to_utf8(File{iniPath}.readToString())};
+    if(content.empty()) return;
 
     bool inFonts = false;
     for(const auto curLine : SString::split_newlines(content)) {

@@ -109,8 +109,6 @@ void RenderTarget::draw(int x, int y, int width, int height) {
     this->unbind();
 }
 
-static CONSTINIT VertexArrayObject rectVAO{};
-
 void RenderTarget::drawRect(int x, int y, int width, int height) {
     if(!this->bReady) {
         logIfCV(debug_rt, "WARNING: RenderTarget is not ready!");
@@ -130,21 +128,22 @@ void RenderTarget::drawRect(int x, int y, int width, int height) {
 
     this->bind();
     {
-        rectVAO.setVertices(std::array<vec3, 6>{vec3{x, y, 0.f},
-                                                {x, y + height, 0.f},
-                                                {x + width, y + height, 0.f},
-                                                {x + width, y + height, 0.f},
-                                                {x + width, y, 0.f},
-                                                {x, y, 0.f}});
+        auto rectVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
+        rectVAO->setVertices(std::array<vec3, 6>{vec3{x, y, 0.f},
+                                                 {x, y + height, 0.f},
+                                                 {x + width, y + height, 0.f},
+                                                 {x + width, y + height, 0.f},
+                                                 {x + width, y, 0.f},
+                                                 {x, y, 0.f}});
 
-        rectVAO.setTexcoords(std::array<vec2, 6>{vec2{texCoordWidth0, texCoordHeight1},
-                                                 {texCoordWidth0, texCoordHeight0},
-                                                 {texCoordWidth1, texCoordHeight0},
-                                                 {texCoordWidth1, texCoordHeight0},
-                                                 {texCoordWidth1, texCoordHeight1},
-                                                 {texCoordWidth0, texCoordHeight1}});
+        rectVAO->setTexcoords(std::array<vec2, 6>{vec2{texCoordWidth0, texCoordHeight1},
+                                                  {texCoordWidth0, texCoordHeight0},
+                                                  {texCoordWidth1, texCoordHeight0},
+                                                  {texCoordWidth1, texCoordHeight0},
+                                                  {texCoordWidth1, texCoordHeight1},
+                                                  {texCoordWidth0, texCoordHeight1}});
 
-        g->drawVAO(&rectVAO);
+        g->drawVAO(rectVAO.get());
     }
     this->unbind();
 }

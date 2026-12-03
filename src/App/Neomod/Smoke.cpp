@@ -35,9 +35,6 @@ constexpr f32 MIN_SPACING = 2.f;
 constexpr f64 NEVER = std::numeric_limits<f64>::max();
 
 f32 random01() { return (f32)((f64)crypto::prng::prand() / (f64)crypto::prng::PRAND_MAX); }
-
-// rebuilt for every draw
-CONSTINIT VertexArrayObject quads{DrawPrimitive::QUADS};
 }  // namespace
 
 void Smoke::update(f64 elapsedMS, bool held, vec2 cursor, f32 puffWidth, f32 screenPixel) {
@@ -108,8 +105,8 @@ void Smoke::endStroke() {
 void Smoke::draw(const Image *image, vec2 origin, vec2 axisX, vec2 axisY) const {
     if(this->puffs.empty()) return;
 
-    quads.clear();
-    quads.reserve(this->puffs.size() * 4);
+    auto quads = VertexArrayObject::temp(DrawPrimitive::QUADS);
+    quads->reserve(this->puffs.size() * 4);
 
     const f32 halfWidth = this->puffWidth / 2.f;
     for(const Puff &puff : this->puffs) {
@@ -127,18 +124,18 @@ void Smoke::draw(const Image *image, vec2 origin, vec2 axisX, vec2 axisY) const 
         const vec2 down = axisY * cosine - axisX * sine;
         const vec2 center = origin + axisX * puff.pos.x + axisY * puff.pos.y;
         const auto corner = [](vec2 p) { return vec3{p.x, p.y, 0.f}; };
-        quads.addVertices(std::array{corner(center - right - down), corner(center + right - down),
-                                     corner(center + right + down), corner(center - right + down)});
-        quads.addTexcoords(std::array{vec2{0.f, 0.f}, vec2{1.f, 0.f}, vec2{1.f, 1.f}, vec2{0.f, 1.f}});
+        quads->addVertices(std::array{corner(center - right - down), corner(center + right - down),
+                                      corner(center + right + down), corner(center - right + down)});
+        quads->addTexcoords(std::array{vec2{0.f, 0.f}, vec2{1.f, 0.f}, vec2{1.f, 1.f}, vec2{0.f, 1.f}});
 
         const Color color = argb(alpha, 255, 255, 255);
-        quads.addColors(std::array{color, color, color, color});
+        quads->addColors(std::array{color, color, color, color});
     }
 
     g->setBlendMode(DrawBlendMode::ADDITIVE);
     g->setColor(Colors::WHITE);
     image->bind();
-    g->drawVAO(&quads);
+    g->drawVAO(quads.get());
     image->unbind();
     g->setBlendMode(DrawBlendMode::ALPHA);
 }

@@ -248,9 +248,6 @@ void SkinImage::destroy(bool everything) {
 
 namespace {
 
-// buffer
-static CONSTINIT VertexArrayObject quadVAO{DrawPrimitive::QUADS};
-
 void draw_bright_quad(Graphics* g, VertexArrayObject* vao, float brightness) {
     // it is assumed that the vao is already set up as a quad with the right texcoords/vertices
     const bool oldBlending = g->getBlending();
@@ -300,26 +297,26 @@ void SkinImage::drawRaw(vec2 pos, float scale, AnchorPoint anchor, float brightn
             const float x = -realWidth / 2.f;
             const float y = -realHeight / 2.f;
 
-            quadVAO.clear();
+            auto quadVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
 
-            quadVAO.addVertex(x, y);
-            quadVAO.addTexcoord(0, 0);
+            quadVAO->addVertex(x, y);
+            quadVAO->addTexcoord(0, 0);
 
-            quadVAO.addVertex(x, (y + height));
-            quadVAO.addTexcoord(0, 1);
+            quadVAO->addVertex(x, (y + height));
+            quadVAO->addTexcoord(0, 1);
 
-            quadVAO.addVertex((x + width), (y + height));
-            quadVAO.addTexcoord(m_impl->fDrawClipWidthPercent, 1);
+            quadVAO->addVertex((x + width), (y + height));
+            quadVAO->addTexcoord(m_impl->fDrawClipWidthPercent, 1);
 
-            quadVAO.addVertex((x + width), y);
-            quadVAO.addTexcoord(m_impl->fDrawClipWidthPercent, 0);
+            quadVAO->addVertex((x + width), y);
+            quadVAO->addTexcoord(m_impl->fDrawClipWidthPercent, 0);
 
             img->bind();
             {
-                g->drawVAO(&quadVAO);
+                g->drawVAO(quadVAO.get());
 
                 if(brightness > 0.f) {
-                    draw_bright_quad(g, &quadVAO, brightness);
+                    draw_bright_quad(g, quadVAO.get(), brightness);
                 }
             }
             img->unbind();

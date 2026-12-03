@@ -405,13 +405,13 @@ void PlayfieldPanel::updateRings() {
 
 void PlayfieldPanel::drawRings(std::span<const vec2> centers, bool clear) {
     const vec2 half = this->drawnLook.half;
-    VertexArrayObject quads;
+    auto quads = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
     for(const vec2 center : centers) {
         const vec2 a = center - half;
         const vec2 b = center + half;
-        quads.addVertices(std::array<vec3, 6>{
+        quads->addVertices(std::array<vec3, 6>{
             vec3{a.x, a.y, 0.f}, {a.x, b.y, 0.f}, {b.x, b.y, 0.f}, {a.x, a.y, 0.f}, {b.x, b.y, 0.f}, {b.x, a.y, 0.f}});
-        quads.addTexcoords(
+        quads->addTexcoords(
             std::array<vec2, 6>{vec2{0.f, 0.f}, {0.f, 1.f}, {1.f, 1.f}, {0.f, 0.f}, {1.f, 1.f}, {1.f, 0.f}});
     }
     // premultiplied in the target, which drawMarks() puts over the objects as it is
@@ -424,7 +424,7 @@ void PlayfieldPanel::drawRings(std::span<const vec2> centers, bool clear) {
         g->scale(this->scale, this->scale);
         g->translate(this->offset.x, this->offset.y);
         ring.bind();
-        g->drawVAO(&quads);
+        g->drawVAO(quads.get());
         ring.unbind();
     }
     g->popTransform();
