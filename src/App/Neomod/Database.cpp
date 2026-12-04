@@ -254,6 +254,15 @@ void Database::startLoader() {
                            (!cv::database_enabled.getBool() || !isOsuDBReadable(getDBPath(DatabaseType::STABLE_MAPS)));
     this->rescan_created = 0;
 
+    // osu!.db sets are never reconciled, so an F5 tells the ones osu!stable added by the folders it had before
+    Hash::flat::set<std::string, Hash::UnstableStringHash, std::equal_to<>> prev_peppy_folders;
+    if(this->full_rescan && !this->needs_raw_load) {
+        for(const auto &set : this->beatmapsets) {
+            if(set->type == DatabaseBeatmap::BeatmapType::PEPPY_BEATMAPSET)
+                prev_peppy_folders.emplace(set->getFolder());
+        }
+    }
+
     // add database paths to search during load
     {
         using enum DatabaseType;
@@ -296,7 +305,7 @@ void Database::startLoader() {
     this->load_interrupted.store(false, std::memory_order_release);
 
     this->db_load_handle = Async::submit_cancellable(
-        [this](const Sync::stop_token &tok) {
+        [this, prev_peppy_folders = std::move(prev_peppy_folders)](const Sync::stop_token &tok) {
             logIf(cv::debug_db.getBool() || cv::debug_async_db.getBool(), "(db loader async) start");
             bool cancelled = true;
 
@@ -318,6 +327,12 @@ void Database::startLoader() {
                 if(tok.stop_requested()) goto done;
                 this->loadMaps(this->database_files[NEOMOD_MAPS], this->database_files[STABLE_MAPS]);
                 if(tok.stop_requested()) goto done;
+                if(this->full_rescan && !this->needs_raw_load) {
+                    this->rescan_created = (u32)Mc::ranges::count_if(this->beatmapsets, [&](const auto &set) {
+                        return set->type == DatabaseBeatmap::BeatmapType::PEPPY_BEATMAPSET &&
+                               !prev_peppy_folders.contains(set->getFolder());
+                    });
+                }
                 // (before anything is reconciled: a changed file's collection entries follow its new content)
                 Collections::load_all(this->database_files[MCNEOMOD_COLLECTIONS],
                                       this->database_files[STABLE_COLLECTIONS]);
@@ -329,7 +344,7 @@ void Database::startLoader() {
                 if(tok.stop_requested()) goto done;
 
                 // pick up whatever is on disk that the db doesn't know about yet (and drop what's gone)
-                this->rescan_created = this->reconcileRoot(MapRoot::Neomod, tok, this->full_rescan);
+                this->rescan_created += this->reconcileRoot(MapRoot::Neomod, tok, this->full_rescan);
                 if(tok.stop_requested()) goto done;
                 // osu!stable's Songs/ is only walked when osu!.db isn't the source for it; with a readable
                 // osu!.db its contents are taken as-is (never a folder scan)
