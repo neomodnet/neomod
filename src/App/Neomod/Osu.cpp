@@ -1041,35 +1041,6 @@ void Osu::onKeyDown(KeyboardEvent &key) {
             if(!key.isRepeat() && (key == KEY_ENTER || key == KEY_NUMPAD_ENTER || key == binds::SKIP_CUTSCENE))
                 this->map_iface->scheduleSkip();
 
-            // toggle ui
-            if(!key.isConsumed() && key == binds::TOGGLE_SCOREBOARD && !this->bScoreboardToggleCheck) {
-                this->bScoreboardToggleCheck = true;
-
-                if(keyboard->isShiftDown()) {
-                    if(!this->bUIToggleCheck) {
-                        this->bUIToggleCheck = true;
-                        const bool postToggledState = !cv::draw_hud.getBool();
-                        cv::draw_hud.setValue(postToggledState);
-                        ui->getNotificationOverlay()->addNotification(postToggledState
-                                                                          ? _("In-game interface has been enabled.")
-                                                                          : _("In-game interface has been disabled."),
-                                                                      Colors::WHITE, false, 0.1f);
-
-                        key.consume();
-                    }
-                } else {
-                    auto *scoreboardCvar =
-                        BanchoState::is_playing_a_multi_map() ? &cv::draw_scoreboard_mp : &cv::draw_scoreboard;
-                    const bool postToggledState = !scoreboardCvar->getBool();
-                    scoreboardCvar->setValue(postToggledState);
-                    ui->getNotificationOverlay()->addNotification(
-                        postToggledState ? _("Scoreboard is shown.") : _("Scoreboard is hidden."), Colors::WHITE, false,
-                        0.1f);
-
-                    key.consume();
-                }
-            }
-
             // allow live mod changing while playing
             if(!key.isConsumed() && (key == KEY_F1 || key == binds::TOGGLE_MODSELECT) &&
                ((KEY_F1 != binds::LEFT_CLICK && KEY_F1 != binds::LEFT_CLICK_2) ||
@@ -1109,6 +1080,35 @@ void Osu::onKeyDown(KeyboardEvent &key) {
         }
 
         // while paused or maybe not paused
+
+        // toggle ui
+        if(!key.isConsumed() && key == binds::TOGGLE_SCOREBOARD && !this->bScoreboardToggleCheck) {
+            this->bScoreboardToggleCheck = true;
+
+            if(keyboard->isShiftDown()) {
+                if(!this->bUIToggleCheck) {
+                    this->bUIToggleCheck = true;
+                    const bool postToggledState = !cv::draw_hud.getBool();
+                    cv::draw_hud.setValue(postToggledState);
+                    ui->getNotificationOverlay()->addNotification(postToggledState
+                                                                      ? _("In-game interface has been enabled.")
+                                                                      : _("In-game interface has been disabled."),
+                                                                  Colors::WHITE, false, 0.1f);
+
+                    key.consume();
+                }
+            } else {
+                auto *scoreboardCvar =
+                    BanchoState::is_playing_a_multi_map() ? &cv::draw_scoreboard_mp : &cv::draw_scoreboard;
+                const bool postToggledState = !scoreboardCvar->getBool();
+                scoreboardCvar->setValue(postToggledState);
+                ui->getNotificationOverlay()->addNotification(
+                    postToggledState ? _("Scoreboard is shown.") : _("Scoreboard is hidden."), Colors::WHITE, false,
+                    0.1f);
+
+                key.consume();
+            }
+        }
 
         // handle quick restart
         if(((key == binds::QUICK_RETRY || (keyboard->isControlDown() && !keyboard->isAltDown() && key == KEY_R)) &&
