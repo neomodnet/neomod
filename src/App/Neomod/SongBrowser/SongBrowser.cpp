@@ -87,6 +87,7 @@
 #include <cmath>
 #include <memory>
 #include <cstring>
+#include <ctime>
 #include <limits>
 #include <optional>
 #include <span>
@@ -105,18 +106,7 @@ enum type : i8 { ARTIST, BPM, CREATOR, DATEADDED, DIFFICULTY, LENGTH, TITLE, RAN
 };
 
 namespace GroupTypes {
-enum type : i8 {
-    ARTIST,
-    BPM,
-    CREATOR,
-    DATEADDED,  // unimpl
-    DIFFICULTY,
-    LENGTH,
-    TITLE,
-    COLLECTIONS,
-    NO_GROUPING,
-    MAX
-};
+enum type : i8 { ARTIST, BPM, CREATOR, DATEADDED, DIFFICULTY, LENGTH, TITLE, COLLECTIONS, NO_GROUPING, MAX };
 };
 
 struct GlobalSongBrowserCtorDtor {
@@ -394,7 +384,7 @@ struct SongBrowserImpl final {
     GroupList artistCollectionButtons;
     GroupList creatorCollectionButtons;
 
-    GroupList dateaddedCollectionButtons;  // not implemented yet
+    GroupList dateaddedCollectionButtons;
     GroupList difficultyCollectionButtons;
     GroupList bpmCollectionButtons;
     GroupList lengthCollectionButtons;
@@ -758,8 +748,24 @@ size_t alphanum_group(std::string_view name) {
     return 27;
 }
 
+// the start of each date added group except the oldest: today, the past week, month and 6 months, at local midnight
+std::array<i64, 4> date_group_starts() {
+    const std::time_t now = Timing::getUnixTime();
+    struct tm today{};
+    localtime_x(&now, &today);
+    today.tm_hour = today.tm_min = today.tm_sec = 0;
+    today.tm_isdst = -1;  // mktime works out DST for each date
+    const auto start = [&today](int days, int months) -> i64 {
+        struct tm date = today;
+        date.tm_mday -= days;
+        date.tm_mon -= months;
+        return std::mktime(&date);
+    };
+    return {start(0, 0), start(7, 0), start(0, 1), start(0, 6)};
+}
+
 // which group of a grouping a difficulty goes into (see initializeGroupingButtons())
-size_t group_index(GroupTypes::type grouping, const DatabaseBeatmap &diff) {
+size_t group_index(GroupTypes::type grouping, const DatabaseBeatmap &diff, const std::array<i64, 4> &dateStarts) {
     switch(grouping) {
         using enum GroupTypes::type;
         case ARTIST:
@@ -780,7 +786,11 @@ size_t group_index(GroupTypes::type grouping, const DatabaseBeatmap &diff) {
             const u32 minutes = (diff.getLengthMS() + 1000 * 60 - 1) / (1000 * 60);
             return minutes <= 1 ? 0 : minutes <= 5 ? minutes - 1 : minutes <= 10 ? 5 : 6;
         }
-        case DATEADDED:
+        case DATEADDED: {
+            // the set as a whole, like the date added sort
+            const i64 added = diff.getParentSet()->last_modification_time;
+            return (size_t)Mc::ranges::count_if(dateStarts, [added](i64 start) { return added < start; });
+        }
         case COLLECTIONS:
         case NO_GROUPING:
         case MAX:
@@ -803,7 +813,7 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
     this->GROUP_NAMES = {{_("By Artist"),      //
                           _("By BPM"),         //
                           _("By Creator"),     //
-                          _("By Date"),        //
+                          _("By Date Added"),  //
                           _("By Difficulty"),  //
                           _("By Length"),      //
                           _("By Title"),       //
@@ -2288,6 +2298,8 @@ SongBrowserImpl::GroupList *SongBrowserImpl::getCollectionButtonsForGroup(GroupT
             return &this->titleCollectionButtons;
         case GroupType::BPM:
             return &this->bpmCollectionButtons;
+        case GroupType::DATEADDED:
+            return &this->dateaddedCollectionButtons;
         case GroupType::COLLECTIONS:
             return &this->collectionButtons;
         default:
@@ -2864,9 +2876,15 @@ void SongBrowserImpl::initializeGroupingButtons() {
         bpmbtns[5] = mkcbtn(_("Over 300 BPM"));
     }
 
-    // dateadded
-    {
-        // TODO: annoying
+    // date added (see date_group_starts())
+    if(auto &datebtns = this->dateaddedCollectionButtons; datebtns.size() != 5) {
+        datebtns.resize(5);
+        // TRANSLATORS: song browser groups of beatmaps by when they were added, each without the ones before it
+        datebtns[0] = mkcbtn(_("Today"));
+        datebtns[1] = mkcbtn(_("Past week"));
+        datebtns[2] = mkcbtn(_("Past month"));
+        datebtns[3] = mkcbtn(_("Past 6 months"));
+        datebtns[4] = mkcbtn(_("Over 6 months ago"));
     }
 
     // length
@@ -3348,9 +3366,10 @@ void SongBrowserImpl::rebuildAfterGroupOrSortChange(GroupType group, const std::
                                  [this](u32 diff) { return this->diffRank[diff]; });
             }
         } else {
+            const auto dateStarts = date_group_starts();
             for(const u32 button : *collBtns) this->data.groups[button].diffs.clear();
             for(const u32 diff : this->diffOrder) {
-                const size_t index = group_index(group, *this->data.diffMap[diff]);
+                const size_t index = group_index(group, *this->data.diffMap[diff], dateStarts);
                 assert(index < collBtns->size());
                 this->data.groups[(*collBtns)[index]].diffs.push_back(diff);
             }

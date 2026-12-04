@@ -399,6 +399,7 @@ void AboutScreen::buildChangelog() {
     v45_03.title = "45.03 (" CHANGELOG_TIMESTAMP ")";
     v45_03.changes = {
         R"(- Added "AllowSliderTrueEndTint" to skin.ini, to tint "slidertrueend" with the combo color)",
+        R"(- Added grouping by date added to the song browser)",
         R"(- Allowed toggling the scoreboard and HUD while paused)",
         R"(- Fixed F5 in the song browser not reporting beatmaps added by osu!stable)",
         R"(- Fixed various playfield rotation issues (fail animation, playfield_rotation, mirror + HR)",

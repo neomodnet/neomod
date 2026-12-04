@@ -5156,10 +5156,6 @@ msgid "By Date Played"
 msgstr "Nach Spieldatum"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "By Date"
-msgstr "Nach Datum"
-
-#: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Collections"
 msgstr "Sammlungen"
 
@@ -5300,6 +5296,27 @@ msgstr "Unter 300 BPM"
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Over 300 BPM"
 msgstr "Über 300 BPM"
+
+#. TRANSLATORS: song browser groups of beatmaps by when they were added, each without the ones before it
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Today"
+msgstr "Heute"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Past week"
+msgstr "Letzte Woche"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Past month"
+msgstr "Letzter Monat"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Past 6 months"
+msgstr "Letzte 6 Monate"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Over 6 months ago"
+msgstr "Vor über 6 Monaten"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "1 minute or less"

@@ -27,6 +27,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 import wave
 import zipfile
 import zlib
@@ -116,15 +117,16 @@ def png(path, width, height, rgb):
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
-def maps_set(datadir, folder, set_id, n_diffs):
-    """a raw beatmapset folder in the data dir's maps/ drop-zone (metadata-only diffs), for the
-    '# uitest-maps:' directive; run_one removes it again after the script."""
+def maps_set(datadir, folder, set_id, n_diffs, age_days=0):
+    """a raw beatmapset folder in the data dir's maps/ drop-zone (metadata-only diffs, last modified age_days ago),
+    for the '# uitest-maps:' directive; run_one removes it again after the script."""
     d = datadir / "maps" / folder
     d.mkdir(parents=True, exist_ok=True)
+    mtime = time.time() - age_days * 86400
     for i in range(1, n_diffs + 1):
-        (d / f"diff{i:02d}.osu").write_text(
-            beatmap(f"UITest {folder}", f"diff {i:02d}", "none.mp3", i, set_id)
-        )
+        f = d / f"diff{i:02d}.osu"
+        f.write_text(beatmap(f"UITest {folder}", f"diff {i:02d}", "none.mp3", i, set_id))
+        os.utime(f, (mtime, mtime))
     return d
 
 
@@ -181,7 +183,8 @@ def stable_install(osu_dir, folder, set_id, n_diffs, offsets):
 
 def script_directives(text):
     """'# uitest-<key>: <value>' lines in a script's leading comment block:
-    maps: '<folder>|<set_id>|<n_diffs>' provisions maps/<folder>/ before the run (removed after)
+    maps: '<folder>|<set_id>|<n_diffs>[|<age in days>]' provisions maps/<folder>/ before the run (removed after), its
+          files last modified that long ago (default now)
     diffs: '<folder>|<title>|<version>:<level> ...' provisions maps/<folder>/ with difficulties of a level from 1 to
            9 each, which orders them by stars (removed after)
     args: extra binary argv (e.g. an .osz path relative to the bin dir, imported like a drag/drop)
@@ -339,8 +342,8 @@ def run_one(name, binary, bindir, datadir, record):
     shot.unlink(missing_ok=True)
     fixture_dirs = []
     for spec in directives.get("maps", []):
-        folder, set_id, n_diffs = (s.strip() for s in spec.split("|"))
-        fixture_dirs.append(maps_set(datadir, folder, int(set_id), int(n_diffs)))
+        folder, set_id, n_diffs, *age = (s.strip() for s in spec.split("|"))
+        fixture_dirs.append(maps_set(datadir, folder, int(set_id), int(n_diffs), float(age[0]) if age else 0))
     for spec in directives.get("diffs", []):
         folder, title, diffs = (s.strip() for s in spec.split("|"))
         diffs = [(version, int(level)) for version, level in (d.split(":") for d in diffs.split())]

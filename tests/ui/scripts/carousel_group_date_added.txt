@@ -1,0 +1,72 @@
+# grouping by date added: Today, Past week, Past month, Past 6 months and Over 6 months ago (local midnights), by when
+# the set was last modified like the date added sort, each group without the ones before it. a search and Down select
+# a set of each age, and Escape shows every group again, with the one of the selection open.
+# uitest-datadir: fresh
+# uitest-file: cfg/engine.cfg|language en
+# uitest-maps: date today|-1|1
+# uitest-maps: date week|-1|1|3
+# uitest-maps: date month|-1|1|20
+# uitest-maps: date halfyear|-1|1|100
+# uitest-maps: date old|-1|1|400
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+osu_folder uitest_osu_folder
+set_active_ui_screen songbrowser
+@wait 300
+ui_assert sets 5
+mouse_to 920 19
+@wait 2
+mouse_down
+@wait 1
+mouse_up
+@wait 5
+mouse_to 920 119
+@wait 2
+mouse_down
+@wait 1
+mouse_up
+@wait 10
+mouse_to 10 10
+@wait 30
+sendtext date today
+@wait 60
+sendkey Down
+@wait 5
+sendkey Escape
+@wait 30
+ui_assert carousel <*Today> | *UITest date today:diff 01 | <Past week> | <Past month> | <Past 6 months> | <Over 6 months ago>
+sendtext date week
+@wait 60
+sendkey Down
+@wait 5
+sendkey Escape
+@wait 30
+ui_assert carousel <Today> | <*Past week> | *UITest date week:diff 01 | <Past month> | <Past 6 months> | <Over 6 months ago>
+sendtext date month
+@wait 60
+sendkey Down
+@wait 5
+sendkey Escape
+@wait 30
+ui_assert carousel <Today> | <Past week> | <*Past month> | *UITest date month:diff 01 | <Past 6 months> | <Over 6 months ago>
+sendtext date halfyear
+@wait 60
+sendkey Down
+@wait 5
+sendkey Escape
+@wait 30
+ui_assert carousel <Today> | <Past week> | <Past month> | <*Past 6 months> | *UITest date halfyear:diff 01 | <Over 6 months ago>
+sendtext date old
+@wait 60
+sendkey Down
+@wait 5
+sendkey Escape
+@wait 30
+ui_assert carousel <Today> | <Past week> | <Past month> | <Past 6 months> | <*Over 6 months ago> | *UITest date old:diff 01
+exit
