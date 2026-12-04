@@ -14,6 +14,7 @@
 #include "OsuConVars.h"
 #include "Database.h"
 #include "DatabaseBeatmap.h"
+#include "GameRules.h"
 #include "Engine.h"
 #include "Icons.h"
 #include "Environment.h"
@@ -672,10 +673,11 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
 
     this->iScoreIndexNumber = index;
 
-    f32 AR = sc.mods.ar_override;
-    f32 OD = sc.mods.od_override;
-    f32 HP = sc.mods.hp_override;
-    f32 CS = sc.mods.cs_override;
+    // effective values (at the speed of the play), whether an override was locked or not
+    const f32 CS = sc.mods.get_naive_cs(map);
+    const f32 AR = GameRules::arWithSpeed(sc.mods.get_naive_ar(map), sc.mods.speed);
+    const f32 OD = GameRules::odWithSpeed(sc.mods.get_naive_od(map), sc.mods.speed);
+    const f32 HP = sc.mods.get_naive_hp(map);
 
     const float accuracy = LiveScore::calculateAccuracy(sc.num300s, sc.num100s, sc.num50s, sc.numMisses) * 100.0f;
 
@@ -715,40 +717,21 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
 
     this->sScoreMods = getModsStringForDisplay(sc.mods);
     this->sCustom = (sc.mods.speed != 1.0f ? fmt::format("Speed: {:g}x", sc.mods.speed) : "");
-    if(map != nullptr) {
-        const Replay::BEATMAP_VALUES beatmapValuesForModsLegacy = Replay::getBeatmapValuesForModsLegacy(
+    {
+        // only the values that show differently from what the map has with the mods and the speed
+        // (a locked override comes back from its pre-speed value with float error)
+        const Replay::BEATMAP_VALUES withMods = Replay::getBeatmapValuesForModsLegacy(
             sc.mods.to_legacy(), map->getAR(), map->getCS(), map->getOD(), map->getHP());
-        if(AR == -1.f) AR = beatmapValuesForModsLegacy.AR;
-        if(OD == -1.f) OD = beatmapValuesForModsLegacy.OD;
-        if(HP == -1.f) HP = beatmapValuesForModsLegacy.HP;
-        if(CS == -1.f) CS = beatmapValuesForModsLegacy.CS;
-
-        // only show these values if they are not default (or default with applied mods)
-        // only show these values if they are not default with applied mods
-
-        if(beatmapValuesForModsLegacy.CS != CS) {
-            if(this->sCustom.length() > 0) this->sCustom.append(", ");
-
-            this->sCustom.append(fmt::format("CS:{:.4g}", CS));
-        }
-
-        if(beatmapValuesForModsLegacy.AR != AR) {
-            if(this->sCustom.length() > 0) this->sCustom.append(", ");
-
-            this->sCustom.append(fmt::format("AR:{:.4g}", AR));
-        }
-
-        if(beatmapValuesForModsLegacy.OD != OD) {
-            if(this->sCustom.length() > 0) this->sCustom.append(", ");
-
-            this->sCustom.append(fmt::format("OD:{:.4g}", OD));
-        }
-
-        if(beatmapValuesForModsLegacy.HP != HP) {
-            if(this->sCustom.length() > 0) this->sCustom.append(", ");
-
-            this->sCustom.append(fmt::format("HP:{:.4g}", HP));
-        }
+        const auto addIfCustom = [this](std::string_view name, f32 value, f32 withModsValue) {
+            std::string text = fmt::format("{}:{:.4g}", name, value);
+            if(text == fmt::format("{}:{:.4g}", name, withModsValue)) return;
+            if(!this->sCustom.empty()) this->sCustom.append(", ");
+            this->sCustom.append(text);
+        };
+        addIfCustom("CS", CS, withMods.CS);
+        addIfCustom("AR", AR, GameRules::arWithSpeed(withMods.AR, sc.mods.speed));
+        addIfCustom("OD", OD, GameRules::odWithSpeed(withMods.OD, sc.mods.speed));
+        addIfCustom("HP", HP, withMods.HP);
     }
 
     struct tm tm;

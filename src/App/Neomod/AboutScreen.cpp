@@ -403,6 +403,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed F5 in the song browser not reporting beatmaps added by osu!stable)",
         R"(- Fixed various playfield rotation issues (fail animation, playfield_rotation, mirror + HR)",
         R"(- Improved image loading safety and speed)",
+        R"(- Leaderboard scores now always show the effective AR/OD (with the speed applied), locked or not)",
     };
     changelogs.push_back(std::move(v45_03));
 
