@@ -1882,7 +1882,7 @@ SPDLOG_BUILD_VERSION=1.17.0
 NSYNC_MIN_VERSION=1.29.2
 NSYNC_BUILD_VERSION=1.30.0
 SIMDUTF_MIN_VERSION=9.2.0
-SIMDUTF_BUILD_VERSION=9.3.3 # fast and correct utf conversion utilities
+SIMDUTF_BUILD_VERSION=9.5.1 # fast and correct utf conversion utilities
 CTRE_MIN_VERSION=3.10.0 # regex support that doesn't have exceptions FORCED enabled
 CTRE_BUILD_VERSION=62b060684d57 # git as of Jan 28th, 2026
 
