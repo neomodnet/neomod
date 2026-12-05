@@ -1,5 +1,5 @@
 # Tab toggles the scoreboard and Shift+Tab the HUD in gameplay, also while paused and while a continue waits for its
-# click (they used to be ignored while paused)
+# click (they used to be ignored while paused). Alt+Tab toggles neither
 # no debug_fixed_frametime: the music runs on wall-clock time, so the waits are in seconds.
 options_save_on_back 0
 ui_scale_to_dpi 0
@@ -27,6 +27,12 @@ sendkey 225 down
 sendkey Tab
 sendkey 225 up
 @wait 2
+ui_assert convar draw_hud 0
+sendkey 226 down
+sendkey Tab
+sendkey 226 up
+@wait 2
+ui_assert convar draw_scoreboard 1
 ui_assert convar draw_hud 0
 sendkey Escape
 @wait_secs 1

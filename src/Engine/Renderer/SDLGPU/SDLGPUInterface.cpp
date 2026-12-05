@@ -1339,7 +1339,7 @@ void SDLGPUInterface::addRenderPassBoundary() {
 
 // 2d clipping
 
-void SDLGPUInterface::setClipRect(const McRect &/*clipRect*/) {
+void SDLGPUInterface::setClipRect(const McRect & /*clipRect*/) {
     if(cv::r_debug_disable_cliprect.getBool()) return;
     m_scissorEnabled = true;
     // TODO: is this necessary? maybe this shouldn't be a public API at all (not used in app code currently anyways)

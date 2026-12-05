@@ -1005,7 +1005,8 @@ void Osu::onKeyDown(KeyboardEvent &key) {
     // while playing (and not in options)
     if(this->isInPlayMode() && !ui->getOptionsOverlay()->isVisible() && !ui->getChat()->isVisible()) {
         // a test's own keys (see BeatmapInterface::test()): autoplay, and back at the play's time
-        if(this->map_iface->getKind() == BeatmapInterface::PlayKind::TEST && !key.isConsumed() && !key.isRepeat()) {
+        if(this->map_iface->getKind() == BeatmapInterface::PlayKind::TEST && !key.isConsumed() && !key.isRepeat() &&
+           !(key.getModifiers() & (KEYMOD_CONTROL | KEYMOD_ALT | KEYMOD_SUPER))) {
             if(key == KEY_TAB) {
                 ui->getModSelector()->toggleAuto();
                 key.consume();
@@ -1082,7 +1083,9 @@ void Osu::onKeyDown(KeyboardEvent &key) {
         // while paused or maybe not paused
 
         // toggle ui
-        if(!key.isConsumed() && key == binds::TOGGLE_SCOREBOARD && !this->bScoreboardToggleCheck) {
+        // not with ctrl/alt/super held, so alt+tab doesn't toggle it
+        if(!key.isConsumed() && key == binds::TOGGLE_SCOREBOARD && !this->bScoreboardToggleCheck &&
+           !(key.getModifiers() & (KEYMOD_CONTROL | KEYMOD_ALT | KEYMOD_SUPER))) {
             this->bScoreboardToggleCheck = true;
 
             if(keyboard->isShiftDown()) {
