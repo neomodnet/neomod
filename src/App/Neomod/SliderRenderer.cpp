@@ -108,7 +108,7 @@ void cut_fan(FanOutline &fan, const Nearby &others) {
                 if((da < 0.0f && db > 0.0f) || (da > 0.0f && db < 0.0f)) cut[count++] = a + (b - a) * (da / (da - db));
             }
             if(count > fan.corners.size()) continue;
-            std::copy_n(cut.begin(), count, fan.corners.begin());
+            Mc::copy_n(cut.begin(), count, fan.corners.begin());
             Mc::fill(fan.corners.begin() + (sSz)count, fan.corners.end(), vec2{0.0f, 0.0f});
             fan.count = count;
             // the rest of the block, against the smaller fan

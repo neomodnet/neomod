@@ -411,7 +411,7 @@ void OnlineMapListing::onResolutionChange(vec2 /*newResolution*/) {
 
     vec2 pos_counter = {card.x - STEP, row_y};
 
-    auto icon_elems_copy = reinterpret_cast<std::vector<UIIcon*>&>(this->vElements);
+    auto icon_elems_copy = this->vElements;
     this->invalidate();  // clear this->vElements and rebuild
 
     for(sSz si = 0; const auto& diff : this->meta.beatmaps) {
@@ -429,7 +429,7 @@ void OnlineMapListing::onResolutionChange(vec2 /*newResolution*/) {
 
         UIIcon* icon = nullptr;
         if(si < icon_elems_copy.size()) {
-            icon = icon_elems_copy[si];
+            icon = static_cast<UIIcon*>(icon_elems_copy[si]);
             icon_elems_copy[si] = nullptr;  // set to null so we don't delete it later
         } else {
             icon = new UIIcon(Icons::CIRCLE);

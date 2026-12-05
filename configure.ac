@@ -1188,7 +1188,7 @@ AS_IF([test "$host_cpu" != "i686" && test -z "$WASM_CC"], [
 
 CPPFLAGS="$CPPFLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64"
 AS_IF([test -z "$WASM_CC"], [
-    COMMON_FLAGS="$COMMON_FLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64 -pipe -ffunction-sections -fdata-sections -fwrapv -fno-strict-aliasing -pthread"
+    COMMON_FLAGS="$COMMON_FLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64 -pipe -ffunction-sections -fdata-sections -fwrapv -pthread"
     LDFLAGS="$LDFLAGS -pthread"
     # --disable-static builds deps as shared libs under $(DEPS_PREFIX)/lib with @rpath/$ORIGIN
     # install names; add a build-tree rpath so dep configure test programs (and the in-tree
@@ -1197,7 +1197,7 @@ AS_IF([test -z "$WASM_CC"], [
         LDFLAGS="$LDFLAGS -Wl,-rpath,$PWD/build/deps/lib"
     ])
 ], [
-    COMMON_FLAGS="$COMMON_FLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64 -pipe -ffunction-sections -fdata-sections -fwrapv -fno-strict-aliasing"
+    COMMON_FLAGS="$COMMON_FLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64 -pipe -ffunction-sections -fdata-sections -fwrapv"
 ])
 CXXFLAGS="$CXXFLAGS $COMMON_FLAGS -fno-exceptions" # -fno-unwind-tables -fno-rtti
 CFLAGS="$CFLAGS $COMMON_FLAGS"

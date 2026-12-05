@@ -1327,7 +1327,7 @@ void Chat::updateUserList() {
     }
 
     // Intentionally not calling this->user_list->invalidate(), because that would affect scroll position/animation
-    auto old_card_elems_copy = this->user_list->container.getElementsAs<UserCard2>();
+    auto old_card_elems_copy = this->user_list->container.getElements();
     this->user_list->container.invalidate();  // clear scrollview container elements and rebuild
 
     // FIXME: dumb to sort this every time, can cause pop-in and jarring reshuffling in f9 menu buttons
@@ -1345,10 +1345,11 @@ void Chat::updateUserList() {
 
         UserCard2 *card = nullptr;
         // super overkill lazy hack
-        if(auto old_card_it =
-               Mc::ranges::find_if(old_card_elems_copy, [user](const UserCard2 *card) { return card->info == user; });
+        if(auto old_card_it = Mc::ranges::find_if(
+               old_card_elems_copy,
+               [user](const CBaseUIElement *card) { return static_cast<const UserCard2 *>(card)->info == user; });
            old_card_it != old_card_elems_copy.end()) {
-            card = *old_card_it;
+            card = static_cast<UserCard2 *>(*old_card_it);
 
             card->update_userid(user->user_id);
 

@@ -1,8 +1,11 @@
 #pragma once
 // Copyright (c) 2011, PG, All rights reserved.
 #include "CBaseUIElement.h"
+#include "types.h"
 
+#include <concepts>
 #include <span>
+#include <vector>
 
 class CBaseUIContainer : public CBaseUIElement {
     NOCOPY_NOMOVE(CBaseUIContainer)
@@ -58,12 +61,35 @@ class CBaseUIContainer : public CBaseUIElement {
 
     [[nodiscard]] forceinline const std::vector<CBaseUIElement *> &getElements() const { return this->vElements; }
 
+    // the elements, each cast to T on access
+    template <typename T>
+    class ElementsAs {
+        std::span<CBaseUIElement *const> elements;
+
+       public:
+        struct iterator {
+            CBaseUIElement *const *it;
+            T *operator*() const { return static_cast<T *>(*it); }
+            iterator &operator++() {
+                ++it;
+                return *this;
+            }
+            bool operator==(const iterator &) const = default;
+        };
+
+        explicit ElementsAs(std::span<CBaseUIElement *const> elements) : elements(elements) {}
+        [[nodiscard]] iterator begin() const { return {elements.data()}; }
+        [[nodiscard]] iterator end() const { return {elements.data() + elements.size()}; }
+        [[nodiscard]] uSz size() const { return elements.size(); }
+        [[nodiscard]] T *operator[](uSz i) const { return static_cast<T *>(elements[i]); }
+    };
+
     // don't use this blindly, make sure that you haven't added anything that isn't compatible with T to the container!
     template <typename T>
-    [[nodiscard]] forceinline const std::vector<T *> &getElementsAs() const
+    [[nodiscard]] forceinline ElementsAs<T> getElementsAs() const
         requires(std::derived_from<T, CBaseUIElement>)
     {
-        return reinterpret_cast<const std::vector<T *> &>(this->vElements);
+        return ElementsAs<T>{this->vElements};
     }
 
     [[nodiscard]] std::span<CBaseUIElement *const> getAllChildren() const override;
