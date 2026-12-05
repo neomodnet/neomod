@@ -1869,8 +1869,6 @@ LIBICONV_MIN_VERSION=1.17
 LIBICONV_BUILD_VERSION=1.19
 LIBARCHIVE_MIN_VERSION=3.6.2
 LIBARCHIVE_BUILD_VERSION=3.8.11
-LIBACL_MIN_VERSION=2.3.1
-LIBACL_BUILD_VERSION=2.4.0
 CURL_MIN_VERSION=8.16.0 # due to websocket things, only very recent curl works
 CURL_BUILD_VERSION=8.23.0
 OPENSSL_MIN_VERSION=3.0.0 # only for --enable-system-deps
@@ -1906,13 +1904,11 @@ AC_SUBST([BASS_VERSION], [20260208_202602]) # just mark the date so we can inval
 AS_IF([test "$SYSNAME" = "linux"], [
     AS_IF([test "x$enable_system_deps" != "xno"], [
         PKG_CHECK_AUTO([CURL], [libcurl >= $CURL_MIN_VERSION], [have_curl=yes], [have_curl=no])
-        PKG_CHECK_AUTO([LIBACL], [libacl >= $LIBACL_MIN_VERSION], [have_libacl=yes], [have_libacl=no])
     ])
 ], [test "$SYSNAME" = "macos"], [
     AS_IF([test "x$enable_system_deps" != "xno"], [
         PKG_CHECK_AUTO([CURL], [libcurl >= $CURL_MIN_VERSION], [have_curl=yes], [have_curl=no])
     ])
-    have_libacl="not required"
 ], [
     AS_IF([test "$SYSNAME" = "windows"], [
         # Windows-specific libraries
@@ -1920,7 +1916,6 @@ AS_IF([test "$SYSNAME" = "linux"], [
         AC_SUBST([EXTRA_WIN_LDFLAGS])
     ])
     have_curl="no"
-    have_libacl="not required"
 ])
 
 # TODO: add all deps and transitive deps (fun!)
@@ -2082,13 +2077,6 @@ CTRE_PREFIX="${DEPS_PREFIX}"
 AC_SUBST([CTRE_VERSION])
 AC_SUBST([CTRE_PREFIX])
 
-AS_IF([test "x$have_libarchive" = "xbuild from source" &&
-    { test "x$have_libacl" != "xyes" && test "x$have_libacl" != "xnot required"; }], [have_libacl="build from source"])
-LIBACL_VERSION=$LIBACL_BUILD_VERSION
-LIBACL_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([LIBACL_VERSION])
-AC_SUBST([LIBACL_PREFIX])
-
 AS_IF([test "x$have_curl" != "xyes"], [
     AS_IF([test -n "$WASM_CC"], [
         # WASM doesn't use curl (browser networking goes through emscripten fetch API)
@@ -2153,7 +2141,6 @@ AM_CONDITIONAL([BUILD_LIBARCHIVE], [test "x$have_libarchive" != "xyes"])
 AM_CONDITIONAL([BUILD_LIBICONV], [test "x$have_libiconv" != "xyes"])
 AM_CONDITIONAL([BUILD_SIMDUTF], [test "x$have_simdutf" != "xyes"])
 AM_CONDITIONAL([BUILD_CTRE], [test "x$have_ctre" != "xyes"])
-AM_CONDITIONAL([BUILD_LIBACL], [test "x$have_libacl" = "xbuild from source"])
 AM_CONDITIONAL([BUILD_CURL], [test "x$have_curl" != "xyes" && test "x$have_curl" != "xnot required"])
 AM_CONDITIONAL([UBERCOMPAT], [test -n "$ubercompat"])
 AM_CONDITIONAL([BUILD_MPG123], [test "$with_soloud" = "yes" && test "x$have_mpg123" != "xyes"])
@@ -2291,7 +2278,6 @@ Dependencies:
     libarchive:         ${have_libarchive-build from source}
     simdutf:            ${have_simdutf-build from source}
     ctre:               ${have_ctre-build from source}
-    libacl:             ${have_libacl-build from source}
     mpg123:             ${have_mpg123-build from source}
     spdlog:             ${have_spdlog-build from source}
     nsync:              ${have_nsync-build from source}

@@ -698,8 +698,6 @@ UBERCOMPAT_FALSE
 UBERCOMPAT_TRUE
 BUILD_CURL_FALSE
 BUILD_CURL_TRUE
-BUILD_LIBACL_FALSE
-BUILD_LIBACL_TRUE
 BUILD_CTRE_FALSE
 BUILD_CTRE_TRUE
 BUILD_SIMDUTF_FALSE
@@ -737,8 +735,6 @@ ZSTD_VERSION
 OPENSSL_VERSION
 CURL_PREFIX
 CURL_VERSION
-LIBACL_PREFIX
-LIBACL_VERSION
 CTRE_PREFIX
 CTRE_VERSION
 SIMDUTF_PREFIX
@@ -802,8 +798,6 @@ LIBJPEG_CFLAGS
 SDL3_LIBS
 SDL3_CFLAGS
 EXTRA_WIN_LDFLAGS
-LIBACL_LIBS
-LIBACL_CFLAGS
 CURL_LIBS
 CURL_CFLAGS
 BASS_VERSION
@@ -1122,8 +1116,6 @@ VKD3D_CFLAGS
 VKD3D_LIBS
 CURL_CFLAGS
 CURL_LIBS
-LIBACL_CFLAGS
-LIBACL_LIBS
 SDL3_CFLAGS
 SDL3_LIBS
 LIBJPEG_CFLAGS
@@ -1894,9 +1886,6 @@ Some influential environment variables:
   VKD3D_LIBS  linker flags for VKD3D, overriding pkg-config
   CURL_CFLAGS C compiler flags for CURL, overriding pkg-config
   CURL_LIBS   linker flags for CURL, overriding pkg-config
-  LIBACL_CFLAGS
-              C compiler flags for LIBACL, overriding pkg-config
-  LIBACL_LIBS linker flags for LIBACL, overriding pkg-config
   SDL3_CFLAGS C compiler flags for SDL3, overriding pkg-config
   SDL3_LIBS   linker flags for SDL3, overriding pkg-config
   LIBJPEG_CFLAGS
@@ -15867,8 +15856,6 @@ LIBICONV_MIN_VERSION=1.17
 LIBICONV_BUILD_VERSION=1.19
 LIBARCHIVE_MIN_VERSION=3.6.2
 LIBARCHIVE_BUILD_VERSION=3.8.11
-LIBACL_MIN_VERSION=2.3.1
-LIBACL_BUILD_VERSION=2.4.0
 CURL_MIN_VERSION=8.16.0 # due to websocket things, only very recent curl works
 CURL_BUILD_VERSION=8.23.0
 OPENSSL_MIN_VERSION=3.0.0 # only for --enable-system-deps
@@ -16067,158 +16054,6 @@ esac
 fi
 
 
-    if test "x$enable_static" = "xyes"
-then :
-  _save_PKG_CONFIG=$PKG_CONFIG
-PKG_CONFIG="$PKG_CONFIG --static"
-
-pkg_failed=no
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for libacl >= $LIBACL_MIN_VERSION" >&5
-printf %s "checking for libacl >= $LIBACL_MIN_VERSION... " >&6; }
-
-if test -n "$LIBACL_CFLAGS"; then
-    pkg_cv_LIBACL_CFLAGS="$LIBACL_CFLAGS"
- elif test -n "$PKG_CONFIG"; then
-    if test -n "$PKG_CONFIG" && \
-    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"libacl >= \$LIBACL_MIN_VERSION\""; } >&5
-  ($PKG_CONFIG --exists --print-errors "libacl >= $LIBACL_MIN_VERSION") 2>&5
-  ac_status=$?
-  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
-  test $ac_status = 0; }; then
-  pkg_cv_LIBACL_CFLAGS=`$PKG_CONFIG --cflags "libacl >= $LIBACL_MIN_VERSION" 2>/dev/null`
-		      test "x$?" != "x0" && pkg_failed=yes
-else
-  pkg_failed=yes
-fi
- else
-    pkg_failed=untried
-fi
-if test -n "$LIBACL_LIBS"; then
-    pkg_cv_LIBACL_LIBS="$LIBACL_LIBS"
- elif test -n "$PKG_CONFIG"; then
-    if test -n "$PKG_CONFIG" && \
-    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"libacl >= \$LIBACL_MIN_VERSION\""; } >&5
-  ($PKG_CONFIG --exists --print-errors "libacl >= $LIBACL_MIN_VERSION") 2>&5
-  ac_status=$?
-  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
-  test $ac_status = 0; }; then
-  pkg_cv_LIBACL_LIBS=`$PKG_CONFIG --libs "libacl >= $LIBACL_MIN_VERSION" 2>/dev/null`
-		      test "x$?" != "x0" && pkg_failed=yes
-else
-  pkg_failed=yes
-fi
- else
-    pkg_failed=untried
-fi
-
-
-
-if test $pkg_failed = yes; then
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf '%s\n' "no" >&6; }
-
-if $PKG_CONFIG --atleast-pkgconfig-version 0.20; then
-        _pkg_short_errors_supported=yes
-else
-        _pkg_short_errors_supported=no
-fi
-        if test $_pkg_short_errors_supported = yes; then
-                LIBACL_PKG_ERRORS=`$PKG_CONFIG --short-errors --print-errors --cflags --libs "libacl >= $LIBACL_MIN_VERSION" 2>&1`
-        else
-                LIBACL_PKG_ERRORS=`$PKG_CONFIG --print-errors --cflags --libs "libacl >= $LIBACL_MIN_VERSION" 2>&1`
-        fi
-        # Put the nasty error message in config.log where it belongs
-        echo "$LIBACL_PKG_ERRORS" >&5
-
-        have_libacl=no
-elif test $pkg_failed = untried; then
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf '%s\n' "no" >&6; }
-        have_libacl=no
-else
-        LIBACL_CFLAGS=$pkg_cv_LIBACL_CFLAGS
-        LIBACL_LIBS=$pkg_cv_LIBACL_LIBS
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
-printf '%s\n' "yes" >&6; }
-        have_libacl=yes
-fi
-PKG_CONFIG=$_save_PKG_CONFIG
-else case e in #(
-  e)
-pkg_failed=no
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for libacl >= $LIBACL_MIN_VERSION" >&5
-printf %s "checking for libacl >= $LIBACL_MIN_VERSION... " >&6; }
-
-if test -n "$LIBACL_CFLAGS"; then
-    pkg_cv_LIBACL_CFLAGS="$LIBACL_CFLAGS"
- elif test -n "$PKG_CONFIG"; then
-    if test -n "$PKG_CONFIG" && \
-    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"libacl >= \$LIBACL_MIN_VERSION\""; } >&5
-  ($PKG_CONFIG --exists --print-errors "libacl >= $LIBACL_MIN_VERSION") 2>&5
-  ac_status=$?
-  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
-  test $ac_status = 0; }; then
-  pkg_cv_LIBACL_CFLAGS=`$PKG_CONFIG --cflags "libacl >= $LIBACL_MIN_VERSION" 2>/dev/null`
-		      test "x$?" != "x0" && pkg_failed=yes
-else
-  pkg_failed=yes
-fi
- else
-    pkg_failed=untried
-fi
-if test -n "$LIBACL_LIBS"; then
-    pkg_cv_LIBACL_LIBS="$LIBACL_LIBS"
- elif test -n "$PKG_CONFIG"; then
-    if test -n "$PKG_CONFIG" && \
-    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"libacl >= \$LIBACL_MIN_VERSION\""; } >&5
-  ($PKG_CONFIG --exists --print-errors "libacl >= $LIBACL_MIN_VERSION") 2>&5
-  ac_status=$?
-  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
-  test $ac_status = 0; }; then
-  pkg_cv_LIBACL_LIBS=`$PKG_CONFIG --libs "libacl >= $LIBACL_MIN_VERSION" 2>/dev/null`
-		      test "x$?" != "x0" && pkg_failed=yes
-else
-  pkg_failed=yes
-fi
- else
-    pkg_failed=untried
-fi
-
-
-
-if test $pkg_failed = yes; then
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf '%s\n' "no" >&6; }
-
-if $PKG_CONFIG --atleast-pkgconfig-version 0.20; then
-        _pkg_short_errors_supported=yes
-else
-        _pkg_short_errors_supported=no
-fi
-        if test $_pkg_short_errors_supported = yes; then
-                LIBACL_PKG_ERRORS=`$PKG_CONFIG --short-errors --print-errors --cflags --libs "libacl >= $LIBACL_MIN_VERSION" 2>&1`
-        else
-                LIBACL_PKG_ERRORS=`$PKG_CONFIG --print-errors --cflags --libs "libacl >= $LIBACL_MIN_VERSION" 2>&1`
-        fi
-        # Put the nasty error message in config.log where it belongs
-        echo "$LIBACL_PKG_ERRORS" >&5
-
-        have_libacl=no
-elif test $pkg_failed = untried; then
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf '%s\n' "no" >&6; }
-        have_libacl=no
-else
-        LIBACL_CFLAGS=$pkg_cv_LIBACL_CFLAGS
-        LIBACL_LIBS=$pkg_cv_LIBACL_LIBS
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
-printf '%s\n' "yes" >&6; }
-        have_libacl=yes
-fi ;;
-esac
-fi
-
-
 fi
 
 elif test "$SYSNAME" = "macos"
@@ -16381,7 +16216,6 @@ fi
 
 
 fi
-    have_libacl="not required"
 
 else case e in #(
   e)
@@ -16394,7 +16228,6 @@ then :
 
 fi
     have_curl="no"
-    have_libacl="not required"
  ;;
 esac
 fi
@@ -19311,16 +19144,6 @@ CTRE_PREFIX="${DEPS_PREFIX}"
 
 
 
-if test "x$have_libarchive" = "xbuild from source" &&
-    { test "x$have_libacl" != "xyes" && test "x$have_libacl" != "xnot required"; }
-then :
-  have_libacl="build from source"
-fi
-LIBACL_VERSION=$LIBACL_BUILD_VERSION
-LIBACL_PREFIX="${DEPS_PREFIX}"
-
-
-
 if test "x$have_curl" != "xyes"
 then :
 
@@ -19509,14 +19332,6 @@ fi
 else
   BUILD_CTRE_TRUE='#'
   BUILD_CTRE_FALSE=
-fi
-
- if test "x$have_libacl" = "xbuild from source"; then
-  BUILD_LIBACL_TRUE=
-  BUILD_LIBACL_FALSE='#'
-else
-  BUILD_LIBACL_TRUE='#'
-  BUILD_LIBACL_FALSE=
 fi
 
  if test "x$have_curl" != "xyes" && test "x$have_curl" != "xnot required"; then
@@ -20023,10 +19838,6 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${BUILD_CTRE_TRUE}" && test -z "${BUILD_CTRE_FALSE}"; then
   as_fn_error $? "conditional \"BUILD_CTRE\" was never defined.
-Usually this means the macro was only invoked conditionally." "$LINENO" 5
-fi
-if test -z "${BUILD_LIBACL_TRUE}" && test -z "${BUILD_LIBACL_FALSE}"; then
-  as_fn_error $? "conditional \"BUILD_LIBACL\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${BUILD_CURL_TRUE}" && test -z "${BUILD_CURL_FALSE}"; then
@@ -21548,7 +21359,6 @@ Dependencies:
     libarchive:         ${have_libarchive-build from source}
     simdutf:            ${have_simdutf-build from source}
     ctre:               ${have_ctre-build from source}
-    libacl:             ${have_libacl-build from source}
     mpg123:             ${have_mpg123-build from source}
     spdlog:             ${have_spdlog-build from source}
     nsync:              ${have_nsync-build from source}
@@ -21611,7 +21421,6 @@ Dependencies:
     libarchive:         ${have_libarchive-build from source}
     simdutf:            ${have_simdutf-build from source}
     ctre:               ${have_ctre-build from source}
-    libacl:             ${have_libacl-build from source}
     mpg123:             ${have_mpg123-build from source}
     spdlog:             ${have_spdlog-build from source}
     nsync:              ${have_nsync-build from source}

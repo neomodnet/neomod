@@ -185,43 +185,38 @@ bin_PROGRAMS = neomod$(EXEEXT)
 @BUILD_LIBICONV_TRUE@am__append_66 = -L$(DEPS_PREFIX)/lib
 @BUILD_LIBICONV_TRUE@am__append_67 = $(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built
 
-# required for proper permissions support on linux
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@am__append_68 = $(shell $(PKG_CONFIG) --cflags libacl)
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@am__append_69 = $(shell $(PKG_CONFIG) --libs libacl)
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@am__append_70 = $(DEPS_PREFIX)/libacl-$(LIBACL_VERSION).built
-
 # PKG_CONFIG_PLUS_BUNDLED_OSSL only differs from PKG_CONFIG for the xp-compat prebuilt curl bundle (see mk/deps/curl.am)
 # NOTE: if we have bundled openssl, then this assumes we also have zstd libs (built alongside curl, or shipped in the xp-compat prebuilt bundle)
-@BUILD_LIBARCHIVE_TRUE@am__append_71 = $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --cflags libarchive) $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)
-@BUILD_LIBARCHIVE_TRUE@am__append_72 = $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --libs libarchive)
-@BUILD_LIBARCHIVE_TRUE@am__append_73 = $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built
-@DOWNLOAD_DXC_TRUE@@USE_SDLGPU_TRUE@am__append_74 = --dxc $(DEPS_CACHE)/linux_dxc_2025_07_14/bin/dxc
-@BUILD_PCH_TRUE@@CLANG_BUILD_FALSE@am__append_75 = -fpch-preprocess
-@BUILD_PCH_TRUE@am__append_76 = $(PCH_OUTPUT) $(PCH_DEPS)
-@WASM_PLATFORM_TRUE@am__append_77 = $(NEOMODJS_DIR)/*
+@BUILD_LIBARCHIVE_TRUE@am__append_68 = $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --cflags libarchive) $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)
+@BUILD_LIBARCHIVE_TRUE@am__append_69 = $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --libs libarchive)
+@BUILD_LIBARCHIVE_TRUE@am__append_70 = $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built
+@DOWNLOAD_DXC_TRUE@@USE_SDLGPU_TRUE@am__append_71 = --dxc $(DEPS_CACHE)/linux_dxc_2025_07_14/bin/dxc
+@BUILD_PCH_TRUE@@CLANG_BUILD_FALSE@am__append_72 = -fpch-preprocess
+@BUILD_PCH_TRUE@am__append_73 = $(PCH_OUTPUT) $(PCH_DEPS)
+@WASM_PLATFORM_TRUE@am__append_74 = $(NEOMODJS_DIR)/*
 
 # mimalloc new/delete override for windows
-@WIN_PLATFORM_TRUE@am__append_78 = $(MIMALLOC_OVERRIDE_DEP)
-@WASM_PLATFORM_FALSE@am__append_79 = stamp-install-assets \
+@WIN_PLATFORM_TRUE@am__append_75 = $(MIMALLOC_OVERRIDE_DEP)
+@WASM_PLATFORM_FALSE@am__append_76 = stamp-install-assets \
 @WASM_PLATFORM_FALSE@	stamp-install-sharedlibs
-@LINUX_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_80 = stamp-install-rpath
-@LINUX_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_81 = stamp-install-rpath
-@MACOS_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_82 = stamp-install-librpath stamp-install-exerpath
-@MACOS_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_83 = stamp-install-librpath stamp-install-exerpath
-@RUN_DSYMUTIL_TRUE@@WASM_PLATFORM_FALSE@am__append_84 = stamp-install-dsym
-@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@am__append_85 = stamp-install-strip
-@AUDIO_SHORTCUTS_TRUE@@WASM_PLATFORM_FALSE@am__append_86 = stamp-install-wine-shortcuts
+@LINUX_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_77 = stamp-install-rpath
+@LINUX_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_78 = stamp-install-rpath
+@MACOS_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_79 = stamp-install-librpath stamp-install-exerpath
+@MACOS_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_80 = stamp-install-librpath stamp-install-exerpath
+@RUN_DSYMUTIL_TRUE@@WASM_PLATFORM_FALSE@am__append_81 = stamp-install-dsym
+@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@am__append_82 = stamp-install-strip
+@AUDIO_SHORTCUTS_TRUE@@WASM_PLATFORM_FALSE@am__append_83 = stamp-install-wine-shortcuts
 # the path is spelled out: automake folds these into the := definitions in Makefile.am, which come before this file
-@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_87 = @$(builddir)/gen/host_exports.rsp
-@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_88 = $(builddir)/gen/host_exports.rsp
-@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_89 = $(builddir)/gen/host_exports.rsp
+@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_84 = @$(builddir)/gen/host_exports.rsp
+@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_85 = $(builddir)/gen/host_exports.rsp
+@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_86 = $(builddir)/gen/host_exports.rsp
 # spelled out, like the response file
-@HOT_RELOAD_TRUE@@WIN_PLATFORM_TRUE@am__append_90 = -Wl,--output-def,$(builddir)/gen/host_exports.def
-@HOT_RELOAD_TRUE@@WIN_PLATFORM_TRUE@am__append_91 = $(MODULE_LIBS) $(EDITOR_PDB) $(HOST_EXPORTS_DEF)
-@HOT_RELOAD_TRUE@am__append_92 = stamp-install-editor-module
-@HOT_RELOAD_TRUE@am__append_93 = $(libneomod_editor_a_OBJECTS)
-@HOT_RELOAD_TRUE@am__append_94 = $(EDITOR_MODULE) $(HOST_STAMP_HEADER)
-@HOT_RELOAD_FALSE@am__append_95 = $(EDITOR_SOURCES)
+@HOT_RELOAD_TRUE@@WIN_PLATFORM_TRUE@am__append_87 = -Wl,--output-def,$(builddir)/gen/host_exports.def
+@HOT_RELOAD_TRUE@@WIN_PLATFORM_TRUE@am__append_88 = $(MODULE_LIBS) $(EDITOR_PDB) $(HOST_EXPORTS_DEF)
+@HOT_RELOAD_TRUE@am__append_89 = stamp-install-editor-module
+@HOT_RELOAD_TRUE@am__append_90 = $(libneomod_editor_a_OBJECTS)
+@HOT_RELOAD_TRUE@am__append_91 = $(EDITOR_MODULE) $(HOST_STAMP_HEADER)
+@HOT_RELOAD_FALSE@am__append_92 = $(EDITOR_SOURCES)
 subdir = .
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
 am__aclocal_m4_deps = $(top_srcdir)/m4/ax_check_compile_flag.m4 \
@@ -1521,12 +1516,8 @@ INSTALL_SCRIPT = @INSTALL_SCRIPT@
 INSTALL_STRIP_PROGRAM = @INSTALL_STRIP_PROGRAM@
 LD = @LD@
 LDFLAGS = @LDFLAGS@
-LIBACL_CFLAGS = @LIBACL_CFLAGS@ $(am__append_68)
-LIBACL_LIBS = @LIBACL_LIBS@ $(am__append_69)
-LIBACL_PREFIX = @LIBACL_PREFIX@
-LIBACL_VERSION = @LIBACL_VERSION@
-LIBARCHIVE_CFLAGS = @LIBARCHIVE_CFLAGS@ $(am__append_71)
-LIBARCHIVE_LIBS = @LIBARCHIVE_LIBS@ $(am__append_72)
+LIBARCHIVE_CFLAGS = @LIBARCHIVE_CFLAGS@ $(am__append_68)
+LIBARCHIVE_LIBS = @LIBARCHIVE_LIBS@ $(am__append_69)
 LIBARCHIVE_PREFIX = @LIBARCHIVE_PREFIX@
 LIBARCHIVE_VERSION = @LIBARCHIVE_VERSION@
 LIBICONV_PREFIX = @LIBICONV_PREFIX@
@@ -2033,7 +2024,7 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	$(SDLGPU_SOURCES) $(GLAD_SOURCES) $(SOLOUD_SOURCES) \
 	$(BASS_SOURCES) $(WIN_SOURCES) $(FFMPEG_SOURCES) \
 	$(TEST_SOURCES) $(HOT_RELOAD_SOURCES) $(NULL) $(EMBED_OUTPUT) \
-	$(am__append_78) $(am__append_95)
+	$(am__append_75) $(am__append_92)
 
 # generated by ./autogen.sh (includes conditional source blocks)
 CLEANFILES = $(EMBED_OUTPUT) $(EMBED_HEADER) $(EMBED_DEPFILE) \
@@ -2047,8 +2038,8 @@ CLEANFILES = $(EMBED_OUTPUT) $(EMBED_HEADER) $(EMBED_DEPFILE) \
 	$(SHADER_GEN_STAMP) $(SHADER_INPUTS_STAMP) \
 	$(builddir)/gen/shaders/.stamp $(GEN_TRANSLATIONS_STAMP) \
 	$(TRANSLATIONS_HEADER) $(TRANSLATIONS_LOCALE_MANIFEST) \
-	$(MO_FILES) $(am__append_76) $(am__append_77) $(am__append_89) \
-	$(am__append_91) $(am__append_94)
+	$(MO_FILES) $(am__append_73) $(am__append_74) $(am__append_86) \
+	$(am__append_88) $(am__append_91)
 
 #####################################################################################################################################################
 #####################################################################################################################################################
@@ -2079,8 +2070,7 @@ INSTALL_LIB_DEPS = $(am__append_13) $(am__append_17) $(am__append_20) \
 	$(am__append_33) $(am__append_36) $(am__append_39) \
 	$(am__append_42) $(am__append_46) $(am__append_50) \
 	$(am__append_53) $(am__append_56) $(am__append_61) \
-	$(am__append_64) $(am__append_67) $(am__append_70) \
-	$(am__append_73)
+	$(am__append_64) $(am__append_67) $(am__append_70)
 
 # NOTE: curl 8.18.0 is the last version that supported windows XP, so the windows 32bit compat
 # build keeps downloading that frozen prebuilt static-curl bundle instead of building from source
@@ -2192,6 +2182,12 @@ NSYNC_LIBS = $(am__append_49)
 
 # iconv is part of the emscripten libc
 @WASM_PLATFORM_TRUE@LIBICONV_LIBS := $(am__append_66)
+# libarchive takes its hashes from CommonCrypto on macOS and from CNG on windows, and only waits for OpenSSL on linux.
+# the xp-compat build still waits for the curl bundle, which has the zstd and OpenSSL used by libarchive.
+@BUILD_LIBARCHIVE_TRUE@LIBARCHIVE_SYSTEM_CRYPTO := $(if $(ubercompat),,$(filter macos windows,$(SYSNAME)))
+@BUILD_LIBARCHIVE_TRUE@LIBARCHIVE_OPENSSL_DEP := $(if $(ubercompat),$(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built,$\
+@BUILD_LIBARCHIVE_TRUE@	$(if $(filter linux,$(SYSNAME)),$(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built))
+
 
 #####################################################################################################################################################
 #####################################################################################################################################################
@@ -2264,7 +2260,7 @@ SHADER_SPIRV_CROSS_FLAG := $(if $(SPIRV_CROSS),--spirv-cross $(SPIRV_CROSS),)
 @USE_SDLGPU_TRUE@SDLGPU_EMBED_MANIFEST_FLAG := -F $(SDLGPU_SHADER_MANIFEST)
 @USE_SDLGPU_FALSE@SDLGPU_DXC_FLAG := 
 @USE_SDLGPU_TRUE@SDLGPU_DXC_FLAG := $(if $(DXC),--dxc $(DXC),) \
-@USE_SDLGPU_TRUE@	$(am__append_74)
+@USE_SDLGPU_TRUE@	$(am__append_71)
 @DOWNLOAD_DXC_FALSE@@USE_SDLGPU_TRUE@SDLGPU_DXC_DEP := 
 @DOWNLOAD_DXC_TRUE@@USE_SDLGPU_TRUE@SDLGPU_DXC_DEP := $(DEPS_CACHE)/linux_dxc_2025_07_14.x86_64.source
 @USE_SDLGPU_FALSE@SDLGPU_DXC_DEP := 
@@ -2330,7 +2326,6 @@ BUILT_SOURCES := \
 	$(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built \
 	$(DEPS_PREFIX)/simdutf-$(SIMDUTF_VERSION).built \
 	$(DEPS_PREFIX)/ctre-$(CTRE_VERSION).built \
-	$(DEPS_PREFIX)/libacl-$(LIBACL_VERSION).built \
 	$(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built \
 	$(CACERT_DOWNLOAD_DEP) \
 	$(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
@@ -2347,7 +2342,7 @@ BUILT_SOURCES := \
 @BUILD_PCH_TRUE@PCH_DEPS := $(builddir)/pch.h.d
 @BUILD_PCH_FALSE@PCH_FLAGS := 
 @BUILD_PCH_TRUE@PCH_FLAGS := -Winvalid-pch -Wno-error=invalid-pch \
-@BUILD_PCH_TRUE@	-include $(builddir)/pch.h $(am__append_75)
+@BUILD_PCH_TRUE@	-include $(builddir)/pch.h $(am__append_72)
 @BUILD_PCH_TRUE@@CLANG_BUILD_FALSE@PCH_BUILD_FLAGS := 
 @BUILD_PCH_TRUE@@CLANG_BUILD_TRUE@PCH_BUILD_FLAGS := -Xclang -fno-pch-timestamp -Xclang -fpch-instantiate-templates
 
@@ -2422,12 +2417,12 @@ neomod_LDFLAGS := $(WASM_PRELOAD_FLAGS) $(MIMALLOC_OBJ) \
 	$(LIBARCHIVE_LIBS) $(LIBICONV_LIBS) $(BZIP2_LIBS) \
 	$(LIBJPEG_LIBS) $(ZLIB_LIBS) $(LZMA_LIBS) $(NSYNC_LIBS) \
 	$(SIMDUTF_LIBS) $(END_GROUP_FLAGS) $(NEOMOD_LDFLAGS) \
-	$(EXTRA_WIN_LDFLAGS) $(LDFLAGS_EXTRA) $(am__append_87) \
-	$(am__append_90)
+	$(EXTRA_WIN_LDFLAGS) $(LDFLAGS_EXTRA) $(am__append_84) \
+	$(am__append_87)
 
 # extracted maps dependency (only applicable for wasm but avoids += (slow))
 EXTRA_neomod_DEPENDENCIES := $(EXTRACTED_MAPS_DEP) \
-	$(WASM_POLYFILL_DEP) $(am__append_88)
+	$(WASM_POLYFILL_DEP) $(am__append_85)
 
 # `make neomodjs`: the neomod.js library (see tools/neomod.js), built from the game objects plus embind bindings.
 # the module never runs the game, so the game-only link flags (preloaded assets, node polyfill, emrun) are left out.
@@ -2445,7 +2440,7 @@ EXTRA_neomod_DEPENDENCIES := $(EXTRACTED_MAPS_DEP) \
 # combine the fragments into compile_commands.json and point $(top_srcdir)/.clangd at it. normal builds are unaffected.
 # run `make clean` first for a from-scratch database (e.g. after reconfiguring with different flags).
 # BUILT_SOURCES are built separately first (with the real CC/CXX), due to weird interactions with sub-makes and parallel jobs
-COMPDB_OBJECTS = $(PCH_OUTPUT) $(neomod_OBJECTS) $(am__append_93)
+COMPDB_OBJECTS = $(PCH_OUTPUT) $(neomod_OBJECTS) $(am__append_90)
 COMPDB_FRAGMENTS = $(addsuffix .compdb,$(COMPDB_OBJECTS))
 COMPDB_RECORD = $(PYTHON) $(srcdir)/build-aux/gen_compdb.py record
 @MACOS_PLATFORM_FALSE@@WIN_PLATFORM_FALSE@LIBDEST = lib/
@@ -2464,10 +2459,10 @@ COMPDB_RECORD = $(PYTHON) $(srcdir)/build-aux/gen_compdb.py record
 # more conditionals for each individual dependency depending on whether they were built locally, and also if they were built shared
 # if they're external or built statically we don't need to do anything
 # use stamp files for incremental installs so that we only re-run the necessary steps
-INSTALL_STAMPS = $(am__append_79) $(am__append_81) $(am__append_83) \
-	$(am__append_84) $(am__append_85) $(am__append_86) \
-	$(am__append_92)
-INSTALL_RPATH_STAMP = $(am__append_80) $(am__append_82)
+INSTALL_STAMPS = $(am__append_76) $(am__append_78) $(am__append_80) \
+	$(am__append_81) $(am__append_82) $(am__append_83) \
+	$(am__append_89)
+INSTALL_RPATH_STAMP = $(am__append_77) $(am__append_79)
 
 # WASM: assets are preloaded into the .wasm via --preload-file, just install the web files
 @WASM_PLATFORM_TRUE@WASM_INSTALL_FILES = neomod.js neomod.wasm
@@ -10819,12 +10814,6 @@ $(DEPS_CACHE)/libiconv-$(LIBICONV_VERSION).tar.gz:
 	$(CURLCOMMAND) "https://ftp.gnu.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz" || \
 			$(CURLCOMMAND) "https://mirrors.kernel.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz" || { rm -f $@; exit 1; }
 
-# needed for libarchive on linux (if not on host)
-$(DEPS_CACHE)/libacl-$(LIBACL_VERSION).tar.xz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://download.savannah.nongnu.org/releases/acl/acl-$(LIBACL_VERSION).tar.xz" || \
-			$(CURLCOMMAND) "http://mirror.netcologne.de/savannah/acl/acl-$(LIBACL_VERSION).tar.xz" || { rm -f $@; exit 1; }
-
 # --with-nsync
 $(DEPS_CACHE)/nsync-$(NSYNC_VERSION).tar.gz:
 	$(MKDIR_P) $(DEPS_CACHE)
@@ -11165,7 +11154,7 @@ $(CACERT_INCDIR)/cacert.pem:
 @BUILD_MIMALLOC_TRUE@	$(CMAKE) --install .
 @BUILD_MIMALLOC_TRUE@	cp $(DEPS_PREFIX)/mimalloc/bin/mimalloc-redirect*.lib $(DEPS_PREFIX)/lib/ || true
 @BUILD_MIMALLOC_TRUE@	touch $@
-@BUILD_SDL3_TRUE@$(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).tar.gz $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built
+@BUILD_SDL3_TRUE@$(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).tar.gz
 @BUILD_SDL3_TRUE@	rm -rf $(DEPS_PREFIX)/SDL3
 @BUILD_SDL3_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/SDL3 $(DEPS_PREFIX)/lib/pkgconfig
 @BUILD_SDL3_TRUE@	$(TAR) xf $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).tar.gz -C $(DEPS_PREFIX)/SDL3 --strip-components=1 && \
@@ -11226,19 +11215,30 @@ $(CACERT_INCDIR)/cacert.pem:
 @BUILD_SDL3_TRUE@	touch $@
 @BUILD_MPG123_TRUE@$(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built: $(DEPS_CACHE)/mpg123-$(MPG123_VERSION).tar.gz
 @BUILD_MPG123_TRUE@	rm -rf $(DEPS_PREFIX)/mpg123
-@BUILD_MPG123_TRUE@	$(MKDIR_P) $(DEPS_PREFIX) $(DEPS_PREFIX)/include $(DEPS_PREFIX)/lib/pkgconfig $(DEPS_PREFIX)/mpg123/build
+@BUILD_MPG123_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/mpg123 $(DEPS_PREFIX)/lib/pkgconfig
 @BUILD_MPG123_TRUE@	$(TAR) xf $(DEPS_CACHE)/mpg123-$(MPG123_VERSION).tar.gz -C $(DEPS_PREFIX)/mpg123 --strip-components=1 && \
 @BUILD_MPG123_TRUE@	cd $(DEPS_PREFIX)/mpg123 && \
 @BUILD_MPG123_TRUE@	patch -Np1<$(BUILD_MISCDIR)/0001-libmpg123-initial-support-for-VBRI-tag-parsing.patch && \
 @BUILD_MPG123_TRUE@	patch -Np1<$(BUILD_MISCDIR)/0002-libmpg123-hardcode-aarch64-neon.patch && \
 @BUILD_MPG123_TRUE@	$(if $(ubercompat),$(SED) -i -e 's|.*ThreadErrorMode.*||g' -e 's|mode_ok|0|' src/compat/compat_dl.c,true) && \
-@BUILD_MPG123_TRUE@	ACLOCAL_PATH="$(HOMEBREW_PREFIX)/opt/libtool/share/aclocal:$$ACLOCAL_PATH" autoreconf -fiv && cd $(DEPS_PREFIX)/mpg123/build && \
-@BUILD_MPG123_TRUE@	PKG_CONFIG="$(PKG_CONFIG)" \
-@BUILD_MPG123_TRUE@		$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --prefix="$(DEPS_PREFIX)" $(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
-@BUILD_MPG123_TRUE@		--disable-components --enable-libmpg123 --with-audio=dummy --disable-modules \
-@BUILD_MPG123_TRUE@		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" LDFLAGS="$(LDFLAGS)" && \
-@BUILD_MPG123_TRUE@	$(MAKE_PFX) $(MAKE) && \
-@BUILD_MPG123_TRUE@	$(MAKE_PFX) $(MAKE) install
+@BUILD_MPG123_TRUE@	PKG_CONFIG="$(PKG_CONFIG)" LDFLAGS="$(LDFLAGS)" CC="$(CC)" CXX="$(CXX)" \
+@BUILD_MPG123_TRUE@	$(CMAKE_CONF_PFX) $(CMAKE) -S ports/cmake -B build -G "$(CMAKE_GEN)" \
+@BUILD_MPG123_TRUE@		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
+@BUILD_MPG123_TRUE@		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
+@BUILD_MPG123_TRUE@		-D CMAKE_INSTALL_LIBDIR=lib \
+@BUILD_MPG123_TRUE@		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
+@BUILD_MPG123_TRUE@		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
+@BUILD_MPG123_TRUE@		-D CMAKE_C_COMPILER="$(CC)" \
+@BUILD_MPG123_TRUE@		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS)" \
+@BUILD_MPG123_TRUE@		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS)" \
+@BUILD_MPG123_TRUE@		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
+@BUILD_MPG123_TRUE@		-D BUILD_LIBOUT123=OFF \
+@BUILD_MPG123_TRUE@		-D BUILD_PROGRAMS=OFF \
+@BUILD_MPG123_TRUE@		$(CMAKERCOPT) $(CMAKEIDOPT) \
+@BUILD_MPG123_TRUE@		$(CMAKE_AR_RANLIB_FLAGS) \
+@BUILD_MPG123_TRUE@		-D BUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" && \
+@BUILD_MPG123_TRUE@	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
+@BUILD_MPG123_TRUE@	$(CMAKE) --install build
 @BUILD_MPG123_TRUE@	$(PKG_CONFIG) --exists --print-errors libmpg123
 @BUILD_MPG123_TRUE@	touch $@
 
@@ -11511,7 +11511,7 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_COMMIT).built: $(DEPS_CACHE)/rapidjson-$(RA
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@		-D BROTLIDEC_INCLUDE_DIRS="$(DEPS_PREFIX)/include" \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@		-D ZLIB_INCLUDE_DIR="$(DEPS_PREFIX)/include" \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@		-D PNG_PNG_INCLUDE_DIR="$(DEPS_PREFIX)/include" \
-@BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@		-D BROTLIDEC_LIBRARIES="$(DEPS_PREFIX)/lib/libbrotlidec.a $(DEPS_PREFIX)/lib/libbrotlienc.a" \
+@BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@		-D BROTLIDEC_LIBRARIES="$(DEPS_PREFIX)/lib/libbrotlidec.a $(DEPS_PREFIX)/lib/libbrotlicommon.a" \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@		-D ZLIB_LIBRARY="$(DEPS_PREFIX)/lib/libz.a" \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@		-D PNG_LIBRARY="$(DEPS_PREFIX)/lib/libpng16.a" && \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@	$(CMAKE) --build build $(CMAKEPAROPT) && \
@@ -11649,25 +11649,12 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_COMMIT).built: $(DEPS_CACHE)/rapidjson-$(RA
 @BUILD_LIBICONV_TRUE@	$(MAKE_PFX) $(MAKE) install
 @BUILD_LIBICONV_TRUE@	test -f $(DEPS_PREFIX)/lib/*iconv$(if $(STATICBUILD),.a,$(DLLEXT))*
 @BUILD_LIBICONV_TRUE@	touch $@
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@$(DEPS_PREFIX)/libacl-$(LIBACL_VERSION).built: $(DEPS_CACHE)/libacl-$(LIBACL_VERSION).tar.xz
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	rm -rf $(DEPS_PREFIX)/libacl
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/libacl/build $(DEPS_PREFIX)/lib/pkgconfig
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	$(TAR) xf $(DEPS_CACHE)/libacl-$(LIBACL_VERSION).tar.xz -C $(DEPS_PREFIX)/libacl --strip-components=1 && \
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	cd $(DEPS_PREFIX)/libacl/build && \
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	PKG_CONFIG="$(PKG_CONFIG)" \
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@		CC="$(CC)" RANLIB="$(RANLIB)" AR="$(AR)" CXX="$(CXX)" LD="$(LD)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" && \
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	$(MAKE_PFX) $(MAKE) && \
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	$(MAKE_PFX) $(MAKE) install
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	$(PKG_CONFIG) --exists --print-errors libacl
-@BUILD_LIBACL_TRUE@@BUILD_LIBARCHIVE_TRUE@	touch $@
 # gettext records a static-only libiconv by absolute path in libarchive's global LIBS, and emscripten's
 # libtool then bakes that whole .a into the static libarchive.a (a nested archive that corrupts it). rewrite
 # LIBS to the -l form; iconv is still linked via libarchive_la_LIBADD = $(LTLIBICONV).
-@BUILD_LIBARCHIVE_TRUE@$(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-$(LIBARCHIVE_VERSION).tar.gz $(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built \
-@BUILD_LIBARCHIVE_TRUE@											$(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built \
-@BUILD_LIBARCHIVE_TRUE@											$(DEPS_PREFIX)/libacl-$(LIBACL_VERSION).built $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built \
+# ACLs and extended attributes are left out, since archives are never extracted to disk.
+@BUILD_LIBARCHIVE_TRUE@$(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-$(LIBARCHIVE_VERSION).tar.gz $(LIBARCHIVE_OPENSSL_DEP) \
+@BUILD_LIBARCHIVE_TRUE@											$(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built \
 @BUILD_LIBARCHIVE_TRUE@											$(DEPS_PREFIX)/bzip2-$(BZIP2_VERSION).built $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built \
 @BUILD_LIBARCHIVE_TRUE@											$(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built
 @BUILD_LIBARCHIVE_TRUE@	rm -rf $(DEPS_PREFIX)/libarchive
@@ -11681,13 +11668,14 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_COMMIT).built: $(DEPS_CACHE)/rapidjson-$(RA
 @BUILD_LIBARCHIVE_TRUE@	$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
 @BUILD_LIBARCHIVE_TRUE@		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
 @BUILD_LIBARCHIVE_TRUE@		--disable-tools --disable-tests $(LT_WITH_GNU_LD) --disable-bsdtar --disable-bsdcat --disable-bsdcpio \
-@BUILD_LIBARCHIVE_TRUE@		--disable-bsdunzip --without-xml2 --without-expat $(if $(strip $(OPENSSL_CFLAGS)),--with-openssl --with-zstd,--without-openssl --without-zstd) \
+@BUILD_LIBARCHIVE_TRUE@		--disable-bsdunzip --without-xml2 --without-expat --disable-acl --disable-xattr \
+@BUILD_LIBARCHIVE_TRUE@		$(if $(LIBARCHIVE_SYSTEM_CRYPTO),--without-openssl --with-zstd,$(if $(strip $(OPENSSL_CFLAGS)),--with-openssl --with-zstd,--without-openssl --without-zstd)) \
 @BUILD_LIBARCHIVE_TRUE@		--without-nettle --without-mbedtls --without-lzo2 --without-lz4 --with-iconv \
 @BUILD_LIBARCHIVE_TRUE@		$(if $(LIBICONV_PREFIX),--with-libiconv-prefix="$(LIBICONV_PREFIX)",--without-libiconv-prefix) \
 @BUILD_LIBARCHIVE_TRUE@		--without-libb2 --with-lzma --with-zlib --with-bz2lib \
 @BUILD_LIBARCHIVE_TRUE@		CC="$(CC)" RANLIB="$(RANLIB)" AR="$(AR)" CXX="$(CXX)" LD="$(LD)" \
-@BUILD_LIBARCHIVE_TRUE@		CFLAGS="$(CFLAGS) -I$(DEPS_PREFIX)/include $(OPENSSL_CFLAGS) $(LIBACL_CFLAGS) $(LZMA_CFLAGS) $(BZIP2_CFLAGS) $(ZLIB_CFLAGS) -D_POSIX_C_SOURCE $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)" \
-@BUILD_LIBARCHIVE_TRUE@		LDFLAGS="$(LDFLAGS) -L$(DEPS_PREFIX)/lib $(OPENSSL_LIBS) $(LIBACL_LIBS) $(LZMA_LIBS) $(BZIP2_LIBS) $(ZLIB_LIBS)" && \
+@BUILD_LIBARCHIVE_TRUE@		CFLAGS="$(CFLAGS) -I$(DEPS_PREFIX)/include $(if $(LIBARCHIVE_SYSTEM_CRYPTO),,$(OPENSSL_CFLAGS)) $(LZMA_CFLAGS) $(BZIP2_CFLAGS) $(ZLIB_CFLAGS) -D_POSIX_C_SOURCE $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)" \
+@BUILD_LIBARCHIVE_TRUE@		LDFLAGS="$(LDFLAGS) -L$(DEPS_PREFIX)/lib $(if $(LIBARCHIVE_SYSTEM_CRYPTO),,$(OPENSSL_LIBS)) $(LZMA_LIBS) $(BZIP2_LIBS) $(ZLIB_LIBS)" && \
 @BUILD_LIBARCHIVE_TRUE@	$(MAKE_PFX) $(MAKE) && \
 @BUILD_LIBARCHIVE_TRUE@	$(MAKE_PFX) $(MAKE) install
 @BUILD_LIBARCHIVE_TRUE@	$(PKG_CONFIG_PLUS_BUNDLED_OSSL) --exists --print-errors libarchive
@@ -11837,7 +11825,6 @@ compile-commands:
 @BUILD_SIMDUTF_TRUE@@WASM_PLATFORM_FALSE@	$(if $(STATICBUILD),,@`find $(SIMDUTF_PREFIX) -not -path '*.dSYM/*' '(' -iname '*simdutf*'$(DLLEXT) -o -iname '*simdutf*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
 @BUILD_LIBARCHIVE_TRUE@@WASM_PLATFORM_FALSE@	$(if $(STATICBUILD),,@`find $(LIBARCHIVE_PREFIX) -not -path '*.dSYM/*' '(' -iname '*archive*'$(DLLEXT) -o -iname '*archive*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
 @BUILD_LIBICONV_TRUE@@WASM_PLATFORM_FALSE@	$(if $(STATICBUILD),,@`find $(LIBICONV_PREFIX) -not -path '*.dSYM/*' '(' -iname '*iconv*'$(DLLEXT) -o -iname '*iconv*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-@BUILD_LIBACL_TRUE@@WASM_PLATFORM_FALSE@	$(if $(STATICBUILD),,@`find $(LIBACL_PREFIX) -iname '*acl*''.so.*' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
 @WASM_PLATFORM_FALSE@	@# copy the .dSYM bundles already during dependency builds (TODO: some are missing, like cmake-based builds and ffmpeg)
 @WASM_PLATFORM_FALSE@	$(if $(STATICBUILD),,@find $(DEPS_PREFIX) -name '*$(DLLEXT).dSYM' -type d -prune -exec $(CP_INSTALL) -R '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)/" ';' 2>/dev/null || true)
 @WASM_PLATFORM_FALSE@	@touch $@

@@ -91,12 +91,6 @@ $(DEPS_CACHE)/libiconv-$(LIBICONV_VERSION).tar.gz:
 	$(CURLCOMMAND) "https://ftp.gnu.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz" || \
 			$(CURLCOMMAND) "https://mirrors.kernel.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz" || { rm -f $@; exit 1; }
 
-# needed for libarchive on linux (if not on host)
-$(DEPS_CACHE)/libacl-$(LIBACL_VERSION).tar.xz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://download.savannah.nongnu.org/releases/acl/acl-$(LIBACL_VERSION).tar.xz" || \
-			$(CURLCOMMAND) "http://mirror.netcologne.de/savannah/acl/acl-$(LIBACL_VERSION).tar.xz" || { rm -f $@; exit 1; }
-
 # --with-nsync
 $(DEPS_CACHE)/nsync-$(NSYNC_VERSION).tar.gz:
 	$(MKDIR_P) $(DEPS_CACHE)
@@ -364,7 +358,7 @@ endif
 
 SDL3_CFLAGS += $(shell $(PKG_CONFIG) --cflags sdl3)
 SDL3_LIBS += $(shell $(PKG_CONFIG) --libs sdl3) $(SDL3_EXTRALIBS)
-$(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).tar.gz $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built
+$(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).tar.gz
 	rm -rf $(DEPS_PREFIX)/SDL3
 	$(MKDIR_P) $(DEPS_PREFIX)/SDL3 $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).tar.gz -C $(DEPS_PREFIX)/SDL3 --strip-components=1 && \
@@ -431,19 +425,30 @@ MPG123_CFLAGS += $(shell $(PKG_CONFIG) --cflags libmpg123)
 MPG123_LIBS += $(shell $(PKG_CONFIG) --libs libmpg123)
 $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built: $(DEPS_CACHE)/mpg123-$(MPG123_VERSION).tar.gz
 	rm -rf $(DEPS_PREFIX)/mpg123
-	$(MKDIR_P) $(DEPS_PREFIX) $(DEPS_PREFIX)/include $(DEPS_PREFIX)/lib/pkgconfig $(DEPS_PREFIX)/mpg123/build
+	$(MKDIR_P) $(DEPS_PREFIX)/mpg123 $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/mpg123-$(MPG123_VERSION).tar.gz -C $(DEPS_PREFIX)/mpg123 --strip-components=1 && \
 	cd $(DEPS_PREFIX)/mpg123 && \
 	patch -Np1<$(BUILD_MISCDIR)/0001-libmpg123-initial-support-for-VBRI-tag-parsing.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/0002-libmpg123-hardcode-aarch64-neon.patch && \
 	$(if $(ubercompat),$(SED) -i -e 's|.*ThreadErrorMode.*||g' -e 's|mode_ok|0|' src/compat/compat_dl.c,true) && \
-	ACLOCAL_PATH="$(HOMEBREW_PREFIX)/opt/libtool/share/aclocal:$$ACLOCAL_PATH" autoreconf -fiv && cd $(DEPS_PREFIX)/mpg123/build && \
-	PKG_CONFIG="$(PKG_CONFIG)" \
-		$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --prefix="$(DEPS_PREFIX)" $(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
-		--disable-components --enable-libmpg123 --with-audio=dummy --disable-modules \
-		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" LDFLAGS="$(LDFLAGS)" && \
-	$(MAKE_PFX) $(MAKE) && \
-	$(MAKE_PFX) $(MAKE) install
+	PKG_CONFIG="$(PKG_CONFIG)" LDFLAGS="$(LDFLAGS)" CC="$(CC)" CXX="$(CXX)" \
+	$(CMAKE_CONF_PFX) $(CMAKE) -S ports/cmake -B build -G "$(CMAKE_GEN)" \
+		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
+		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
+		-D CMAKE_INSTALL_LIBDIR=lib \
+		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
+		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
+		-D CMAKE_C_COMPILER="$(CC)" \
+		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS)" \
+		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS)" \
+		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
+		-D BUILD_LIBOUT123=OFF \
+		-D BUILD_PROGRAMS=OFF \
+		$(CMAKERCOPT) $(CMAKEIDOPT) \
+		$(CMAKE_AR_RANLIB_FLAGS) \
+		-D BUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" && \
+	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
+	$(CMAKE) --install build
 	$(PKG_CONFIG) --exists --print-errors libmpg123
 	touch $@
 INSTALL_LIB_DEPS += $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built
@@ -844,7 +849,7 @@ $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built: $(DEPS_PREFIX)/brotli-$(BROT
 		-D BROTLIDEC_INCLUDE_DIRS="$(DEPS_PREFIX)/include" \
 		-D ZLIB_INCLUDE_DIR="$(DEPS_PREFIX)/include" \
 		-D PNG_PNG_INCLUDE_DIR="$(DEPS_PREFIX)/include" \
-		-D BROTLIDEC_LIBRARIES="$(DEPS_PREFIX)/lib/libbrotlidec.a $(DEPS_PREFIX)/lib/libbrotlienc.a" \
+		-D BROTLIDEC_LIBRARIES="$(DEPS_PREFIX)/lib/libbrotlidec.a $(DEPS_PREFIX)/lib/libbrotlicommon.a" \
 		-D ZLIB_LIBRARY="$(DEPS_PREFIX)/lib/libz.a" \
 		-D PNG_LIBRARY="$(DEPS_PREFIX)/lib/libpng16.a" && \
 	$(CMAKE) --build build $(CMAKEPAROPT) && \
@@ -1030,36 +1035,21 @@ endif # BUILD_LIBICONV
 
 if BUILD_LIBARCHIVE
 
-# required for proper permissions support on linux
-if BUILD_LIBACL
-LIBACL_CFLAGS += $(shell $(PKG_CONFIG) --cflags libacl)
-LIBACL_LIBS += $(shell $(PKG_CONFIG) --libs libacl)
-$(DEPS_PREFIX)/libacl-$(LIBACL_VERSION).built: $(DEPS_CACHE)/libacl-$(LIBACL_VERSION).tar.xz
-	rm -rf $(DEPS_PREFIX)/libacl
-	$(MKDIR_P) $(DEPS_PREFIX)/libacl/build $(DEPS_PREFIX)/lib/pkgconfig
-	$(TAR) xf $(DEPS_CACHE)/libacl-$(LIBACL_VERSION).tar.xz -C $(DEPS_PREFIX)/libacl --strip-components=1 && \
-	cd $(DEPS_PREFIX)/libacl/build && \
-	PKG_CONFIG="$(PKG_CONFIG)" \
-	$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
-		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
-		CC="$(CC)" RANLIB="$(RANLIB)" AR="$(AR)" CXX="$(CXX)" LD="$(LD)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" && \
-	$(MAKE_PFX) $(MAKE) && \
-	$(MAKE_PFX) $(MAKE) install
-	$(PKG_CONFIG) --exists --print-errors libacl
-	touch $@
-INSTALL_LIB_DEPS += $(DEPS_PREFIX)/libacl-$(LIBACL_VERSION).built
-endif # BUILD_LIBACL
-
 # PKG_CONFIG_PLUS_BUNDLED_OSSL only differs from PKG_CONFIG for the xp-compat prebuilt curl bundle (see mk/deps/curl.am)
 # NOTE: if we have bundled openssl, then this assumes we also have zstd libs (built alongside curl, or shipped in the xp-compat prebuilt bundle)
 LIBARCHIVE_CFLAGS += $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --cflags libarchive) $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)
 LIBARCHIVE_LIBS += $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --libs libarchive)
+# libarchive takes its hashes from CommonCrypto on macOS and from CNG on windows, and only waits for OpenSSL on linux.
+# the xp-compat build still waits for the curl bundle, which has the zstd and OpenSSL used by libarchive.
+LIBARCHIVE_SYSTEM_CRYPTO := $(if $(ubercompat),,$(filter macos windows,$(SYSNAME)))
+LIBARCHIVE_OPENSSL_DEP := $(if $(ubercompat),$(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built,$\
+	$(if $(filter linux,$(SYSNAME)),$(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built))
 # gettext records a static-only libiconv by absolute path in libarchive's global LIBS, and emscripten's
 # libtool then bakes that whole .a into the static libarchive.a (a nested archive that corrupts it). rewrite
 # LIBS to the -l form; iconv is still linked via libarchive_la_LIBADD = $(LTLIBICONV).
-$(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-$(LIBARCHIVE_VERSION).tar.gz $(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built \
-											$(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built \
-											$(DEPS_PREFIX)/libacl-$(LIBACL_VERSION).built $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built \
+# ACLs and extended attributes are left out, since archives are never extracted to disk.
+$(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-$(LIBARCHIVE_VERSION).tar.gz $(LIBARCHIVE_OPENSSL_DEP) \
+											$(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built \
 											$(DEPS_PREFIX)/bzip2-$(BZIP2_VERSION).built $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built \
 											$(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built
 	rm -rf $(DEPS_PREFIX)/libarchive
@@ -1073,13 +1063,14 @@ $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-
 	$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
 		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
 		--disable-tools --disable-tests $(LT_WITH_GNU_LD) --disable-bsdtar --disable-bsdcat --disable-bsdcpio \
-		--disable-bsdunzip --without-xml2 --without-expat $(if $(strip $(OPENSSL_CFLAGS)),--with-openssl --with-zstd,--without-openssl --without-zstd) \
+		--disable-bsdunzip --without-xml2 --without-expat --disable-acl --disable-xattr \
+		$(if $(LIBARCHIVE_SYSTEM_CRYPTO),--without-openssl --with-zstd,$(if $(strip $(OPENSSL_CFLAGS)),--with-openssl --with-zstd,--without-openssl --without-zstd)) \
 		--without-nettle --without-mbedtls --without-lzo2 --without-lz4 --with-iconv \
 		$(if $(LIBICONV_PREFIX),--with-libiconv-prefix="$(LIBICONV_PREFIX)",--without-libiconv-prefix) \
 		--without-libb2 --with-lzma --with-zlib --with-bz2lib \
 		CC="$(CC)" RANLIB="$(RANLIB)" AR="$(AR)" CXX="$(CXX)" LD="$(LD)" \
-		CFLAGS="$(CFLAGS) -I$(DEPS_PREFIX)/include $(OPENSSL_CFLAGS) $(LIBACL_CFLAGS) $(LZMA_CFLAGS) $(BZIP2_CFLAGS) $(ZLIB_CFLAGS) -D_POSIX_C_SOURCE $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)" \
-		LDFLAGS="$(LDFLAGS) -L$(DEPS_PREFIX)/lib $(OPENSSL_LIBS) $(LIBACL_LIBS) $(LZMA_LIBS) $(BZIP2_LIBS) $(ZLIB_LIBS)" && \
+		CFLAGS="$(CFLAGS) -I$(DEPS_PREFIX)/include $(if $(LIBARCHIVE_SYSTEM_CRYPTO),,$(OPENSSL_CFLAGS)) $(LZMA_CFLAGS) $(BZIP2_CFLAGS) $(ZLIB_CFLAGS) -D_POSIX_C_SOURCE $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)" \
+		LDFLAGS="$(LDFLAGS) -L$(DEPS_PREFIX)/lib $(if $(LIBARCHIVE_SYSTEM_CRYPTO),,$(OPENSSL_LIBS)) $(LZMA_LIBS) $(BZIP2_LIBS) $(ZLIB_LIBS)" && \
 	$(MAKE_PFX) $(MAKE) && \
 	$(MAKE_PFX) $(MAKE) install
 	$(PKG_CONFIG_PLUS_BUNDLED_OSSL) --exists --print-errors libarchive
@@ -1322,7 +1313,6 @@ BUILT_SOURCES := \
 	$(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built \
 	$(DEPS_PREFIX)/simdutf-$(SIMDUTF_VERSION).built \
 	$(DEPS_PREFIX)/ctre-$(CTRE_VERSION).built \
-	$(DEPS_PREFIX)/libacl-$(LIBACL_VERSION).built \
 	$(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built \
 	$(CACERT_DOWNLOAD_DEP) \
 	$(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
@@ -1647,9 +1637,6 @@ if BUILD_LIBARCHIVE
 endif
 if BUILD_LIBICONV
 	$(if $(STATICBUILD),,@`find $(LIBICONV_PREFIX) -not -path '*.dSYM/*' '(' -iname '*iconv*'$(DLLEXT) -o -iname '*iconv*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_LIBACL
-	$(if $(STATICBUILD),,@`find $(LIBACL_PREFIX) -iname '*acl*''.so.*' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
 endif
 	@# copy the .dSYM bundles already during dependency builds (TODO: some are missing, like cmake-based builds and ffmpeg)
 	$(if $(STATICBUILD),,@find $(DEPS_PREFIX) -name '*$(DLLEXT).dSYM' -type d -prune -exec $(CP_INSTALL) -R '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)/" ';' 2>/dev/null || true)
