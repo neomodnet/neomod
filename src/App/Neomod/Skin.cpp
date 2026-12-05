@@ -122,17 +122,14 @@ void Skin::destroy(bool everything) {
     }
     this->skin_images.clear();
 
-    // sounds are managed by resourcemanager, not unloaded here (unless we are destroying everything)
-    if(everything) {
-        for(auto &sound : this->sounds) {
-            // actually, need to do the same check to make sure we don't delete _DEFAULT sounds
-            if(!sound->getName().ends_with("_DEFAULT")) {
-                resourceManager->destroyResource(sound, destroyFlags);
-                sound = nullptr;
-            }
+    // cached _DEFAULT sounds may be used by other skins
+    for(auto &sound : this->sounds) {
+        if(!sound->getName().ends_with("_DEFAULT")) {
+            resourceManager->destroyResource(sound, destroyFlags);
+            sound = nullptr;
         }
-        this->sounds.clear();
     }
+    this->sounds.clear();
 }
 
 void Skin::update(bool isInPlayMode, bool isPlaying, i32 curMusicPos) {
@@ -1423,44 +1420,18 @@ void Skin::loadSound(Sound *&ref, const std::string &skinElementName, const std:
 
         std::string path = find_sound_file(this->search_dirs[i], skinElementName);
         if(path.empty()) continue;
-        // (not the loaded sound's path: a rebuilt sound only takes on its new one once it has loaded)
         this->files_for_export.push_back(
             {.dir = this->search_dirs[i], .path = path, .name = skinElementName + path.substr(path.rfind('.'))});
 
         // only the built-in default dir (last entry for non-default skins) uses _DEFAULT naming.
         // compare against full search_dirs size, not n_dirs, since ignoreDefaultSkin truncates n_dirs
         const bool is_default_dir = !this->is_default && (i == this->search_dirs.size() - 1);
-        const bool is_primary = (i == 0);
 
-        if(is_default_dir) {
-            // default dir: use _DEFAULT name, cached forever by ResourceManager
-            std::string default_name = resourceName;
-            default_name.append("_DEFAULT");
-            if(cv::skin_async.getBool()) resourceManager->requestNextLoadAsync();
-            ref = resourceManager->loadSoundAbs(std::move(path), default_name, !isSample, isOverlayable, loop);
-        } else if(is_primary) {
-            // primary dir: reuse existing Sound object if available, rebuild with new path
-            Sound *existing = resourceManager->getSound(resourceName);
-            if(existing) {
-                existing->rebuild(path, cv::skin_async.getBool());
-                ref = existing;
-            } else {
-                if(cv::skin_async.getBool()) resourceManager->requestNextLoadAsync();
-                ref = resourceManager->loadSoundAbs(std::move(path), resourceName, !isSample, isOverlayable, loop);
-            }
-        } else {
-            // fallback dir: rebuild existing or create new, with _FALLBACK suffix
-            std::string fallback_name = resourceName;
-            fallback_name.append("_FALLBACK");
-            Sound *existing = resourceManager->getSound(fallback_name);
-            if(existing) {
-                existing->rebuild(path, cv::skin_async.getBool());
-                ref = existing;
-            } else {
-                if(cv::skin_async.getBool()) resourceManager->requestNextLoadAsync();
-                ref = resourceManager->loadSoundAbs(std::move(path), fallback_name, !isSample, isOverlayable, loop);
-            }
-        }
+        // _DEFAULT sounds are cached forever by ResourceManager.
+        // the others are unnamed, so the previous skin can keep playing sounds until replaced.
+        if(cv::skin_async.getBool()) resourceManager->requestNextLoadAsync();
+        ref = resourceManager->loadSoundAbs(std::move(path), is_default_dir ? resourceName + "_DEFAULT" : "", !isSample,
+                                            isOverlayable, loop);
         break;
     }
 
