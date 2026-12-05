@@ -762,7 +762,14 @@ void Osu::update() {
             this->bSkinLoadScheduled = false;
 
             if(this->skin.get() != this->skinScheduledToLoad) {
-                if(this->skin) this->skinScheduledToLoad->copyBeatmapOverride(*this->skin);
+                if(this->skin) {
+                    this->skinScheduledToLoad->copyBeatmapOverride(*this->skin);
+                    // stop old sounds, because stop() will only apply to the new sounds
+                    // so old sounds cannot be stopped later on, and they could play/loop forever
+                    for(Sound *sound : this->skin->sounds) {
+                        if(!Mc::ranges::contains(this->skinScheduledToLoad->sounds, sound)) soundEngine->stop(sound);
+                    }
+                }
                 this->skin.reset(this->skinScheduledToLoad);
             }
 
