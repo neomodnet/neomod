@@ -31,7 +31,8 @@ struct SkinSettings {
 // a body shape baked once, for curves that only move and scale while they're on screen
 struct Mesh {
     std::unique_ptr<VertexArrayObject> vao;
-    vec4 bounds{};  // what its field covers (minX, minY, maxX, maxY), minX > maxX when nothing
+    f32 radius{0.0f};  // the body radius it was baked for, in its units
+    vec4 bounds{};     // what its field covers (minX, minY, maxX, maxY), minX > maxX when nothing
 };
 
 Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDiameter, bool skipOOBPoints = true);

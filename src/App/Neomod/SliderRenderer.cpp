@@ -41,9 +41,110 @@ void load_shaders() {
 
 // analytic SDF body: each kept curve point emits one equal-size block = a slab quad (6 verts) + a cap/join fan
 // (SDF_FAN_SLICES triangles). these must stay in lockstep: if VERTS_PER_SDF_BLOCK doesn't match the emitted count,
-// setDrawPercent() snake-snapping rounds the draw range to the wrong boundary and clips the static end cap
+// drawn_blocks() snake-snapping rounds the draw range to the wrong boundary and clips the static end cap
 constexpr i32 SDF_FAN_SLICES{4};
 constexpr i32 VERTS_PER_SDF_BLOCK{6 + SDF_FAN_SLICES * 3};
+
+// blocks only cover where their feature is nearer than the curve points up to CLIP_WINDOW away along the curve
+constexpr i32 CLIP_WINDOW{64};
+constexpr f32 CLIP_MARGIN{1.0f};  // overlap past the clipped boundary, like seamMargin
+
+// relative to the center: the center, then the rim counterclockwise
+struct FanOutline {
+    std::array<vec2, SDF_FAN_SLICES + 2> corners;
+    uSz count;
+};
+
+// the kept points within CLIP_WINDOW along the curve, relative to the current one, with where their cut lies (keep
+// dot(p, q) <= edge), padded to whole blocks of LANES with points at the center, whose cut reaches nothing.
+// structure of arrays, so that the checks against all of them vectorize
+struct Nearby {
+    static constexpr uSz LANES{8};
+    std::array<f32, 2 * (uSz)CLIP_WINDOW + LANES> x, y, edge;
+    uSz count;
+};
+
+// cuts the fan down to what's no nearer to any of the others than to its center
+void cut_fan(FanOutline &fan, const Nearby &others) {
+    std::array<vec2, (SDF_FAN_SLICES + 2) * 2UZ> cut{};  // each edge passes on at most two corners
+    // unused corners sit at the center, which no cut reaches
+    Mc::fill(fan.corners.begin() + (sSz)fan.count, fan.corners.end(), vec2{0.0f, 0.0f});
+    // the ones in the block from `from` on cutting off enough corners for the two new ones to fit
+    const auto cutting = [&](uSz block, uSz from) {
+        std::array<u32, Nearby::LANES> past{};
+        for(uSz k = 1; k < fan.corners.size(); ++k) {
+            const vec2 corner = fan.corners[k];
+            for(uSz t = 0; t < Nearby::LANES; ++t)
+                past[t] +=
+                    (u32)(corner.x * others.x[block + t] + corner.y * others.y[block + t] > others.edge[block + t]);
+        }
+        const auto enough = (u32)(Mc::max(fan.count + 2, fan.corners.size() + 1) - fan.corners.size());
+        u32 found = 0;
+        for(uSz t = 0; t < Nearby::LANES; ++t) found |= (u32)(past[t] >= enough) << t;
+        return found & (~0u << from);
+    };
+    for(uSz block = 0; block < others.count; block += Nearby::LANES) {
+        for(u32 found = cutting(block, 0); found != 0;) {
+            const uSz t = (uSz)std::countr_zero(found);
+            found &= found - 1;
+            const vec2 q{others.x[block + t], others.y[block + t]};
+            const f32 edge = others.edge[block + t];
+            // the corners left plus two new ones per run of cut off corners have to fit, otherwise the cut is skipped.
+            // fans wider than a half-disc can lose two runs to one cut
+            uSz past = 0, firstPast = 0, lastPast = 0;
+            for(uSz k = 1; k < fan.count; ++k) {
+                if(!(vec::dot(fan.corners[k], q) > edge)) continue;
+                if(past++ == 0) firstPast = k;
+                lastPast = k;
+            }
+            const uSz runs = lastPast - firstPast + 1 == past ? 1 : 2;
+            if(past == 0 || fan.count - past + 2 * runs > fan.corners.size()) continue;
+
+            uSz count = 0;
+            for(uSz k = 0; k < fan.count; ++k) {
+                const vec2 a = fan.corners[k], b = fan.corners[k + 1 < fan.count ? k + 1 : 0];
+                const f32 da = vec::dot(a, q) - edge, db = vec::dot(b, q) - edge;
+                if(da <= 0.0f) cut[count++] = a;
+                if((da < 0.0f && db > 0.0f) || (da > 0.0f && db < 0.0f)) cut[count++] = a + (b - a) * (da / (da - db));
+            }
+            if(count > fan.corners.size()) continue;
+            std::copy_n(cut.begin(), count, fan.corners.begin());
+            Mc::fill(fan.corners.begin() + (sSz)count, fan.corners.end(), vec2{0.0f, 0.0f});
+            fan.count = count;
+            // the rest of the block, against the smaller fan
+            found = cutting(block, t + 1);
+        }
+    }
+}
+
+// how far the slab of a segment from the origin along dir (s0 to s1 lengthwise) reaches to its left and right
+std::array<f32, 2> band_reach(const Nearby &others, vec2 offset, vec2 dir, f32 s0, f32 s1, f32 r) {
+    const vec2 left{-dir.y, dir.x};
+    std::array<f32, Nearby::LANES> reachL{}, reachR{};  // per lane, so that the loop vectorizes
+    reachL.fill(r);
+    reachR.fill(r);
+    for(uSz block = 0; block < others.count; block += Nearby::LANES) {
+        for(uSz t = 0; t < Nearby::LANES; ++t) {
+            const vec2 q = vec2{others.x[block + t], others.y[block + t]} + offset;
+            const f32 qn = vec::dot(q, left);
+            const f32 h = std::abs(qn);
+            // q is nearer than the line above |q - foot|^2 / (2 h), which is convex along the band, so its ends bound it
+            const f32 qt = vec::dot(q, dir);
+            const f32 bound = (Mc::max((qt - s0) * (qt - s0), (qt - s1) * (qt - s1)) + h * h) / (2.0f * h);
+            reachL[t] = Mc::min(reachL[t], qn > 0.0f ? bound : std::numeric_limits<f32>::infinity());
+            reachR[t] = Mc::min(reachR[t], qn < 0.0f ? bound : std::numeric_limits<f32>::infinity());
+        }
+    }
+    return {Mc::min(*Mc::min_element(reachL.begin(), reachL.end()) + CLIP_MARGIN, r),
+            Mc::min(*Mc::min_element(reachR.begin(), reachR.end()) + CLIP_MARGIN, r)};
+}
+
+// the [first, last) blocks the drawn part from/to covers, rounded inward
+std::pair<i32, i32> drawn_blocks(const VertexArrayObject &vao, f32 from, f32 to, i32 blockVerts) {
+    const auto numVerts = (f32)vao.getNumVertices();
+    return {((i32)(numVerts * Mc::clamp(from, 0.0f, 1.0f)) + blockVerts - 1) / blockVerts,
+            (i32)(numVerts * Mc::clamp(to, 0.0f, 1.0f)) / blockVerts};
+}
 
 // SDF disc (snake heads, per-point bodies): a centered 2r quad whose corner texcoords (+/-1) make length(texcoord) the
 // radial distance, matching the baked body's encoding
@@ -137,7 +238,18 @@ void draw_discs(std::span<const vec2> points, f32 radius, vec2 target) {
 void draw_shape(const Body &b, vec2 target) {
     const f32 radius = b.hitcircleDiameter / 2.0f;
     if(b.mesh) {
-        b.mesh->vao->setDrawPercent(b.from, b.to, VERTS_PER_SDF_BLOCK);
+        VertexArrayObject *vao = b.mesh->vao.get();
+        const auto drawBlocks = [&](i32 from, i32 to, f32 unclipRadius) {
+            if(from >= to) return;
+            s_FIELD_SHADER->setUniform1f("unclipRadius", unclipRadius);
+            vao->setDrawRange(from * VERTS_PER_SDF_BLOCK, to * VERTS_PER_SDF_BLOCK);
+            g->drawVAO(vao);
+        };
+        const i32 numBlocks = (i32)vao->getNumVertices() / VERTS_PER_SDF_BLOCK;
+        const auto [first, last] = drawn_blocks(*vao, b.from, b.to, VERTS_PER_SDF_BLOCK);
+        // blocks within CLIP_WINDOW of a cut end can be clipped by points that aren't drawn
+        const i32 clippedFirst = first > 0 ? Mc::min(first + CLIP_WINDOW, last) : first;
+        const i32 clippedLast = last < numBlocks ? Mc::max(last - CLIP_WINDOW, clippedFirst) : last;
         g->pushTransform();
         {
             g->scale(b.scale, b.scale);
@@ -146,7 +258,9 @@ void draw_shape(const Body &b, vec2 target) {
             /// g->scale(scaleToApplyAfterTranslationX, scaleToApplyAfterTranslationY); // aspire slider
             /// distortions
 
-            g->drawVAO(b.mesh->vao.get());
+            drawBlocks(first, clippedFirst, b.mesh->radius);
+            drawBlocks(clippedFirst, clippedLast, 0.0f);
+            drawBlocks(clippedLast, last, b.mesh->radius);
         }
         g->popTransform();
     } else {
@@ -168,7 +282,8 @@ void draw_debug(const Body &b) {
     if(hitcircleImage) hitcircleImage->bind();
     g->pushTransform();
     if(b.mesh) {
-        b.mesh->vao->setDrawPercent(b.from, b.to, 6);  // HACKHACK: hardcoded magic number
+        const auto [first, last] = drawn_blocks(*b.mesh->vao, b.from, b.to, 6);  // HACKHACK: hardcoded magic number
+        b.mesh->vao->setDrawRange(first * 6, Mc::max(first, last) * 6);
 
         g->scale(b.scale, b.scale);
         if(b.rotation != 0.0f) g->rotate(b.rotation);
@@ -574,7 +689,8 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
     load_shaders();
 
     Mesh mesh{.vao{g->createVertexArrayObject(DrawPrimitive::TRIANGLES, DrawUsageType::STATIC,
-                                              /*keepInSystemMemory=*/false)}};
+                                              /*keepInSystemMemory=*/false)},
+              .radius = hitcircleDiameter / 2.0f};
     VertexArrayObject *vao = mesh.vao.get();
 
     // every point's disc, the skipped OOB ones too: the slab of the point after one still reaches back to it
@@ -640,7 +756,7 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
         // duplicated consecutive points (bezier piece anchors) yield segments too short for a usable direction,
         // so every point takes its in/out direction from the nearest DISTINCT point instead ({0,0} if that side
         // has none). the duplicates must still emit their own equal-size blocks: one block per point keeps
-        // setDrawPercent()'s percent -> block snapping in lockstep with the caller's percent -> curve-point
+        // drawn_blocks()'s percent -> block snapping in lockstep with the caller's percent -> curve-point
         // mapping (snake head position).
         constexpr f32 DIR_EPS = 0.01f;
         std::vector<vec2> dirIn(n, vec2{0.0f, 0.0f});
@@ -670,76 +786,137 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
 
         // OOB points emit no blocks at all (see the loop below), so don't reserve for them either
         // TODO: is this double loop faster/worth it over just reserving the entire thing anyways/not reserving anything
+        std::vector<u8> kept(n, 1);
         uSz keptPoints = n;
         if(skipOOBPoints) {
-            uSz count = 0;
-            for(auto point : points)
-                if(!isOOB(point)) ++count;
-            keptPoints = count;
+            for(uSz i = 0; i < n; ++i) kept[i] = !isOOB(points[i]);
+            keptPoints = 0;
+            for(const u8 k : kept) keptPoints += k;
         }
 
-        std::vector<vec3> meshVerts;
-        std::vector<vec2> meshTCs;
-        meshVerts.reserve(VERTS_PER_SDF_BLOCK * keptPoints);
-        meshTCs.reserve(VERTS_PER_SDF_BLOCK * keptPoints);
+        // written through plain pointers: without strict aliasing, push_back reloads the vector after every store
+        std::vector<vec3> meshVerts(VERTS_PER_SDF_BLOCK * keptPoints);
+        std::vector<vec2> meshTCs(VERTS_PER_SDF_BLOCK * keptPoints);
+        vec3 *vertsOut = meshVerts.data();
+        vec2 *tcsOut = meshTCs.data();
 
-        const auto emitVert = [&](vec2 p, vec2 tc) {
-            meshVerts.emplace_back(p.x, p.y, 0.0f);
-            meshTCs.emplace_back(tc);
+        // the kept points in block order, which clip the blocks up to CLIP_WINDOW away
+        std::vector<vec2> keptOnly;
+        if(keptPoints < n) {
+            keptOnly.reserve(keptPoints);
+            for(uSz i = 0; i < n; ++i)
+                if(kept[i]) keptOnly.push_back(points[i]);
+        }
+        const std::span<const vec2> clippers = keptPoints < n ? std::span<const vec2>{keptOnly} : points;
+        Nearby others{};
+
+        // z: how much longer the offset gets unclipped, see the sliderField vertex shader
+        const auto emitVert = [&](vec2 feature, vec2 offset, f32 unclippedLength) {
+            const f32 length = vec::length(offset);
+            const vec2 p = feature + offset;
+            *vertsOut++ = vec3{p.x, p.y, length > 0.0f ? unclippedLength / length - 1.0f : 0.0f};
+            *tcsOut++ = length > 0.0f ? offset / r : vec2{0.0f, 0.0f};
         };
 
-        // segment slab a->b: a 2r-wide rectangle whose side texcoords (0, +/-1) make length(texcoord) the
-        // perpendicular distance to the segment's line. 6 verts.
+        // segment slab a->b: a rectangle across it, as wide as its line can be the nearest feature. 6 verts.
         const auto emitSlab = [&](vec2 a, vec2 b, vec2 dir) {
-            const vec2 side = vec2{-dir.y, dir.x} * r;
+            const auto [reachL, reachR] = band_reach(others, b - a, dir, -1.0f, vec::length(b - a) + 1.0f, r);
+            const vec2 sideL = vec2{-dir.y, dir.x} * reachL, sideR = vec2{dir.y, -dir.x} * reachR;
             a -= dir;  // ~1px lengthwise overlap into the neighboring slabs/caps (see seamMargin); the fans
             b += dir;  // still win the max union with the exact round corner, so nothing visibly squares off
-            const vec2 tcL{0.0f, 1.0f}, tcR{0.0f, -1.0f};
-            emitVert(a + side, tcL);
-            emitVert(a - side, tcR);
-            emitVert(b - side, tcR);
-            emitVert(a + side, tcL);
-            emitVert(b - side, tcR);
-            emitVert(b + side, tcL);
+            emitVert(a, sideL, r);
+            emitVert(a, sideR, r);
+            emitVert(b, sideR, r);
+            emitVert(a, sideL, r);
+            emitVert(b, sideR, r);
+            emitVert(b, sideL, r);
         };
         // zero-area stand-in where a point has no incoming segment, keeping every block equally sized
         const auto emitFillerSlab = [&](vec2 p) {
-            for(i32 k = 0; k < 6; ++k) emitVert(p, vec2{0.0f, 0.0f});
+            for(i32 k = 0; k < 6; ++k) emitVert(p, vec2{0.0f, 0.0f}, 0.0f);
         };
 
-        // cap/join fan at c, sweeping halfSweep (+ seamMargin) to each side of midDir: rim texcoords are
-        // circumscribed unit directions, making texcoord = (fragment - c)/r exact across every triangle, so the
-        // drawn arc is exactly round regardless of SDF_FAN_SLICES (the covered sliver past the true rim just
-        // clamps to field 0 in the shader). midDir = {0,0} emits a zero-area filler.
+        // cap/join fan at c, halfSweep (+ seamMargin) to each side of midDir, cut to where c is the nearest feature
         const auto emitFan = [&](vec2 c, vec2 midDir, f32 halfSweep) {
-            if(midDir == vec2{0.0f, 0.0f}) {
-                for(i32 k = 0; k < SDF_FAN_SLICES * 3; ++k) emitVert(c, vec2{0.0f, 0.0f});
+            if(midDir == vec2{0.0f, 0.0f}) {  // zero-area filler
+                for(i32 k = 0; k < SDF_FAN_SLICES * 3; ++k) emitVert(c, vec2{0.0f, 0.0f}, 0.0f);
                 return;
             }
             const f32 from = (f32)std::atan2(midDir.y, midDir.x) - halfSweep - seamMargin;
             const f32 sweep = 2.0f * (halfSweep + seamMargin);
             const f32 circumscribe = 1.0f / (f32)std::cos(sweep / (2.0f * (f32)SDF_FAN_SLICES));
-            const auto rimTC = [&](i32 k) {
+            FanOutline fan{.corners{}, .count = SDF_FAN_SLICES + 2};
+            for(i32 k = 0; k <= SDF_FAN_SLICES; ++k) {
                 const f32 a = from + sweep * (f32)k / (f32)SDF_FAN_SLICES;
-                return vec2{(f32)std::cos(a), (f32)std::sin(a)} * circumscribe;
+                fan.corners[k + 1] = vec2{(f32)std::cos(a), (f32)std::sin(a)} * (circumscribe * r);
+            }
+            cut_fan(fan, others);
+            assert(fan.count >= 3 && "the cuts keep the center and a corner on each side of the fan");
+
+            std::array<f32, SDF_FAN_SLICES + 2> lengths{};
+            for(uSz k = 1; k < fan.count; ++k) lengths[k] = vec::length(fan.corners[k]);
+            // cosine of the angle the rim edge from corner k spans
+            const auto spanCos = [&](uSz k) {
+                return vec::dot(fan.corners[k], fan.corners[k + 1]) / (lengths[k] * lengths[k + 1]);
             };
-            vec2 tcPrev = rimTC(0);
-            for(i32 k = 1; k <= SDF_FAN_SLICES; ++k) {
-                const vec2 tcCur = rimTC(k);
-                emitVert(c, vec2{0.0f, 0.0f});
-                emitVert(c + tcPrev * r, tcPrev);
-                emitVert(c + tcCur * r, tcCur);
-                tcPrev = tcCur;
+            // halve the widest rim edges until every slice has its triangle
+            while(fan.count < fan.corners.size()) {
+                uSz widest = 1;
+                for(uSz k = 2; k + 1 < fan.count; ++k)
+                    if(spanCos(k) < spanCos(widest)) widest = k;
+                for(uSz k = fan.count; k > widest + 1; --k) {
+                    fan.corners[k] = fan.corners[k - 1];
+                    lengths[k] = lengths[k - 1];
+                }
+                fan.corners[widest + 1] = (fan.corners[widest] + fan.corners[widest + 2]) * 0.5f;
+                lengths[widest + 1] = vec::length(fan.corners[widest + 1]);
+                ++fan.count;
+            }
+
+            // unclipped, every triangle has to reach r across its whole span
+            std::array<f32, SDF_FAN_SLICES + 2> unclipped{};
+            for(uSz k = 1; k <= SDF_FAN_SLICES; ++k) {
+                const f32 length = r / std::sqrt(Mc::max((1.0f + spanCos(k)) * 0.5f, 1e-6f));
+                unclipped[k] = Mc::max(unclipped[k], length);
+                unclipped[k + 1] = Mc::max(unclipped[k + 1], length);
+            }
+            for(uSz k = 1; k <= SDF_FAN_SLICES; ++k) {
+                emitVert(c, vec2{0.0f, 0.0f}, 0.0f);
+                emitVert(c, fan.corners[k], unclipped[k]);
+                emitVert(c, fan.corners[k + 1], unclipped[k + 1]);
             }
         };
 
         // one block per kept input point: the slab of the segment arriving at the point + the fan rounding it
-        for(uSz i = 0; i < n; ++i) {
+        for(uSz i = 0, block = 0; i < n; ++i) {
             // dropping a far-offscreen block desyncs the percent -> block snapping from the caller's snake
             // mapping, but only on broken/aspire maps, where baking + transforming millions of offscreen blocks
             // every frame is the greater evil (the OOB bounds are generous enough that a cut end can never reach
             // the viewport)
-            if(skipOOBPoints && isOOB(points[i])) continue;
+            if(!kept[i]) continue;
+
+            // closest along the curve first
+            uSz count = 0;
+            const auto add = [&](uSz j) {
+                others.x[count] = clippers[j].x - points[i].x;
+                others.y[count] = clippers[j].y - points[i].y;
+                ++count;
+            };
+            const uSz back = Mc::min((uSz)CLIP_WINDOW, block);
+            const uSz ahead = Mc::min((uSz)CLIP_WINDOW, clippers.size() - 1 - block);
+            for(uSz d = 1; d <= Mc::min(back, ahead); ++d) {
+                add(block - d);
+                add(block + d);
+            }
+            for(uSz d = ahead + 1; d <= back; ++d) add(block - d);
+            for(uSz d = back + 1; d <= ahead; ++d) add(block + d);
+            for(uSz t = 0; t < Nearby::LANES; ++t) others.x[count + t] = others.y[count + t] = 0.0f;
+            for(uSz j = 0; j < count + Nearby::LANES; ++j) {
+                const f32 q2 = others.x[j] * others.x[j] + others.y[j] * others.y[j];
+                others.edge[j] = q2 * 0.5f + CLIP_MARGIN * std::sqrt(q2);
+            }
+            others.count = count;
+            ++block;
 
             const vec2 seg = i >= 1 ? points[i] - points[i - 1] : vec2{0.0f, 0.0f};
             const f32 segLen = vec::length(seg);
@@ -774,6 +951,7 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
             }
         }
 
+        assert(vertsOut == meshVerts.data() + meshVerts.size() && "every block emits VERTS_PER_SDF_BLOCK verts");
         vao->setVertices(std::move(meshVerts));
         vao->setTexcoords(std::move(meshTCs));
     }

@@ -405,6 +405,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed old skin sounds not stopping when switching skins)",
         R"(- Fixed various playfield rotation issues (fail animation, playfield_rotation, mirror + HR)",
         R"(- Improved image loading safety and speed)",
+        R"(- Improved rendering performance of heavily self-overlapping sliders)",
         R"(- Leaderboard scores now always show the effective AR/OD (with the speed applied), locked or not)",
     };
     changelogs.push_back(std::move(v45_03));

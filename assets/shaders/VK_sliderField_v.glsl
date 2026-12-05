@@ -8,9 +8,12 @@ layout(location = 0) out vec2 tex_coord;
 
 layout(set = 1, binding = 0) uniform VertexUniforms {
     mat4 mvp;
+    float unclipRadius;  // the baked body radius, to draw it unclipped (0 keeps it clipped)
 } vu;
 
 void main() {
-    gl_Position = vu.mvp * vec4(inPos, 1.0);
-    tex_coord = inTex;
+    // inPos.z: how much longer the offset in inTex gets unclipped
+    float grow = vu.unclipRadius > 0.0 ? inPos.z : 0.0;
+    gl_Position = vu.mvp * vec4(inPos.xy + inTex * (grow * vu.unclipRadius), 0.0, 1.0);
+    tex_coord = inTex * (1.0 + grow);
 }
