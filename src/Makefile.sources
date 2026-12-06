@@ -61,11 +61,6 @@ BASS_SOURCES := \
 	$(NULL)
 endif
 
-if USE_FFMPEG
-FFMPEG_SOURCES := \
-	$(NULL)
-endif
-
 if WIN_PLATFORM
 WIN_SOURCES := \
 	$(NULL)
@@ -403,7 +398,6 @@ neomod_SOURCES = \
 	$(SOLOUD_SOURCES) \
 	$(BASS_SOURCES) \
 	$(WIN_SOURCES) \
-	$(FFMPEG_SOURCES) \
 	$(TEST_SOURCES) \
 	$(HOT_RELOAD_SOURCES) \
 	$(NULL)

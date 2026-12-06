@@ -1502,7 +1502,7 @@ compile-commands:
 	$(MAKE_PFX) $(MAKE) $(AM_MAKEFLAGS) $(BUILT_SOURCES) && \
 	$(MAKE_PFX) $(MAKE) $(AM_MAKEFLAGS) 'CC=$(COMPDB_RECORD) --compiler "$(CC_REAL)" -- $(CC)' 'CXX=$(COMPDB_RECORD) --compiler "$(CXX_REAL)" -- $(CXX)' \
 		$(COMPDB_OBJECTS) && \
-	$(PYTHON) $(srcdir)/build-aux/gen_compdb.py --strip-pch -o compile_commands.json \
+	$(PYTHON) $(srcdir)/build-aux/gen_compdb.py -o compile_commands.json \
 		--clangd $(abs_top_srcdir)/.clangd --clangd-template $(srcdir)/.clangd-template $(COMPDB_FRAGMENTS)
 
 # windows' loader has no concept of rpaths (so keep all built/required libs in the same level as the main exe)

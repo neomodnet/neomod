@@ -8440,7 +8440,7 @@ else case e in #(
      ;;
 esac
 fi
-    emscripten_flags="$emscripten_flags -sEXPORTED_RUNTIME_METHODS=callMain,ENV,FS -sINCOMING_MODULE_JS_API=arguments,locateFile,onAbort,onRuntimeInitialized,noInitialRun,print"
+    emscripten_flags="$emscripten_flags -sEXPORTED_RUNTIME_METHODS=callMain,ENV,FS -sINCOMING_MODULE_JS_API=arguments,canvas,locateFile,onAbort,onRuntimeInitialized,noInitialRun,print,setStatus"
 
     NEOMOD_CPPFLAGS="$NEOMOD_CPPFLAGS -U__linux__ -D__EMSCRIPTEN__"
     NEOMOD_COMPFLAGS="$NEOMOD_COMPFLAGS $emscripten_flags"
