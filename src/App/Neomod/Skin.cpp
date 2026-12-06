@@ -494,8 +494,8 @@ void Skin::loadElements() {
 #define MKPAIR_(hitimgname) std::pair<SkinImage *, std::string>{&this->i_##hitimgname, #hitimgname ""sv}
     for(const auto &[imgptr, str] : std::array{
             MKPAIR_(hit0),
-            MKPAIR_(hit50),  MKPAIR_(hit50g),  MKPAIR_(hit50k),
-            MKPAIR_(hit100), MKPAIR_(hit100g), MKPAIR_(hit100k),
+            MKPAIR_(hit50),
+            MKPAIR_(hit100), MKPAIR_(hit100k),
             MKPAIR_(hit300), MKPAIR_(hit300g), MKPAIR_(hit300k),
         }) {
         this->createSkinImage(*imgptr, str, vec2(128, 128), 42);

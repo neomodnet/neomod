@@ -7,17 +7,8 @@ neomod was originally a fork of McEngine+McOsu by McKay:
 - https://github.com/McKay42/McEngine
 - https://github.com/McKay42/McOsu
 
-The default skin is made by:
-- ffffffffffffffffff - "- Jaret - Mish Mosh"
-- irrlux - "Talrava XIV"
-- HazrdMC - "Phaze"
-- Redon - "Aesthetic 1.3"
-- DarkSlayer000 - "xXx_SampleSkin_xXx v1.3"
-- Inori - "Stepmania"
-- taikuta - "Murakumo"
-- Easy - "Burning_Crow V2"
-- Icomoon
-- Freepik
+The default skin is made by fennel (vskki).
+It uses Source Sans Pro and Open Sans fonts (SIL Open Font License).
 
 We make use of a lot of open source dependencies:
 

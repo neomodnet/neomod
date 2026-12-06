@@ -292,10 +292,7 @@ struct Skin final {
 
     mutable SkinImage i_hit0{};
     mutable SkinImage i_hit50{};
-    mutable SkinImage i_hit50g{};
-    mutable SkinImage i_hit50k{};
     mutable SkinImage i_hit100{};
-    mutable SkinImage i_hit100g{};
     mutable SkinImage i_hit100k{};
     mutable SkinImage i_hit300{};
     mutable SkinImage i_hit300g{};

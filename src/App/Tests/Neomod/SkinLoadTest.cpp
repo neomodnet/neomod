@@ -786,9 +786,9 @@ void SkinLoadTest::makeExportFixtures() {
           "[General]\nName: exp_skin\nAuthor: SkinLoadTest\n\n"
           "[Fonts]\nHitCirclePrefix: 日本語\\num\nComboPrefix: hide\n");
     copy("approachcircle.png", skin + "hitcircle.png");
-    copy("sliderb0.png", skin + "sliderb0.png");
+    copy("sliderb.png", skin + "sliderb0.png");
     copy("hit0.png", skin + "sliderb1.png");
-    copy("normal-hitclap.flac", skin + "normal-hitnormal.flac");
+    copy("normal-hitnormal.ogg", skin + "normal-hitnormal.flac");
     copy("hit50.png", skin + "mania-key1.png");
     for(int i = 0; i < 10; i++) copy(fmt::format("default-{}.png", 9 - i), fmt::format("{}日本語/num-{}.png", skin, i));
     write(skin + "drum-hitclap.wav", "");  // (muted)
@@ -806,8 +806,8 @@ void SkinLoadTest::makeExportFixtures() {
     copy("hit50.png", fallback + "hit300-1.png");
     copy("hit0.png", fallback + "hit300.png");
     copy("hitcircle.png", fallback + "hitcircle.png");
-    copy("sliderb0.png", fallback + "sliderb.png");
-    copy("check-on.flac", fallback + "combobreak.flac");
+    copy("sliderb.png", fallback + "sliderb.png");
+    copy("check-on.ogg", fallback + "combobreak.flac");
     copy("combobreak.mp3", fallback + "normal-hitnormal.mp3");
     copy("hit50.png", fallback + "mania-note1.png");
     copy("default-0.png", fallback + "fbnum-0.png");
