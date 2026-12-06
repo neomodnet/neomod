@@ -916,7 +916,6 @@ MSGFMT
 MSGATTRIB
 MSGMERGE
 XGETTEXT
-NOIME
 STATICBUILD
 DISABLE_NATIVE
 REALPATH
@@ -1065,7 +1064,6 @@ enable_tsan
 enable_clang
 enable_mold
 enable_omp
-enable_ime
 enable_lto
 enable_system_deps
 enable_static
@@ -1805,8 +1803,6 @@ Optional Features:
                           enabled, on (if available) otherwise)
   --enable-omp            Use and link with OpenMP for faster parallel
                           processing (default: no)
-  --enable-ime            Enable (SDL) IME support on Windows/Linux Wayland
-                          (default: yes)
   --enable-lto            Enable Link Time Optimization (default: auto, use if
                           functional)
   --enable-system-deps    Prefer system libraries over locally built ones (not
@@ -6978,12 +6974,6 @@ then :
   enableval=$enable_omp;
 fi
 
-# Check whether --enable-ime was given.
-if test ${enable_ime+y}
-then :
-  enableval=$enable_ime;
-fi
-
 # Check whether --enable-lto was given.
 if test ${enable_lto+y}
 then :
@@ -7295,26 +7285,6 @@ else case e in #(
  ;;
 esac
 fi
-
-if test "x$enable_ime" != "xno"
-then :
-
-    enable_ime=yes
-    disable_ime=no
-
-printf '%s\n' "#define MCENGINE_FEATURE_IMESUPPORT 1" >>confdefs.h
-
-
-else case e in #(
-  e)
-    enable_ime=no
-    disable_ime=yes
-
-    NOIME="yes"
- ;;
-esac
-fi
-
 
 if test "x$with_discord" != "xno" && test -z "$WASM_CC"
 then :
@@ -21366,7 +21336,6 @@ neomod build configuration:
     Discord:            ${with_discord-yes}
     i18n:               ${with_i18n-yes}
     Networking:         ${with_networking-yes}
-    IME enabled:        ${enable_ime-yes}
     Hardened build:     ${hardened_build-no}
     Redistrib. build:   ${enable_redistributable-yes}
     LTO:                ${enable_lto-auto}
@@ -21429,7 +21398,6 @@ neomod build configuration:
     Discord:            ${with_discord-yes}
     i18n:               ${with_i18n-yes}
     Networking:         ${with_networking-yes}
-    IME enabled:        ${enable_ime-yes}
     Hardened build:     ${hardened_build-no}
     Redistrib. build:   ${enable_redistributable-yes}
     LTO:                ${enable_lto-auto}

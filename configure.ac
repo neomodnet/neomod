@@ -302,8 +302,6 @@ AC_ARG_ENABLE([mold],
     AS_HELP_STRING([--enable-mold], [Use the mold linker instead of lld/bfd (faster link time, non-Windows only) (default: off if LTO is enabled, on (if available) otherwise)]))
 AC_ARG_ENABLE([omp],
     AS_HELP_STRING([--enable-omp], [Use and link with OpenMP for faster parallel processing (default: no)]))
-AC_ARG_ENABLE([ime],
-    AS_HELP_STRING([--enable-ime], [Enable (SDL) IME support on Windows/Linux Wayland (default: yes)]))
 AC_ARG_ENABLE([lto],
     AS_HELP_STRING([--enable-lto], [Enable Link Time Optimization (default: auto, use if functional)]))
 AC_ARG_ENABLE([system-deps],
@@ -412,18 +410,6 @@ AS_IF([test "x$enable_system_deps" != "xyes"], [
     enable_system_deps=yes
     disable_system_deps=no
 ])
-
-AS_IF([test "x$enable_ime" != "xno"], [
-    enable_ime=yes
-    disable_ime=no
-    AC_DEFINE([MCENGINE_FEATURE_IMESUPPORT], [1], [Defined if an IME may be used.])
-], [
-    enable_ime=no
-    disable_ime=yes
-
-    NOIME="yes"
-])
-AC_SUBST([NOIME])
 
 AS_IF([test "x$with_discord" != "xno" && test -z "$WASM_CC"], [
     with_discord=yes
@@ -2256,7 +2242,6 @@ neomod build configuration:
     Discord:            ${with_discord-yes}
     i18n:               ${with_i18n-yes}
     Networking:         ${with_networking-yes}
-    IME enabled:        ${enable_ime-yes}
     Hardened build:     ${hardened_build-no}
     Redistrib. build:   ${enable_redistributable-yes}
     LTO:                ${enable_lto-auto}
