@@ -312,9 +312,11 @@ void NetworkImpl::processNewRequests() {
         this->pending_requests.pop();
 
         // cancelled before it even started: don't open a connection, don't run the callback.
-        // sync requests block their caller and ignore cancellation, so never drop one here (it would
-        // strand the waiting caller, who only wakes once its response is delivered).
-        if(!request->sync_waiter && request->options.cancel_token.stop_requested()) continue;
+        // a blocked sync caller gets a failed response.
+        if(request->options.cancel_token.stop_requested()) {
+            deliverResponse(*request);
+            continue;
+        }
 
         request->easy_handle.reset(curl_easy_init());
         if(!request->easy_handle) {
@@ -329,9 +331,9 @@ void NetworkImpl::processNewRequests() {
             request->websocket->multi_wakeup.store(this->multi_handle, std::memory_order_release);
         }
 
-        // arm prompt cancellation. websockets manage their own teardown (shared_ptr + status), and
-        // sync requests block their caller (cancelling would strand it), so neither registers a waker.
-        if(!request->websocket && !request->sync_waiter && request->options.cancel_token.stop_possible()) {
+        // arm prompt cancellation. websockets manage their own teardown (shared_ptr + status), so they don't
+        // register a waker.
+        if(!request->websocket && request->options.cancel_token.stop_possible()) {
             request->cancel_waker.emplace(request->options.cancel_token, CurlMultiWaker{this->multi_handle});
         }
 
@@ -347,12 +349,14 @@ void NetworkImpl::processNewRequests() {
 }
 
 // drop requests whose caller asked to cancel: abort the transfer and discard the callback without running it.
+// a blocked sync caller gets a failed response.
 // runs on the network thread, woken promptly by the request's CurlMultiWaker when stop is requested.
 void NetworkImpl::processCancelledRequests() {
     for(auto it = this->active_requests.begin(); it != this->active_requests.end();) {
         auto& request = it->second;
-        if(!request->sync_waiter && request->options.cancel_token.stop_requested()) {
+        if(request->options.cancel_token.stop_requested()) {
             curl_multi_remove_handle(this->multi_handle, it->first);
+            deliverResponse(*request);
             it = this->active_requests.erase(it);  // ~Request cleans up the easy handle and unregisters the waker
         } else {
             ++it;

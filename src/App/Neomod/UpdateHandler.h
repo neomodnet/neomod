@@ -3,11 +3,9 @@
 
 #include "noinclude.h"
 #include "types.h"
-#include "SyncStoptoken.h"
+#include "AsyncScope.h"
 
 #include <string>
-#include <string_view>
-#include <span>
 #include <atomic>
 
 class UpdateHandler {
@@ -38,17 +36,9 @@ class UpdateHandler {
     void updateCallback();
 
    private:
-    void removeFilesLeftBySkinUpdate();
-
-    // async operation chain
-    void onVersionCheckComplete(std::string_view response, bool success, long response_code, bool force_update);
-    void onDownloadComplete(std::span<const u8> data, bool success, std::string_view hash);
-
     // status
     std::atomic<STATUS> status = STATUS::STATUS_IDLE;
-
-    // armed per checkForUpdates(); request_stop() aborts an in-flight version check or download
-    Sync::stop_source cancel_src;
+    Async::Scope updating;
 
     // the stream that the latest check used, which installUpdate() installs
     bool checking_bleedingedge{false};
@@ -56,4 +46,7 @@ class UpdateHandler {
     // bleeding edge checks wait for the supporter token, which the server sends on login
     bool waiting_for_token{false};
     bool force_after_token{false};
+
+    // without a manifest, installUpdate() installs the update zip
+    std::string manifest;
 };

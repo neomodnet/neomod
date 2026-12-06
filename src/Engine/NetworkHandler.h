@@ -115,7 +115,7 @@ struct RequestOptions {
 
     // optional cancellation: if a token is set and stop is requested before the request
     // finishes, the in-flight transfer is aborted and the callback is never invoked.
-    // applies to httpRequestAsync only (synchronous requests block the caller and ignore this).
+    // a native synchronous request returns a failed response instead (the wasm one ignores this).
     // the canceller keeps the matching Sync::stop_source alive and calls request_stop() to cancel.
     Sync::stop_token cancel_token{};
 };

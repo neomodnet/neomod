@@ -408,6 +408,7 @@ void AboutScreen::buildChangelog() {
         R"(- Improved image loading safety and speed)",
         R"(- Improved rendering performance of heavily self-overlapping sliders)",
         R"(- Leaderboard scores now always show the effective AR/OD (with the speed applied), locked or not)",
+        R"(- Updated updater so that it only updates updated files)",
     };
     changelogs.push_back(std::move(v45_03));
 
