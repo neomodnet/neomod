@@ -50,7 +50,7 @@ cond_sources "if USE_DX11"     "DX11_SOURCES"      src/Engine/Renderer/DirectX11
 cond_sources "if USE_SDLGPU"   "SDLGPU_SOURCES"    src/Engine/Renderer/SDLGPU
 cond_sources "if USE_SOLOUD"   "SOLOUD_SOURCES"    src/Engine/Sound/SoLoud
 cond_sources "if USE_BASS"     "BASS_SOURCES"      src/Engine/Sound/BASS
-cond_sources "if USE_FFMPEG"   "FFMPEG_SOURCES"    src/Engine/Resources/FFmpegInterop # i don't know what folder this should really go in, whatever
+# cond_sources "if USE_FFMPEG"   "FFMPEG_SOURCES"    src/Engine/Resources/FFmpegInterop # i don't know what folder this should really go in, whatever
 cond_sources "if WIN_PLATFORM" "WIN_SOURCES"       src/Platform/Windows
 cond_sources "if BUILD_TESTS"  "TEST_SOURCES"      src/App/Tests
 # LibraryStamp.cpp is linked into the reloadable libraries instead (mk/editor.am)
@@ -88,11 +88,13 @@ cond_sources "if HOT_RELOAD"   "HOT_RELOAD_SOURCES" src/Engine/HotReload -not -n
         -not -path 'src/Engine/Sound/BASS/*' \
         -not -path 'src/Engine/Sound/SoLoud/*' \
         -not -path 'src/Platform/Windows/*' \
-        -not -path 'src/Engine/Resources/FFmpegInterop/*' \
         -not -path 'libraries/glad/*' \
         -not -path 'src/App/Tests/*' \
         -not -path 'src/Engine/HotReload/*' \
         -not -path 'src/App/Neomod/Editor/*'
+
+#       -not -path 'src/Engine/Resources/FFmpegInterop/*' \
+#$(FFMPEG_SOURCES) \
 
     cat << 'EOF'
 	$(GL_SHARED_SOURCES) \
@@ -104,7 +106,6 @@ cond_sources "if HOT_RELOAD"   "HOT_RELOAD_SOURCES" src/Engine/HotReload -not -n
 	$(SOLOUD_SOURCES) \
 	$(BASS_SOURCES) \
 	$(WIN_SOURCES) \
-	$(FFMPEG_SOURCES) \
 	$(TEST_SOURCES) \
 	$(HOT_RELOAD_SOURCES) \
 	$(NULL)

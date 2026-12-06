@@ -32,4 +32,4 @@ jobs:
             | .[] | "\(.id) \(.key) \(.ref)"' > stale.txt
           cat stale.txt
           cut -d' ' -f1 stale.txt | xargs -r -n1 gh cache delete
-          gh cache list --limit 1000 --json sizeInBytes --jq 'map(.sizeInBytes) | add / 1048576 | floor | "total: \(.) MiB"'
+          gh cache list --limit 1000 --json sizeInBytes --jq 'map(.sizeInBytes) | (add // 0) / 1048576 | floor | "total: \(.) MiB"'
