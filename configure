@@ -642,7 +642,6 @@ BUILD_WINPTHREAD_NOVERSION_FALSE
 BUILD_WINPTHREAD_NOVERSION_TRUE
 WINSHARED_DLLS_NEEDED_FALSE
 WINSHARED_DLLS_NEEDED_TRUE
-ubercompat
 WINSHARED_DLLS
 BUILD_PCH_FALSE
 BUILD_PCH_TRUE
@@ -694,8 +693,6 @@ BUILD_SPDLOG_FALSE
 BUILD_SPDLOG_TRUE
 BUILD_MPG123_FALSE
 BUILD_MPG123_TRUE
-UBERCOMPAT_FALSE
-UBERCOMPAT_TRUE
 USE_CURL_FALSE
 USE_CURL_TRUE
 BUILD_CURL_FALSE
@@ -765,6 +762,7 @@ NASM
 SDL3_STATIC
 SDL3_PREFIX
 SDL3_VERSION
+MIMALLOC_CPPDEFS
 BROTLI_LIBS
 BROTLI_CFLAGS
 SPDLOG_LIBS
@@ -8922,13 +8920,11 @@ fi
 
     if test "$host_cpu" = "i686"
 then :
-   # uber compatibility configuration, works on xp
-        ubercompat=on
-        with_mimalloc="no"
+
         LDFLAGS="$LDFLAGS -m32 -Wl,--large-address-aware"
-        # xp
-        win_subsystem_ver="5.01"
-        winver_defines="-DWINVER=0x0501 -D_WIN32_WINNT=0x0501 -D_WIN32_WINDOWS=0x0501 -D_WIN32_IE=0x0501"
+        # win7
+        win_subsystem_ver="6.01"
+        winver_defines="-DWINVER=0x0601 -D_WIN32_WINNT=0x0601 -D_WIN32_WINDOWS=0x0601 -D_WIN32_IE=0x0800"
         CPPFLAGS="$CPPFLAGS $winver_defines"
         CFLAGS="$CFLAGS -m32 -fno-omit-frame-pointer -momit-leaf-frame-pointer $winver_defines"
         CXXFLAGS="$CXXFLAGS -m32 -fno-omit-frame-pointer -momit-leaf-frame-pointer $winver_defines"
@@ -18763,7 +18759,7 @@ fi ;;
 esac
 fi
 
-    if test -z "$ubercompat" && test "x$with_nsync" != "xno"
+    if test "x$with_nsync" != "xno"
 then :
 
         { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for library containing nsync_mu_init" >&5
@@ -18852,7 +18848,7 @@ BROTLI_CFLAGS="$BROTLICOMMON_CFLAGS $BROTLIDEC_CFLAGS"
 BROTLI_LIBS="$BROTLICOMMON_LIBS $BROTLIDEC_LIBS"
 
 
-if test -z "$ubercompat" && test "x$with_nsync" != "xno"
+if test "x$with_nsync" != "xno"
 then :
 
 
@@ -18866,7 +18862,7 @@ else case e in #(
 esac
 fi
 
-if test -n "$ubercompat"
+if test "$SYSNAME" = "windows"
 then :
 
     { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for library containing _set_abort_behavior" >&5
@@ -18941,7 +18937,29 @@ printf '%s\n' "#define MCENGINE_PLATFORM_WINDOWS_MSVCRT 1" >>confdefs.h
 
 fi
 
+    # emulated thread locals allocate through malloc, which recurses once mimalloc redirects it (mimalloc-win-emulated-tls.patch)
+    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether $CC emulates thread locals" >&5
+printf %s "checking whether $CC emulates thread locals... " >&6; }
+    # without CFLAGS, since -flto makes -S emit no assembly
+    echo '__thread int x; int f(void) { return x; }' > conftest.c
+    if $CC -S -o conftest.s conftest.c >/dev/null 2>&1 && $GREP -q __emutls_get_address conftest.s
+then :
+
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+printf '%s\n' "yes" >&6; }
+        MIMALLOC_CPPDEFS="MI_WIN_EMULATED_TLS=1"
+
+else case e in #(
+  e)
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+     ;;
+esac
 fi
+    rm -f conftest.c conftest.s
+
+fi
+
 
 if test "x$have_sdl3" != "xyes"
 then :
@@ -19154,17 +19172,8 @@ then :
         have_curl="not required"
         have_openssl="not required"
 
-elif test -n "$ubercompat"
-then :
-
-        # windows XP compat keeps the frozen prebuilt curl 8.18.0 bundle (with OpenSSL);
-        # a modern openssl can't target XP so there's no from-source path for it
-        have_curl="download"
-        have_openssl="download"
-
 else case e in #(
   e)
-        # other platforms build curl (with OpenSSL and zstd) from source
         have_curl="build from source"
         have_openssl="build from source"
      ;;
@@ -19183,8 +19192,8 @@ ZSTD_VERSION=$ZSTD_BUILD_VERSION
 NGHTTP2_VERSION=$NGHTTP2_BUILD_VERSION
 
 
-# if we are using the bundled curl (with bundled OpenSSL), we don't need libcrypto from the system
-if test "x$have_curl" = "xdownload" || test "x$have_curl" = "xbuild from source" || test "x$have_openssl" = "xyes"
+# if we are building curl (with OpenSSL), we don't need libcrypto from the system
+if test "x$have_curl" = "xbuild from source" || test "x$have_openssl" = "xyes"
 then :
 
 
@@ -19221,7 +19230,7 @@ SPDLOG_PREFIX="${DEPS_PREFIX}"
 
 
 
-if test "x$have_nsync" != "xyes" && test -z "$ubercompat" && test "x$with_nsync" != "xno"
+if test "x$have_nsync" != "xyes" && test "x$with_nsync" != "xno"
 then :
   have_nsync="build from source"
 fi
@@ -19350,14 +19359,6 @@ else
   USE_CURL_FALSE=
 fi
 
- if test -n "$ubercompat"; then
-  UBERCOMPAT_TRUE=
-  UBERCOMPAT_FALSE='#'
-else
-  UBERCOMPAT_TRUE='#'
-  UBERCOMPAT_FALSE=
-fi
-
  if test "$with_soloud" = "yes" && test "x$have_mpg123" != "xyes"; then
   BUILD_MPG123_TRUE=
   BUILD_MPG123_FALSE='#'
@@ -19382,17 +19383,14 @@ else
   BUILD_NSYNC_FALSE=
 fi
 
- if { test "x$enable_debug" != "xyes" || test "x$with_mimalloc" = "xyes"; } &&
-                                { { test "$SYSNAME" = "windows" && test "$host_cpu" = "i686" && test "x$with_mimalloc" = "xyes" ; } ||
-                                  { test "x$with_mimalloc" != "xno" ; };
-                                }; then
+ if { test "x$enable_debug" != "xyes" || test "x$with_mimalloc" = "xyes"; } && test "x$with_mimalloc" != "xno"; then
   BUILD_MIMALLOC_TRUE=
   BUILD_MIMALLOC_FALSE='#'
 else
   BUILD_MIMALLOC_TRUE='#'
   BUILD_MIMALLOC_FALSE=
 fi
- # default off for windows 32bit for compatibility
+
 
  if test "$with_bass" = "yes"; then
   USE_BASS_TRUE=
@@ -19619,7 +19617,6 @@ then :
 
 fi
 done
-
 
 
  if test -n "$WINSHARED_DLLS"; then
@@ -19854,10 +19851,6 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${USE_CURL_TRUE}" && test -z "${USE_CURL_FALSE}"; then
   as_fn_error $? "conditional \"USE_CURL\" was never defined.
-Usually this means the macro was only invoked conditionally." "$LINENO" 5
-fi
-if test -z "${UBERCOMPAT_TRUE}" && test -z "${UBERCOMPAT_FALSE}"; then
-  as_fn_error $? "conditional \"UBERCOMPAT\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${BUILD_MPG123_TRUE}" && test -z "${BUILD_MPG123_FALSE}"; then

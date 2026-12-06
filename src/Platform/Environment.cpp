@@ -471,17 +471,17 @@ std::string_view Environment::getUsername() const noexcept {
 std::string Environment::getDefaultLocale() noexcept {
 #if defined(MCENGINE_PLATFORM_WINDOWS)
 
-#ifdef MC_ARCH32
+#if defined(_WIN32_WINNT) && _WIN32_WINNT >= 0x0600
+    std::array<wchar_t, LOCALE_NAME_MAX_LENGTH> wlocale{};
+    GetUserDefaultLocaleName(wlocale.data(), LOCALE_NAME_MAX_LENGTH);
+    return UniString::to_utf8(wlocale.data());
+#else
     // GetUserDefaultLocaleName is Windows Vista and later, this is fallback for Windows XP
     // This will give something like "en", not "en-US", but who cares
     // We could concat with LOCALE_SISO639TRYNAME if we ever add Traditional English
     char locale_name[10]{};  // 9 is max according to ms docs
     GetLocaleInfoA(GetUserDefaultLCID(), LOCALE_SISO639LANGNAME, &locale_name[0], 9);
     return &locale_name[0];
-#else
-    std::array<wchar_t, LOCALE_NAME_MAX_LENGTH> wlocale{};
-    GetUserDefaultLocaleName(wlocale.data(), LOCALE_NAME_MAX_LENGTH);
-    return UniString::to_utf8(wlocale.data());
 #endif
 
 #else  // !MCENGINE_PLATFORM_WINDOWS

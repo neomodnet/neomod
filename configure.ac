@@ -914,13 +914,11 @@ __EOF__
     DLLEXT=".dll"
     LIBPREFIX=""
 
-    AS_IF([test "$host_cpu" = "i686"], [ # uber compatibility configuration, works on xp
-        ubercompat=on
-        with_mimalloc="no"
+    AS_IF([test "$host_cpu" = "i686"], [
         LDFLAGS="$LDFLAGS -m32 -Wl,--large-address-aware"
-        # xp
-        win_subsystem_ver="5.01"
-        winver_defines="-DWINVER=0x0501 -D_WIN32_WINNT=0x0501 -D_WIN32_WINDOWS=0x0501 -D_WIN32_IE=0x0501"
+        # win7
+        win_subsystem_ver="6.01"
+        winver_defines="-DWINVER=0x0601 -D_WIN32_WINNT=0x0601 -D_WIN32_WINDOWS=0x0601 -D_WIN32_IE=0x0800"
         CPPFLAGS="$CPPFLAGS $winver_defines"
         CFLAGS="$CFLAGS -m32 -fno-omit-frame-pointer -momit-leaf-frame-pointer $winver_defines"
         CXXFLAGS="$CXXFLAGS -m32 -fno-omit-frame-pointer -momit-leaf-frame-pointer $winver_defines"
@@ -1948,7 +1946,7 @@ AS_IF([test "x$enable_system_deps" != "xno"], [
         PKG_CHECK_AUTO([MPG123], [libmpg123 >= $MPG123_MIN_VERSION], [have_mpg123=yes], [have_mpg123=no])
     ])
     PKG_CHECK_AUTO([SPDLOG], [spdlog >= $SPDLOG_MIN_VERSION], [have_spdlog=yes], [have_spdlog=no])
-    AS_IF([test -z "$ubercompat" && test "x$with_nsync" != "xno"], [
+    AS_IF([test "x$with_nsync" != "xno"], [
         AC_SEARCH_LIBS([nsync_mu_init], [nsync_cpp], [have_nsync=yes], [have_nsync=no])
     ])
 ])
@@ -1963,18 +1961,31 @@ AS_IF([test "x$have_freetype2" != "xyes" && { test "x$have_brotlidec" != "xyes" 
 AC_SUBST([BROTLI_CFLAGS], ["$BROTLICOMMON_CFLAGS $BROTLIDEC_CFLAGS"])
 AC_SUBST([BROTLI_LIBS], ["$BROTLICOMMON_LIBS $BROTLIDEC_LIBS"])
 
-AS_IF([test -z "$ubercompat" && test "x$with_nsync" != "xno"], [
+AS_IF([test "x$with_nsync" != "xno"], [
     AC_DEFINE([USE_NSYNC], [1], [Defined if nsync sync primitives are available.])
 ], [
     have_nsync=unsupported
 ])
 
-AS_IF([test -n "$ubercompat"], [
+AS_IF([test "$SYSNAME" = "windows"], [
     AC_SEARCH_LIBS(_set_abort_behavior, [], [], [msvcrt_build=yes])
     AS_IF([test "x$msvcrt_build" = "xyes"], [
         AC_DEFINE([MCENGINE_PLATFORM_WINDOWS_MSVCRT], [1], [Defined if building against the MSVCRT library instead of UCRT.])
     ])
+
+    # emulated thread locals allocate through malloc, which recurses once mimalloc redirects it (mimalloc-win-emulated-tls.patch)
+    AC_MSG_CHECKING([whether $CC emulates thread locals])
+    # without CFLAGS, since -flto makes -S emit no assembly
+    echo '__thread int x; int f(void) { return x; }' > conftest.c
+    AS_IF([$CC -S -o conftest.s conftest.c >/dev/null 2>&1 && $GREP -q __emutls_get_address conftest.s], [
+        AC_MSG_RESULT([yes])
+        MIMALLOC_CPPDEFS="MI_WIN_EMULATED_TLS=1"
+    ], [
+        AC_MSG_RESULT([no])
+    ])
+    rm -f conftest.c conftest.s
 ])
+AC_SUBST([MIMALLOC_CPPDEFS])
 
 AS_IF([test "x$have_sdl3" != "xyes"], [have_sdl3="build from source"])
 SDL3_VERSION=$SDL3_BUILD_VERSION
@@ -2080,13 +2091,7 @@ AS_IF([test "x$have_curl" != "xyes"], [
         # openssl and zstd come with the curl build, so these builds go without them.
         have_curl="not required"
         have_openssl="not required"
-    ], [test -n "$ubercompat"], [
-        # windows XP compat keeps the frozen prebuilt curl 8.18.0 bundle (with OpenSSL);
-        # a modern openssl can't target XP so there's no from-source path for it
-        have_curl="download"
-        have_openssl="download"
     ], [
-        # other platforms build curl (with OpenSSL and zstd) from source
         have_curl="build from source"
         have_openssl="build from source"
     ])
@@ -2099,8 +2104,8 @@ AC_SUBST([OPENSSL_VERSION], [$OPENSSL_BUILD_VERSION])
 AC_SUBST([ZSTD_VERSION], [$ZSTD_BUILD_VERSION])
 AC_SUBST([NGHTTP2_VERSION], [$NGHTTP2_BUILD_VERSION])
 
-# if we are using the bundled curl (with bundled OpenSSL), we don't need libcrypto from the system
-AS_IF([test "x$have_curl" = "xdownload" || test "x$have_curl" = "xbuild from source" || test "x$have_openssl" = "xyes"], [
+# if we are building curl (with OpenSSL), we don't need libcrypto from the system
+AS_IF([test "x$have_curl" = "xbuild from source" || test "x$have_openssl" = "xyes"], [
     AC_DEFINE([USE_OPENSSL], [1], [Defined if OpenSSL cryptographic primitives are available.])
 ])
 
@@ -2120,7 +2125,7 @@ SPDLOG_PREFIX="${DEPS_PREFIX}"
 AC_SUBST([SPDLOG_VERSION])
 AC_SUBST([SPDLOG_PREFIX])
 
-AS_IF([test "x$have_nsync" != "xyes" && test -z "$ubercompat" && test "x$with_nsync" != "xno"], [have_nsync="build from source"])
+AS_IF([test "x$have_nsync" != "xyes" && test "x$with_nsync" != "xno"], [have_nsync="build from source"])
 NSYNC_VERSION=$NSYNC_BUILD_VERSION
 NSYNC_PREFIX="${DEPS_PREFIX}"
 AC_SUBST([NSYNC_VERSION])
@@ -2141,14 +2146,10 @@ AM_CONDITIONAL([BUILD_SIMDUTF], [test "x$have_simdutf" != "xyes"])
 AM_CONDITIONAL([BUILD_CTRE], [test "x$have_ctre" != "xyes"])
 AM_CONDITIONAL([BUILD_CURL], [test "x$have_curl" != "xyes" && test "x$have_curl" != "xnot required"])
 AM_CONDITIONAL([USE_CURL], [test "$with_networking" = "yes" && test -z "$WASM_CC"])
-AM_CONDITIONAL([UBERCOMPAT], [test -n "$ubercompat"])
 AM_CONDITIONAL([BUILD_MPG123], [test "$with_soloud" = "yes" && test "x$have_mpg123" != "xyes"])
 AM_CONDITIONAL([BUILD_SPDLOG], [test "x$have_spdlog" != "xyes"])
 AM_CONDITIONAL([BUILD_NSYNC], [test "x$have_nsync" = "xbuild from source"])
-AM_CONDITIONAL([BUILD_MIMALLOC], [{ test "x$enable_debug" != "xyes" || test "x$with_mimalloc" = "xyes"; } &&
-                                { { test "$SYSNAME" = "windows" && test "$host_cpu" = "i686" && test "x$with_mimalloc" = "xyes" ; } ||
-                                  { test "x$with_mimalloc" != "xno" ; };
-                                }]) # default off for windows 32bit for compatibility
+AM_CONDITIONAL([BUILD_MIMALLOC], [{ test "x$enable_debug" != "xyes" || test "x$with_mimalloc" = "xyes"; } && test "x$with_mimalloc" != "xno"])
 
 AM_CONDITIONAL([USE_BASS], [test "$with_bass" = "yes"])
 AM_CONDITIONAL([USE_SOLOUD], [test "$with_soloud" = "yes"])
@@ -2203,7 +2204,6 @@ for _dll in $_runtime_dlls; do
 done
 
 AC_SUBST([WINSHARED_DLLS])
-AC_SUBST([ubercompat])
 AM_CONDITIONAL([WINSHARED_DLLS_NEEDED], [test -n "$WINSHARED_DLLS"])
 AM_CONDITIONAL([BUILD_WINPTHREAD_NOVERSION],
     [test "$host_os" = "mingw32" && test "x$enable_static" = "xyes" && test "x$closed_program" = "xyes"])

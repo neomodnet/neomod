@@ -1,0 +1,50 @@
+diff --git a/src/util/threadlocal.c b/src/util/threadlocal.c
+--- a/src/util/threadlocal.c
++++ b/src/util/threadlocal.c
+@@ -56,6 +56,46 @@
+   static inline tp   name##_get(void)     { tp result = name##_peek(); return (result!=NULL ? result : initval); } \
+   static inline bool name##_set(tp val)   { return mi_pthread_key_set(&__##name##_key,mi_ptr_signed_as_ptr(void,mi_tls_sign(val,tag))); } \
+   static inline void name##_delete(void)  { mi_pthread_key_delete(&__##name##_key); }
++
++#elif defined(_WIN32) && MI_WIN_EMULATED_TLS
++// Use TlsAlloc keys: emulated thread locals (mingw-gcc) allocate through malloc, which recurses once malloc is redirected.
++static mi_decl_noinline bool mi_win_key_create(DWORD* pkey, void* init) {
++  // keys are created lazily on first use so multiple threads can race to create the same key
++  static mi_lock_t key_lock = MI_LOCK_INITIALIZER;
++  mi_lock(&key_lock) {
++    if (*pkey == TLS_OUT_OF_INDEXES) { *pkey = TlsAlloc(); }
++  }
++  if mi_unlikely(*pkey == TLS_OUT_OF_INDEXES) {
++    _mi_error_message(ENOMEM, "unable to allocate a thread local variable\n");
++    return false;
++  }
++  return (TlsSetValue(*pkey, init) != 0);
++}
++static inline void* mi_win_key_get(DWORD key) {
++  if mi_unlikely(key == TLS_OUT_OF_INDEXES) return NULL;
++  const DWORD err = GetLastError();  // TlsGetValue clears the last error
++  void* const val = TlsGetValue(key);
++  SetLastError(err);
++  return val;
++}
++static inline bool mi_win_key_set(DWORD* pkey, void* val) {
++  if mi_likely(*pkey != TLS_OUT_OF_INDEXES) { return (TlsSetValue(*pkey, val) != 0); }
++  else if (val != NULL) { return mi_win_key_create(pkey, val); }
++  else return true;
++}
++static inline void mi_win_key_delete(DWORD* pkey) {
++  const DWORD key = *pkey;
++  if (key != TLS_OUT_OF_INDEXES) {
++    *pkey = TLS_OUT_OF_INDEXES;
++    TlsFree(key);
++  }
++}
++#define mi_define_thread_local(tp,name,initval,tag) \
++  static DWORD __##name##_key = TLS_OUT_OF_INDEXES; \
++  static inline tp   name##_peek(void)    { return (tp)mi_tls_auth(mi_ptr_signed_from_ptr(void,mi_win_key_get(__##name##_key)),tag); } \
++  static inline tp   name##_get(void)     { tp result = name##_peek(); return (result!=NULL ? result : initval); } \
++  static inline bool name##_set(tp val)   { return mi_win_key_set(&__##name##_key,mi_ptr_signed_as_ptr(void,mi_tls_sign(val,tag))); } \
++  static inline void name##_delete(void)  { mi_win_key_delete(&__##name##_key); }
+ 
+ #else
+ // Direct thread locals

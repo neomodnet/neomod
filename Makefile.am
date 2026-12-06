@@ -285,13 +285,15 @@ LT_WITH_GNU_LD := $(if $(filter darwin%,$(host_os)),,--with-gnu-ld)
 INSTALL_LIB_DEPS =
 
 # curl has a bunch of extra stuff, so put it in its own directory
-# defines: CACERT_INCDIR; CACERT_DOWNLOAD_DEP; PKG_CONFIG_PLUS_BUNDLED_OSSL; CURL_VERSION_REAL
+# defines: CACERT_INCDIR; CACERT_DOWNLOAD_DEP
 include $(top_srcdir)/mk/deps/curl.am
 
 if BUILD_MIMALLOC
 if WIN_PLATFORM
 MIMALLOC_REDIRECT_DLL_NAME := mimalloc-redirect$(if $(filter i686,$(host_cpu)),32,$(if $(filter aarch64,$(host_cpu)),-arm64,))
-MIMALLOC_DYNAMIC_LIBS := -L$(DEPS_PREFIX)/bin -L$(DEPS_PREFIX)/lib -Wl,--whole-archive -Wl,--undefined=mi_redirect_enable -l:$(MIMALLOC_REDIRECT_DLL_NAME).lib -Wl,--no-whole-archive -lmimalloc -l$(MIMALLOC_REDIRECT_DLL_NAME) -l:libmimalloc.dll.a
+# the redirect dll must be the first import: GNU ld sorts imports by library path, and "./" sorts before any absolute one
+MIMALLOC_DYNAMIC_LIBS := -L$(DEPS_PREFIX)/bin -L$(DEPS_PREFIX)/lib -Wl,--whole-archive -Wl,--undefined=mi_redirect_enable \
+	$(patsubst $(abs_top_builddir)/%,./%,$(DEPS_PREFIX))/lib/$(MIMALLOC_REDIRECT_DLL_NAME).lib -Wl,--no-whole-archive -lmimalloc -l$(MIMALLOC_REDIRECT_DLL_NAME) -l:libmimalloc.dll.a
 MIMALLOC_OBJ :=
 MIMALLOC_OVERRIDE_DEP := $(DEPS_PREFIX)/mimalloc/mimalloc_new_delete.cpp
 $(MIMALLOC_OVERRIDE_DEP): $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built
@@ -308,6 +310,7 @@ $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMA
 	$(TAR) xf $(DEPS_CACHE)/mimalloc-$(MIMALLOC_VERSION).tar.gz -C $(DEPS_PREFIX)/mimalloc --strip-components=1 && \
 	cd $(DEPS_PREFIX)/mimalloc && \
 	patch -Np1<$(BUILD_MISCDIR)/mimalloc-munlock-before-decommit.patch && \
+	patch -Np1<$(BUILD_MISCDIR)/mimalloc-win-emulated-tls.patch && \
 	$(MKDIR_P) $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 	cd $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 	env PKG_CONFIG="$(PKG_CONFIG)" \
@@ -334,6 +337,7 @@ $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMA
 		$(if $(filter linux%,$(host_os)),,-DMI_WIN_USE_FIXED_TLS=ON) \
 		$(if $(ENABLE_ASAN),-DMI_LOCAL_DYNAMIC_TLS=ON -DMI_TRACK_ASAN=ON -DMI_DEBUG_UBSAN=ON,) \
 		-D MI_INSTALL_TOPLEVEL=ON \
+		-D MI_EXTRA_CPPDEFS="$(MIMALLOC_CPPDEFS)" \
 		-D MI_BUILD_OBJECT=ON && \
 	$(CMAKE) --build . "$(CMAKEPAROPT)" && \
 	$(CMAKE) --install .
@@ -429,7 +433,6 @@ $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built: $(DEPS_CACHE)/mpg123-$(MPG123_VER
 	cd $(DEPS_PREFIX)/mpg123 && \
 	patch -Np1<$(BUILD_MISCDIR)/0001-libmpg123-initial-support-for-VBRI-tag-parsing.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/0002-libmpg123-hardcode-aarch64-neon.patch && \
-	$(if $(ubercompat),$(SED) -i -e 's|.*ThreadErrorMode.*||g' -e 's|mode_ok|0|' src/compat/compat_dl.c,true) && \
 	PKG_CONFIG="$(PKG_CONFIG)" LDFLAGS="$(LDFLAGS)" CC="$(CC)" CXX="$(CXX)" \
 	$(CMAKE_CONF_PFX) $(CMAKE) -S ports/cmake -B build -G "$(CMAKE_GEN)" \
 		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
@@ -438,8 +441,7 @@ $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built: $(DEPS_CACHE)/mpg123-$(MPG123_VER
 		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
 		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
 		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS)" \
-		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS)" \
+		-D CMAKE_C_FLAGS="$(CFLAGS)" \
 		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
 		-D BUILD_LIBOUT123=OFF \
 		-D BUILD_PROGRAMS=OFF \
@@ -493,7 +495,6 @@ $(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built: $(DEPS_CACHE)/$(F
 	rm -rf $(DEPS_PREFIX)/ffmpeg
 	$(MKDIR_P) $(DEPS_PREFIX)/ffmpeg/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/$(FFMPEG_TARBALL) -C $(DEPS_PREFIX)/ffmpeg --strip-components=1 && \
-	$(if $(ubercompat),$(SED) -i -e "s|WC_ERR_INVALID_CHARS|0|" $(DEPS_PREFIX)/ffmpeg/libavutil/wchar_filename.h,true) && \
 	$(SED) -i -e 's|dlltool=.*|dlltool=$(DLLTOOL)|' -e 's|check_allcflags -mpreferred-stack-boundary=4|disable aligned_stack|' $(DEPS_PREFIX)/ffmpeg/configure && \
 	cd $(DEPS_PREFIX)/ffmpeg/build && \
 	{ CFLAGS="$(CFLAGS) $(FFMPEG_EXTRA_FLAGS)" CXXFLAGS="$(CXXFLAGS) $(FFMPEG_EXTRA_FLAGS)" OBJCFLAGS="$(OBJCFLAGS)" LDFLAGS="$(LDFLAGS) $(WINPTHREAD_LDFLAGS) $(FFMPEG_EXTRA_FLAGS)" \
@@ -969,7 +970,7 @@ $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built: $(DEPS_CACHE)/liblzma-$(LZMA_VERSI
 		-D XZ_TOOL_XZDEC=OFF \
 		-D XZ_NLS=OFF \
 		-D XZ_SANDBOX=no \
-		-D XZ_THREADS="$(if $(ubercompat),win95,yes)" \
+		-D XZ_THREADS=yes \
 		$(CMAKERCOPT) $(CMAKEIDOPT) \
 		$(CMAKE_AR_RANLIB_FLAGS) \
 		-D BUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" && \
@@ -1034,15 +1035,12 @@ endif # BUILD_LIBICONV
 
 if BUILD_LIBARCHIVE
 
-# PKG_CONFIG_PLUS_BUNDLED_OSSL only differs from PKG_CONFIG for the xp-compat prebuilt curl bundle (see mk/deps/curl.am)
-# NOTE: if we have bundled openssl, then this assumes we also have zstd libs (built alongside curl, or shipped in the xp-compat prebuilt bundle)
-LIBARCHIVE_CFLAGS += $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --cflags libarchive) $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)
-LIBARCHIVE_LIBS += $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --libs libarchive)
+# NOTE: if we build openssl, then this assumes we also have zstd libs (both are built alongside curl)
+LIBARCHIVE_CFLAGS += $(shell $(PKG_CONFIG) --cflags libarchive) $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)
+LIBARCHIVE_LIBS += $(shell $(PKG_CONFIG) --libs libarchive)
 # libarchive takes its hashes from CommonCrypto on macOS and from CNG on windows, and only waits for OpenSSL on linux.
-# the xp-compat build still waits for the curl bundle, which has the zstd and OpenSSL used by libarchive.
-LIBARCHIVE_SYSTEM_CRYPTO := $(if $(ubercompat),,$(filter macos windows,$(SYSNAME)))
-LIBARCHIVE_OPENSSL_DEP := $(if $(ubercompat),$(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built,$\
-	$(if $(filter linux,$(SYSNAME)),$(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built))
+LIBARCHIVE_SYSTEM_CRYPTO := $(filter macos windows,$(SYSNAME))
+LIBARCHIVE_OPENSSL_DEP := $(if $(filter linux,$(SYSNAME)),$(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built)
 # gettext records a static-only libiconv by absolute path in libarchive's global LIBS, and emscripten's
 # libtool then bakes that whole .a into the static libarchive.a (a nested archive that corrupts it). rewrite
 # LIBS to the -l form; iconv is still linked via libarchive_la_LIBADD = $(LTLIBICONV).
@@ -1058,7 +1056,7 @@ $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-
 	$(SED) -i -e 's|time_t ctime_sec, mtime_sec;|int64_t ctime_sec, mtime_sec;|' libarchive/archive_match.c && \
 	$(SED) -i -e 's|LIBS="$${LIBS} $${LIBICONV}"|LIBS="$${LIBS} $${LTLIBICONV}"|' configure && \
 	cd build && \
-	PKG_CONFIG="$(PKG_CONFIG_PLUS_BUNDLED_OSSL)" \
+	PKG_CONFIG="$(PKG_CONFIG)" \
 	$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
 		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
 		--disable-tools --disable-tests $(LT_WITH_GNU_LD) --disable-bsdtar --disable-bsdcat --disable-bsdcpio \
@@ -1072,7 +1070,7 @@ $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-
 		LDFLAGS="$(LDFLAGS) -L$(DEPS_PREFIX)/lib $(if $(LIBARCHIVE_SYSTEM_CRYPTO),,$(OPENSSL_LIBS)) $(LZMA_LIBS) $(BZIP2_LIBS) $(ZLIB_LIBS)" && \
 	$(MAKE_PFX) $(MAKE) && \
 	$(MAKE_PFX) $(MAKE) install
-	$(PKG_CONFIG_PLUS_BUNDLED_OSSL) --exists --print-errors libarchive
+	$(PKG_CONFIG) --exists --print-errors libarchive
 	touch $@
 INSTALL_LIB_DEPS += $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built
 endif # BUILD_LIBARCHIVE
@@ -1312,7 +1310,7 @@ BUILT_SOURCES := \
 	$(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built \
 	$(DEPS_PREFIX)/simdutf-$(SIMDUTF_VERSION).built \
 	$(DEPS_PREFIX)/ctre-$(CTRE_VERSION).built \
-	$(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built \
+	$(DEPS_PREFIX)/curl-$(CURL_VERSION).built \
 	$(CACERT_DOWNLOAD_DEP) \
 	$(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
 

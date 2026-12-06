@@ -1,52 +1,10 @@
-# NOTE: curl 8.18.0 is the last version that supported windows XP, so the windows 32bit compat
-# build keeps downloading that frozen prebuilt static-curl bundle instead of building from source
-# (a modern openssl can't target XP, so there's no reasonable from-source path for it)
-CURL_VERSION_REAL := $(if $(ubercompat),8.18.0,$(CURL_VERSION))
-
-CACERT_INCDIR := $(DEPS_CACHE)/curl-$(CURL_VERSION_REAL)/certbundle
-
-PKG_CONFIG_PLUS_BUNDLED_OSSL = $(PKG_CONFIG)
+CACERT_INCDIR := $(DEPS_CACHE)/curl-$(CURL_VERSION)/certbundle
 
 $(CACERT_INCDIR)/cacert.pem:
 	$(MKDIR_P) $(CACERT_INCDIR) && \
 	$(CURLCOMMAND) "https://curl.se/ca/cacert.pem" || { rm -f $@; exit 1; }
 
 if BUILD_CURL
-if UBERCOMPAT
-
-# use the prebuilt bundle (only ever windows i686, see configure.ac)
-$(DEPS_CACHE)/curl-$(CURL_VERSION_REAL)/curl-windowsi686.tar.xz:
-	$(MKDIR_P) $(DEPS_CACHE)/curl-$(CURL_VERSION_REAL) && \
-	$(CURLCOMMAND) "https://github.com/whrvt/static-curl/releases/download/$(CURL_VERSION_REAL)/curl-windows-i686-dev-$(CURL_VERSION_REAL).tar.xz" || { rm -f $@; exit 1; }
-
-$(DEPS_CACHE)/curl-$(CURL_VERSION_REAL)-windowsi686.source: $(DEPS_CACHE)/curl-$(CURL_VERSION_REAL)/curl-windowsi686.tar.xz
-	cd $(DEPS_CACHE)/curl-$(CURL_VERSION_REAL) && \
-	rm -rf windowsi686 && \
-	$(MKDIR_P) windowsi686 && $(TAR) xf curl-windowsi686.tar.xz -C windowsi686 --strip-components=1 --wildcards --no-anchored \
-		include lib/'*'.a lib/pkgconfig/'*'ssl'*' lib/pkgconfig/'*'crypto'*' && \
-	rm -rf windowsi686/lib/*zlib*.a windowsi686/lib/*libz.*a windowsi686/lib/*brotli*.a
-	touch $@
-
-lb := (
-lbq := '('
-rb := )
-rbq := ')'
-
-CURL_INCLUDEDIR := $(DEPS_CACHE)/curl-$(CURL_VERSION_REAL)/windowsi686/include
-CURL_LIBDIR := $(DEPS_CACHE)/curl-$(CURL_VERSION_REAL)/windowsi686/lib
-CURL_CFLAGS += -I$(CURL_INCLUDEDIR) -DWITH_GZFILEOP -DCURL_STATICLIB
-CURL_LIBS += -L$(CURL_LIBDIR) $(shell find $(CURL_LIBDIR) -mindepth 1 -maxdepth 1 -type f -not $(lbq) -name '*dll*' $(rbq) -execdir printf '%s ' '{''}' ';' | $(SED) -e 's|\./||g' -e 's|lib|-l|g' -e 's|\.a||g')
-CURL_LIBS += -lws2_32 -lwldap32 -lcrypt32 -lsecur32 -liphlpapi
-
-PKG_CONFIG_PLUS_BUNDLED_OSSL += --with-path=$(CURL_LIBDIR)/pkgconfig
-OPENSSL_CFLAGS += -I$(CURL_INCLUDEDIR) $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --cflags openssl)
-OPENSSL_LIBS += -L$(CURL_LIBDIR) $(shell $(PKG_CONFIG_PLUS_BUNDLED_OSSL) --libs openssl)
-
-$(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built: $(DEPS_CACHE)/curl-$(CURL_VERSION_REAL)-windowsi686.source
-	$(MKDIR_P) $(DEPS_PREFIX)
-	touch $@
-
-else # !UBERCOMPAT
 
 # build curl + openssl (+ nghttp2 for http/2) from source
 # (also zstd to match the static-curl build, which libarchive also makes use of if available)
@@ -62,14 +20,13 @@ $(DEPS_CACHE)/nghttp2-$(NGHTTP2_VERSION).tar.xz:
 	$(MKDIR_P) $(DEPS_CACHE)
 	$(CURLCOMMAND) "https://github.com/nghttp2/nghttp2/releases/download/v$(NGHTTP2_VERSION)/nghttp2-$(NGHTTP2_VERSION).tar.xz" || { rm -f $@; exit 1; }
 
-$(DEPS_CACHE)/curl-$(CURL_VERSION_REAL).tar.xz:
+$(DEPS_CACHE)/curl-$(CURL_VERSION).tar.xz:
 	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://curl.se/download/curl-$(CURL_VERSION_REAL).tar.xz" || \
-			$(CURLCOMMAND) "https://github.com/curl/curl/releases/download/curl-$(subst .,_,$(CURL_VERSION_REAL))/curl-$(CURL_VERSION_REAL).tar.xz" || { rm -f $@; exit 1; }
+	$(CURLCOMMAND) "https://curl.se/download/curl-$(CURL_VERSION).tar.xz" || \
+			$(CURLCOMMAND) "https://github.com/curl/curl/releases/download/curl-$(subst .,_,$(CURL_VERSION))/curl-$(CURL_VERSION).tar.xz" || { rm -f $@; exit 1; }
 
 # openssl has its own configuration system with explicit target names
-# (windows i686 is always ubercompat, so no mingw/i686 mapping is needed here)
-OPENSSL_TARGET := $(if $(filter windows,$(SYSNAME)),$(if $(filter x86_64,$(host_cpu)),mingw64,mingwarm64),$\
+OPENSSL_TARGET := $(if $(filter windows,$(SYSNAME)),$(if $(filter x86_64,$(host_cpu)),mingw64,$(if $(filter i686,$(host_cpu)),mingw,mingwarm64)),$\
 $(if $(filter macos,$(SYSNAME)),darwin64-$(subst aarch64,arm64,$(host_cpu))-cc,$\
 $(if $(filter i686,$(host_cpu)),linux-x86,linux-$(host_cpu))))
 
@@ -145,12 +102,12 @@ $(DEPS_PREFIX)/nghttp2-$(NGHTTP2_VERSION).built: $(DEPS_CACHE)/nghttp2-$(NGHTTP2
 # (all three libs are in-tree anyway, and NetworkHandler sets CURLOPT_ACCEPT_ENCODING);
 # proxy support kept for users behind one
 # (-DNGHTTP2_STATICLIB: our nghttp2 is static-only, and its header defaults to dllimport on windows)
-$(DEPS_PREFIX)/curl-$(CURL_VERSION_REAL).built: $(DEPS_CACHE)/curl-$(CURL_VERSION_REAL).tar.xz $(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built \
+$(DEPS_PREFIX)/curl-$(CURL_VERSION).built: $(DEPS_CACHE)/curl-$(CURL_VERSION).tar.xz $(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built \
 											$(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built \
 											$(DEPS_PREFIX)/brotli-$(BROTLI_VERSION).built $(DEPS_PREFIX)/nghttp2-$(NGHTTP2_VERSION).built
 	rm -rf $(DEPS_PREFIX)/curl
 	$(MKDIR_P) $(DEPS_PREFIX)/curl/build $(DEPS_PREFIX)/lib/pkgconfig
-	$(TAR) xf $(DEPS_CACHE)/curl-$(CURL_VERSION_REAL).tar.xz -C $(DEPS_PREFIX)/curl --strip-components=1 && \
+	$(TAR) xf $(DEPS_CACHE)/curl-$(CURL_VERSION).tar.xz -C $(DEPS_PREFIX)/curl --strip-components=1 && \
 	cd $(DEPS_PREFIX)/curl/build && \
 	PKG_CONFIG="$(PKG_CONFIG)" \
 	$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
@@ -182,7 +139,6 @@ CURL_LIBS += $(shell $(PKG_CONFIG) --static --libs libcurl)
 OPENSSL_CFLAGS += -I$(DEPS_PREFIX)/include $(shell $(PKG_CONFIG) --cflags openssl)
 OPENSSL_LIBS += -L$(DEPS_PREFIX)/lib $(shell $(PKG_CONFIG) --static --libs openssl)
 
-endif # UBERCOMPAT
 else # from host
 CURL_CFLAGS += $(OPENSSL_CFLAGS)
 CURL_LIBS += $(OPENSSL_LIBS)
