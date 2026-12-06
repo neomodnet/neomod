@@ -19,7 +19,7 @@
 #include <span>
 
 // forward defs
-#ifndef MCENGINE_PLATFORM_WASM
+#if defined(MCENGINE_FEATURE_NETWORKING) && !defined(MCENGINE_PLATFORM_WASM)
 typedef void CURL;
 typedef void CURLM;
 #endif
@@ -70,9 +70,9 @@ struct WSInstance {
     std::vector<u8> in;
     std::vector<u8> out;
 
-#ifdef MCENGINE_PLATFORM_WASM
+#if defined(MCENGINE_FEATURE_NETWORKING) && defined(MCENGINE_PLATFORM_WASM)
     int handle{0};
-#else
+#elif defined(MCENGINE_FEATURE_NETWORKING)
     CURL* handle{nullptr};
     Sync::mutex io_mutex;
     std::atomic<CURLM*> multi_wakeup{nullptr};  // CURLM*; set when connected, for waking poll on write()
@@ -162,7 +162,9 @@ class NetworkHandler {
 
     // implementation details
     friend struct NetworkImpl;
-#ifdef MCENGINE_PLATFORM_WASM
+#if !defined(MCENGINE_FEATURE_NETWORKING)
+    StaticPImpl<NetworkImpl, 48> pImpl;
+#elif defined(MCENGINE_PLATFORM_WASM)
     StaticPImpl<NetworkImpl, 128> pImpl;
 #else
     StaticPImpl<NetworkImpl, 704> pImpl;

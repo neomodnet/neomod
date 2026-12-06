@@ -313,6 +313,7 @@ neomod_SOURCES = \
 	src/Engine/Input/Touch.cpp \
 	src/Engine/Logging.cpp \
 	src/Engine/NetworkHandler.cpp \
+	src/Engine/NetworkHandler_null.cpp \
 	src/Engine/NetworkHandler_wasm.cpp \
 	src/Engine/Profiler.cpp \
 	src/Engine/Renderer/Camera.cpp \

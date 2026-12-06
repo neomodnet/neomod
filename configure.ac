@@ -343,6 +343,9 @@ AC_ARG_WITH([discord],
 AC_ARG_WITH([i18n],
     AS_HELP_STRING([--with-i18n], [Build with support for internationalization (translated text) (default: on)]))
 
+AC_ARG_WITH([networking],
+    AS_HELP_STRING([--with-networking], [Build with support for networking (curl on desktop, emscripten fetch on web) (default: on)]))
+
 # setup defaults
 # default to clang on macOS (GCC could be supported but later)
 AS_IF([test "x$enable_clang" = "x"], [
@@ -427,6 +430,14 @@ AS_IF([test "x$with_discord" != "xno" && test -z "$WASM_CC"], [
     AC_DEFINE([MCENGINE_FEATURE_DISCORD], [1], [Defined if building with Discord RPC integration.])
 ], [
     with_discord=no
+])
+
+# without networking, NetworkHandler fails every request as if offline
+AS_IF([test "x$with_networking" != "xno"], [
+    with_networking=yes
+    AC_DEFINE([MCENGINE_FEATURE_NETWORKING], [1], [Defined if building with networking support.])
+], [
+    with_networking=no
 ])
 
 # enable tests by default
@@ -1902,11 +1913,11 @@ AC_SUBST([RAPIDJSON_COMMIT], [297637bc0a0f00dc504dbc1a47ebdaa577f8ae19]) # heade
 AC_SUBST([BASS_VERSION], [20260208_202602]) # just mark the date so we can invalidate the cache if necessary
 
 AS_IF([test "$SYSNAME" = "linux"], [
-    AS_IF([test "x$enable_system_deps" != "xno"], [
+    AS_IF([test "x$enable_system_deps" != "xno" && test "$with_networking" = "yes"], [
         PKG_CHECK_AUTO([CURL], [libcurl >= $CURL_MIN_VERSION], [have_curl=yes], [have_curl=no])
     ])
 ], [test "$SYSNAME" = "macos"], [
-    AS_IF([test "x$enable_system_deps" != "xno"], [
+    AS_IF([test "x$enable_system_deps" != "xno" && test "$with_networking" = "yes"], [
         PKG_CHECK_AUTO([CURL], [libcurl >= $CURL_MIN_VERSION], [have_curl=yes], [have_curl=no])
     ])
 ], [
@@ -2078,8 +2089,9 @@ AC_SUBST([CTRE_VERSION])
 AC_SUBST([CTRE_PREFIX])
 
 AS_IF([test "x$have_curl" != "xyes"], [
-    AS_IF([test -n "$WASM_CC"], [
-        # WASM doesn't use curl (browser networking goes through emscripten fetch API)
+    AS_IF([test "$with_networking" = "no" || test -n "$WASM_CC"], [
+        # curl is only used for native networking (WASM goes through the emscripten fetch API).
+        # openssl and zstd come with the curl build, so these builds go without them.
         have_curl="not required"
         have_openssl="not required"
     ], [test -n "$ubercompat"], [
@@ -2142,6 +2154,7 @@ AM_CONDITIONAL([BUILD_LIBICONV], [test "x$have_libiconv" != "xyes"])
 AM_CONDITIONAL([BUILD_SIMDUTF], [test "x$have_simdutf" != "xyes"])
 AM_CONDITIONAL([BUILD_CTRE], [test "x$have_ctre" != "xyes"])
 AM_CONDITIONAL([BUILD_CURL], [test "x$have_curl" != "xyes" && test "x$have_curl" != "xnot required"])
+AM_CONDITIONAL([USE_CURL], [test "$with_networking" = "yes" && test -z "$WASM_CC"])
 AM_CONDITIONAL([UBERCOMPAT], [test -n "$ubercompat"])
 AM_CONDITIONAL([BUILD_MPG123], [test "$with_soloud" = "yes" && test "x$have_mpg123" != "xyes"])
 AM_CONDITIONAL([BUILD_SPDLOG], [test "x$have_spdlog" != "xyes"])
@@ -2242,6 +2255,7 @@ neomod build configuration:
     SoLoud:             ${with_soloud-no}
     Discord:            ${with_discord-yes}
     i18n:               ${with_i18n-yes}
+    Networking:         ${with_networking-yes}
     IME enabled:        ${enable_ime-yes}
     Hardened build:     ${hardened_build-no}
     Redistrib. build:   ${enable_redistributable-yes}

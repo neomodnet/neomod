@@ -1108,13 +1108,13 @@ EMBED_MANIFEST_FLAGS := $(foreach m,$(EMBED_MANIFESTS),-f $(m)) \
 
 EMBED_DEPFILE := $(builddir)/gen/binary_embed.d
 
-# cacert.pem is only needed on non-WASM platforms (WASM uses browser TLS, not curl)
-if WASM_PLATFORM
-EMBED_CACERT_DEPS :=
-EMBED_CACERT_ARGS :=
-else
+# cacert.pem is only needed by curl (WASM uses browser TLS)
+if USE_CURL
 EMBED_CACERT_DEPS := $(CACERT_INCDIR)/cacert.pem
 EMBED_CACERT_ARGS := curl_ca_embed:$(EMBED_CACERT_DEPS)
+else
+EMBED_CACERT_DEPS :=
+EMBED_CACERT_ARGS :=
 endif
 
 #####################################################################################################################################################

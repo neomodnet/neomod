@@ -1,7 +1,7 @@
 // Copyright (c) 2015, PG & 2025, WH & 2025, kiwec, All rights reserved.
 #include "config.h"
 
-#ifndef MCENGINE_PLATFORM_WASM
+#if defined(MCENGINE_FEATURE_NETWORKING) && !defined(MCENGINE_PLATFORM_WASM)
 
 #include "NetworkHandler.h"
 #include "Engine.h"
@@ -810,4 +810,4 @@ void NetworkHandler::update() { return pImpl->update(); }
 
 }  // namespace Mc::Net
 
-#endif  // !MCENGINE_PLATFORM_WASM
+#endif  // defined(MCENGINE_FEATURE_NETWORKING) && !defined(MCENGINE_PLATFORM_WASM)

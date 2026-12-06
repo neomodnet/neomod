@@ -436,6 +436,7 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/Engine/Input/Mouse.cpp src/Engine/Input/Shortcut.cpp \
 	src/Engine/Input/Touch.cpp src/Engine/Logging.cpp \
 	src/Engine/NetworkHandler.cpp \
+	src/Engine/NetworkHandler_null.cpp \
 	src/Engine/NetworkHandler_wasm.cpp src/Engine/Profiler.cpp \
 	src/Engine/Renderer/Camera.cpp \
 	src/Engine/Renderer/Graphics.cpp \
@@ -821,6 +822,7 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	src/Engine/Input/neomod-Touch.$(OBJEXT) \
 	src/Engine/neomod-Logging.$(OBJEXT) \
 	src/Engine/neomod-NetworkHandler.$(OBJEXT) \
+	src/Engine/neomod-NetworkHandler_null.$(OBJEXT) \
 	src/Engine/neomod-NetworkHandler_wasm.$(OBJEXT) \
 	src/Engine/neomod-Profiler.$(OBJEXT) \
 	src/Engine/Renderer/neomod-Camera.$(OBJEXT) \
@@ -1164,6 +1166,7 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/Engine/$(DEPDIR)/neomod-FPSLimiter.Po \
 	src/Engine/$(DEPDIR)/neomod-Logging.Po \
 	src/Engine/$(DEPDIR)/neomod-NetworkHandler.Po \
+	src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Po \
 	src/Engine/$(DEPDIR)/neomod-NetworkHandler_wasm.Po \
 	src/Engine/$(DEPDIR)/neomod-Profiler.Po \
 	src/Engine/$(DEPDIR)/neomod-SysMon.Po \
@@ -1969,6 +1972,7 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/Engine/Input/Mouse.cpp src/Engine/Input/Shortcut.cpp \
 	src/Engine/Input/Touch.cpp src/Engine/Logging.cpp \
 	src/Engine/NetworkHandler.cpp \
+	src/Engine/NetworkHandler_null.cpp \
 	src/Engine/NetworkHandler_wasm.cpp src/Engine/Profiler.cpp \
 	src/Engine/Renderer/Camera.cpp \
 	src/Engine/Renderer/Graphics.cpp \
@@ -2094,8 +2098,8 @@ PKG_CONFIG_PLUS_BUNDLED_OSSL = $(PKG_CONFIG) $(am__append_4)
 
 # faster nistp implementation on 64bit (matches what the static-curl project enables)
 @BUILD_CURL_TRUE@@UBERCOMPAT_FALSE@OPENSSL_EC_FLAG := $(if $(filter x86_64 aarch64,$(host_cpu)),enable-ec_nistp_64_gcc_128,)
-@WASM_PLATFORM_FALSE@CACERT_DOWNLOAD_DEP := $(CACERT_INCDIR)/cacert.pem
-@WASM_PLATFORM_TRUE@CACERT_DOWNLOAD_DEP := 
+@USE_CURL_FALSE@CACERT_DOWNLOAD_DEP := 
+@USE_CURL_TRUE@CACERT_DOWNLOAD_DEP := $(CACERT_INCDIR)/cacert.pem
 @BUILD_MIMALLOC_FALSE@MIMALLOC_REDIRECT_DLL_NAME := 
 @BUILD_MIMALLOC_TRUE@@WIN_PLATFORM_FALSE@MIMALLOC_REDIRECT_DLL_NAME := 
 
@@ -2204,12 +2208,12 @@ EMBED_MANIFEST_FLAGS := $(foreach m,$(EMBED_MANIFESTS),-f $(m)) \
                         $(foreach m,$(BUILD_EMBED_MANIFESTS),-F $(m))
 
 EMBED_DEPFILE := $(builddir)/gen/binary_embed.d
-@WASM_PLATFORM_FALSE@EMBED_CACERT_DEPS := $(CACERT_INCDIR)/cacert.pem
+@USE_CURL_FALSE@EMBED_CACERT_DEPS := 
 
-# cacert.pem is only needed on non-WASM platforms (WASM uses browser TLS, not curl)
-@WASM_PLATFORM_TRUE@EMBED_CACERT_DEPS := 
-@WASM_PLATFORM_FALSE@EMBED_CACERT_ARGS := curl_ca_embed:$(EMBED_CACERT_DEPS)
-@WASM_PLATFORM_TRUE@EMBED_CACERT_ARGS := 
+# cacert.pem is only needed by curl (WASM uses browser TLS)
+@USE_CURL_TRUE@EMBED_CACERT_DEPS := $(CACERT_INCDIR)/cacert.pem
+@USE_CURL_FALSE@EMBED_CACERT_ARGS := 
+@USE_CURL_TRUE@EMBED_CACERT_ARGS := curl_ca_embed:$(EMBED_CACERT_DEPS)
 
 #####################################################################################################################################################
 #####################################################################################################################################################
@@ -3320,6 +3324,9 @@ src/Engine/neomod-Logging.$(OBJEXT): src/Engine/$(am__dirstamp) \
 src/Engine/neomod-NetworkHandler.$(OBJEXT):  \
 	src/Engine/$(am__dirstamp) \
 	src/Engine/$(DEPDIR)/$(am__dirstamp)
+src/Engine/neomod-NetworkHandler_null.$(OBJEXT):  \
+	src/Engine/$(am__dirstamp) \
+	src/Engine/$(DEPDIR)/$(am__dirstamp)
 src/Engine/neomod-NetworkHandler_wasm.$(OBJEXT):  \
 	src/Engine/$(am__dirstamp) \
 	src/Engine/$(DEPDIR)/$(am__dirstamp)
@@ -4231,6 +4238,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-FPSLimiter.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-Logging.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-NetworkHandler.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-NetworkHandler_wasm.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-Profiler.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-SysMon.Po@am__quote@ # am--include-marker
@@ -7081,6 +7089,20 @@ src/Engine/neomod-NetworkHandler.obj: src/Engine/NetworkHandler.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/NetworkHandler.cpp' object='src/Engine/neomod-NetworkHandler.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/neomod-NetworkHandler.obj `if test -f 'src/Engine/NetworkHandler.cpp'; then $(CYGPATH_W) 'src/Engine/NetworkHandler.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/NetworkHandler.cpp'; fi`
+
+src/Engine/neomod-NetworkHandler_null.o: src/Engine/NetworkHandler_null.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/neomod-NetworkHandler_null.o -MD -MP -MF src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Tpo -c -o src/Engine/neomod-NetworkHandler_null.o `test -f 'src/Engine/NetworkHandler_null.cpp' || echo '$(srcdir)/'`src/Engine/NetworkHandler_null.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Tpo src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/NetworkHandler_null.cpp' object='src/Engine/neomod-NetworkHandler_null.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/neomod-NetworkHandler_null.o `test -f 'src/Engine/NetworkHandler_null.cpp' || echo '$(srcdir)/'`src/Engine/NetworkHandler_null.cpp
+
+src/Engine/neomod-NetworkHandler_null.obj: src/Engine/NetworkHandler_null.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/neomod-NetworkHandler_null.obj -MD -MP -MF src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Tpo -c -o src/Engine/neomod-NetworkHandler_null.obj `if test -f 'src/Engine/NetworkHandler_null.cpp'; then $(CYGPATH_W) 'src/Engine/NetworkHandler_null.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/NetworkHandler_null.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Tpo src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/NetworkHandler_null.cpp' object='src/Engine/neomod-NetworkHandler_null.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/neomod-NetworkHandler_null.obj `if test -f 'src/Engine/NetworkHandler_null.cpp'; then $(CYGPATH_W) 'src/Engine/NetworkHandler_null.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/NetworkHandler_null.cpp'; fi`
 
 src/Engine/neomod-NetworkHandler_wasm.o: src/Engine/NetworkHandler_wasm.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/neomod-NetworkHandler_wasm.o -MD -MP -MF src/Engine/$(DEPDIR)/neomod-NetworkHandler_wasm.Tpo -c -o src/Engine/neomod-NetworkHandler_wasm.o `test -f 'src/Engine/NetworkHandler_wasm.cpp' || echo '$(srcdir)/'`src/Engine/NetworkHandler_wasm.cpp
@@ -10161,6 +10183,7 @@ distclean: distclean-am
 	-rm -f src/Engine/$(DEPDIR)/neomod-FPSLimiter.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-Logging.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-NetworkHandler.Po
+	-rm -f src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-NetworkHandler_wasm.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-Profiler.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-SysMon.Po
@@ -10570,6 +10593,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/Engine/$(DEPDIR)/neomod-FPSLimiter.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-Logging.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-NetworkHandler.Po
+	-rm -f src/Engine/$(DEPDIR)/neomod-NetworkHandler_null.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-NetworkHandler_wasm.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-Profiler.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-SysMon.Po

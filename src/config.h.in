@@ -78,6 +78,9 @@
 /* Defined if libjpeg-turbo is used for decoding jpegs. */
 #undef MCENGINE_FEATURE_LIBJPEG
 
+/* Defined if building with networking support. */
+#undef MCENGINE_FEATURE_NETWORKING
+
 /* Everything runs on the main thread */
 #undef MCENGINE_FEATURE_NO_THREADS
 

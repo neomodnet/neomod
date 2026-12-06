@@ -696,6 +696,8 @@ BUILD_MPG123_FALSE
 BUILD_MPG123_TRUE
 UBERCOMPAT_FALSE
 UBERCOMPAT_TRUE
+USE_CURL_FALSE
+USE_CURL_TRUE
 BUILD_CURL_FALSE
 BUILD_CURL_TRUE
 BUILD_CTRE_FALSE
@@ -1079,6 +1081,7 @@ with_mimalloc
 with_nsync
 with_discord
 with_i18n
+with_networking
 enable_threads
 '
       ac_precious_vars='build_alias
@@ -1846,6 +1849,8 @@ Optional Packages:
                           for native targets, off for Emscripten)
   --with-i18n             Build with support for internationalization
                           (translated text) (default: on)
+  --with-networking       Build with support for networking (curl on desktop,
+                          emscripten fetch on web) (default: on)
 
 Some influential environment variables:
   CC          C compiler command
@@ -7086,6 +7091,14 @@ then :
 fi
 
 
+
+# Check whether --with-networking was given.
+if test ${with_networking+y}
+then :
+  withval=$with_networking;
+fi
+
+
 # setup defaults
 # default to clang on macOS (GCC could be supported but later)
 if test "x$enable_clang" = "x"
@@ -7314,6 +7327,22 @@ printf '%s\n' "#define MCENGINE_FEATURE_DISCORD 1" >>confdefs.h
 else case e in #(
   e)
     with_discord=no
+ ;;
+esac
+fi
+
+# without networking, NetworkHandler fails every request as if offline
+if test "x$with_networking" != "xno"
+then :
+
+    with_networking=yes
+
+printf '%s\n' "#define MCENGINE_FEATURE_NETWORKING 1" >>confdefs.h
+
+
+else case e in #(
+  e)
+    with_networking=no
  ;;
 esac
 fi
@@ -15898,7 +15927,7 @@ BASS_VERSION=20260208_202602
 if test "$SYSNAME" = "linux"
 then :
 
-    if test "x$enable_system_deps" != "xno"
+    if test "x$enable_system_deps" != "xno" && test "$with_networking" = "yes"
 then :
 
 
@@ -16059,7 +16088,7 @@ fi
 elif test "$SYSNAME" = "macos"
 then :
 
-    if test "x$enable_system_deps" != "xno"
+    if test "x$enable_system_deps" != "xno" && test "$with_networking" = "yes"
 then :
 
 
@@ -19147,10 +19176,11 @@ CTRE_PREFIX="${DEPS_PREFIX}"
 if test "x$have_curl" != "xyes"
 then :
 
-    if test -n "$WASM_CC"
+    if test "$with_networking" = "no" || test -n "$WASM_CC"
 then :
 
-        # WASM doesn't use curl (browser networking goes through emscripten fetch API)
+        # curl is only used for native networking (WASM goes through the emscripten fetch API).
+        # openssl and zstd come with the curl build, so these builds go without them.
         have_curl="not required"
         have_openssl="not required"
 
@@ -19340,6 +19370,14 @@ fi
 else
   BUILD_CURL_TRUE='#'
   BUILD_CURL_FALSE=
+fi
+
+ if test "$with_networking" = "yes" && test -z "$WASM_CC"; then
+  USE_CURL_TRUE=
+  USE_CURL_FALSE='#'
+else
+  USE_CURL_TRUE='#'
+  USE_CURL_FALSE=
 fi
 
  if test -n "$ubercompat"; then
@@ -19842,6 +19880,10 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${BUILD_CURL_TRUE}" && test -z "${BUILD_CURL_FALSE}"; then
   as_fn_error $? "conditional \"BUILD_CURL\" was never defined.
+Usually this means the macro was only invoked conditionally." "$LINENO" 5
+fi
+if test -z "${USE_CURL_TRUE}" && test -z "${USE_CURL_FALSE}"; then
+  as_fn_error $? "conditional \"USE_CURL\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${UBERCOMPAT_TRUE}" && test -z "${UBERCOMPAT_FALSE}"; then
@@ -21323,6 +21365,7 @@ neomod build configuration:
     SoLoud:             ${with_soloud-no}
     Discord:            ${with_discord-yes}
     i18n:               ${with_i18n-yes}
+    Networking:         ${with_networking-yes}
     IME enabled:        ${enable_ime-yes}
     Hardened build:     ${hardened_build-no}
     Redistrib. build:   ${enable_redistributable-yes}
@@ -21385,6 +21428,7 @@ neomod build configuration:
     SoLoud:             ${with_soloud-no}
     Discord:            ${with_discord-yes}
     i18n:               ${with_i18n-yes}
+    Networking:         ${with_networking-yes}
     IME enabled:        ${enable_ime-yes}
     Hardened build:     ${hardened_build-no}
     Redistrib. build:   ${enable_redistributable-yes}

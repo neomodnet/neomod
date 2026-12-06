@@ -3,7 +3,7 @@
 // (to avoid depending on curl, which doesn't really work for HTTP with Emscripten)
 #include "config.h"
 
-#ifdef MCENGINE_PLATFORM_WASM
+#if defined(MCENGINE_FEATURE_NETWORKING) && defined(MCENGINE_PLATFORM_WASM)
 
 #include "crypto.h"
 #include "NetworkHandler.h"
@@ -123,26 +123,6 @@ void WSInstance::write(std::span<const u8> data) { this->out.insert(this->out.en
 std::vector<u8> WSInstance::read() { return std::exchange(this->in, {}); }
 
 std::vector<u8> WSInstance::drain_output() { return std::exchange(this->out, {}); }
-
-std::string urlEncode(std::string_view input) noexcept {
-    std::string result;
-    result.reserve(input.size());
-
-    static constexpr char hex[] = "0123456789ABCDEF";
-    for(unsigned char c : input) {
-        // RFC 3986 unreserved characters
-        if((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' ||
-           c == '.' || c == '~') {
-            result += static_cast<char>(c);
-        } else {
-            result += '%';
-            result += hex[c >> 4];
-            result += hex[c & 0x0F];
-        }
-    }
-
-    return result;
-}
 
 namespace {
 void encodeMimeParts(RequestOptions& options) {
@@ -617,4 +597,4 @@ void NetworkHandler::update() { pImpl->update(); }
 
 // NOLINTEND(performance-unnecessary-value-param, cppcoreguidelines-pro-bounds-array-to-pointer-decay, hicpp-no-array-decay)
 
-#endif  // MCENGINE_PLATFORM_WASM
+#endif  // defined(MCENGINE_FEATURE_NETWORKING) && defined(MCENGINE_PLATFORM_WASM)
