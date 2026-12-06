@@ -923,6 +923,8 @@ __EOF__
         CFLAGS="$CFLAGS -m32 -fno-omit-frame-pointer -momit-leaf-frame-pointer $winver_defines"
         CXXFLAGS="$CXXFLAGS -m32 -fno-omit-frame-pointer -momit-leaf-frame-pointer $winver_defines"
         AC_SUBST([NASMOBJ],[win32])
+        # mimalloc-redirect32 hooks ucrtbase internals with calling conventions that change between ucrtbase builds
+        AS_IF([test -z "$with_mimalloc"], [with_mimalloc=no])
     ], [
         # win10
         winver_defines="-DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00 -D_WIN32_WINDOWS=0x0A00 -D_WIN32_IE=0x0A00"

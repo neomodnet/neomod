@@ -8930,6 +8930,11 @@ then :
         CXXFLAGS="$CXXFLAGS -m32 -fno-omit-frame-pointer -momit-leaf-frame-pointer $winver_defines"
         NASMOBJ=win32
 
+        # mimalloc-redirect32 hooks ucrtbase internals with calling conventions that change between ucrtbase builds
+        if test -z "$with_mimalloc"
+then :
+  with_mimalloc=no
+fi
 
 else case e in #(
   e)
