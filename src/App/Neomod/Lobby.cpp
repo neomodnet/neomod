@@ -180,8 +180,9 @@ void Lobby::updateLayout(vec2 newResolution) {
     this->setSize(newResolution);
 
     this->list->freeElements();
-    this->list->setPos(std::round(newResolution.x * 0.6f), 0);
-    this->list->setSize(std::round(newResolution.x * 0.4f), newResolution.y);
+    const f32 chat_width = Chat::getSmallChatWidth(newResolution);
+    this->list->setPos(chat_width, 0);
+    this->list->setSize(newResolution.x - chat_width, newResolution.y);
 
     const i32 padding = static_cast<int>(20.f * Osu::getUIScale());
 
@@ -200,7 +201,7 @@ void Lobby::updateLayout(vec2 newResolution) {
     this->create_room_btn->onResized();
     this->create_room_btn->setSizeToContent(padding, padding);
     this->create_room_btn->setPos(
-        std::round(newResolution.x * 0.3f) - this->create_room_btn->getSize().x / 2,
+        std::round(chat_width / 2.f - this->create_room_btn->getSize().x / 2),
         70 + std::round(newResolution.y * free_ratio / 2) - this->create_room_btn->getSize().y / 2);
 
     const f32 room_margin = 20.f * Osu::getUIScale();

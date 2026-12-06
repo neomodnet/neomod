@@ -42,12 +42,7 @@
 #include <vector>
 
 #ifdef MCENGINE_PLATFORM_WASM
-#include <emscripten/em_js.h>
 #include <emscripten/html5.h>
-
-// EM_ASM_INT doesn't work in CI, if you have too much time feel free to find out why
-EM_JS(int, js_get_canvas_width, (), { return document.getElementById('canvas').width; });
-EM_JS(int, js_get_canvas_height, (), { return document.getElementById('canvas').height; });
 #elif defined(MCENGINE_PLATFORM_MACOS)
 #include <spawn.h>  // posix_spawn
 #include <cstring>  // strerror
@@ -1022,14 +1017,14 @@ bool SDLMain::createWindow() {
     }
 
 #ifdef MCENGINE_PLATFORM_WASM
-    // Set the initial window size to the browser's current canvas render size
+    // Set the initial window size to the browser's current canvas size
     // If we don't, emscripten will overwrite canvas.width/height to 1280x720, which will always be wrong
     //
-    // By manually getting the attributes of the canvas element, we get the render size,
-    // as opposed to the CSS size which is incorrect on HiDPI.
-    if(!hadArg) {
-        const i32 tempWidth = js_get_canvas_width();
-        const i32 tempHeight = js_get_canvas_height();
+    // The window size is in CSS pixels. SDL multiplies it by the pixel ratio for the render size on HiDPI.
+    f64 cssWidth = 0.0, cssHeight = 0.0;
+    if(!hadArg && emscripten_get_element_css_size("#canvas", &cssWidth, &cssHeight) == EMSCRIPTEN_RESULT_SUCCESS) {
+        const i32 tempWidth = static_cast<i32>(std::round(cssWidth));
+        const i32 tempHeight = static_cast<i32>(std::round(cssHeight));
         // emrun starts with 300x300
         if(tempWidth > 480 && tempHeight > 320) {
             windowCreateWidth = tempWidth;

@@ -123,12 +123,14 @@ Module['preRun'].push(function() {
     } else {
         // browser: use IDBFS backed by IndexedDB
         // autoPersist drops the error. this hook reports each store to File.cpp instead.
+        // the initial sync writes the stored files into the mount. the store queued by these writes can end before
+        // the runtime is initialized.
         var syncfs = IDBFS.syncfs;
         IDBFS.syncfs = function(mount, populate, callback) {
             syncfs(mount, populate, function(err) {
                 if(!populate) {
                     if(err) Module.neomodKeepStorage();
-                    _neomod_stored(!err);
+                    if(runtimeInitialized) _neomod_stored(!err);
                 }
                 callback(err);
             });

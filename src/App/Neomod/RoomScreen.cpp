@@ -3,6 +3,7 @@
 #include "Algorithms.h"
 
 #include <cmath>
+#include <initializer_list>
 #include <memory>
 #include <utility>
 
@@ -179,17 +180,6 @@ bool UIModList::isVisible() { return this->bVisible && this->mods != Replay::Mod
 
 #define ADD_ELEMENT(element) ADD_ELEMENT_WITH_PADDING(element, button_padding, button_padding)
 
-#define ADD_BUTTON(button, label)                                                                        \
-    do {                                                                                                 \
-        (label)->onResized();                                                                            \
-        (label)->setSizeToContent(0, 0);                                                                 \
-        (button)->onResized();                                                                           \
-        (button)->setSizeToContent(button_padding, button_padding);                                      \
-        (button)->setPos((label)->getSize().x + 20.f * Osu::getUIScale(),                                \
-                         (label)->getRelPos().y + ((label)->getSize().y - (button)->getSize().y) / 2.f); \
-        this->settings->container.addBaseUIElement(button);                                              \
-    } while(0)
-
 #define PAD(x)                               \
     do {                                     \
         settings_y += x * Osu::getUIScale(); \
@@ -274,6 +264,8 @@ RoomScreen::RoomScreen() : UIScreen() {
     this->slotlist->setHorizontalScrolling(false);
     this->addBaseUIElement(this->slotlist);
 
+    this->addBaseUIElement(this->ready_btn);
+
     this->contextMenu = new UIContextMenu(50, 50, 150, 0, "", this->settings);
     this->addBaseUIElement(this->contextMenu);
 
@@ -300,7 +292,6 @@ RoomScreen::~RoomScreen() {
     SAFE_DELETE(this->freemod);
     SAFE_DELETE(this->no_mods_selected);
     SAFE_DELETE(this->mods);
-    SAFE_DELETE(this->ready_btn);
 }
 
 void RoomScreen::draw() {
@@ -328,6 +319,13 @@ void RoomScreen::draw() {
 
     // XXX: Add convar for toggling room backgrounds
     osu->getBackgroundImageHandler()->draw(osu->getMapInterface()->getBeatmap());
+
+    // the panel background goes on under the ready button
+    const f32 settings_bottom = this->settings->getPos().y + this->settings->getSize().y;
+    g->setColor(this->settings->getBackgroundColor());
+    g->fillRect(this->settings->getPos().x, settings_bottom, this->settings->getSize().x,
+                this->getSize().y - settings_bottom);
+
     UIScreen::draw();
 }
 
@@ -428,16 +426,40 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
     const bool is_host = BanchoState::room.is_host();
     int settings_y = 10.f * Osu::getUIScale();
 
+    const f32 chat_width = Chat::getSmallChatWidth(newResolution);
     this->settings->invalidate();
-    this->settings->setPos(std::round(newResolution.x * 0.6f), 0);
-    this->settings->setSize(std::round(newResolution.x * 0.4f), newResolution.y);
+    this->settings->setPos(chat_width, 0);
+    this->settings->setSize(newResolution.x - chat_width, newResolution.y);
+
+    // buttons go right of their label and wrap below it when the panel is too narrow
+    const auto add_buttons = [&](CBaseUILabel *label, std::initializer_list<UIButton *> buttons) {
+        label->onResized();
+        label->setSizeToContent(0, 0);
+
+        f32 x = label->getRelPos().x + label->getSize().x + button_padding;
+        f32 row_y = label->getRelPos().y;
+        f32 row_height = label->getSize().y;
+        for(auto *button : buttons) {
+            button->onResized();
+            button->setSizeToContent(button_padding, button_padding);
+            if(x + button->getSize().x > this->settings->getSize().x - button_padding) {
+                x = button_padding;
+                row_y = settings_y;
+                row_height = button->getSize().y;
+                settings_y += row_height + button_padding / 2.f;
+            }
+            button->setPos(x, row_y + (row_height - button->getSize().y) / 2.f);
+            this->settings->container.addBaseUIElement(button);
+            x += button->getSize().x + button_padding;
+        }
+    };
 
     // Room name (title)
     this->room_name->setText(BanchoState::room.name);
     this->room_name->setSizeToContent();
     ADD_ELEMENT(this->room_name);
     if(is_host) {
-        ADD_BUTTON(this->change_password_btn, this->room_name);
+        add_buttons(this->room_name, {this->change_password_btn});
     }
 
     // Host name
@@ -485,17 +507,7 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
     PAD(20.f);
     ADD_ELEMENT(map_label);
     if(is_host) {
-        ADD_BUTTON(this->select_map_btn, map_label);
-
-        // Add "Download maps" button to the right of the "Select map" button
-        // Jank code because the obvious setPos() wasn't working and I gave up
-        // after 1h of debugging this piece of shit UI framework.
-        this->online_maps_btn->onResized();
-        this->online_maps_btn->setSizeToContent(button_padding, button_padding);
-        this->online_maps_btn->setPos(
-            map_label->getSize().x + this->select_map_btn->getSize().x + 30.f * Osu::getUIScale(),
-            map_label->getRelPos().y + (map_label->getSize().y - this->online_maps_btn->getSize().y) / 2.f);
-        this->settings->container.addBaseUIElement(this->online_maps_btn);
+        add_buttons(map_label, {this->select_map_btn, this->online_maps_btn});
     }
     ADD_ELEMENT(this->map_title);
     if(!this->ready_btn->is_loading) {
@@ -507,7 +519,7 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
     PAD(20.f);
     ADD_ELEMENT(mods_label);
     if(is_host || BanchoState::room.freemods) {
-        ADD_BUTTON(this->select_mods_btn, mods_label);
+        add_buttons(mods_label, {this->select_mods_btn});
     }
     if(is_host) {
         this->freemod->setChecked(BanchoState::room.freemods);
@@ -540,9 +552,14 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
         this->ready_btn->setText(is_ready ? _("Not ready") : _("Ready!"));
         this->ready_btn->setColor(is_ready ? rgb(0xd90000) : rgb(0x00d900));
     }
-    PAD(20.f);
-    ADD_ELEMENT_WITH_PADDING(this->ready_btn, button_padding * 10, button_padding * 1.5);
 
+    // the ready button stays at the bottom of the panel and the settings scroll above it
+    this->ready_btn->onResized();
+    this->ready_btn->setSizeToContent(button_padding, button_padding * 1.5f);
+    this->ready_btn->setSize(this->settings->getSize().x - 2.f * button_padding, this->ready_btn->getSize().y);
+    this->ready_btn->setPos(this->settings->getPos().x + button_padding,
+                            newResolution.y - button_padding - this->ready_btn->getSize().y);
+    this->settings->setSize(this->settings->getSize().x, this->ready_btn->getPos().y - button_padding);
     this->settings->setScrollSizeToContent();
 }
 
@@ -562,16 +579,26 @@ void RoomScreen::updateLayout(vec2 newResolution) {
     this->updateSettingsLayout(newResolution);
 
     const float dpiScale = Osu::getUIScale();
-    this->pauseButton->setSize(30 * dpiScale, 30 * dpiScale);
-    this->pauseButton->setPos(std::round(newResolution.x * 0.6f) - this->pauseButton->getSize().x * 2 - 10 * dpiScale,
-                              this->pauseButton->getSize().y + 10 * dpiScale);
+    const f32 column_width = this->settings->getPos().x;
+    const f32 margin = std::round(Mc::min(50.f * dpiScale, newResolution.x * 0.05f));
 
     this->player_list_label->onResized();
     this->player_list_label->setSizeToContent(0, 0);
+    this->player_list_label->setPos(margin, margin);
+
+    this->pauseButton->setSize(30 * dpiScale, 30 * dpiScale);
+    this->pauseButton->setPos(
+        column_width - margin - this->pauseButton->getSize().x,
+        margin + std::round((this->player_list_label->getSize().y - this->pauseButton->getSize().y) / 2.f));
+
+    // HACK: the chat takes the bottom of the column unless it is hidden in the discord activity
+    const f32 slotlist_y = margin + this->player_list_label->getSize().y + 10.f * dpiScale;
+    const f32 slotlist_bottom =
+        Osu::isDiscordActivity() ? newResolution.y - margin : std::round(newResolution.y * 0.6f) - 10.f * dpiScale;
 
     // XXX: Display detailed user presence
-    this->slotlist->setPosY(100.f * dpiScale);
-    this->slotlist->setSize(newResolution.x * 0.6f - 200.f * dpiScale, newResolution.y * 0.6f - 110.f * dpiScale);
+    this->slotlist->setPos(margin, slotlist_y);
+    this->slotlist->setSize(column_width - 2.f * margin, slotlist_bottom - slotlist_y);
     this->slotlist->freeElements();
     i32 y_total = 10.f * dpiScale;
     u32 nb_shown = 0;
@@ -607,7 +634,8 @@ void RoomScreen::updateLayout(vec2 newResolution) {
             auto user_mods = new UIModList();
             user_mods->setMods(slot.mods);
             user_mods->setPos(user_box->getPos().x + user_box->getSize().x + 30.f * dpiScale, y_total);
-            user_mods->setSize(350.f * dpiScale, SLOT_HEIGHT);
+            user_mods->setSize(Mc::max(0.f, this->slotlist->getSize().x - user_mods->getPos().x - 10.f * dpiScale),
+                               SLOT_HEIGHT);
             this->slotlist->container.addBaseUIElement(user_mods);
 
             y_total += SLOT_HEIGHT + 5.f * dpiScale;

@@ -2480,10 +2480,10 @@ void SongBrowserImpl::updateLayout() {
 
     this->topbarLeft->update_pos();
 
-    // topbar right
+    // topbar right (tall enough for the dropdowns above the group buttons)
     this->topbarRight->setPosX((f32)osu->getVirtScreenWidth() / 2);
     this->topbarRight->setSize((f32)osu->getVirtScreenWidth() - this->topbarRight->getPos().x,
-                               (f32)SongBrowser::getUIScale(80.f));
+                               Mc::max((f32)SongBrowser::getUIScale(80.f), 2 * (30.f * dpiScale) + 10.f));
 
     // horizontal positioning by DPI makes no sense here if we want them to ever have a chance of lining up with skin elements
     this->sortButton->setSize(200.f * dpiScale, 30.f * dpiScale);
@@ -2505,8 +2505,24 @@ void SongBrowserImpl::updateLayout() {
     this->groupLabel->setRelPos(this->groupButton->getRelPos().x - (this->groupLabel->getSize().x - 10.f),
                                 this->groupButton->getRelPos().y - (this->groupButton->getSize().y / 6.f));
 
-    // "hardcoded" group buttons
+    // the labels are dropped on a narrow topbar and the dropdowns share its width
     const float group_margin = 10.f * dpiScale;
+    const bool dropdowns_fit =
+        this->groupLabel->getRelPos().x >= 0.f &&
+        this->groupButton->getRelPos().x + this->groupButton->getSize().x <= this->sortButton->getRelPos().x &&
+        this->sortButton->getRelPos().x + this->sortButton->getSize().x <= this->topbarRight->getSize().x;
+    this->groupLabel->setVisible(dropdowns_fit);
+    this->sortLabel->setVisible(dropdowns_fit);
+    if(!dropdowns_fit) {
+        const f32 dropdown_width =
+            Mc::min(this->sortButton->getSize().x, (this->topbarRight->getSize().x - 3 * group_margin) / 2);
+        this->groupButton->setSize(dropdown_width, this->sortButton->getSize().y);
+        this->sortButton->setSize(dropdown_width, this->sortButton->getSize().y);
+        this->sortButton->setRelPosX(this->topbarRight->getSize().x - group_margin - dropdown_width);
+        this->groupButton->setRelPosX(this->sortButton->getRelPos().x - group_margin - dropdown_width);
+    }
+
+    // "hardcoded" group buttons
     const f32 group_btn_width =
         Mc::clamp<f32>((this->topbarRight->getSize().x - 2 * group_margin) / 4, 0.f, 200 * dpiScale);
     this->groupByCollectionBtn->setSize(group_btn_width - 1, 30 * dpiScale);

@@ -136,6 +136,7 @@ class CBaseUIScrollView : public CBaseUIElement {
     [[nodiscard]] inline f64 getRelPosY() const { return this->vScrollPos.y; }
     [[nodiscard]] inline f64 getRelPosX() const { return this->vScrollPos.x; }
     [[nodiscard]] inline dvec2 getScrollSize() const { return this->vScrollSize; }
+    [[nodiscard]] inline Color getBackgroundColor() const { return this->backgroundColor; }
     [[nodiscard]] inline dvec2 getVelocity() const { return dvec2{this->vScrollPos} - dvec2{this->vVelocity}; }
 
     [[nodiscard]] inline bool isAtBottom() const {

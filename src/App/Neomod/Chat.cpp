@@ -467,9 +467,8 @@ void Chat::draw() {
     if(this->selected_channel == nullptr) {
         const f32 chat_h = std::round(this->getSize().y * 0.3f);
         const f32 chat_y = this->getSize().y - chat_h;
-        const f32 chat_w = this->isSmallChat() ? std::round(this->getSize().x * 0.6f) : this->getSize().x;
         g->setColor(argb(150, 0, 0, 0));
-        g->fillRect(0, chat_y, chat_w, chat_h);
+        g->fillRect(0, chat_y, this->getSize().x, chat_h);
     } else {
         UIScreen::draw();
         this->selected_channel->ui->draw();
@@ -1183,7 +1182,7 @@ void Chat::updateLayout(vec2 newResolution) {
 
     // In the lobby and in multi rooms don't take the full horizontal width to allow for cleaner UI designs.
     if(this->isSmallChat()) {
-        newResolution.x = std::round(newResolution.x * 0.6f);
+        newResolution.x = Chat::getSmallChatWidth(newResolution);
     }
 
     this->setSize(newResolution);
@@ -1456,6 +1455,12 @@ bool Chat::isSmallChat() {
                            !BanchoState::is_playing_a_multi_map();
     bool sitting_in_lobby = ui->getLobby()->isVisible();
     return sitting_in_room || sitting_in_lobby;
+}
+
+f32 Chat::getSmallChatWidth(vec2 resolution) {
+    // the panel gets 40% of the screen and grows up to 55% to fit its buttons
+    const f32 panel_width = Mc::min(Mc::max(resolution.x * 0.4f, 360.f * Osu::getUIScale()), resolution.x * 0.55f);
+    return std::round(resolution.x - panel_width);
 }
 
 bool Chat::isVisibilityForced() {

@@ -2684,7 +2684,8 @@ void OptionsOverlayImpl::updateLayout() {
         maxElementWidth = Mc::max(maxElementWidth, checkbox->getSize().x);
     }
     if(maxElementWidth > baseElementWidth) {
-        optionsWidth = Mc::min((int)(maxElementWidth + 2 * sideMargin + 2 * dpiScale + 1), osu->getVirtScreenWidth());
+        optionsWidth = Mc::min((int)(maxElementWidth + 2 * sideMargin + 2 * dpiScale + 1),
+                               (int)(osu->getVirtScreenWidth() / (1.0f + categoriesOptionsPercent)));
     }
 
     const int categoriesWidth = optionsWidth * categoriesOptionsPercent;
@@ -3082,7 +3083,9 @@ void OptionsOverlayImpl::updateLayout() {
 
     // TODO: wrong? look at button borders when hovering... ew...
     f32 sidebarHeight = this->categories->getSize().y - parent->backButton->getSize().y;
-    i32 categoryPaddingTopBottom = sidebarHeight * 0.15f;
+    const f32 minCategoryHeight = 30.f * dpiScale;
+    i32 categoryPaddingTopBottom = Mc::clamp<f32>(
+        (sidebarHeight - minCategoryHeight * this->categoryButtons.size()) / 2.f, 0.f, sidebarHeight * 0.15f);
     i32 categoryHeight = (sidebarHeight - categoryPaddingTopBottom * 2) / this->categoryButtons.size();
     for(int i = 0; i < this->categoryButtons.size(); i++) {
         CategoryButton *category = this->categoryButtons[i];

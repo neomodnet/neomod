@@ -78,6 +78,8 @@ class Chat final : public UIScreen {
 
     CBaseUIContainer *setVisible(bool visible) override;
     bool isSmallChat();
+    // The chat width when the lobby or a multi room panel takes the right side of the screen
+    static f32 getSmallChatWidth(vec2 resolution);
     bool isVisibilityForced();
     void updateVisibility();
 

@@ -907,13 +907,34 @@ void ModSelector::updateLayout() {
 
     if(!this->isInCompactMode())  // normal layout
     {
-        // mod grid buttons
         vec2 center = osu->getVirtScreenSize() / 2.0f;
         vec2 size = osu->getSkin()->i_modselect_ez.getSizeBase() * uiScale;
         vec2 offset = vec2(size.x * 1.0f, size.y * 0.33f);
         vec2 start = vec2(center.x - (size.x * GRID_WIDTH) / 2.0f - (offset.x * (GRID_WIDTH - 1)) / 2.0f,
                           center.y - (size.y * GRID_HEIGHT) / 2.0f - (offset.y * (GRID_HEIGHT - 1)) / 2.0f);
 
+        // override sliders above the mod grid
+        const int margin = 10 * dpiScale;
+        const int overrideSliderWidth = Osu::getUIScale(250.0f);
+        const int overrideSliderHeight = 25 * dpiScale;
+        const int nbOverrideSliders = static_cast<int>(this->overrideSliders.size());
+        int overrideSliderOffsetY =
+            ((start.y - nbOverrideSliders * overrideSliderHeight) / (nbOverrideSliders - 1)) * 0.35f;
+        vec2 overrideSliderStart = vec2(
+            osu->getVirtScreenWidth() / 2 - overrideSliderWidth / 2,
+            start.y / 2 -
+                (nbOverrideSliders * overrideSliderHeight + (nbOverrideSliders - 1) * overrideSliderOffsetY) / 1.75f);
+
+        // the mod grid can't be centered below the sliders on a short screen. everything is stacked from the top there.
+        const bool stacked = overrideSliderStart.y < margin;
+        if(stacked) {
+            overrideSliderOffsetY = margin / 2;
+            overrideSliderStart.y = margin;
+            start.y = overrideSliderStart.y + nbOverrideSliders * overrideSliderHeight +
+                      (nbOverrideSliders - 1) * overrideSliderOffsetY + margin;
+        }
+
+        // mod grid buttons
         for(int x = 0; x < GRID_WIDTH; x++) {
             for(int y = 0; y < GRID_HEIGHT; y++) {
                 UIModSelectorModButton *button = this->getGridButton({x, y});
@@ -926,18 +947,6 @@ void ModSelector::updateLayout() {
             }
         }
 
-        // override sliders (down here because they depend on the mod grid button alignment)
-        const int margin = 10 * dpiScale;
-        const int overrideSliderWidth = Osu::getUIScale(250.0f);
-        const int overrideSliderHeight = 25 * dpiScale;
-        const int overrideSliderOffsetY =
-            ((start.y - this->overrideSliders.size() * overrideSliderHeight) / (this->overrideSliders.size() - 1)) *
-            0.35f;
-        const vec2 overrideSliderStart =
-            vec2(osu->getVirtScreenWidth() / 2 - overrideSliderWidth / 2,
-                 start.y / 2 - (this->overrideSliders.size() * overrideSliderHeight +
-                                (this->overrideSliders.size() - 1) * overrideSliderOffsetY) /
-                                   1.75f);
         for(int i = -1; const auto &ovsl : this->overrideSliders) {
             ++i;
 
@@ -964,7 +973,7 @@ void ModSelector::updateLayout() {
             ovsl.label->setSizeY(overrideSliderHeight);
         }
 
-        // action buttons
+        // action buttons below the mod grid (side by side at the bottom of the screen when stacked)
         float actionMinY =
             start.y + size.y * GRID_HEIGHT + offset.y * (GRID_HEIGHT - 1);  // exact bottom of the mod buttons
         vec2 actionSize = vec2(Osu::getUIScale(448.0f) * uiScale, size.y * 0.75f);
@@ -973,28 +982,41 @@ void ModSelector::updateLayout() {
             osu->getVirtScreenWidth() / 2.0f - actionSize.x / 2.0f,
             actionMinY + (osu->getVirtScreenHeight() - actionMinY) / 2.0f -
                 (actionSize.y * this->actionButtons.size() + actionOffsetY * (this->actionButtons.size() - 1)) / 2.0f);
+        if(stacked) {
+            actionStart.y = osu->getVirtScreenHeight() - margin - actionSize.y;
+        }
+        const f32 stackedActionWidth =
+            (actionSize.x - margin * (this->actionButtons.size() - 1)) / static_cast<f32>(this->actionButtons.size());
         for(int i = -1; auto *actbtn : this->actionButtons) {
             ++i;
 
             actbtn->setVisible(true);
-            actbtn->setPos(actionStart.x, actionStart.y + actionSize.y * i + actionOffsetY * i);
+            if(stacked) {
+                actbtn->setPos(actionStart.x + (stackedActionWidth + margin) * i, actionStart.y);
+            } else {
+                actbtn->setPos(actionStart.x, actionStart.y + actionSize.y * i + actionOffsetY * i);
+            }
             actbtn->onResized();  // HACKHACK: framework, setSize*() does not update string metrics
-            actbtn->setSize(actionSize);
+            actbtn->setSize(stacked ? vec2(stackedActionWidth, actionSize.y) : actionSize);
         }
 
-        // score multiplier info label
-        const float modGridMaxY =
-            start.y + size.y * GRID_HEIGHT + offset.y * (GRID_HEIGHT - 1);  // exact bottom of the mod buttons
-        this->nonSubmittableWarning->setSizeToContent()
-            ->setSize(vec2(osu->getVirtScreenWidth(), 20 * uiScale))
-            ->setPos(
-                0, modGridMaxY + std::abs(actionStart.y - modGridMaxY) / 2 - this->nonSubmittableWarning->getSize().y);
-
+        // score multiplier info label (centered between the mod grid and the action buttons when stacked)
+        const float modGridMaxY = actionMinY;
+        this->nonSubmittableWarning->setSizeToContent()->setSize(vec2(osu->getVirtScreenWidth(), 20 * uiScale));
         static_cast<CBaseUILabel *>(this->scoreMultiplierLabel->setVisible(true))
             ->setSizeToContent()
-            ->setSize(vec2(osu->getVirtScreenWidth(), 30 * uiScale))
-            ->setPos(
+            ->setSize(vec2(osu->getVirtScreenWidth(), 30 * uiScale));
+        if(stacked) {
+            this->scoreMultiplierLabel->setPos(
+                0, std::round((modGridMaxY + actionStart.y - this->scoreMultiplierLabel->getSize().y) / 2.f));
+            this->nonSubmittableWarning->setPos(
+                0, this->scoreMultiplierLabel->getPos().y - this->nonSubmittableWarning->getSize().y);
+        } else {
+            this->nonSubmittableWarning->setPos(
+                0, modGridMaxY + std::abs(actionStart.y - modGridMaxY) / 2 - this->nonSubmittableWarning->getSize().y);
+            this->scoreMultiplierLabel->setPos(
                 0, (this->nonSubmittableWarning->getPos().y + this->nonSubmittableWarning->getSize().y) + 20 * uiScale);
+        }
     } else  // compact in-beatmap mode
     {
         // mod grid buttons

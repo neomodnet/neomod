@@ -766,7 +766,7 @@ AS_CASE(["$host_os"],
     ], [
         emscripten_flags="$emscripten_flags -sPTHREAD_POOL_SIZE=32 -sAUDIO_WORKLET=1 -sWASM_WORKERS=1 -sSTACK_SIZE=1MB -sINITIAL_MEMORY=1536MB"
     ])
-    emscripten_flags="$emscripten_flags -sEXPORTED_RUNTIME_METHODS=callMain,ENV,FS -sINCOMING_MODULE_JS_API=arguments,locateFile,onAbort,onRuntimeInitialized,noInitialRun,print"
+    emscripten_flags="$emscripten_flags -sEXPORTED_RUNTIME_METHODS=callMain,ENV,FS -sINCOMING_MODULE_JS_API=arguments,canvas,locateFile,onAbort,onRuntimeInitialized,noInitialRun,print,setStatus"
 
     NEOMOD_CPPFLAGS="$NEOMOD_CPPFLAGS -U__linux__ -D__EMSCRIPTEN__"
     NEOMOD_COMPFLAGS="$NEOMOD_COMPFLAGS $emscripten_flags"
