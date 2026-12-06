@@ -402,7 +402,6 @@ void AboutScreen::buildChangelog() {
         R"(- Added "AllowSliderTrueEndTint" to skin.ini, to tint "slidertrueend" with the combo color)",
         R"(- Added grouping by date added to the song browser)",
         R"(- Allowed toggling the scoreboard and HUD while paused)",
-        R"(- Dropped Windows XP/Vista support (32-bit builds now require Windows 7))",
         R"(- Fixed F5 in the song browser not reporting beatmaps added by osu!stable)",
         R"(- Fixed old skin sounds not stopping when switching skins)",
         R"(- Fixed various playfield rotation issues (fail animation, playfield_rotation, mirror + HR)",
