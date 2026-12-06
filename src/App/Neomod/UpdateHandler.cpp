@@ -10,6 +10,8 @@
 #include "crypto.h"
 #include "Engine.h"
 #include "File.h"
+#include "Hashing.h"
+#include "ContainerRanges.h"
 #include "NetworkHandler.h"
 #include "SString.h"
 #include "UI.h"
@@ -30,7 +32,46 @@ using enum UpdateHandler::STATUS;
 
 void UpdateHandler::updateCallback() { this->checkForUpdates(true); }
 
-UpdateHandler::UpdateHandler() { cv::cmd::update.setCallback(SA::MakeDelegate<&UpdateHandler::updateCallback>(this)); }
+UpdateHandler::UpdateHandler() {
+    cv::cmd::update.setCallback(SA::MakeDelegate<&UpdateHandler::updateCallback>(this));
+    this->removeFilesLeftBySkinUpdate();
+}
+
+// Workaround for the 45.03 default skin replacement.
+// That update renamed and removed default skin files, but installUpdate() can only add and overwrite files.
+// Some leftovers take priority over the new files (sliderb0.png over sliderb.png, metronomehigh.wav over
+// metronomehigh.ogg), and spinner-top.png is drawn over the new spinner.
+// This runs on the first launch after an update, before the skin is loaded.
+// update.manifest is written by the update server, with one "<sha256>  <path>" line per file in the update.
+void UpdateHandler::removeFilesLeftBySkinUpdate() {
+    const std::string oldExe = Mc::Paths::exe() + ".old";
+    if(!Environment::fileExists(oldExe)) return;
+
+    File manifest("update.manifest");
+    const std::string text = manifest.canRead() ? manifest.readToString() : std::string{};
+
+    constexpr std::string_view skinDir = "materials/default/";
+    Hash::flat::set<std::string, Hash::UnstableStringHash, std::equal_to<>> listed;
+    for(const auto line : SString::split_newlines(text)) {
+        if(line.size() <= 66) continue;
+        const std::string path{line.substr(66)};
+        Environment::deleteFile(path + ".old");
+        listed.insert(path);
+    }
+    Environment::deleteFile("update.manifest.old");
+
+    // default skin files that aren't in the update are stale (unless the manifest is broken and lists none)
+    if(Mc::ranges::any_of(listed, [&](const std::string &path) { return path.starts_with(skinDir); })) {
+        for(const auto &file : Environment::getFilesInFolder(skinDir)) {
+            std::string path = fmt::format("{}{}", skinDir, file);
+            if(listed.contains(path)) continue;
+            debugLog("UpdateHandler: Removing {:s}", path);
+            Environment::deleteFile(path);
+        }
+    }
+
+    Environment::deleteFile(oldExe);
+}
 
 // cancel any in-flight version check/download so its callback can't fire against this destroyed handler
 UpdateHandler::~UpdateHandler() {

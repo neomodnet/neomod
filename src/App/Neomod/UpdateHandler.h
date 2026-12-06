@@ -38,6 +38,8 @@ class UpdateHandler {
     void updateCallback();
 
    private:
+    void removeFilesLeftBySkinUpdate();
+
     // async operation chain
     void onVersionCheckComplete(std::string_view response, bool success, long response_code, bool force_update);
     void onDownloadComplete(std::span<const u8> data, bool success, std::string_view hash);
