@@ -219,16 +219,16 @@ ModSelector::ModSelector() : UIScreen() {
 
     // build override sliders
     const OVERRIDE_SLIDER overrideCS =
-        this->addOverrideSlider(OvrSliderType::CS, _("CS Override"), _("CS:"), &cv::cs_override, 0.0f, 12.5f,
+        this->addOverrideSlider(OvrSliderType::CS, _("CS override"), _("CS:"), &cv::cs_override, 0.0f, 12.5f,
                                 _("Circle Size (higher number = smaller circles)."));
     const OVERRIDE_SLIDER overrideAR =
-        this->addOverrideSlider(OvrSliderType::AR, _("AR Override"), _("AR:"), &cv::ar_override, 0.0f, 12.5f,
+        this->addOverrideSlider(OvrSliderType::AR, _("AR override"), _("AR:"), &cv::ar_override, 0.0f, 12.5f,
                                 _("Approach Rate (higher number = faster circles)."), &cv::ar_override_lock);
     const OVERRIDE_SLIDER overrideOD =
-        this->addOverrideSlider(OvrSliderType::OD, _("OD Override"), _("OD:"), &cv::od_override, 0.0f, 12.5f,
+        this->addOverrideSlider(OvrSliderType::OD, _("OD override"), _("OD:"), &cv::od_override, 0.0f, 12.5f,
                                 _("Overall Difficulty (higher number = harder accuracy)."), &cv::od_override_lock);
     const OVERRIDE_SLIDER overrideHP =
-        this->addOverrideSlider(OvrSliderType::HP, _("HP Override"), _("HP:"), &cv::hp_override, 0.0f, 12.5f,
+        this->addOverrideSlider(OvrSliderType::HP, _("HP override"), _("HP:"), &cv::hp_override, 0.0f, 12.5f,
                                 _("Hit/Health Points (higher number = harder survival)."));
 
     auto changeCallback = SA::MakeDelegate<&ModSelector::onOverrideSliderChange>(this);
@@ -252,7 +252,7 @@ ModSelector::ModSelector() : UIScreen() {
     this->HPSlider->setName("modsel_hp");
 
     const OVERRIDE_SLIDER overrideSpeed =
-        this->addOverrideSlider(OvrSliderType::SPEED, _("Speed/BPM Multiplier"), "x", &cv::speed_override, 0.9f, 2.5f);
+        this->addOverrideSlider(OvrSliderType::SPEED, _("Speed/BPM multiplier"), "", &cv::speed_override, 0.9f, 2.5f);
 
     overrideSpeed.slider->setChangeCallback(SA::MakeDelegate<&ModSelector::onOverrideSliderChange>(this));
     // overrideSpeed.slider->setValue(-1.0f, false);
@@ -262,7 +262,7 @@ ModSelector::ModSelector() : UIScreen() {
     this->speedSlider->setName("modsel_speed");
 
     // build experimental buttons
-    this->addExperimentalLabel(_(" Experimental Mods (!)"));
+    this->addExperimentalLabel(_(" Experimental mods"));
     this->addExperimentalCheckbox(_("Flip Up/Down"),
                                   _("Playfield is flipped upside down (mirrored at horizontal axis)."),
                                   &cv::playfield_mirror_horizontal);
@@ -352,7 +352,7 @@ ModSelector::ModSelector() : UIScreen() {
     this->addBaseUIElement(this->scoreMultiplierLabel);
 
     // build action buttons
-    this->resetModsButton = this->addActionButton(_("1. Reset All Mods"));
+    this->resetModsButton = this->addActionButton(_("1. Reset all mods"));
     this->resetModsButton->setColor(rgb(0xc62b00));
     this->resetModsButton->setClickCallback(SA::MakeDelegate<&ModSelector::resetModsUserInitiated>(this));
     this->closeButton = this->addActionButton(_("2. Close"));
@@ -492,7 +492,7 @@ void ModSelector::updateScoreMultiplierLabelText() {
     else
         this->scoreMultiplierLabel->setTextColor(argb(alpha, 255, 69, 00));
 
-    this->scoreMultiplierLabel->setText(tformat("Score Multiplier: {:.2f}X", scoreMultiplier));
+    this->scoreMultiplierLabel->setText(tformat("Score multiplier: {:.2f}x", scoreMultiplier));
 }
 
 void ModSelector::updateExperimentalButtons() {
@@ -608,7 +608,7 @@ void ModSelector::draw() {
     {
         // draw hint text on left edge of screen
         {
-            const Mc::cstr_view experimentalText = _("Experimental Mods");
+            const Mc::cstr_view experimentalText = _("Experimental mods");
             McFont *experimentalFont = osu->getSubTitleFont();
 
             const float experimentalTextWidth = experimentalFont->getStringWidth(experimentalText);
@@ -1484,32 +1484,17 @@ std::string ModSelector::getOverrideSliderLabelText(const ModSelector::OVERRIDE_
         beatmapValue = active ? 1.f : mapIface->getSpeedMultiplier();
 
         if(!active)
-            newLabelText.append(fmt::format(" {:.4g}", beatmapValue));
+            newLabelText.append(fmt::format("{:.4g}x", beatmapValue));
         else
-            newLabelText.append(fmt::format(" {:.4g} -> {:.4g}", beatmapValue, convarValue));
+            newLabelText.append(fmt::format("{:.4g}x → {:.4g}x", beatmapValue, convarValue));
 
-        newLabelText.append("  (BPM: ");
-
-        int minBPM = beatmap->getMinBPM();
-        int maxBPM = beatmap->getMaxBPM();
-        int mostCommonBPM = beatmap->getMostCommonBPM();
-        int newMinBPM = minBPM * mapIface->getSpeedMultiplier();
-        int newMaxBPM = maxBPM * mapIface->getSpeedMultiplier();
-        int newMostCommonBPM = mostCommonBPM * mapIface->getSpeedMultiplier();
-        if(!active || mapIface->getSpeedMultiplier() == 1.0f) {
-            if(minBPM == maxBPM)
-                newLabelText.append(fmt::format("{}", newMaxBPM));
-            else
-                newLabelText.append(fmt::format("{}-{} ({})", newMinBPM, newMaxBPM, newMostCommonBPM));
-        } else {
-            if(minBPM == maxBPM)
-                newLabelText.append(fmt::format("{} -> {}", maxBPM, newMaxBPM));
-            else
-                newLabelText.append(fmt::format("{}-{} ({}) -> {}-{} ({})", minBPM, maxBPM, mostCommonBPM, newMinBPM,
-                                                newMaxBPM, newMostCommonBPM));
-        }
-
-        newLabelText.append(")");
+        const int minBPM = beatmap->getMinBPM() * mapIface->getSpeedMultiplier();
+        const int maxBPM = beatmap->getMaxBPM() * mapIface->getSpeedMultiplier();
+        const int mostCommonBPM = beatmap->getMostCommonBPM() * mapIface->getSpeedMultiplier();
+        if(minBPM == maxBPM)
+            newLabelText.append(fmt::format("  {} BPM", maxBPM));
+        else
+            newLabelText.append(fmt::format("  {} BPM ({}-{})", mostCommonBPM, minBPM, maxBPM));
     }
 
     // always round beatmapValue to 1 decimal digit, except for the speed slider, and except for non-1.0x speed
@@ -1525,7 +1510,7 @@ std::string ModSelector::getOverrideSliderLabelText(const ModSelector::OVERRIDE_
         if(!active)
             newLabelText.append(fmt::format(" {:.4g}", beatmapValue));
         else
-            newLabelText.append(fmt::format(" {:.4g} -> {:.4g}", beatmapValue, convarValue));
+            newLabelText.append(fmt::format(" {:.4g} → {:.4g}", beatmapValue, convarValue));
     }
 
     return newLabelText;

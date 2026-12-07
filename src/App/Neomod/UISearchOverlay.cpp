@@ -44,7 +44,7 @@ void UISearchOverlay::draw() {
     const float lineHeight = searchTextFont->getHeight();
 
     const std::string_view searchText1 = _("Search: ");
-    const std::string_view searchText2 = _("Type to search!");
+    const std::string_view searchText2 = _("Type to search");
     const std::string_view noMatchesFoundText1 = _("No matches found. Hit ESC to reset.");
     const std::string_view noMatchesFoundText2 = _("Hit ESC to reset.");
     const std::string_view searchingText2 = _("Searching, please wait ...");
@@ -169,21 +169,16 @@ void UISearchOverlay::draw() {
                 g->setColor(Colors::WHITE);
                 g->drawString(searchTextFont, searchingText2);
             } else {
+                const std::string numResultsText = this->iNumFoundResults < 0    ? std::string{noMatchesFoundText2}
+                                                   : this->iNumFoundResults == 0 ? std::string{noMatchesFoundText1}
+                                                   : this->iNumFoundResults == 1
+                                                       ? std::string{_("1 match found")}
+                                                       : tformat("{} matches found", this->iNumFoundResults);
                 g->setColor(Colors::BLACK);
-                g->drawString(searchTextFont, this->iNumFoundResults > -1
-                                                  ? (this->iNumFoundResults > 0
-                                                         ? fmt::format("{:d} match{:s} found!", this->iNumFoundResults,
-                                                                       this->iNumFoundResults == 1 ? "" : "es")
-                                                         : noMatchesFoundText1)
-                                                  : noMatchesFoundText2);
+                g->drawString(searchTextFont, numResultsText);
                 g->translate(-1, -1);
                 g->setColor(Colors::WHITE);
-                g->drawString(searchTextFont, this->iNumFoundResults > -1
-                                                  ? (this->iNumFoundResults > 0
-                                                         ? fmt::format("{:d} match{:s} found!", this->iNumFoundResults,
-                                                                       this->iNumFoundResults == 1 ? "" : "es")
-                                                         : noMatchesFoundText1)
-                                                  : noMatchesFoundText2);
+                g->drawString(searchTextFont, numResultsText);
             }
         }
     }

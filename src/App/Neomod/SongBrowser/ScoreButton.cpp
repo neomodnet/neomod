@@ -777,7 +777,7 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
         this->tooltipLines.emplace_back(fmt::format("Stars: {:.2f} ({:.2f} aim, {:.2f} speed)", sc.ppv2_total_stars,
                                                     sc.ppv2_aim_stars, sc.ppv2_speed_stars));
         this->tooltipLines.emplace_back(fmt::format("Speed: {:.3g}x", sc.mods.speed));
-        this->tooltipLines.emplace_back(fmt::format("CS:{:.4g} AR:{:.4g} OD:{:.4g} HP:{:.4g}", CS, AR, OD, HP));
+        this->tooltipLines.emplace_back(fmt::format("CS: {:.4g} AR: {:.4g} OD: {:.4g} HP: {:.4g}", CS, AR, OD, HP));
         this->tooltipLines.emplace_back(
             fmt::format("Error: {:.2f}ms - {:.2f}ms avg", sc.hitErrorAvgMin, sc.hitErrorAvgMax));
         this->tooltipLines.emplace_back(fmt::format("Unstable Rate: {:.2f}", sc.unstableRate));

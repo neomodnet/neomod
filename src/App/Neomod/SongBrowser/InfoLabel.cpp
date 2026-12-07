@@ -4,6 +4,8 @@
 
 #include <utility>
 
+#include "fmt/format.h"
+
 #include "Keyboard.h"
 #include "SString.h"
 #include "SongBrowser.h"
@@ -321,9 +323,9 @@ std::string InfoLabel::buildSongInfoString() {
 
     const i32 numObjects = map->getNumObjects();
     if(map->getMinBPM() == map->getMaxBPM()) {
-        return tformat("Length: {:02d}:{:02d} BPM: {} Objects: {}", minutes, seconds, maxBPM, numObjects);
+        return tformat("Length: {}:{:02d} BPM: {} Objects: {}", minutes, seconds, maxBPM, numObjects);
     } else {
-        return tformat("Length: {:02d}:{:02d} BPM: {}-{} ({}) Objects: {}", minutes, seconds, minBPM, maxBPM,
+        return tformat("Length: {}:{:02d} BPM: {}-{} ({}) Objects: {}", minutes, seconds, minBPM, maxBPM,
                        mostCommonBPM, numObjects);
     }
 }
@@ -357,6 +359,9 @@ std::string InfoLabel::buildDiffInfoString() {
     const f32 starComparisonEpsilon = 0.01f;
     const bool starsAndModStarsAreEqual = (std::abs(nomodStars - modStars) < starComparisonEpsilon);
 
+    const std::string stars = starsAndModStarsAreEqual ? fmt::format("{:.3g}", nomodStars)
+                                                       : fmt::format("{:.3g} → {:.3g}", nomodStars, modStars);
+
     std::string finalString;
     if(pp_available) {
         const i32 clampedModPp = static_cast<i32>(
@@ -364,16 +369,10 @@ std::string InfoLabel::buildDiffInfoString() {
                              modPp <= static_cast<f32>(std::numeric_limits<i32>::max()))
                                 ? static_cast<i32>(modPp)
                                 : 0));
-        if(starsAndModStarsAreEqual) {
-            finalString = tformat("CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} ({}pp)", CS, AR, OD, HP,
-                                  nomodStars, clampedModPp);
-        } else {
-            finalString = tformat("CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} -> {:.3g} ({}pp)", CS, AR, OD,
-                                  HP, nomodStars, modStars, clampedModPp);
-        }
+        finalString = tformat("CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} ({}pp)", CS, AR, OD, HP, stars,
+                              clampedModPp);
     } else {
-        finalString =
-            tformat("CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} * (??? pp)", CS, AR, OD, HP, nomodStars);
+        finalString = tformat("CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} (??? pp)", CS, AR, OD, HP, stars);
     }
 
     return finalString;

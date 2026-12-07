@@ -436,7 +436,7 @@ void RankingScreen::updateInput(CBaseUIEventCtx &c) {
                 const f32 CS = sc.mods.get_naive_cs(map);
                 const f32 HP = sc.mods.get_naive_hp(map);
 
-                tto->addLine(tformat("CS:{:.2f} AR:{:.2f} OD:{:.2f} HP:{:.2f}", CS, AR, OD, HP));
+                tto->addLine(tformat("CS: {:.2f} AR: {:.2f} OD: {:.2f} HP: {:.2f}", CS, AR, OD, HP));
             }
 
             if(m_impl->sMods.length() > 0) tto->addLine(m_impl->sMods);
@@ -634,7 +634,7 @@ void RankingScreen::setOnlinePanelText() {
                     return;
                 }
                 const bool improved = (stat.after > stat.before) != lowerIsBetter;
-                out.push_back({std::string{label}, fmt::format("{} -> {}", format(stat.before), format(stat.after)),
+                out.push_back({std::string{label}, fmt::format("{} → {}", format(stat.before), format(stat.after)),
                                improved ? rgb(100, 255, 100) : rgb(255, 100, 100)});
             };
             const auto number = [](f64 v) { return SString::thousands((u64)v); };

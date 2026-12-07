@@ -962,7 +962,7 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
     this->scoreBrowser->setScrollResistance(15);
     this->scoreBrowser->setHorizontalClipping(false);
     this->scoreBrowserScoresStillLoadingElement = new IconLabel(Icons::GLOBE, _("Loading..."), 0.4f);
-    this->scoreBrowserNoRecordsSetElement = new IconLabel(Icons::TROPHY, _("No records set!"), 0.6f);
+    this->scoreBrowserNoRecordsSetElement = new IconLabel(Icons::TROPHY, _("No records set"), 0.6f);
     this->scoreBrowser->container.addBaseUIElement(this->scoreBrowserNoRecordsSetElement);
 
     // NOTE: we don't add personalBestContainer to the screen; we draw and update it manually so that
@@ -1096,7 +1096,7 @@ void SongBrowserImpl::draw() {
 
     {
         // draw strain graph of currently selected beatmap
-        // FIXME: ugly, where do we even put this? "No records set!" label or personal best button is in the same spot
+        // FIXME: ugly, where do we even put this? "No records set" label or personal best button is in the same spot
         const bool doDrawStrainGraph = cv::draw_songbrowser_strain_graph.getBool();
         auto *noRecordsSetElem = static_cast<CBaseUILabel *>(this->scoreBrowserNoRecordsSetElement);
         const Color oldNoRecordsSetBG = noRecordsSetElem->getBackgroundColor();
@@ -1170,7 +1170,7 @@ void SongBrowserImpl::draw() {
     if(db->getBeatmapSets().size() == 0) {
         std::string errorMessage1 = _("Invalid osu! folder (or no beatmaps found): ");
         errorMessage1.append(this->sLastOsuFolder);
-        std::string errorMessage2 = _("Go to Options -> osu!folder");
+        std::string errorMessage2 = _("Go to Options > General > osu! folder");
 
         if constexpr(Env::cfg(OS::WASM)) {
             errorMessage1 = _("Drop .osz beatmaps onto this window to import them");
@@ -2740,7 +2740,7 @@ void SongBrowserImpl::rebuildScoreButtons() {
                 scores.push_back(std::move(sc));
             }
 
-            // without online scores, "No records set!" is already displayed in the list
+            // without online scores, "No records set" is already displayed in the list
             pending->personal_best_box = !scores.empty();
         } else {
             Sync::shared_lock lock(db->scores_mtx);

@@ -2068,7 +2068,7 @@ msgid "{:d} ms"
 msgstr "{:d} ms"
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "CS Override"
+msgid "CS override"
 msgstr "CS Geçersiz Kılma"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2080,7 +2080,7 @@ msgid "Circle Size (higher number = smaller circles)."
 msgstr "Daire Boyutu (yüksek sayı = daha küçük daireler)."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "AR Override"
+msgid "AR override"
 msgstr "AR Geçersiz Kılma"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2092,7 +2092,7 @@ msgid "Approach Rate (higher number = faster circles)."
 msgstr "Yaklaşma Hızı (yüksek sayı = daha hızlı daireler)."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "OD Override"
+msgid "OD override"
 msgstr "OD Geçersiz Kılma"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2104,7 +2104,7 @@ msgid "Overall Difficulty (higher number = harder accuracy)."
 msgstr "Genel Zorluk (yüksek sayı = daha zor isabet)."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "HP Override"
+msgid "HP override"
 msgstr "HP Geçersiz Kılma"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2116,12 +2116,12 @@ msgid "Hit/Health Points (higher number = harder survival)."
 msgstr "Can Puanı (yüksek sayı = hayatta kalmak daha zor)."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "Speed/BPM Multiplier"
+msgid "Speed/BPM multiplier"
 msgstr "Hız/BPM Çarpanı"
 
 #: src/App/Neomod/ModSelector.cpp
-msgid " Experimental Mods (!)"
-msgstr " Deneysel Modlar (!)"
+msgid " Experimental mods"
+msgstr " Deneysel Modlar"
 
 #: src/App/Neomod/ModSelector.cpp src/App/Neomod/SongBrowser/ScoreButton.cpp
 msgid "Flip Up/Down"
@@ -2381,7 +2381,7 @@ msgid "WARNING: Score submission will be disabled due to non-vanilla mod selecti
 msgstr "UYARI: Standart dışı mod seçimi nedeniyle skor gönderimi devre dışı kalacak."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "1. Reset All Mods"
+msgid "1. Reset all mods"
 msgstr "1. Tüm Modları Sıfırla"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2478,11 +2478,11 @@ msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
 #, c++-format
-msgid "Score Multiplier: {:.2f}X"
-msgstr "Skor Çarpanı: {:.2f}X"
+msgid "Score multiplier: {:.2f}x"
+msgstr "Skor Çarpanı: {:.2f}x"
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "Experimental Mods"
+msgid "Experimental mods"
 msgstr "Deneysel Modlar"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2520,7 +2520,7 @@ msgid "(turn off \"{}\" in the skin options to change it)"
 msgstr "(değiştirmek için skin seçeneklerinde \"{}\" ayarını kapat)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Let Skins Change Settings"
+msgid "Let skins change settings"
 msgstr "Skinlerin Ayarları Değiştirmesine İzin Ver"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2653,7 +2653,7 @@ msgstr ""
 "Relax/autopilot skorları ağırlıklı pp/isabet hesabına dahil edilsin mi?"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Always show pp instead of score in scorebrowser"
+msgid "Always show pp instead of score in score browser"
 msgstr "Skor listesinde skor yerine her zaman pp göster"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2675,11 +2675,11 @@ msgstr ""
 "(Bir tekrarı izlediğin için veritabanına giren skorlar dahil?)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Songbrowser"
+msgid "Song browser"
 msgstr "Şarkı seçici"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Strain Graph in Songbrowser"
+msgid "Draw strain graph in song browser"
 msgstr "Şarkı seçicide zorlanma grafiğini çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2693,7 +2693,7 @@ msgstr ""
 "(Bkz. osu_hud_scrubbing_timeline_strains_*)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Strain Graph in Scrubbing Timeline"
+msgid "Draw strain graph in scrubbing timeline"
 msgstr "Zaman çizelgesinde zorlanma grafiğini çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2705,7 +2705,7 @@ msgstr ""
 "(Bkz. osu_hud_scrubbing_timeline_strains_*)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Song Buttons Velocity Animation"
+msgid "Song buttons velocity animation"
 msgstr "Şarkı Düğmeleri Hız Animasyonu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2713,7 +2713,7 @@ msgid "If enabled, then song buttons are pushed to the right depending on the sc
 msgstr "Açıksa, şarkı düğmeleri kaydırma hızına göre sağa itilir."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Song Buttons Curved Layout"
+msgid "Song buttons curved layout"
 msgstr "Şarkı Düğmeleri Eğri Düzeni"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2721,7 +2721,7 @@ msgid "If enabled, then song buttons are positioned on a vertically centered cur
 msgstr "Açıksa, şarkı düğmeleri dikey olarak ortalanmış bir eğri üzerine yerleştirilir."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Grade Filtering"
+msgid "Grade filtering"
 msgstr "Derece filtreleme"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2749,7 +2749,7 @@ msgid "Window"
 msgstr "Pencere"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Pause on Focus Loss"
+msgid "Pause on focus loss"
 msgstr "Odak Kaybında Duraklat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2845,7 +2845,7 @@ msgid "Renderer"
 msgstr "Oluşturucu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Renderer"
+msgid "Select renderer"
 msgstr "Oluşturucu Seç"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2857,7 +2857,7 @@ msgid "VSync"
 msgstr "VSync"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "High Priority"
+msgid "High priority"
 msgstr "Yüksek Öncelik"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2865,11 +2865,11 @@ msgid "Sets the game process priority to high"
 msgstr "Oyun işleminin önceliğini yüksek olarak ayarlar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show FPS Counter"
+msgid "Show FPS counter"
 msgstr "FPS Sayacını Göster"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Max Queued Frames"
+msgid "Max queued frames"
 msgstr "Maks. Sıradaki Kare"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2877,11 +2877,11 @@ msgid "Raise for higher fps, decrease for lower latency"
 msgstr "Daha yüksek fps için artır, daha düşük gecikme için azalt"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "FPS Limiter:"
+msgid "FPS limiter:"
 msgstr "FPS Sınırlayıcı:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "FPS Limiter (menus):"
+msgid "FPS limiter (menus):"
 msgstr "FPS Sınırlayıcı (menüler):"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2889,7 +2889,7 @@ msgid "Layout"
 msgstr "Düzen"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Resolution"
+msgid "Select resolution"
 msgstr "Çözünürlük Seç"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2897,11 +2897,11 @@ msgid "Fullscreen"
 msgstr "Tam Ekran"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Minimize On ALT+TAB"
+msgid "Minimize on ALT+TAB"
 msgstr "ALT+TAB ile Simge Durumuna Küçült"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keep Aspect Ratio"
+msgid "Keep aspect ratio"
 msgstr "En Boy Oranını Koru"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2936,11 +2936,11 @@ msgstr "Dikey konum"
 
 #. TRANSLATORS: Global UI scale, to make text bigger on big screens
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "UI Scaling"
+msgid "UI scaling"
 msgstr "Arayüz Ölçekleme"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "DPI Scaling"
+msgid "DPI scaling"
 msgstr "DPI Ölçekleme"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2953,11 +2953,11 @@ msgstr ""
 "Ölçek çarpanı = {} / 96 = {:.2g}x"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "UI Scale:"
+msgid "UI scale:"
 msgstr "Arayüz Ölçeği:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Detail Settings"
+msgid "Detail settings"
 msgstr "Ayrıntı Ayarları"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3023,15 +3023,15 @@ msgstr ""
 "Çizilecek şey azaldığı için performansı biraz artırabilir."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Higher Quality Sliders (!)"
-msgstr "Daha Kaliteli Sliderlar (!)"
+msgid "Higher quality sliders"
+msgstr "Daha Kaliteli Sliderlar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Disable this if your fps drop too low while sliders are visible."
 msgstr "Sliderlar görünürken fps çok düşüyorsa bunu kapat."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Quality"
+msgid "Slider quality"
 msgstr "Slider Kalitesi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3043,11 +3043,11 @@ msgid "Devices"
 msgstr "Cihazlar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Audio Engine"
+msgid "Select audio engine"
 msgstr "Ses Motoru Seç"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Output Device"
+msgid "Select output device"
 msgstr "Çıkış Cihazı Seç"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3085,8 +3085,8 @@ msgstr ""
 "özel modu kapat/aç."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Lower Latency (!)"
-msgstr "Daha Düşük Gecikme (!)"
+msgid "Lower latency"
+msgstr "Daha Düşük Gecikme"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "NOTE: Enabling this may result in audio crackling!"
@@ -3097,7 +3097,7 @@ msgid "WASAPI"
 msgstr "WASAPI"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Low-latency Callbacks"
+msgid "Low-latency callbacks"
 msgstr "Düşük Gecikmeli Geri Çağırmalar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3109,7 +3109,7 @@ msgstr ""
 "(dönem/arabellek boyutu yok sayılır)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Buffer Size:"
+msgid "Buffer size:"
 msgstr "Arabellek Boyutu:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3129,7 +3129,7 @@ msgid "(lower is better, non-wasapi has ~40 ms minimum)"
 msgstr "(düşük olan daha iyi, wasapi olmadan en az ~40 ms)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Exclusive Mode"
+msgid "Exclusive mode"
 msgstr "Özel Mod"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3141,11 +3141,11 @@ msgid "WARNING: Only if you know what you are doing"
 msgstr "UYARI: Yalnızca ne yaptığını biliyorsan"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Period Size:"
+msgid "Period size:"
 msgstr "Dönem Boyutu:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Restart SoundEngine"
+msgid "Restart sound engine"
 msgstr "Ses Motorunu Yeniden Başlat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3177,11 +3177,11 @@ msgid "Effects:"
 msgstr "Efektler:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Offset Adjustment"
+msgid "Offset adjustment"
 msgstr "Ofset Ayarı"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scaled Offset:"
+msgid "Scaled offset:"
 msgstr "Ölçekli Ofset:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3189,7 +3189,7 @@ msgid "Behaves the same as \"Universal Offset\" in osu! (is multiplied by playba
 msgstr "osu!'daki \"Evrensel Ofset\" ile aynı şekilde çalışır (oynatma hızıyla çarpılır)."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unscaled Offset:"
+msgid "Unscaled offset:"
 msgstr "Ölçeksiz Ofset:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3237,7 +3237,7 @@ msgid "To import a skin, just drop the .osk file on this window!"
 msgstr "Bir skin'i içe aktarmak için .osk dosyasını bu pencereye bırak!"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Skin"
+msgid "Select skin"
 msgstr "Skin Seç"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3249,11 +3249,11 @@ msgstr ""
 "Eksik öğeler \"default\" yerine ondan alınır."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Export Skin"
+msgid "Export skin"
 msgstr "Skin'i Dışa Aktar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Open current Skin folder"
+msgid "Open current skin folder"
 msgstr "Mevcut Skin klasörünü aç"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3265,11 +3265,11 @@ msgstr ""
 "exports klasöründe bir .osk dosyasına paketler."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Random Skin"
+msgid "Random skin"
 msgstr "Rastgele Skin"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Reload Skin"
+msgid "Reload skin"
 msgstr "Skin'i Yeniden Yükle"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3297,35 +3297,35 @@ msgstr ""
 "Böyle bir skin kullanılırken bu ayarlar buradan değiştirilemez."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Number Scale:"
+msgid "Number scale:"
 msgstr "Sayı Ölçeği:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitResult Scale:"
-msgstr "HitResult Ölçeği:"
+msgid "Hit result scale:"
+msgstr "Vuruş Sonucu Ölçeği:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Numbers"
+msgid "Draw numbers"
 msgstr "Sayıları Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Approach Circles"
+msgid "Draw approach circles"
 msgstr "Yaklaşma Dairelerini Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Instafade Circles"
+msgid "Instafade circles"
 msgstr "Daireleri Anında Soldur"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Instafade Sliders"
+msgid "Instafade sliders"
 msgstr "Sliderları Anında Soldur"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Storyboards"
+msgid "Draw storyboards"
 msgstr "Storyboard'ları Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Skins"
+msgid "Ignore beatmap skins"
 msgstr "Beatmap Skinlerini Yok Say"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3333,7 +3333,7 @@ msgid "Use your skin's elements and slider colours instead of the ones that come
 msgstr "Beatmap ile gelenler yerine skin'inin öğelerini ve slider renklerini kullan."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Hitsounds"
+msgid "Ignore beatmap hitsounds"
 msgstr "Beatmap Vuruş Seslerini Yok Say"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3341,11 +3341,11 @@ msgid "Use your skin's sounds instead of the ones that come with a beatmap."
 msgstr "Beatmap ile gelenler yerine skin'inin seslerini kullan."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Combo Colors"
+msgid "Ignore beatmap combo colors"
 msgstr "Beatmap Kombo Renklerini Yok Say"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Sample Volume"
+msgid "Ignore beatmap sample volume"
 msgstr "Beatmap Örnek Ses Seviyesini Yok Say"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3373,11 +3373,11 @@ msgid "On very low resolutions (below 1600x900) you can disable this to get smoo
 msgstr "Çok düşük çözünürlüklerde (1600x900 altı) daha pürüzsüz görüntü için bunu kapatabilirsin."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Cursor Trail"
+msgid "Draw cursor trail"
 msgstr "İmleç İzini Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Force Smooth Cursor Trail"
+msgid "Force smooth cursor trail"
 msgstr "Pürüzsüz İmleç İzini Zorla"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3389,7 +3389,7 @@ msgstr ""
 "Bu seçenek tüm skinler için pürüzsüz imleç izini zorlar."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Always draw Cursor Trail"
+msgid "Always draw cursor trail"
 msgstr "İmleç İzini Her Zaman Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3401,11 +3401,11 @@ msgid "Cursor trail spacing:"
 msgstr "İmleç izi aralığı:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Cursor Size:"
+msgid "Cursor size:"
 msgstr "İmleç Boyutu:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Automatic Cursor Size"
+msgid "Automatic cursor size"
 msgstr "Otomatik İmleç Boyutu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3413,19 +3413,19 @@ msgid "Cursor size will adjust based on the CS of the current beatmap."
 msgstr "İmleç boyutu mevcut beatmap'in CS değerine göre ayarlanır."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Border Size"
+msgid "Slider border size"
 msgstr "Slider Kenar Boyutu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Opacity"
+msgid "Slider opacity"
 msgstr "Slider Opaklığı"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Body Opacity"
+msgid "Slider body opacity"
 msgstr "Slider Gövde Opaklığı"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Body Saturation"
+msgid "Slider body saturation"
 msgstr "Slider Gövde Doygunluğu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3441,7 +3441,7 @@ msgstr ""
 "ancak daha kolay özelleştirilir."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Use osu!lazer Slider Style"
+msgid "Use osu!lazer slider style"
 msgstr "osu!lazer Slider Stilini Kullan"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3457,11 +3457,11 @@ msgid "Use combo color as tint for slider border"
 msgstr "Slider kenarı için kombo rengini ton olarak kullan"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Slider End Circle"
+msgid "Draw slider end circle"
 msgstr "Slider Bitiş Dairesini Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw True Slider End"
+msgid "Draw true slider end"
 msgstr "Gerçek Slider Bitişini Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3485,7 +3485,7 @@ msgid "Sensitivity:"
 msgstr "Hassasiyet:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "WARNING: Set Sensitivity to 1 for tablets!"
+msgid "WARNING: Set sensitivity to 1 for tablets!"
 msgstr "UYARI: Tabletler için Hassasiyeti 1 yap!"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3493,12 +3493,12 @@ msgid "Not recommended if you're using a tablet."
 msgstr "Tablet kullanıyorsan önerilmez."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Raw Mouse Input"
+msgid "Raw mouse input"
 msgstr "Ham Fare Girdisi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Hardware Cursor (!)"
-msgstr "Donanım İmleci (!)"
+msgid "Hardware cursor"
+msgstr "Donanım İmleci"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid ""
@@ -3509,7 +3509,7 @@ msgstr ""
 "Yalnızca ham fare girdisi kapalıyken çalışır."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Confine Cursor"
+msgid "Confine cursor"
 msgstr "İmleci Sınırla"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3533,11 +3533,11 @@ msgid "Always"
 msgstr "Her Zaman"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Wheel in Play Mode"
+msgid "Disable mouse wheel in play mode"
 msgstr "Oyunda Fare Tekerleğini Devre Dışı Bırak"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons in Play Mode"
+msgid "Disable mouse buttons in play mode"
 msgstr "Oyunda Fare Tuşlarını Devre Dışı Bırak"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3553,11 +3553,11 @@ msgid "Keyboard"
 msgstr "Klavye"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Raw Keyboard Input"
+msgid "Raw keyboard input"
 msgstr "Ham Klavye Girdisi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Global Media Hotkeys"
+msgid "Global media hotkeys"
 msgstr "Küresel Medya Kısayolları"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3573,7 +3573,7 @@ msgid "Reset all key bindings"
 msgstr "Tüm tuş atamalarını sıfırla"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keys - In-Game"
+msgid "Keys - In-game"
 msgstr "Tuşlar - Oyun İçi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3581,7 +3581,7 @@ msgid "Click"
 msgstr "Tık"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons"
+msgid "Disable mouse buttons"
 msgstr "Fare Tuşlarını Devre Dışı Bırak"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3589,51 +3589,51 @@ msgid "Smoke"
 msgstr "Duman"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Game Pause"
+msgid "Game pause"
 msgstr "Oyunu Duraklat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Skip Cutscene"
-msgstr "Ara Sahneyi Atla"
+msgid "Skip"
+msgstr "Atla"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Toggle Scoreboard"
+msgid "Toggle scoreboard"
 msgstr "Skor Tablosunu Aç/Kapat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scrubbing (+ Click Drag!)"
-msgstr "Sarma (+ Tıklayıp Sürükle!)"
+msgid "Seek (hold and drag)"
+msgstr "Sarma (basılı tut ve sürükle)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Seek -5sec <<<"
-msgstr "Hızlı Geri -5sn <<<"
+msgid "Seek back 5 seconds"
+msgstr "5 saniye geri sar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Seek +5sec >>>"
-msgstr "Hızlı İleri +5sn >>>"
+msgid "Seek forward 5 seconds"
+msgstr "5 saniye ileri sar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Increase Local Song Offset"
+msgid "Increase local song offset"
 msgstr "Yerel Şarkı Ofsetini Artır"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Decrease Local Song Offset"
+msgid "Decrease local song offset"
 msgstr "Yerel Şarkı Ofsetini Azalt"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Retry (hold briefly)"
+msgid "Quick retry (hold briefly)"
 msgstr "Hızlı Tekrar (kısa süre basılı tut)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Save"
+msgid "Quick save"
 msgstr "Hızlı Kaydet"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Load"
+msgid "Quick load"
 msgstr "Hızlı Yükle"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Instant Replay"
+msgid "Instant replay"
 msgstr "Anında Tekrar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3657,35 +3657,35 @@ msgid "Toggle user list"
 msgstr "Kullanıcı listesini aç/kapat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Save Screenshot"
+msgid "Save screenshot"
 msgstr "Ekran Görüntüsü Kaydet"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Increase Volume"
+msgid "Increase volume"
 msgstr "Sesi Artır"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Decrease Volume"
+msgid "Decrease volume"
 msgstr "Sesi Azalt"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Toggle Map Background"
+msgid "Toggle map background"
 msgstr "Harita Arka Planını Aç/Kapat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Boss Key (Minimize)"
+msgid "Boss key (minimize)"
 msgstr "Patron Tuşu (Küçült)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Open Skin Selection Menu"
+msgid "Open skin selection menu"
 msgstr "Skin Seçim Menüsünü Aç"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keys - Song Select"
+msgid "Keys - Song browser"
 msgstr "Tuşlar - Şarkı Seçimi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Toggle Mod Selection Screen"
+msgid "Toggle mod selection screen"
 msgstr "Mod Seçim Ekranını Aç/Kapat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3693,7 +3693,7 @@ msgid "(F1 can not be unbound. This is just an additional key.)"
 msgstr "(F1'in ataması kaldırılamaz. Bu yalnızca ek bir tuştur.)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Random Beatmap"
+msgid "Random beatmap"
 msgstr "Rastgele Beatmap"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3701,7 +3701,7 @@ msgid "(F2 can not be unbound. This is just an additional key.)"
 msgstr "(F2'nin ataması kaldırılamaz. Bu yalnızca ek bir tuştur.)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keys - Mod Select"
+msgid "Keys - Mod selection"
 msgstr "Tuşlar - Mod Seçimi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3753,11 +3753,11 @@ msgid "Score V2"
 msgstr "Score V2"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Background Dim:"
+msgid "Background dim:"
 msgstr "Arka Plan Karartma:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Background Brightness:"
+msgid "Background brightness:"
 msgstr "Arka Plan Parlaklığı:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3777,15 +3777,15 @@ msgid "Show approach circle on first \"Hidden\" object"
 msgstr "İlk \"Hidden\" nesnesinde yaklaşma dairesini göster"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "SuddenDeath restart on miss"
-msgstr "SuddenDeath'te miss olunca yeniden başlat"
+msgid "Sudden Death restart on miss"
+msgstr "Sudden Death'te miss olunca yeniden başlat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Skips the failing animation, and instantly restarts like SS/PF."
 msgstr "Başarısızlık animasyonunu atlar ve SS/PF gibi anında yeniden başlar."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show Skip Button during Intro"
+msgid "Show skip button during intro"
 msgstr "Girişte Atla Düğmesini Göster"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3793,7 +3793,7 @@ msgid "Skip intro to first hitobject."
 msgstr "Girişi ilk nesneye kadar atla."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show Skip Button during Breaks"
+msgid "Show skip button during breaks"
 msgstr "Molalarda Atla Düğmesini Göster"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3805,7 +3805,7 @@ msgid "Mechanics"
 msgstr "Mekanikler"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Kill Player upon Failing"
+msgid "Kill player upon failing"
 msgstr "Başarısız Olunca Oyuncuyu Öldür"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3825,8 +3825,8 @@ msgid "Like NF, but entirely disables HP mechanics. Will block online score subm
 msgstr "NF gibi, ama HP mekaniklerini tamamen kapatır. Çevrimiçi skor gönderimini engeller."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select [Notelock]"
-msgstr "[Notelock] Seç"
+msgid "Select notelock"
+msgstr "Notelock Seç"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Info about different notelock algorithms:"
@@ -3849,35 +3849,35 @@ msgid "Backgrounds"
 msgstr "Arka Planlar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Load Background Images (!)"
-msgstr "Arka Plan Görsellerini Yükle (!)"
+msgid "Load background images"
+msgstr "Arka Plan Görsellerini Yükle"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "NOTE: Disabling this will disable ALL beatmap images everywhere!"
 msgstr "NOT: Bunu kapatmak HER YERDEKİ TÜM beatmap görsellerini kapatır!"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background in Beatmap"
+msgid "Draw background in beatmap"
 msgstr "Beatmap'te Arka Planı Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background in SongBrowser"
+msgid "Draw background in song browser"
 msgstr "Şarkı Seçicide Arka Planı Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "NOTE: You can disable this if you always want menu-background."
+msgid "NOTE: You can disable this if you always want the menu background."
 msgstr "NOT: Her zaman menu-background istiyorsan bunu kapatabilirsin."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background Thumbnails in SongBrowser"
+msgid "Draw background thumbnails in song browser"
 msgstr "Şarkı Seçicide Arka Plan Küçük Resimlerini Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background in Ranking/Results Screen"
+msgid "Draw background in results screen"
 msgstr "Sonuç Ekranında Arka Planı Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Prefer beatmap background in Menu"
+msgid "Prefer beatmap background in menu"
 msgstr "Menüde beatmap arka planını tercih et"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3885,11 +3885,11 @@ msgid "Use the background from the currently playing song, even in the main menu
 msgstr "Ana menüde bile çalan şarkının arka planını kullan."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw menu-background in Menu"
+msgid "Draw menu background in menu"
 msgstr "Menüde menu-background çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw menu-background in SongBrowser"
+msgid "Draw menu background in song browser"
 msgstr "Şarkı Seçicide menu-background çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3897,15 +3897,15 @@ msgid "NOTE: Only applies if \"Draw Background in SongBrowser\" is disabled."
 msgstr "NOT: Yalnızca \"Şarkı Seçicide Arka Planı Çiz\" kapalıysa geçerlidir."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Key Overlay"
+msgid "Key overlay"
 msgstr "Tuş Göstergesi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Key Overlay"
+msgid "Draw key overlay"
 msgstr "Tuş Göstergesini Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Key Overlay Trail"
+msgid "Draw key overlay trail"
 msgstr "Tuş Göstergesi İzini Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3913,15 +3913,15 @@ msgid "Scrolling blocks next to the key overlay, visualizing how long each key w
 msgstr "Tuş göstergesinin yanında, her tuşun ne kadar basılı tutulduğunu gösteren kayan bloklar."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Trail Opacity:"
+msgid "Trail opacity:"
 msgstr "İz Opaklığı:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Trail Speed:"
+msgid "Trail speed:"
 msgstr "İz Hızı:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Trail Fade Distance:"
+msgid "Trail fade distance:"
 msgstr "İz Solma Mesafesi:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3945,7 +3945,7 @@ msgid "Enabled: "
 msgstr "Açık: "
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HUD Elements"
+msgid "HUD elements"
 msgstr "HUD Öğeleri"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3970,32 +3970,32 @@ msgid "Clock"
 msgstr "Saat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar"
-msgstr "HitErrorBar"
+msgid "Hit error bar"
+msgstr "Vuruş hata çubuğu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar UR"
-msgstr "HitErrorBar UR"
+msgid "Hit error bar UR"
+msgstr "Vuruş hata çubuğu UR"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unstable Rate"
+msgid "Unstable rate"
 msgstr "Unstable Rate"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Miss Window on HitErrorBar"
-msgstr "HitErrorBar'da Miss Penceresi"
+msgid "Miss window on hit error bar"
+msgstr "Vuruş hata çubuğunda miss penceresi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Health/HP Bar."
 msgstr "Can/HP Çubuğu."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBar"
-msgstr "ScoreBar"
+msgid "Score bar"
+msgstr "Can çubuğu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBar-bg"
-msgstr "ScoreBar-bg"
+msgid "Score bar background"
+msgstr "Can çubuğu arka planı"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid ""
@@ -4006,15 +4006,15 @@ msgstr ""
 "Aslında yalnızca Can/HP Çubuğunun arka plan görselidir."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBoard in singleplayer"
+msgid "Scoreboard in singleplayer"
 msgstr "Tek oyunculuda Skor Tablosu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBoard in multiplayer"
+msgid "Scoreboard in multiplayer"
 msgstr "Çok oyunculuda Skor Tablosu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scrubbing Timeline"
+msgid "Scrubbing timeline"
 msgstr "Zaman Çizelgesi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4054,7 +4054,7 @@ msgid "Number of misses."
 msgstr "Miss sayısı."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "SliderBreaks"
+msgid "Slider breaks"
 msgstr "SliderBreak"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4070,11 +4070,11 @@ msgid "How many times the current map was retried."
 msgstr "Mevcut haritanın kaç kez tekrar denendiği."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Max Possible Combo"
+msgid "Max possible combo"
 msgstr "Mümkün Maks. Kombo"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Stars*** (Until Now)"
+msgid "Stars*** (until now)"
 msgstr "Yıldız*** (Şimdiye Kadar)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4082,7 +4082,7 @@ msgid "Incrementally updates the star rating (aka \"realtime stars\")."
 msgstr "Yıldız derecesini kademeli olarak günceller (\"gerçek zamanlı yıldız\")."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Stars* (Total)"
+msgid "Stars* (total)"
 msgstr "Yıldız* (Toplam)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4114,7 +4114,7 @@ msgid "Timing window for hitting a 300 (e.g. +-25ms)."
 msgstr "300 almak için zamanlama penceresi (örn. +-25ms)."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Notes Per Second"
+msgid "Notes per second"
 msgstr "Saniye Başına Nota"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4122,7 +4122,7 @@ msgid "How many clicks per second are currently required."
 msgstr "Şu anda saniyede kaç tıklama gerekiyor."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Note Density"
+msgid "Note density"
 msgstr "Nota Yoğunluğu"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4130,7 +4130,7 @@ msgid "How many objects are visible at the same time."
 msgstr "Aynı anda kaç nesne görünüyor."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Accuracy Error"
+msgid "Accuracy error"
 msgstr "İsabet Hatası"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4165,27 +4165,27 @@ msgid "Accuracy:"
 msgstr "İsabet:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar:"
-msgstr "HitErrorBar:"
+msgid "Hit error bar:"
+msgstr "Vuruş hata çubuğu:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar UR:"
-msgstr "HitErrorBar UR:"
+msgid "Hit error bar UR:"
+msgstr "Vuruş hata çubuğu UR:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Clock:"
 msgstr "Saat:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBar:"
-msgstr "ScoreBar:"
+msgid "Score bar:"
+msgstr "Can çubuğu:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBoard:"
+msgid "Scoreboard:"
 msgstr "Skor Tablosu:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Key Overlay:"
+msgid "Key overlay:"
 msgstr "Tuş Göstergesi:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4193,15 +4193,15 @@ msgid "Statistics:"
 msgstr "İstatistikler:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Statistics Offset"
+msgid "Statistics offset"
 msgstr "İstatistik Ofseti"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "X Offset:"
+msgid "X offset:"
 msgstr "X Ofseti:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Y Offset:"
+msgid "Y offset:"
 msgstr "Y Ofseti:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4209,19 +4209,19 @@ msgid "Playfield"
 msgstr "Oyun Alanı"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw FollowPoints"
+msgid "Draw follow points"
 msgstr "FollowPoint'leri Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Correct border relative to the current Circle Size."
+msgid "Correct border relative to the current circle size."
 msgstr "Kenarı mevcut Daire Boyutuna göre düzelt."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Playfield Border"
+msgid "Draw playfield border"
 msgstr "Oyun Alanı Kenarını Çiz"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Border Size:"
+msgid "Border size:"
 msgstr "Kenar Boyutu:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4229,8 +4229,8 @@ msgid "Hitobjects"
 msgstr "Nesneler"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Use Fast Hidden Fading Sliders (!)"
-msgstr "Hızlı Solan Hidden Sliderları Kullan (!)"
+msgid "Use fast Hidden fading sliders"
+msgstr "Hızlı Solan Hidden Sliderları Kullan"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid ""
@@ -4291,11 +4291,11 @@ msgid "FOV:"
 msgstr "FOV:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "FOV (Zoom):"
+msgid "FOV (zoom):"
 msgstr "FOV (Yakınlaştırma):"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Zoom Key Toggle"
+msgid "Zoom key toggle"
 msgstr "Yakınlaştırma Tuşu Aç/Kapat"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4331,7 +4331,7 @@ msgstr ""
 "Cubemap düzeni için skybox_example.png'ye bak."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Background Opacity"
+msgid "Background opacity"
 msgstr "Arka Plan Opaklığı"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4347,16 +4347,16 @@ msgid "cm per 360:"
 msgstr "360 başına cm:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Invert Vertical"
+msgid "Invert vertical"
 msgstr "Dikeyi Ters Çevir"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Invert Horizontal"
+msgid "Invert horizontal"
 msgstr "Yatayı Ters Çevir"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Tablet/Absolute Mode (!)"
-msgstr "Tablet/Mutlak Mod (!)"
+msgid "Tablet/absolute mode"
+msgstr "Tablet/Mutlak Mod"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid ""
@@ -4377,15 +4377,15 @@ msgid "Why"
 msgstr "Neden"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Rainbow Circles"
+msgid "Rainbow circles"
 msgstr "Gökkuşağı Daireler"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Rainbow Sliders"
+msgid "Rainbow sliders"
 msgstr "Gökkuşağı Sliderlar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Rainbow Numbers"
+msgid "Rainbow numbers"
 msgstr "Gökkuşağı Sayılar"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4409,7 +4409,7 @@ msgid "Screenshots"
 msgstr "Ekran Görüntüleri"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Crop Screenshots"
+msgid "Crop screenshots"
 msgstr "Ekran Görüntülerini Kırp"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4421,7 +4421,7 @@ msgstr ""
 "letterbox çözünürlüğüne kırp."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Copy Screenshots to Clipboard"
+msgid "Copy screenshots to clipboard"
 msgstr "Ekran Görüntülerini Panoya Kopyala"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4434,16 +4434,16 @@ msgstr ""
 
 #. TRANSLATORS: Subsection with options for main menu tips and social media links
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Nags"
-msgstr "Hatırlatmalar"
+msgid "Main menu"
+msgstr "Ana menü"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show Main Menu Tips"
+msgid "Show main menu tips"
 msgstr "Ana Menü İpuçlarını Göster"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Hide Discord/X Links"
-msgstr "Discord/X Bağlantılarını Gizle"
+msgid "Hide social links"
+msgstr "Sosyal bağlantıları gizle"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Import/Reset"
@@ -4780,8 +4780,8 @@ msgstr "Hız: {:.3g}x"
 
 #: src/App/Neomod/RankingScreen.cpp
 #, c++-format
-msgid "CS:{:.2f} AR:{:.2f} OD:{:.2f} HP:{:.2f}"
-msgstr "CS:{:.2f} AR:{:.2f} OD:{:.2f} HP:{:.2f}"
+msgid "CS: {:.2f} AR: {:.2f} OD: {:.2f} HP: {:.2f}"
+msgstr "CS: {:.2f} AR: {:.2f} OD: {:.2f} HP: {:.2f}"
 
 #: src/App/Neomod/RankingScreen.cpp src/App/Neomod/SongBrowser/ScoreButton.cpp
 #, c++-format
@@ -5077,28 +5077,23 @@ msgstr "İndirmek için tıkla"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {:02d}:{:02d} BPM: {} Objects: {}"
-msgstr "Süre: {:02d}:{:02d} BPM: {} Nesne: {}"
+msgid "Length: {}:{:02d} BPM: {} Objects: {}"
+msgstr "Süre: {}:{:02d} BPM: {} Nesne: {}"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {:02d}:{:02d} BPM: {}-{} ({}) Objects: {}"
-msgstr "Süre: {:02d}:{:02d} BPM: {}-{} ({}) Nesne: {}"
+msgid "Length: {}:{:02d} BPM: {}-{} ({}) Objects: {}"
+msgstr "Süre: {}:{:02d} BPM: {}-{} ({}) Nesne: {}"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} ({}pp)"
-msgstr "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Yıldız:{:.3g} ({}pp)"
+msgid "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} ({}pp)"
+msgstr "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Yıldız: {} ({}pp)"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} -> {:.3g} ({}pp)"
-msgstr "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Yıldız:{:.3g} -> {:.3g} ({}pp)"
-
-#: src/App/Neomod/SongBrowser/InfoLabel.cpp
-#, c++-format
-msgid "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} * (??? pp)"
-msgstr "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Yıldız:{:.3g} * (??? pp)"
+msgid "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} (??? pp)"
+msgstr "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Yıldız: {} (??? pp)"
 
 #: src/App/Neomod/SongBrowser/ScoreButton.cpp
 msgid "Submitting..."
@@ -5212,8 +5207,8 @@ msgid "Loading..."
 msgstr "Yükleniyor..."
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "No records set!"
-msgstr "Rekor yok!"
+msgid "No records set"
+msgstr "Rekor yok"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Personal Best"
@@ -5224,8 +5219,8 @@ msgid "Invalid osu! folder (or no beatmaps found): "
 msgstr "Geçersiz osu! klasörü (veya beatmap bulunamadı): "
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Go to Options -> osu!folder"
-msgstr "Seçenekler -> osu! klasörü'ne git"
+msgid "Go to Options > General > osu! folder"
+msgstr "Seçenekler > Genel > osu! klasörü'ne git"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Drop .osz beatmaps onto this window to import them"
@@ -5457,8 +5452,8 @@ msgid "Search: "
 msgstr "Ara: "
 
 #: src/App/Neomod/UISearchOverlay.cpp
-msgid "Type to search!"
-msgstr "Aramak için yaz!"
+msgid "Type to search"
+msgstr "Aramak için yaz"
 
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "No matches found. Hit ESC to reset."
@@ -5471,6 +5466,15 @@ msgstr "Sıfırlamak için ESC'ye bas."
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "Searching, please wait ..."
 msgstr "Aranıyor, lütfen bekle ..."
+
+#: src/App/Neomod/UISearchOverlay.cpp
+msgid "1 match found"
+msgstr "1 sonuç bulundu"
+
+#: src/App/Neomod/UISearchOverlay.cpp
+#, c++-format
+msgid "{} matches found"
+msgstr "{} sonuç bulundu"
 
 #: src/App/Neomod/UIUserContextMenu.cpp
 msgid "Switch User:"

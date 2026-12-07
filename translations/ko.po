@@ -2068,7 +2068,7 @@ msgid "{:d} ms"
 msgstr "{:d} ms"
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "CS Override"
+msgid "CS override"
 msgstr "CS 강제 설정"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2080,7 +2080,7 @@ msgid "Circle Size (higher number = smaller circles)."
 msgstr "서클 크기 (숫자가 클수록 서클이 작아짐)."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "AR Override"
+msgid "AR override"
 msgstr "AR 강제 설정"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2092,7 +2092,7 @@ msgid "Approach Rate (higher number = faster circles)."
 msgstr "어프로치 속도 (숫자가 클수록 서클이 빨라짐)."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "OD Override"
+msgid "OD override"
 msgstr "OD 강제 설정"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2104,7 +2104,7 @@ msgid "Overall Difficulty (higher number = harder accuracy)."
 msgstr "전체 난이도 (숫자가 클수록 정확도가 어려워짐)."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "HP Override"
+msgid "HP override"
 msgstr "HP 강제 설정"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2116,12 +2116,12 @@ msgid "Hit/Health Points (higher number = harder survival)."
 msgstr "체력 (숫자가 클수록 버티기 어려워짐)."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "Speed/BPM Multiplier"
+msgid "Speed/BPM multiplier"
 msgstr "속도/BPM 배율"
 
 #: src/App/Neomod/ModSelector.cpp
-msgid " Experimental Mods (!)"
-msgstr " 실험적 모드 (!)"
+msgid " Experimental mods"
+msgstr " 실험적 모드"
 
 #: src/App/Neomod/ModSelector.cpp src/App/Neomod/SongBrowser/ScoreButton.cpp
 msgid "Flip Up/Down"
@@ -2381,7 +2381,7 @@ msgid "WARNING: Score submission will be disabled due to non-vanilla mod selecti
 msgstr "경고: 기본이 아닌 모드를 선택했으므로 점수 제출이 비활성화됩니다."
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "1. Reset All Mods"
+msgid "1. Reset all mods"
 msgstr "1. 모든 모드 초기화"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2478,11 +2478,11 @@ msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
 #, c++-format
-msgid "Score Multiplier: {:.2f}X"
-msgstr "점수 배율: {:.2f}X"
+msgid "Score multiplier: {:.2f}x"
+msgstr "점수 배율: {:.2f}x"
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "Experimental Mods"
+msgid "Experimental mods"
 msgstr "실험적 모드"
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2520,7 +2520,7 @@ msgid "(turn off \"{}\" in the skin options to change it)"
 msgstr "(바꾸려면 스킨 설정에서 \"{}\"을(를) 끄세요)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Let Skins Change Settings"
+msgid "Let skins change settings"
 msgstr "스킨이 설정을 바꾸도록 허용"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2653,7 +2653,7 @@ msgstr ""
 "relax/autopilot 점수를 가중 pp/정확도 계산에 포함할까요?"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Always show pp instead of score in scorebrowser"
+msgid "Always show pp instead of score in score browser"
 msgstr "점수 목록에서 항상 점수 대신 pp 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2675,11 +2675,11 @@ msgstr ""
 "(리플레이를 봐서 데이터베이스에 들어온 점수까지 포함?)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Songbrowser"
+msgid "Song browser"
 msgstr "곡 선택"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Strain Graph in Songbrowser"
+msgid "Draw strain graph in song browser"
 msgstr "곡 선택 화면에 스트레인 그래프 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2693,7 +2693,7 @@ msgstr ""
 "(osu_hud_scrubbing_timeline_strains_* 참고)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Strain Graph in Scrubbing Timeline"
+msgid "Draw strain graph in scrubbing timeline"
 msgstr "타임라인에 스트레인 그래프 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2705,7 +2705,7 @@ msgstr ""
 "(osu_hud_scrubbing_timeline_strains_* 참고)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Song Buttons Velocity Animation"
+msgid "Song buttons velocity animation"
 msgstr "곡 버튼 속도 애니메이션"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2713,7 +2713,7 @@ msgid "If enabled, then song buttons are pushed to the right depending on the sc
 msgstr "켜면 스크롤 속도에 따라 곡 버튼이 오른쪽으로 밀려납니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Song Buttons Curved Layout"
+msgid "Song buttons curved layout"
 msgstr "곡 버튼 곡선 배치"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2721,7 +2721,7 @@ msgid "If enabled, then song buttons are positioned on a vertically centered cur
 msgstr "켜면 곡 버튼이 세로 중앙에 맞춘 곡선 위에 배치됩니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Grade Filtering"
+msgid "Grade filtering"
 msgstr "등급 필터"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2749,7 +2749,7 @@ msgid "Window"
 msgstr "창"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Pause on Focus Loss"
+msgid "Pause on focus loss"
 msgstr "포커스를 잃으면 일시 정지"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2845,7 +2845,7 @@ msgid "Renderer"
 msgstr "렌더러"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Renderer"
+msgid "Select renderer"
 msgstr "렌더러 선택"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2857,7 +2857,7 @@ msgid "VSync"
 msgstr "수직 동기화"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "High Priority"
+msgid "High priority"
 msgstr "높은 우선순위"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2865,11 +2865,11 @@ msgid "Sets the game process priority to high"
 msgstr "게임 프로세스 우선순위를 높음으로 설정합니다"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show FPS Counter"
+msgid "Show FPS counter"
 msgstr "FPS 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Max Queued Frames"
+msgid "Max queued frames"
 msgstr "최대 대기 프레임"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2877,11 +2877,11 @@ msgid "Raise for higher fps, decrease for lower latency"
 msgstr "올리면 fps가 높아지고, 내리면 지연이 줄어듭니다"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "FPS Limiter:"
+msgid "FPS limiter:"
 msgstr "FPS 제한:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "FPS Limiter (menus):"
+msgid "FPS limiter (menus):"
 msgstr "FPS 제한 (메뉴):"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2889,7 +2889,7 @@ msgid "Layout"
 msgstr "레이아웃"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Resolution"
+msgid "Select resolution"
 msgstr "해상도 선택"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2897,11 +2897,11 @@ msgid "Fullscreen"
 msgstr "전체 화면"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Minimize On ALT+TAB"
+msgid "Minimize on ALT+TAB"
 msgstr "ALT+TAB 시 최소화"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keep Aspect Ratio"
+msgid "Keep aspect ratio"
 msgstr "화면 비율 유지"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2936,11 +2936,11 @@ msgstr "세로 위치"
 
 #. TRANSLATORS: Global UI scale, to make text bigger on big screens
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "UI Scaling"
+msgid "UI scaling"
 msgstr "UI 크기 조절"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "DPI Scaling"
+msgid "DPI scaling"
 msgstr "DPI 크기 조절"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2953,11 +2953,11 @@ msgstr ""
 "배율 = {} / 96 = {:.2g}x"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "UI Scale:"
+msgid "UI scale:"
 msgstr "UI 크기:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Detail Settings"
+msgid "Detail settings"
 msgstr "세부 설정"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3023,15 +3023,15 @@ msgstr ""
 "그릴 것이 줄어들어 성능이 약간 좋아질 수 있습니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Higher Quality Sliders (!)"
-msgstr "고품질 슬라이더 (!)"
+msgid "Higher quality sliders"
+msgstr "고품질 슬라이더"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Disable this if your fps drop too low while sliders are visible."
 msgstr "슬라이더가 보일 때 fps가 너무 떨어지면 끄세요."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Quality"
+msgid "Slider quality"
 msgstr "슬라이더 품질"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3043,11 +3043,11 @@ msgid "Devices"
 msgstr "장치"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Audio Engine"
+msgid "Select audio engine"
 msgstr "오디오 엔진 선택"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Output Device"
+msgid "Select output device"
 msgstr "출력 장치 선택"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3085,8 +3085,8 @@ msgstr ""
 "독점 모드를 끄고 켭니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Lower Latency (!)"
-msgstr "낮은 지연 (!)"
+msgid "Lower latency"
+msgstr "낮은 지연"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "NOTE: Enabling this may result in audio crackling!"
@@ -3097,7 +3097,7 @@ msgid "WASAPI"
 msgstr "WASAPI"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Low-latency Callbacks"
+msgid "Low-latency callbacks"
 msgstr "저지연 콜백"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3109,7 +3109,7 @@ msgstr ""
 "(주기/버퍼 크기는 무시됨)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Buffer Size:"
+msgid "Buffer size:"
 msgstr "버퍼 크기:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3129,7 +3129,7 @@ msgid "(lower is better, non-wasapi has ~40 ms minimum)"
 msgstr "(낮을수록 좋음, wasapi가 아니면 최소 ~40 ms)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Exclusive Mode"
+msgid "Exclusive mode"
 msgstr "독점 모드"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3141,11 +3141,11 @@ msgid "WARNING: Only if you know what you are doing"
 msgstr "경고: 무엇을 하는지 아는 경우에만"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Period Size:"
+msgid "Period size:"
 msgstr "주기 크기:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Restart SoundEngine"
+msgid "Restart sound engine"
 msgstr "사운드 엔진 재시작"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3177,11 +3177,11 @@ msgid "Effects:"
 msgstr "효과음:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Offset Adjustment"
+msgid "Offset adjustment"
 msgstr "오프셋 조정"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scaled Offset:"
+msgid "Scaled offset:"
 msgstr "배율 적용 오프셋:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3189,7 +3189,7 @@ msgid "Behaves the same as \"Universal Offset\" in osu! (is multiplied by playba
 msgstr "osu!의 \"전역 오프셋\"과 같게 동작합니다 (재생 속도가 곱해짐)."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unscaled Offset:"
+msgid "Unscaled offset:"
 msgstr "배율 미적용 오프셋:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3237,7 +3237,7 @@ msgid "To import a skin, just drop the .osk file on this window!"
 msgstr "스킨을 가져오려면 .osk 파일을 이 창에 끌어다 놓으세요!"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Skin"
+msgid "Select skin"
 msgstr "스킨 선택"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3249,11 +3249,11 @@ msgstr ""
 "없는 요소는 \"default\" 대신 그 스킨에서 가져옵니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Export Skin"
+msgid "Export skin"
 msgstr "스킨 내보내기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Open current Skin folder"
+msgid "Open current skin folder"
 msgstr "현재 스킨 폴더 열기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3265,11 +3265,11 @@ msgstr ""
 "exports 폴더에 .osk 파일로 묶습니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Random Skin"
+msgid "Random skin"
 msgstr "무작위 스킨"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Reload Skin"
+msgid "Reload skin"
 msgstr "스킨 다시 불러오기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3297,35 +3297,35 @@ msgstr ""
 "그런 스킨을 사용하는 동안에는 여기서 해당 설정을 바꿀 수 없습니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Number Scale:"
+msgid "Number scale:"
 msgstr "숫자 크기:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitResult Scale:"
+msgid "Hit result scale:"
 msgstr "판정 결과 크기:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Numbers"
+msgid "Draw numbers"
 msgstr "숫자 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Approach Circles"
+msgid "Draw approach circles"
 msgstr "어프로치 서클 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Instafade Circles"
+msgid "Instafade circles"
 msgstr "서클 즉시 사라짐"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Instafade Sliders"
+msgid "Instafade sliders"
 msgstr "슬라이더 즉시 사라짐"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Storyboards"
+msgid "Draw storyboards"
 msgstr "스토리보드 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Skins"
+msgid "Ignore beatmap skins"
 msgstr "비트맵 스킨 무시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3333,7 +3333,7 @@ msgid "Use your skin's elements and slider colours instead of the ones that come
 msgstr "비트맵에 포함된 것 대신 내 스킨의 요소와 슬라이더 색을 사용합니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Hitsounds"
+msgid "Ignore beatmap hitsounds"
 msgstr "비트맵 히트사운드 무시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3341,11 +3341,11 @@ msgid "Use your skin's sounds instead of the ones that come with a beatmap."
 msgstr "비트맵에 포함된 것 대신 내 스킨의 소리를 사용합니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Combo Colors"
+msgid "Ignore beatmap combo colors"
 msgstr "비트맵 콤보 색 무시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Sample Volume"
+msgid "Ignore beatmap sample volume"
 msgstr "비트맵 샘플 음량 무시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3373,11 +3373,11 @@ msgid "On very low resolutions (below 1600x900) you can disable this to get smoo
 msgstr "매우 낮은 해상도(1600x900 미만)에서는 끄면 더 부드럽게 보입니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Cursor Trail"
+msgid "Draw cursor trail"
 msgstr "커서 꼬리 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Force Smooth Cursor Trail"
+msgid "Force smooth cursor trail"
 msgstr "부드러운 커서 꼬리 강제"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3389,7 +3389,7 @@ msgstr ""
 "이 옵션은 모든 스킨에서 부드러운 커서 꼬리를 강제로 켭니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Always draw Cursor Trail"
+msgid "Always draw cursor trail"
 msgstr "항상 커서 꼬리 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3401,11 +3401,11 @@ msgid "Cursor trail spacing:"
 msgstr "커서 꼬리 간격:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Cursor Size:"
+msgid "Cursor size:"
 msgstr "커서 크기:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Automatic Cursor Size"
+msgid "Automatic cursor size"
 msgstr "자동 커서 크기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3413,19 +3413,19 @@ msgid "Cursor size will adjust based on the CS of the current beatmap."
 msgstr "현재 비트맵의 CS에 맞춰 커서 크기를 조절합니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Border Size"
+msgid "Slider border size"
 msgstr "슬라이더 테두리 크기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Opacity"
+msgid "Slider opacity"
 msgstr "슬라이더 불투명도"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Body Opacity"
+msgid "Slider body opacity"
 msgstr "슬라이더 몸체 불투명도"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Body Saturation"
+msgid "Slider body saturation"
 msgstr "슬라이더 몸체 채도"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3441,7 +3441,7 @@ msgstr ""
 "사용자 지정이 더 쉽습니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Use osu!lazer Slider Style"
+msgid "Use osu!lazer slider style"
 msgstr "osu!lazer 슬라이더 스타일 사용"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3457,11 +3457,11 @@ msgid "Use combo color as tint for slider border"
 msgstr "슬라이더 테두리에 콤보 색 입히기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Slider End Circle"
+msgid "Draw slider end circle"
 msgstr "슬라이더 끝 서클 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw True Slider End"
+msgid "Draw true slider end"
 msgstr "실제 슬라이더 끝 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3485,7 +3485,7 @@ msgid "Sensitivity:"
 msgstr "감도:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "WARNING: Set Sensitivity to 1 for tablets!"
+msgid "WARNING: Set sensitivity to 1 for tablets!"
 msgstr "경고: 태블릿은 감도를 1로 설정하세요!"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3493,12 +3493,12 @@ msgid "Not recommended if you're using a tablet."
 msgstr "태블릿을 사용한다면 권장하지 않습니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Raw Mouse Input"
+msgid "Raw mouse input"
 msgstr "마우스 원시 입력"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Hardware Cursor (!)"
-msgstr "하드웨어 커서 (!)"
+msgid "Hardware cursor"
+msgstr "하드웨어 커서"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid ""
@@ -3509,7 +3509,7 @@ msgstr ""
 "마우스 원시 입력이 꺼져 있을 때만 작동합니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Confine Cursor"
+msgid "Confine cursor"
 msgstr "커서 가두기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3533,11 +3533,11 @@ msgid "Always"
 msgstr "항상"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Wheel in Play Mode"
+msgid "Disable mouse wheel in play mode"
 msgstr "플레이 중 마우스 휠 비활성화"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons in Play Mode"
+msgid "Disable mouse buttons in play mode"
 msgstr "플레이 중 마우스 버튼 비활성화"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3553,11 +3553,11 @@ msgid "Keyboard"
 msgstr "키보드"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Raw Keyboard Input"
+msgid "Raw keyboard input"
 msgstr "키보드 원시 입력"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Global Media Hotkeys"
+msgid "Global media hotkeys"
 msgstr "전역 미디어 단축키"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3573,7 +3573,7 @@ msgid "Reset all key bindings"
 msgstr "모든 키 설정 초기화"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keys - In-Game"
+msgid "Keys - In-game"
 msgstr "키 - 게임 내"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3581,7 +3581,7 @@ msgid "Click"
 msgstr "클릭"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons"
+msgid "Disable mouse buttons"
 msgstr "마우스 버튼 비활성화"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3589,51 +3589,51 @@ msgid "Smoke"
 msgstr "연기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Game Pause"
+msgid "Game pause"
 msgstr "게임 일시 정지"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Skip Cutscene"
-msgstr "컷신 건너뛰기"
+msgid "Skip"
+msgstr "건너뛰기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Toggle Scoreboard"
+msgid "Toggle scoreboard"
 msgstr "스코어보드 표시/숨기기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scrubbing (+ Click Drag!)"
-msgstr "탐색 (+ 클릭 후 드래그!)"
+msgid "Seek (hold and drag)"
+msgstr "탐색 (누른 채 드래그)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Seek -5sec <<<"
-msgstr "빠른 탐색 -5초 <<<"
+msgid "Seek back 5 seconds"
+msgstr "5초 뒤로"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Seek +5sec >>>"
-msgstr "빠른 탐색 +5초 >>>"
+msgid "Seek forward 5 seconds"
+msgstr "5초 앞으로"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Increase Local Song Offset"
+msgid "Increase local song offset"
 msgstr "곡 로컬 오프셋 증가"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Decrease Local Song Offset"
+msgid "Decrease local song offset"
 msgstr "곡 로컬 오프셋 감소"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Retry (hold briefly)"
+msgid "Quick retry (hold briefly)"
 msgstr "빠른 재시작 (잠깐 누르기)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Save"
+msgid "Quick save"
 msgstr "빠른 저장"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Load"
+msgid "Quick load"
 msgstr "빠른 불러오기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Instant Replay"
+msgid "Instant replay"
 msgstr "즉시 리플레이"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3657,35 +3657,35 @@ msgid "Toggle user list"
 msgstr "사용자 목록 표시/숨기기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Save Screenshot"
+msgid "Save screenshot"
 msgstr "스크린샷 저장"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Increase Volume"
+msgid "Increase volume"
 msgstr "음량 높이기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Decrease Volume"
+msgid "Decrease volume"
 msgstr "음량 낮추기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Toggle Map Background"
+msgid "Toggle map background"
 msgstr "맵 배경 표시/숨기기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Boss Key (Minimize)"
+msgid "Boss key (minimize)"
 msgstr "보스 키 (최소화)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Open Skin Selection Menu"
+msgid "Open skin selection menu"
 msgstr "스킨 선택 메뉴 열기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keys - Song Select"
+msgid "Keys - Song browser"
 msgstr "키 - 곡 선택"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Toggle Mod Selection Screen"
+msgid "Toggle mod selection screen"
 msgstr "모드 선택 화면 표시/숨기기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3693,7 +3693,7 @@ msgid "(F1 can not be unbound. This is just an additional key.)"
 msgstr "(F1은 해제할 수 없습니다. 추가 키일 뿐입니다.)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Random Beatmap"
+msgid "Random beatmap"
 msgstr "무작위 비트맵"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3701,7 +3701,7 @@ msgid "(F2 can not be unbound. This is just an additional key.)"
 msgstr "(F2는 해제할 수 없습니다. 추가 키일 뿐입니다.)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keys - Mod Select"
+msgid "Keys - Mod selection"
 msgstr "키 - 모드 선택"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3753,11 +3753,11 @@ msgid "Score V2"
 msgstr "Score V2"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Background Dim:"
+msgid "Background dim:"
 msgstr "배경 어둡게:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Background Brightness:"
+msgid "Background brightness:"
 msgstr "배경 밝기:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3777,15 +3777,15 @@ msgid "Show approach circle on first \"Hidden\" object"
 msgstr "첫 번째 \"Hidden\" 오브젝트에 어프로치 서클 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "SuddenDeath restart on miss"
-msgstr "SuddenDeath 미스 시 재시작"
+msgid "Sudden Death restart on miss"
+msgstr "Sudden Death 미스 시 재시작"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Skips the failing animation, and instantly restarts like SS/PF."
 msgstr "실패 애니메이션을 건너뛰고 SS/PF처럼 바로 재시작합니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show Skip Button during Intro"
+msgid "Show skip button during intro"
 msgstr "인트로에서 건너뛰기 버튼 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3793,7 +3793,7 @@ msgid "Skip intro to first hitobject."
 msgstr "첫 오브젝트까지 인트로를 건너뜁니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show Skip Button during Breaks"
+msgid "Show skip button during breaks"
 msgstr "휴식 구간에서 건너뛰기 버튼 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3805,7 +3805,7 @@ msgid "Mechanics"
 msgstr "메커니즘"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Kill Player upon Failing"
+msgid "Kill player upon failing"
 msgstr "실패 시 플레이어 사망"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3825,8 +3825,8 @@ msgid "Like NF, but entirely disables HP mechanics. Will block online score subm
 msgstr "NF와 비슷하지만 HP 메커니즘을 완전히 끕니다. 온라인 점수 제출이 막힙니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select [Notelock]"
-msgstr "[노트락] 선택"
+msgid "Select notelock"
+msgstr "노트락 선택"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Info about different notelock algorithms:"
@@ -3849,35 +3849,35 @@ msgid "Backgrounds"
 msgstr "배경"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Load Background Images (!)"
-msgstr "배경 이미지 불러오기 (!)"
+msgid "Load background images"
+msgstr "배경 이미지 불러오기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "NOTE: Disabling this will disable ALL beatmap images everywhere!"
 msgstr "참고: 끄면 모든 곳의 비트맵 이미지가 전부 꺼집니다!"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background in Beatmap"
+msgid "Draw background in beatmap"
 msgstr "비트맵에서 배경 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background in SongBrowser"
+msgid "Draw background in song browser"
 msgstr "곡 선택 화면에서 배경 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "NOTE: You can disable this if you always want menu-background."
+msgid "NOTE: You can disable this if you always want the menu background."
 msgstr "참고: 항상 menu-background를 원한다면 끌 수 있습니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background Thumbnails in SongBrowser"
+msgid "Draw background thumbnails in song browser"
 msgstr "곡 선택 화면에서 배경 썸네일 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background in Ranking/Results Screen"
+msgid "Draw background in results screen"
 msgstr "결과 화면에서 배경 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Prefer beatmap background in Menu"
+msgid "Prefer beatmap background in menu"
 msgstr "메뉴에서 비트맵 배경 우선"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3885,11 +3885,11 @@ msgid "Use the background from the currently playing song, even in the main menu
 msgstr "메인 메뉴에서도 재생 중인 곡의 배경을 사용합니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw menu-background in Menu"
+msgid "Draw menu background in menu"
 msgstr "메뉴에서 menu-background 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw menu-background in SongBrowser"
+msgid "Draw menu background in song browser"
 msgstr "곡 선택 화면에서 menu-background 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3897,15 +3897,15 @@ msgid "NOTE: Only applies if \"Draw Background in SongBrowser\" is disabled."
 msgstr "참고: \"곡 선택 화면에서 배경 표시\"가 꺼져 있을 때만 적용됩니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Key Overlay"
+msgid "Key overlay"
 msgstr "키 오버레이"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Key Overlay"
+msgid "Draw key overlay"
 msgstr "키 오버레이 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Key Overlay Trail"
+msgid "Draw key overlay trail"
 msgstr "키 오버레이 꼬리 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3913,15 +3913,15 @@ msgid "Scrolling blocks next to the key overlay, visualizing how long each key w
 msgstr "키 오버레이 옆에 흐르는 블록으로 각 키를 얼마나 오래 눌렀는지 보여 줍니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Trail Opacity:"
+msgid "Trail opacity:"
 msgstr "꼬리 불투명도:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Trail Speed:"
+msgid "Trail speed:"
 msgstr "꼬리 속도:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Trail Fade Distance:"
+msgid "Trail fade distance:"
 msgstr "꼬리 사라짐 거리:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3945,7 +3945,7 @@ msgid "Enabled: "
 msgstr "켜짐: "
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HUD Elements"
+msgid "HUD elements"
 msgstr "HUD 요소"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3970,32 +3970,32 @@ msgid "Clock"
 msgstr "시계"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar"
-msgstr "HitErrorBar"
+msgid "Hit error bar"
+msgstr "히트 오차 막대"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar UR"
-msgstr "HitErrorBar UR"
+msgid "Hit error bar UR"
+msgstr "히트 오차 막대 UR"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unstable Rate"
+msgid "Unstable rate"
 msgstr "Unstable Rate"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Miss Window on HitErrorBar"
-msgstr "HitErrorBar의 미스 범위"
+msgid "Miss window on hit error bar"
+msgstr "히트 오차 막대의 미스 범위"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Health/HP Bar."
 msgstr "체력/HP 바."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBar"
-msgstr "ScoreBar"
+msgid "Score bar"
+msgstr "체력 바"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBar-bg"
-msgstr "ScoreBar-bg"
+msgid "Score bar background"
+msgstr "체력 바 배경"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid ""
@@ -4006,15 +4006,15 @@ msgstr ""
 "실제로는 체력/HP 바의 배경 이미지일 뿐입니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBoard in singleplayer"
+msgid "Scoreboard in singleplayer"
 msgstr "싱글플레이 스코어보드"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBoard in multiplayer"
+msgid "Scoreboard in multiplayer"
 msgstr "멀티플레이 스코어보드"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scrubbing Timeline"
+msgid "Scrubbing timeline"
 msgstr "탐색 타임라인"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4054,7 +4054,7 @@ msgid "Number of misses."
 msgstr "미스 횟수."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "SliderBreaks"
+msgid "Slider breaks"
 msgstr "슬라이더 브레이크"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4070,11 +4070,11 @@ msgid "How many times the current map was retried."
 msgstr "현재 맵을 다시 시도한 횟수."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Max Possible Combo"
+msgid "Max possible combo"
 msgstr "가능한 최대 콤보"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Stars*** (Until Now)"
+msgid "Stars*** (until now)"
 msgstr "별점*** (현재까지)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4082,7 +4082,7 @@ msgid "Incrementally updates the star rating (aka \"realtime stars\")."
 msgstr "별점을 점진적으로 갱신합니다 (일명 \"실시간 별점\")."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Stars* (Total)"
+msgid "Stars* (total)"
 msgstr "별점* (전체)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4114,7 +4114,7 @@ msgid "Timing window for hitting a 300 (e.g. +-25ms)."
 msgstr "300을 받기 위한 판정 범위 (예: +-25ms)."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Notes Per Second"
+msgid "Notes per second"
 msgstr "초당 노트 수"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4122,7 +4122,7 @@ msgid "How many clicks per second are currently required."
 msgstr "현재 초당 몇 번 클릭해야 하는지."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Note Density"
+msgid "Note density"
 msgstr "노트 밀도"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4130,7 +4130,7 @@ msgid "How many objects are visible at the same time."
 msgstr "동시에 보이는 오브젝트 수."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Accuracy Error"
+msgid "Accuracy error"
 msgstr "정확도 오차"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4165,27 +4165,27 @@ msgid "Accuracy:"
 msgstr "정확도:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar:"
-msgstr "HitErrorBar:"
+msgid "Hit error bar:"
+msgstr "히트 오차 막대:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar UR:"
-msgstr "HitErrorBar UR:"
+msgid "Hit error bar UR:"
+msgstr "히트 오차 막대 UR:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Clock:"
 msgstr "시계:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBar:"
-msgstr "ScoreBar:"
+msgid "Score bar:"
+msgstr "체력 바:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBoard:"
+msgid "Scoreboard:"
 msgstr "스코어보드:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Key Overlay:"
+msgid "Key overlay:"
 msgstr "키 오버레이:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4193,15 +4193,15 @@ msgid "Statistics:"
 msgstr "통계:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Statistics Offset"
+msgid "Statistics offset"
 msgstr "통계 위치 오프셋"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "X Offset:"
+msgid "X offset:"
 msgstr "X 오프셋:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Y Offset:"
+msgid "Y offset:"
 msgstr "Y 오프셋:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4209,19 +4209,19 @@ msgid "Playfield"
 msgstr "플레이 영역"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw FollowPoints"
+msgid "Draw follow points"
 msgstr "팔로우 포인트 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Correct border relative to the current Circle Size."
+msgid "Correct border relative to the current circle size."
 msgstr "현재 서클 크기에 맞춰 테두리를 보정합니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Playfield Border"
+msgid "Draw playfield border"
 msgstr "플레이 영역 테두리 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Border Size:"
+msgid "Border size:"
 msgstr "테두리 크기:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4229,8 +4229,8 @@ msgid "Hitobjects"
 msgstr "히트 오브젝트"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Use Fast Hidden Fading Sliders (!)"
-msgstr "Hidden 슬라이더 빠르게 사라지기 (!)"
+msgid "Use fast Hidden fading sliders"
+msgstr "Hidden 슬라이더 빠르게 사라지기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid ""
@@ -4291,11 +4291,11 @@ msgid "FOV:"
 msgstr "FOV:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "FOV (Zoom):"
+msgid "FOV (zoom):"
 msgstr "FOV (줌):"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Zoom Key Toggle"
+msgid "Zoom key toggle"
 msgstr "줌 키 전환 방식"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4331,7 +4331,7 @@ msgstr ""
 "큐브맵 배치는 skybox_example.png를 참고하세요."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Background Opacity"
+msgid "Background opacity"
 msgstr "배경 불투명도"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4347,16 +4347,16 @@ msgid "cm per 360:"
 msgstr "360도당 cm:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Invert Vertical"
+msgid "Invert vertical"
 msgstr "세로 반전"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Invert Horizontal"
+msgid "Invert horizontal"
 msgstr "가로 반전"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Tablet/Absolute Mode (!)"
-msgstr "태블릿/절대 좌표 모드 (!)"
+msgid "Tablet/absolute mode"
+msgstr "태블릿/절대 좌표 모드"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid ""
@@ -4377,15 +4377,15 @@ msgid "Why"
 msgstr "왜"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Rainbow Circles"
+msgid "Rainbow circles"
 msgstr "무지개 서클"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Rainbow Sliders"
+msgid "Rainbow sliders"
 msgstr "무지개 슬라이더"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Rainbow Numbers"
+msgid "Rainbow numbers"
 msgstr "무지개 숫자"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4409,7 +4409,7 @@ msgid "Screenshots"
 msgstr "스크린샷"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Crop Screenshots"
+msgid "Crop screenshots"
 msgstr "스크린샷 자르기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4421,7 +4421,7 @@ msgstr ""
 "스크린샷을 레터박스 해상도로 자릅니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Copy Screenshots to Clipboard"
+msgid "Copy screenshots to clipboard"
 msgstr "스크린샷을 클립보드에 복사"
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4434,16 +4434,16 @@ msgstr ""
 
 #. TRANSLATORS: Subsection with options for main menu tips and social media links
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Nags"
-msgstr "안내"
+msgid "Main menu"
+msgstr "메인 메뉴"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show Main Menu Tips"
+msgid "Show main menu tips"
 msgstr "메인 메뉴 팁 표시"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Hide Discord/X Links"
-msgstr "Discord/X 링크 숨기기"
+msgid "Hide social links"
+msgstr "소셜 링크 숨기기"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Import/Reset"
@@ -4780,8 +4780,8 @@ msgstr "속도: {:.3g}x"
 
 #: src/App/Neomod/RankingScreen.cpp
 #, c++-format
-msgid "CS:{:.2f} AR:{:.2f} OD:{:.2f} HP:{:.2f}"
-msgstr "CS:{:.2f} AR:{:.2f} OD:{:.2f} HP:{:.2f}"
+msgid "CS: {:.2f} AR: {:.2f} OD: {:.2f} HP: {:.2f}"
+msgstr "CS: {:.2f} AR: {:.2f} OD: {:.2f} HP: {:.2f}"
 
 #: src/App/Neomod/RankingScreen.cpp src/App/Neomod/SongBrowser/ScoreButton.cpp
 #, c++-format
@@ -5077,28 +5077,23 @@ msgstr "클릭하여 다운로드"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {:02d}:{:02d} BPM: {} Objects: {}"
-msgstr "길이: {:02d}:{:02d} BPM: {} 오브젝트: {}"
+msgid "Length: {}:{:02d} BPM: {} Objects: {}"
+msgstr "길이: {}:{:02d} BPM: {} 오브젝트: {}"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {:02d}:{:02d} BPM: {}-{} ({}) Objects: {}"
-msgstr "길이: {:02d}:{:02d} BPM: {}-{} ({}) 오브젝트: {}"
+msgid "Length: {}:{:02d} BPM: {}-{} ({}) Objects: {}"
+msgstr "길이: {}:{:02d} BPM: {}-{} ({}) 오브젝트: {}"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} ({}pp)"
-msgstr "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} 별점:{:.3g} ({}pp)"
+msgid "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} ({}pp)"
+msgstr "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} 별점: {} ({}pp)"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} -> {:.3g} ({}pp)"
-msgstr "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} 별점:{:.3g} -> {:.3g} ({}pp)"
-
-#: src/App/Neomod/SongBrowser/InfoLabel.cpp
-#, c++-format
-msgid "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} * (??? pp)"
-msgstr "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} 별점:{:.3g} * (??? pp)"
+msgid "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} (??? pp)"
+msgstr "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} 별점: {} (??? pp)"
 
 #: src/App/Neomod/SongBrowser/ScoreButton.cpp
 msgid "Submitting..."
@@ -5212,8 +5207,8 @@ msgid "Loading..."
 msgstr "불러오는 중..."
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "No records set!"
-msgstr "기록이 없습니다!"
+msgid "No records set"
+msgstr "기록이 없습니다"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Personal Best"
@@ -5224,8 +5219,8 @@ msgid "Invalid osu! folder (or no beatmaps found): "
 msgstr "잘못된 osu! 폴더 (또는 비트맵을 찾을 수 없음): "
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Go to Options -> osu!folder"
-msgstr "설정 -> osu! 폴더로 이동하세요"
+msgid "Go to Options > General > osu! folder"
+msgstr "설정 > 일반 > osu! 폴더로 이동하세요"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Drop .osz beatmaps onto this window to import them"
@@ -5457,8 +5452,8 @@ msgid "Search: "
 msgstr "검색: "
 
 #: src/App/Neomod/UISearchOverlay.cpp
-msgid "Type to search!"
-msgstr "입력해서 검색하세요!"
+msgid "Type to search"
+msgstr "입력해서 검색하세요"
 
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "No matches found. Hit ESC to reset."
@@ -5471,6 +5466,15 @@ msgstr "ESC를 눌러 초기화하세요."
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "Searching, please wait ..."
 msgstr "검색 중, 잠시 기다려 주세요 ..."
+
+#: src/App/Neomod/UISearchOverlay.cpp
+msgid "1 match found"
+msgstr "1개 찾음"
+
+#: src/App/Neomod/UISearchOverlay.cpp
+#, c++-format
+msgid "{} matches found"
+msgstr "{}개 찾음"
 
 #: src/App/Neomod/UIUserContextMenu.cpp
 msgid "Switch User:"

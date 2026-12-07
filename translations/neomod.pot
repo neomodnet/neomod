@@ -2048,7 +2048,7 @@ msgid "{:d} ms"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "CS Override"
+msgid "CS override"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2060,7 +2060,7 @@ msgid "Circle Size (higher number = smaller circles)."
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "AR Override"
+msgid "AR override"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2072,7 +2072,7 @@ msgid "Approach Rate (higher number = faster circles)."
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "OD Override"
+msgid "OD override"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2084,7 +2084,7 @@ msgid "Overall Difficulty (higher number = harder accuracy)."
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "HP Override"
+msgid "HP override"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2096,11 +2096,11 @@ msgid "Hit/Health Points (higher number = harder survival)."
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "Speed/BPM Multiplier"
+msgid "Speed/BPM multiplier"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
-msgid " Experimental Mods (!)"
+msgid " Experimental mods"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp src/App/Neomod/SongBrowser/ScoreButton.cpp
@@ -2352,7 +2352,7 @@ msgid "WARNING: Score submission will be disabled due to non-vanilla mod selecti
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "1. Reset All Mods"
+msgid "1. Reset all mods"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2439,11 +2439,11 @@ msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
 #, c++-format
-msgid "Score Multiplier: {:.2f}X"
+msgid "Score multiplier: {:.2f}x"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
-msgid "Experimental Mods"
+msgid "Experimental mods"
 msgstr ""
 
 #: src/App/Neomod/ModSelector.cpp
@@ -2481,7 +2481,7 @@ msgid "(turn off \"{}\" in the skin options to change it)"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Let Skins Change Settings"
+msgid "Let skins change settings"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2608,7 +2608,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Always show pp instead of score in scorebrowser"
+msgid "Always show pp instead of score in score browser"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2627,11 +2627,11 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Songbrowser"
+msgid "Song browser"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Strain Graph in Songbrowser"
+msgid "Draw strain graph in song browser"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2642,7 +2642,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Strain Graph in Scrubbing Timeline"
+msgid "Draw strain graph in scrubbing timeline"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2652,7 +2652,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Song Buttons Velocity Animation"
+msgid "Song buttons velocity animation"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2660,7 +2660,7 @@ msgid "If enabled, then song buttons are pushed to the right depending on the sc
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Song Buttons Curved Layout"
+msgid "Song buttons curved layout"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2668,7 +2668,7 @@ msgid "If enabled, then song buttons are positioned on a vertically centered cur
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Grade Filtering"
+msgid "Grade filtering"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2696,7 +2696,7 @@ msgid "Window"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Pause on Focus Loss"
+msgid "Pause on focus loss"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2790,7 +2790,7 @@ msgid "Renderer"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Renderer"
+msgid "Select renderer"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2802,7 +2802,7 @@ msgid "VSync"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "High Priority"
+msgid "High priority"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2810,11 +2810,11 @@ msgid "Sets the game process priority to high"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show FPS Counter"
+msgid "Show FPS counter"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Max Queued Frames"
+msgid "Max queued frames"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2822,11 +2822,11 @@ msgid "Raise for higher fps, decrease for lower latency"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "FPS Limiter:"
+msgid "FPS limiter:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "FPS Limiter (menus):"
+msgid "FPS limiter (menus):"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2834,7 +2834,7 @@ msgid "Layout"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Resolution"
+msgid "Select resolution"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2842,11 +2842,11 @@ msgid "Fullscreen"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Minimize On ALT+TAB"
+msgid "Minimize on ALT+TAB"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keep Aspect Ratio"
+msgid "Keep aspect ratio"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2876,11 +2876,11 @@ msgstr ""
 
 #. TRANSLATORS: Global UI scale, to make text bigger on big screens
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "UI Scaling"
+msgid "UI scaling"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "DPI Scaling"
+msgid "DPI scaling"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2891,11 +2891,11 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "UI Scale:"
+msgid "UI scale:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Detail Settings"
+msgid "Detail settings"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2950,7 +2950,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Higher Quality Sliders (!)"
+msgid "Higher quality sliders"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2958,7 +2958,7 @@ msgid "Disable this if your fps drop too low while sliders are visible."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Quality"
+msgid "Slider quality"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -2970,11 +2970,11 @@ msgid "Devices"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Audio Engine"
+msgid "Select audio engine"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Output Device"
+msgid "Select output device"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3007,7 +3007,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Lower Latency (!)"
+msgid "Lower latency"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3019,7 +3019,7 @@ msgid "WASAPI"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Low-latency Callbacks"
+msgid "Low-latency callbacks"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3029,7 +3029,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Buffer Size:"
+msgid "Buffer size:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3049,7 +3049,7 @@ msgid "(lower is better, non-wasapi has ~40 ms minimum)"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Exclusive Mode"
+msgid "Exclusive mode"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3061,11 +3061,11 @@ msgid "WARNING: Only if you know what you are doing"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Period Size:"
+msgid "Period size:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Restart SoundEngine"
+msgid "Restart sound engine"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3097,11 +3097,11 @@ msgid "Effects:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Offset Adjustment"
+msgid "Offset adjustment"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scaled Offset:"
+msgid "Scaled offset:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3109,7 +3109,7 @@ msgid "Behaves the same as \"Universal Offset\" in osu! (is multiplied by playba
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unscaled Offset:"
+msgid "Unscaled offset:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3155,7 +3155,7 @@ msgid "To import a skin, just drop the .osk file on this window!"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select Skin"
+msgid "Select skin"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3165,11 +3165,11 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Export Skin"
+msgid "Export skin"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Open current Skin folder"
+msgid "Open current skin folder"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3179,11 +3179,11 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Random Skin"
+msgid "Random skin"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Reload Skin"
+msgid "Reload skin"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3205,35 +3205,35 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Number Scale:"
+msgid "Number scale:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitResult Scale:"
+msgid "Hit result scale:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Numbers"
+msgid "Draw numbers"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Approach Circles"
+msgid "Draw approach circles"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Instafade Circles"
+msgid "Instafade circles"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Instafade Sliders"
+msgid "Instafade sliders"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Storyboards"
+msgid "Draw storyboards"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Skins"
+msgid "Ignore beatmap skins"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3241,7 +3241,7 @@ msgid "Use your skin's elements and slider colours instead of the ones that come
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Hitsounds"
+msgid "Ignore beatmap hitsounds"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3249,11 +3249,11 @@ msgid "Use your skin's sounds instead of the ones that come with a beatmap."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Combo Colors"
+msgid "Ignore beatmap combo colors"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Ignore Beatmap Sample Volume"
+msgid "Ignore beatmap sample volume"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3279,11 +3279,11 @@ msgid "On very low resolutions (below 1600x900) you can disable this to get smoo
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Cursor Trail"
+msgid "Draw cursor trail"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Force Smooth Cursor Trail"
+msgid "Force smooth cursor trail"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3293,7 +3293,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Always draw Cursor Trail"
+msgid "Always draw cursor trail"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3305,11 +3305,11 @@ msgid "Cursor trail spacing:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Cursor Size:"
+msgid "Cursor size:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Automatic Cursor Size"
+msgid "Automatic cursor size"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3317,19 +3317,19 @@ msgid "Cursor size will adjust based on the CS of the current beatmap."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Border Size"
+msgid "Slider border size"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Opacity"
+msgid "Slider opacity"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Body Opacity"
+msgid "Slider body opacity"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Slider Body Saturation"
+msgid "Slider body saturation"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3343,7 +3343,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Use osu!lazer Slider Style"
+msgid "Use osu!lazer slider style"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3359,11 +3359,11 @@ msgid "Use combo color as tint for slider border"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Slider End Circle"
+msgid "Draw slider end circle"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw True Slider End"
+msgid "Draw true slider end"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3385,7 +3385,7 @@ msgid "Sensitivity:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "WARNING: Set Sensitivity to 1 for tablets!"
+msgid "WARNING: Set sensitivity to 1 for tablets!"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3393,11 +3393,11 @@ msgid "Not recommended if you're using a tablet."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Raw Mouse Input"
+msgid "Raw mouse input"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Hardware Cursor (!)"
+msgid "Hardware cursor"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3407,7 +3407,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Confine Cursor"
+msgid "Confine cursor"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3431,11 +3431,11 @@ msgid "Always"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Wheel in Play Mode"
+msgid "Disable mouse wheel in play mode"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons in Play Mode"
+msgid "Disable mouse buttons in play mode"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3451,11 +3451,11 @@ msgid "Keyboard"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Raw Keyboard Input"
+msgid "Raw keyboard input"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Global Media Hotkeys"
+msgid "Global media hotkeys"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3469,7 +3469,7 @@ msgid "Reset all key bindings"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keys - In-Game"
+msgid "Keys - In-game"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3477,7 +3477,7 @@ msgid "Click"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Disable Mouse Buttons"
+msgid "Disable mouse buttons"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3485,51 +3485,51 @@ msgid "Smoke"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Game Pause"
+msgid "Game pause"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Skip Cutscene"
+msgid "Skip"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Toggle Scoreboard"
+msgid "Toggle scoreboard"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scrubbing (+ Click Drag!)"
+msgid "Seek (hold and drag)"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Seek -5sec <<<"
+msgid "Seek back 5 seconds"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Seek +5sec >>>"
+msgid "Seek forward 5 seconds"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Increase Local Song Offset"
+msgid "Increase local song offset"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Decrease Local Song Offset"
+msgid "Decrease local song offset"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Retry (hold briefly)"
+msgid "Quick retry (hold briefly)"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Save"
+msgid "Quick save"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Quick Load"
+msgid "Quick load"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Instant Replay"
+msgid "Instant replay"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3553,35 +3553,35 @@ msgid "Toggle user list"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Save Screenshot"
+msgid "Save screenshot"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Increase Volume"
+msgid "Increase volume"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Decrease Volume"
+msgid "Decrease volume"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Toggle Map Background"
+msgid "Toggle map background"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Boss Key (Minimize)"
+msgid "Boss key (minimize)"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Open Skin Selection Menu"
+msgid "Open skin selection menu"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keys - Song Select"
+msgid "Keys - Song browser"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Toggle Mod Selection Screen"
+msgid "Toggle mod selection screen"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3589,7 +3589,7 @@ msgid "(F1 can not be unbound. This is just an additional key.)"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Random Beatmap"
+msgid "Random beatmap"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3597,7 +3597,7 @@ msgid "(F2 can not be unbound. This is just an additional key.)"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Keys - Mod Select"
+msgid "Keys - Mod selection"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3649,11 +3649,11 @@ msgid "Score V2"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Background Dim:"
+msgid "Background dim:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Background Brightness:"
+msgid "Background brightness:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3671,7 +3671,7 @@ msgid "Show approach circle on first \"Hidden\" object"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "SuddenDeath restart on miss"
+msgid "Sudden Death restart on miss"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3679,7 +3679,7 @@ msgid "Skips the failing animation, and instantly restarts like SS/PF."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show Skip Button during Intro"
+msgid "Show skip button during intro"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3687,7 +3687,7 @@ msgid "Skip intro to first hitobject."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show Skip Button during Breaks"
+msgid "Show skip button during breaks"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3699,7 +3699,7 @@ msgid "Mechanics"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Kill Player upon Failing"
+msgid "Kill player upon failing"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3717,7 +3717,7 @@ msgid "Like NF, but entirely disables HP mechanics. Will block online score subm
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Select [Notelock]"
+msgid "Select notelock"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3741,7 +3741,7 @@ msgid "Backgrounds"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Load Background Images (!)"
+msgid "Load background images"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3749,27 +3749,27 @@ msgid "NOTE: Disabling this will disable ALL beatmap images everywhere!"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background in Beatmap"
+msgid "Draw background in beatmap"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background in SongBrowser"
+msgid "Draw background in song browser"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "NOTE: You can disable this if you always want menu-background."
+msgid "NOTE: You can disable this if you always want the menu background."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background Thumbnails in SongBrowser"
+msgid "Draw background thumbnails in song browser"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Background in Ranking/Results Screen"
+msgid "Draw background in results screen"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Prefer beatmap background in Menu"
+msgid "Prefer beatmap background in menu"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3777,11 +3777,11 @@ msgid "Use the background from the currently playing song, even in the main menu
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw menu-background in Menu"
+msgid "Draw menu background in menu"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw menu-background in SongBrowser"
+msgid "Draw menu background in song browser"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3789,15 +3789,15 @@ msgid "NOTE: Only applies if \"Draw Background in SongBrowser\" is disabled."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Key Overlay"
+msgid "Key overlay"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Key Overlay"
+msgid "Draw key overlay"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Key Overlay Trail"
+msgid "Draw key overlay trail"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3805,15 +3805,15 @@ msgid "Scrolling blocks next to the key overlay, visualizing how long each key w
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Trail Opacity:"
+msgid "Trail opacity:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Trail Speed:"
+msgid "Trail speed:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Trail Fade Distance:"
+msgid "Trail fade distance:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3837,7 +3837,7 @@ msgid "Enabled: "
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HUD Elements"
+msgid "HUD elements"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3862,19 +3862,19 @@ msgid "Clock"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar"
+msgid "Hit error bar"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar UR"
+msgid "Hit error bar UR"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unstable Rate"
+msgid "Unstable rate"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Miss Window on HitErrorBar"
+msgid "Miss window on hit error bar"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3882,11 +3882,11 @@ msgid "Health/HP Bar."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBar"
+msgid "Score bar"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBar-bg"
+msgid "Score bar background"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3896,15 +3896,15 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBoard in singleplayer"
+msgid "Scoreboard in singleplayer"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBoard in multiplayer"
+msgid "Scoreboard in multiplayer"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scrubbing Timeline"
+msgid "Scrubbing timeline"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3942,7 +3942,7 @@ msgid "Number of misses."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "SliderBreaks"
+msgid "Slider breaks"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3958,11 +3958,11 @@ msgid "How many times the current map was retried."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Max Possible Combo"
+msgid "Max possible combo"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Stars*** (Until Now)"
+msgid "Stars*** (until now)"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -3970,7 +3970,7 @@ msgid "Incrementally updates the star rating (aka \"realtime stars\")."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Stars* (Total)"
+msgid "Stars* (total)"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4002,7 +4002,7 @@ msgid "Timing window for hitting a 300 (e.g. +-25ms)."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Notes Per Second"
+msgid "Notes per second"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4010,7 +4010,7 @@ msgid "How many clicks per second are currently required."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Note Density"
+msgid "Note density"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4018,7 +4018,7 @@ msgid "How many objects are visible at the same time."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Accuracy Error"
+msgid "Accuracy error"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4050,11 +4050,11 @@ msgid "Accuracy:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar:"
+msgid "Hit error bar:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "HitErrorBar UR:"
+msgid "Hit error bar UR:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4062,15 +4062,15 @@ msgid "Clock:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBar:"
+msgid "Score bar:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "ScoreBoard:"
+msgid "Scoreboard:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Key Overlay:"
+msgid "Key overlay:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4078,15 +4078,15 @@ msgid "Statistics:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Statistics Offset"
+msgid "Statistics offset"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "X Offset:"
+msgid "X offset:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Y Offset:"
+msgid "Y offset:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4094,19 +4094,19 @@ msgid "Playfield"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw FollowPoints"
+msgid "Draw follow points"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Correct border relative to the current Circle Size."
+msgid "Correct border relative to the current circle size."
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Draw Playfield Border"
+msgid "Draw playfield border"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Border Size:"
+msgid "Border size:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4114,7 +4114,7 @@ msgid "Hitobjects"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Use Fast Hidden Fading Sliders (!)"
+msgid "Use fast Hidden fading sliders"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4169,11 +4169,11 @@ msgid "FOV:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "FOV (Zoom):"
+msgid "FOV (zoom):"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Zoom Key Toggle"
+msgid "Zoom key toggle"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4205,7 +4205,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Background Opacity"
+msgid "Background opacity"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4221,15 +4221,15 @@ msgid "cm per 360:"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Invert Vertical"
+msgid "Invert vertical"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Invert Horizontal"
+msgid "Invert horizontal"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Tablet/Absolute Mode (!)"
+msgid "Tablet/absolute mode"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4249,15 +4249,15 @@ msgid "Why"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Rainbow Circles"
+msgid "Rainbow circles"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Rainbow Sliders"
+msgid "Rainbow sliders"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Rainbow Numbers"
+msgid "Rainbow numbers"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4281,7 +4281,7 @@ msgid "Screenshots"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Crop Screenshots"
+msgid "Crop screenshots"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4291,7 +4291,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Copy Screenshots to Clipboard"
+msgid "Copy screenshots to clipboard"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4302,15 +4302,15 @@ msgstr ""
 
 #. TRANSLATORS: Subsection with options for main menu tips and social media links
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Nags"
+msgid "Main menu"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Show Main Menu Tips"
+msgid "Show main menu tips"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Hide Discord/X Links"
+msgid "Hide social links"
 msgstr ""
 
 #: src/App/Neomod/OptionsOverlay.cpp
@@ -4646,7 +4646,7 @@ msgstr ""
 
 #: src/App/Neomod/RankingScreen.cpp
 #, c++-format
-msgid "CS:{:.2f} AR:{:.2f} OD:{:.2f} HP:{:.2f}"
+msgid "CS: {:.2f} AR: {:.2f} OD: {:.2f} HP: {:.2f}"
 msgstr ""
 
 #: src/App/Neomod/RankingScreen.cpp src/App/Neomod/SongBrowser/ScoreButton.cpp
@@ -4943,27 +4943,22 @@ msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {:02d}:{:02d} BPM: {} Objects: {}"
+msgid "Length: {}:{:02d} BPM: {} Objects: {}"
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {:02d}:{:02d} BPM: {}-{} ({}) Objects: {}"
+msgid "Length: {}:{:02d} BPM: {}-{} ({}) Objects: {}"
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} ({}pp)"
+msgid "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} ({}pp)"
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} -> {:.3g} ({}pp)"
-msgstr ""
-
-#: src/App/Neomod/SongBrowser/InfoLabel.cpp
-#, c++-format
-msgid "CS:{:.3g} AR:{:.3g} OD:{:.3g} HP:{:.3g} Stars:{:.3g} * (??? pp)"
+msgid "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} (??? pp)"
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/ScoreButton.cpp
@@ -5078,7 +5073,7 @@ msgid "Loading..."
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "No records set!"
+msgid "No records set"
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
@@ -5090,7 +5085,7 @@ msgid "Invalid osu! folder (or no beatmaps found): "
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Go to Options -> osu!folder"
+msgid "Go to Options > General > osu! folder"
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
@@ -5323,7 +5318,7 @@ msgid "Search: "
 msgstr ""
 
 #: src/App/Neomod/UISearchOverlay.cpp
-msgid "Type to search!"
+msgid "Type to search"
 msgstr ""
 
 #: src/App/Neomod/UISearchOverlay.cpp
@@ -5336,6 +5331,15 @@ msgstr ""
 
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "Searching, please wait ..."
+msgstr ""
+
+#: src/App/Neomod/UISearchOverlay.cpp
+msgid "1 match found"
+msgstr ""
+
+#: src/App/Neomod/UISearchOverlay.cpp
+#, c++-format
+msgid "{} matches found"
 msgstr ""
 
 #: src/App/Neomod/UIUserContextMenu.cpp

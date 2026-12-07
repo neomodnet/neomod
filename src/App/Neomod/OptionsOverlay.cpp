@@ -831,7 +831,7 @@ void pushForcedCvarTooltip(const ConVar *cvar) {
         case CvarEditor::SKIN:
             ttoverlay->addLine(_("This setting is forced by the current skin."));
             ttoverlay->addLine(
-                tformat("(turn off \"{}\" in the skin options to change it)", _("Let Skins Change Settings")));
+                tformat("(turn off \"{}\" in the skin options to change it)", _("Let skins change settings")));
             break;
         case CvarEditor::CONTEXT:
             ttoverlay->addLine(_("This setting is overridden for the current beatmap."));
@@ -1007,7 +1007,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         _("NOTE: osu! does not allow this (since these mods are unranked).\nShould relax/autopilot scores be "
           "included in the weighted pp/acc calculation?"),
         &cv::user_include_relax_and_autopilot_for_stats);
-    this->addCheckbox(_("Always show pp instead of score in scorebrowser"), _("Ignore score sorting type entirely."),
+    this->addCheckbox(_("Always show pp instead of score in score browser"), _("Ignore score sorting type entirely."),
                       &cv::scores_always_display_pp);
     this->addCheckbox(
         _("Show osu! scores.db user names in user switcher"),
@@ -1015,21 +1015,21 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
           "names from ALL scores?\n(Even from ones you got in your database because you watched a replay?)"),
         &cv::user_switcher_include_legacy_scores_for_names);
 
-    this->addSubSection(_("Songbrowser"));
-    this->addCheckbox(_("Draw Strain Graph in Songbrowser"),
+    this->addSubSection(_("Song browser"));
+    this->addCheckbox(_("Draw strain graph in song browser"),
                       _("Hold either SHIFT/CTRL to show only speed/aim strains.\nSpeed strain is red, aim strain is "
                         "green.\n(See osu_hud_scrubbing_timeline_strains_*)"),
                       &cv::draw_songbrowser_strain_graph);
-    this->addCheckbox(_("Draw Strain Graph in Scrubbing Timeline"),
+    this->addCheckbox(_("Draw strain graph in scrubbing timeline"),
                       _("Speed strain is red, aim strain is green.\n(See osu_hud_scrubbing_timeline_strains_*)"),
                       &cv::draw_scrubbing_timeline_strain_graph);
-    this->addCheckbox(_("Song Buttons Velocity Animation"),
+    this->addCheckbox(_("Song buttons velocity animation"),
                       _("If enabled, then song buttons are pushed to the right depending on the scrolling velocity."),
                       &cv::songbrowser_button_anim_x_push);
-    this->addCheckbox(_("Song Buttons Curved Layout"),
+    this->addCheckbox(_("Song buttons curved layout"),
                       _("If enabled, then song buttons are positioned on a vertically centered curve."),
                       &cv::songbrowser_button_anim_y_curve);
-    this->addCheckboxGroup(_("Grade Filtering"), _("Which scores count toward the grades on song buttons."),
+    this->addCheckboxGroup(_("Grade filtering"), _("Which scores count toward the grades on song buttons."),
                            {{.label = _("Server"),
                              .tooltip = _("Only scores set on the current server"),
                              .cvar = &cv::songbrowser_grades_current_server},
@@ -1038,7 +1038,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                              .cvar = &cv::songbrowser_grades_current_name}});
 
     this->addSubSection(_("Window"));
-    this->addCheckbox(_("Pause on Focus Loss"), _("Should the game pause when you switch to another application?"),
+    this->addCheckbox(_("Pause on focus loss"), _("Should the game pause when you switch to another application?"),
                       &cv::pause_on_focus_loss);
 
     this->addSubSection(_("Alerts"));
@@ -1087,36 +1087,36 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     CBaseUIElement *sectionGraphics = this->addSection(_("Graphics"));
 
     this->addSubSection(_("Renderer"));
-    this->addStartupChoice(_("Select Renderer"), &cv::r_renderer, Mc::Startup::rendererChoices(), env->getGraphicsAPI(),
+    this->addStartupChoice(_("Select renderer"), &cv::r_renderer, Mc::Startup::rendererChoices(), env->getGraphicsAPI(),
                            Mc::Startup::get().rendererSwitched);
     // makes the game run worse
     if constexpr(!Env::cfg(OS::WASM)) {
         this->addCheckbox(_("VSync"), _("If enabled: plz enjoy input lag."), &cv::vsync);
-        this->addCheckbox(_("High Priority"), _("Sets the game process priority to high"), &cv::win_processpriority);
+        this->addCheckbox(_("High priority"), _("Sets the game process priority to high"), &cv::win_processpriority);
     }
 
-    this->addCheckbox(_("Show FPS Counter"), &cv::draw_fps);
+    this->addCheckbox(_("Show FPS counter"), &cv::draw_fps);
 
     CBaseUISlider *prerenderedFramesSlider =
-        this->addSlider(_("Max Queued Frames"), 1.0f, 3.0f, &cv::r_sync_max_frames, -1.0f, true);
+        this->addSlider(_("Max queued frames"), 1.0f, 3.0f, &cv::r_sync_max_frames, -1.0f, true);
     prerenderedFramesSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
     prerenderedFramesSlider->setKeyDelta(1);
     this->addLabel(_("Raise for higher fps, decrease for lower latency"))->setTextColor(rgb(0x666666));
 
     this->addSpacer();
 
-    CBaseUISlider *fpsSlider = this->addSlider(_("FPS Limiter:"), 0.0f, 1000.0f, &cv::fps_max, -1.0f, true);
+    CBaseUISlider *fpsSlider = this->addSlider(_("FPS limiter:"), 0.0f, 1000.0f, &cv::fps_max, -1.0f, true);
     fpsSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onFPSSliderChange>(this));
     fpsSlider->setKeyDelta(1);
 
     CBaseUISlider *fpsSlider2 =
-        this->addSlider(_("FPS Limiter (menus):"), 0.0f, 1000.0f, &cv::fps_max_menu, -1.0f, true);
+        this->addSlider(_("FPS limiter (menus):"), 0.0f, 1000.0f, &cv::fps_max_menu, -1.0f, true);
     fpsSlider2->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onFPSSliderChange>(this));
     fpsSlider2->setKeyDelta(1);
 
     this->addSubSection(_("Layout"));
     OptionsElement *resolutionSelect = this->addButton(
-        _("Select Resolution"), fmt::format("{}x{}", osu->getVirtScreenWidth(), osu->getVirtScreenHeight()), false,
+        _("Select resolution"), fmt::format("{}x{}", osu->getVirtScreenWidth(), osu->getVirtScreenHeight()), false,
         &cv::resolution);
     this->resolutionSelectButton = (CBaseUIButton *)resolutionSelect->baseElems[0].get();
     this->resolutionSelectButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onResolutionSelect>(this));
@@ -1127,7 +1127,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->fullscreenCheckbox->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onFullscreenChange>(this));
     {
         auto *minimizeOnAltTabCbx =
-            this->addCheckbox(_("Minimize On ALT+TAB"), &cv::minimize_on_focus_lost_if_fullscreen);
+            this->addCheckbox(_("Minimize on ALT+TAB"), &cv::minimize_on_focus_lost_if_fullscreen);
         this->elemContainers.back()->render_condition = {[]() { return cv::fullscreen.getBool(); }};
         minimizeOnAltTabCbx->setChangeCallback(
             SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxChangeWithLayoutUpdate>(this));
@@ -1135,7 +1135,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     // the internal resolution always matches the window in browsers, nothing to letterbox or stretch
     if constexpr(!Env::cfg(OS::WASM)) {
         this->addCheckbox(
-                _("Keep Aspect Ratio"),
+                _("Keep aspect ratio"),
                 _("Black borders instead of a stretched image.\nOnly relevant if fullscreen is enabled, and "
                   "letterboxing is disabled.\nUse the two position sliders below to move the viewport around."),
                 &cv::resolution_keep_aspect_ratio)
@@ -1163,21 +1163,21 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     }
 
     // TRANSLATORS: Global UI scale, to make text bigger on big screens
-    this->addSubSection(_("UI Scaling"));
+    this->addSubSection(_("UI scaling"));
     this->addCheckbox(
-            _("DPI Scaling"),
+            _("DPI scaling"),
             fmt::format(
                 fmt::runtime(
                     _("Automatically scale to the DPI of your display: {} DPI.\nScale factor = {} / 96 = {:.2g}x")),
                 env->getDPI(), env->getDPI(), env->getDPIScale()),
             &cv::ui_scale_to_dpi)
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onDPIScalingChange>(this));
-    this->uiScaleSlider = this->addSlider(_("UI Scale:"), 1.0f, 1.5f, &cv::ui_scale, 0.f, false, true);
+    this->uiScaleSlider = this->addSlider(_("UI scale:"), 1.0f, 1.5f, &cv::ui_scale, 0.f, false, true);
     this->uiScaleSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeUIScale>(this));
     this->uiScaleSlider->setKeyDelta(0.01f);
     this->uiScaleSlider->setAnimated(false);
 
-    this->addSubSection(_("Detail Settings"));
+    this->addSubSection(_("Detail settings"));
     this->addCheckbox(_("Animate scoreboard"), _("Use fancy animations for the in-game scoreboard"),
                       &cv::scoreboard_animations);
     this->addCheckbox(
@@ -1200,12 +1200,12 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                         "performance a tiny bit, since there will be less to draw overall."),
                       &cv::slider_shrink);
     this->addSpacer();
-    this->addCheckbox(_("Higher Quality Sliders (!)"),
+    this->addCheckbox(_("Higher quality sliders"),
                       _("Disable this if your fps drop too low while sliders are visible."),
                       &cv::options_high_quality_sliders)
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onHighQualitySlidersCheckboxChange>(this));
 
-    this->sliderQualitySlider = this->addSlider(_("Slider Quality"), 0.0f, 1.0f, &cv::options_slider_quality);
+    this->sliderQualitySlider = this->addSlider(_("Slider quality"), 0.0f, 1.0f, &cv::options_slider_quality);
     this->elemContainers.back()->render_condition = {[]() { return cv::options_high_quality_sliders.getBool(); }};
     this->sliderQualitySlider->setChangeCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeSliderQuality>(this));
@@ -1215,12 +1215,12 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     CBaseUIElement *sectionAudio = this->addSection(_("Audio"));
 
     this->addSubSection(_("Devices"));
-    this->addStartupChoice(_("Select Audio Engine"), &cv::snd_engine, Mc::Startup::soundEngineChoices(),
+    this->addStartupChoice(_("Select audio engine"), &cv::snd_engine, Mc::Startup::soundEngineChoices(),
                            soundEngine->getTypeId() == SoundEngine::BASS ? "bass" : "soloud",
                            Mc::Startup::get().soundEngineSwitched);
     {
         OptionsElement *outputDeviceSelect =
-            this->addButton(_("Select Output Device"), _("Default"), true, &cv::snd_output_device);
+            this->addButton(_("Select output device"), _("Default"), true, &cv::snd_output_device);
         this->outputDeviceResetButton = outputDeviceSelect->resetButton.get();
         this->outputDeviceResetButton->setClickCallback(
             SA::MakeDelegate([]() -> void { soundEngine->setOutputDevice(soundEngine->getDefaultDevice()); }));
@@ -1299,7 +1299,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                     cv::snd_soloud_num_periods.setValue(cv::snd_soloud_num_periods.getDefaultDouble(), doCallback);
             });
 
-            this->addCheckbox(_("Lower Latency (!)"), _("NOTE: Enabling this may result in audio crackling!"),
+            this->addCheckbox(_("Lower latency"), _("NOTE: Enabling this may result in audio crackling!"),
                               &cv::snd_soloud_decrease_periods);
 
             this->elemContainers.back()->render_condition = {[]() -> bool {
@@ -1315,13 +1315,13 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         {
             this->addSubSection(_("WASAPI"));
 
-            this->addCheckbox(_("Low-latency Callbacks"),
+            this->addCheckbox(_("Low-latency callbacks"),
                               _("Run BASSWASAPI in callback mode to potentially further decrease "
                                 "latency.\n(period/buffer size are ignored)"),
                               &cv::win_snd_wasapi_event_callbacks);
 
             this->wasapiBufferSizeSlider =
-                this->addSlider(_("Buffer Size:"), 0.000f, 0.050f, &cv::win_snd_wasapi_buffer_size);
+                this->addSlider(_("Buffer size:"), 0.000f, 0.050f, &cv::win_snd_wasapi_buffer_size);
             this->wasapiBufferSizeSlider->setChangeCallback(
                 SA::MakeDelegate<&OptionsOverlayImpl::onWASAPIBufferChange>(this));
             this->wasapiBufferSizeSlider->setKeyDelta(0.001f);
@@ -1331,19 +1331,19 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             this->addLabel(_("and if crackling: increment until fixed."))->setTextColor(rgb(0x666666));
             this->addLabel(_("(lower is better, non-wasapi has ~40 ms minimum)"))->setTextColor(rgb(0x666666));
             this->addCheckbox(
-                _("Exclusive Mode"),
+                _("Exclusive mode"),
                 _("Dramatically reduces latency, but prevents other applications from capturing/playing audio."),
                 &cv::win_snd_wasapi_exclusive);
             this->addLabel("");
             this->addLabel("");
             this->addLabel(_("WARNING: Only if you know what you are doing"))->setTextColor(Colors::RED);
             this->wasapiPeriodSizeSlider =
-                this->addSlider(_("Period Size:"), 0.0f, 0.050f, &cv::win_snd_wasapi_period_size);
+                this->addSlider(_("Period size:"), 0.0f, 0.050f, &cv::win_snd_wasapi_period_size);
             this->wasapiPeriodSizeSlider->setChangeCallback(
                 SA::MakeDelegate<&OptionsOverlayImpl::onWASAPIPeriodChange>(this));
             this->wasapiPeriodSizeSlider->setKeyDelta(0.001f);
             this->wasapiPeriodSizeSlider->setAnimated(false);
-            UIButton *restartSoundEngine = this->addButton(_("Restart SoundEngine"));
+            UIButton *restartSoundEngine = this->addButton(_("Restart sound engine"));
             restartSoundEngine->setClickCallback(onOutputDeviceRestartCB);
             restartSoundEngine->setColor(rgb(0x003947));
             this->addLabel("");
@@ -1357,7 +1357,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         auto asio_idx = this->elemContainers.size();
         {
             this->addSubSection(_("ASIO"));
-            this->asioBufferSizeSlider = this->addSlider(_("Buffer Size:"), 0, 44100, &cv::asio_buffer_size);
+            this->asioBufferSizeSlider = this->addSlider(_("Buffer size:"), 0, 44100, &cv::asio_buffer_size);
             this->asioBufferSizeSlider->setKeyDelta(512);
             this->asioBufferSizeSlider->setAnimated(false);
             this->asioBufferSizeSlider->setLiveUpdate(false);
@@ -1367,7 +1367,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             UIButton *asio_settings_btn = this->addButton(_("Open ASIO settings"));
             asio_settings_btn->setClickCallback(SA::MakeDelegate<&SoundEngine::openDeviceControlPanel>(soundEngine));
             asio_settings_btn->setColor(rgb(0x003947));
-            UIButton *restartSoundEngine = this->addButton(_("Restart SoundEngine"));
+            UIButton *restartSoundEngine = this->addButton(_("Restart sound engine"));
             restartSoundEngine->setClickCallback(onOutputDeviceRestartCB);
             restartSoundEngine->setColor(rgb(0x003947));
         }
@@ -1396,9 +1396,9 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     effectsVolumeSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     effectsVolumeSlider->setKeyDelta(0.01f);
 
-    this->addSubSection(_("Offset Adjustment"));
+    this->addSubSection(_("Offset adjustment"));
     {
-        this->addSlider(_("Scaled Offset:"), -300.0f, 300.0f, &cv::universal_offset)
+        this->addSlider(_("Scaled offset:"), -300.0f, 300.0f, &cv::universal_offset)
             ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeIntMS>(this))
             ->setKeyDelta(1);
 
@@ -1407,7 +1407,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     }
 
     {
-        this->addSlider(_("Unscaled Offset:"), -300.0f, 300.0f, &cv::universal_offset_norate)
+        this->addSlider(_("Unscaled offset:"), -300.0f, 300.0f, &cv::universal_offset_norate)
             ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeIntMS>(this))
             ->setKeyDelta(1);
 
@@ -1425,7 +1425,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addCheckbox(_("Prefer Nightcore over Double Time"), &cv::nightcore_enjoyer)
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onModChangingToggle>(this));
 
-    this->addSubSection(_("Songbrowser"));
+    this->addSubSection(_("Song browser"));
     this->addCheckbox(_("Apply speed/pitch mods while browsing"),
                       _("Whether to always apply all mods, or keep the preview music normal."),
                       &cv::beatmap_preview_mods_live);
@@ -1443,7 +1443,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         }
 
         {
-            OptionsElement *skinSelect = this->addButton(_("Select Skin"), "default", false, &cv::skin);
+            OptionsElement *skinSelect = this->addButton(_("Select skin"), "default", false, &cv::skin);
             this->skinSelectLocalButton = static_cast<UIButton *>(skinSelect->baseElems[0].get());
             this->skinLabel = static_cast<CBaseUILabel *>(skinSelect->baseElems[1].get());
         }
@@ -1454,7 +1454,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             _("Shift-click a skin to set it as fallback.\nMissing elements fall back to it instead of \"default\"."));
 
         if constexpr(!Env::cfg(OS::WASM)) {
-            OptionsElement *skinFolder = this->addButtonButton(_("Open current Skin folder"), _("Export Skin"));
+            OptionsElement *skinFolder = this->addButtonButton(_("Open current skin folder"), _("Export skin"));
             static_cast<UIButton *>(skinFolder->baseElems[0].get())
                 ->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::openCurrentSkinFolder>(this));
 
@@ -1466,7 +1466,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                   "fallback skin fills in."));
         }
 
-        OptionsElement *skinReload = this->addButtonButton(_("Reload Skin"), _("Random Skin"), &cv::skin);
+        OptionsElement *skinReload = this->addButtonButton(_("Reload skin"), _("Random skin"), &cv::skin);
         auto *skinReloadBtn = static_cast<UIButton *>(skinReload->baseElems[0].get());
         auto *skinRandomBtn = static_cast<UIButton *>(skinReload->baseElems[1].get());
 
@@ -1487,33 +1487,33 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         skinRandomBtn->setColor(rgb(0x003947));
     }
     this->addSpacer();
-    this->addCheckbox(_("Let Skins Change Settings"),
+    this->addCheckbox(_("Let skins change settings"),
                       _("Skins can come with settings of their own ([neomod] section in skin.ini).\nWhile such a "
                         "skin is in use, those settings can't be changed here."),
                       &cv::skin_allow_convars);
     CBaseUISlider *numberScaleSlider =
-        this->addSlider(_("Number Scale:"), 0.01f, 3.0f, &cv::number_scale_multiplier, 135.0f);
+        this->addSlider(_("Number scale:"), 0.01f, 3.0f, &cv::number_scale_multiplier, 135.0f);
     numberScaleSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     numberScaleSlider->setKeyDelta(0.01f);
     CBaseUISlider *hitResultScaleSlider =
-        this->addSlider(_("HitResult Scale:"), 0.01f, 3.0f, &cv::hitresult_scale, 135.0f);
+        this->addSlider(_("Hit result scale:"), 0.01f, 3.0f, &cv::hitresult_scale, 135.0f);
     hitResultScaleSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     hitResultScaleSlider->setKeyDelta(0.01f);
-    this->addCheckbox(_("Draw Numbers"), &cv::draw_numbers);
-    this->addCheckbox(_("Draw Approach Circles"), &cv::draw_approach_circles);
-    this->addCheckbox(_("Instafade Circles"), &cv::instafade);
-    this->addCheckbox(_("Instafade Sliders"), &cv::instafade_sliders);
+    this->addCheckbox(_("Draw numbers"), &cv::draw_numbers);
+    this->addCheckbox(_("Draw approach circles"), &cv::draw_approach_circles);
+    this->addCheckbox(_("Instafade circles"), &cv::instafade);
+    this->addCheckbox(_("Instafade sliders"), &cv::instafade_sliders);
     this->addSpacer();
-    this->addCheckbox(_("Draw Storyboards"), &cv::draw_storyboard);
-    this->addCheckbox(_("Ignore Beatmap Skins"),
+    this->addCheckbox(_("Draw storyboards"), &cv::draw_storyboard);
+    this->addCheckbox(_("Ignore beatmap skins"),
                       _("Use your skin's elements and slider colours instead of the ones that come with a beatmap."),
                       &cv::ignore_beatmap_skins);
-    this->addCheckbox(_("Ignore Beatmap Hitsounds"),
+    this->addCheckbox(_("Ignore beatmap hitsounds"),
                       _("Use your skin's sounds instead of the ones that come with a beatmap."),
                       &cv::ignore_beatmap_samples);
-    this->addCheckbox(_("Ignore Beatmap Combo Colors"), &cv::ignore_beatmap_combo_colors);
+    this->addCheckbox(_("Ignore beatmap combo colors"), &cv::ignore_beatmap_combo_colors);
     this->addCheckbox(
-        _("Ignore Beatmap Sample Volume"),
+        _("Ignore beatmap sample volume"),
         _("Ignore beatmap timingpoint effect volumes.\nQuiet hitsounds can destroy accuracy and concentration, "
           "enabling this will fix that."),
         &cv::ignore_beatmap_sample_volume);
@@ -1524,17 +1524,17 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                       _("On very low resolutions (below 1600x900) you can disable this to get smoother visuals."),
                       &cv::skin_hd);
     this->addSpacer();
-    this->addCheckbox(_("Draw Cursor Trail"), &cv::draw_cursor_trail)
+    this->addCheckbox(_("Draw cursor trail"), &cv::draw_cursor_trail)
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxChangeWithLayoutUpdate>(this));
     {
         static const RenderCondition cursorTrailCondition{[]() -> bool { return cv::draw_cursor_trail.getBool(); }};
         this->addCheckbox(
-            _("Force Smooth Cursor Trail"),
+            _("Force smooth cursor trail"),
             _("Usually, the presence of the cursormiddle.png skin image enables smooth cursortrails.\nThis option "
               "allows you to force enable smooth cursortrails for all skins."),
             &cv::cursor_trail_smooth_force);
         this->elemContainers.back()->render_condition = cursorTrailCondition;
-        this->addCheckbox(_("Always draw Cursor Trail"), _("Draw the cursor trail even when the cursor isn't moving"),
+        this->addCheckbox(_("Always draw cursor trail"), _("Draw the cursor trail even when the cursor isn't moving"),
                           &cv::always_render_cursor_trail);
         this->elemContainers.back()->render_condition = cursorTrailCondition;
         this->addSlider(_("Cursor trail spacing:"), 0.f, 30.f, &cv::cursor_trail_spacing, -1.f, true)
@@ -1542,29 +1542,29 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             ->setKeyDelta(0.01f);
         this->elemContainers.back()->render_condition = cursorTrailCondition;
     }
-    this->cursorSizeSlider = this->addSlider(_("Cursor Size:"), 0.01f, 5.0f, &cv::cursor_scale, -1.0f, true);
+    this->cursorSizeSlider = this->addSlider(_("Cursor size:"), 0.01f, 5.0f, &cv::cursor_scale, -1.0f, true);
     this->cursorSizeSlider->setAnimated(false);
     this->cursorSizeSlider->setKeyDelta(0.01f);
-    this->addCheckbox(_("Automatic Cursor Size"), _("Cursor size will adjust based on the CS of the current beatmap."),
+    this->addCheckbox(_("Automatic cursor size"), _("Cursor size will adjust based on the CS of the current beatmap."),
                       &cv::automatic_cursor_size);
     this->addSpacer();
     this->sliderPreviewElement = this->addSliderPreview();
-    this->addSlider(_("Slider Border Size"), 0.0f, 9.0f, &cv::slider_border_size_multiplier)->setKeyDelta(0.01f);
-    this->addSlider(_("Slider Opacity"), 0.0f, 1.0f, &cv::slider_alpha_multiplier, 200.0f);
-    this->addSlider(_("Slider Body Opacity"), 0.0f, 1.0f, &cv::slider_body_alpha_multiplier, 200.0f, true);
-    this->addSlider(_("Slider Body Saturation"), 0.0f, 1.0f, &cv::slider_body_color_saturation, 200.0f, true);
+    this->addSlider(_("Slider border size"), 0.0f, 9.0f, &cv::slider_border_size_multiplier)->setKeyDelta(0.01f);
+    this->addSlider(_("Slider opacity"), 0.0f, 1.0f, &cv::slider_alpha_multiplier, 200.0f);
+    this->addSlider(_("Slider body opacity"), 0.0f, 1.0f, &cv::slider_body_alpha_multiplier, 200.0f, true);
+    this->addSlider(_("Slider body saturation"), 0.0f, 1.0f, &cv::slider_body_color_saturation, 200.0f, true);
     this->addCheckbox(
         _("Use slidergradient.png"),
         _("This will block all dynamic slider (color/border) features,\nbut is more easily customizable."),
         &cv::slider_use_gradient_image);
-    this->addCheckbox(_("Use osu!lazer Slider Style"),
+    this->addCheckbox(_("Use osu!lazer slider style"),
                       _("Only really looks good if your skin doesn't \"SliderTrackOverride\" too dark."),
                       &cv::slider_osu_next_style);
     this->addCheckbox(_("Use combo color as tint for slider ball"), &cv::slider_ball_tint_combo_color);
     this->addCheckbox(_("Use combo color as tint for slider border"), &cv::slider_border_tint_combo_color);
-    this->addCheckbox(_("Draw Slider End Circle"), &cv::slider_draw_endcircle);
+    this->addCheckbox(_("Draw slider end circle"), &cv::slider_draw_endcircle);
     this->addCheckbox(
-        _("Draw True Slider End"),
+        _("Draw true slider end"),
         _("Draws slidertrueend.png where the slider's end is actually judged\n(36ms before the visual tail)"),
         &cv::slider_draw_true_end);
 
@@ -1583,37 +1583,37 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             []() -> bool { return cv::mouse_sensitivity.getFloat() != 1.f; }};
         this->addLabel("");
         this->elemContainers.back()->render_condition = sensWarningCondition;
-        this->addLabel(_("WARNING: Set Sensitivity to 1 for tablets!"))->setTextColor(Colors::RED);
+        this->addLabel(_("WARNING: Set sensitivity to 1 for tablets!"))->setTextColor(Colors::RED);
         this->elemContainers.back()->render_condition = sensWarningCondition;
         this->addLabel("");
         this->elemContainers.back()->render_condition = sensWarningCondition;
     }
 
-    this->addCheckbox(_("Raw Mouse Input"), _("Not recommended if you're using a tablet."), &cv::mouse_raw_input);
-    this->addCheckbox(_("Hardware Cursor (!)"),
+    this->addCheckbox(_("Raw mouse input"), _("Not recommended if you're using a tablet."), &cv::mouse_raw_input);
+    this->addCheckbox(_("Hardware cursor"),
                       _("This can increase cursor responsiveness, but support depends on your OS.\nOnly works with raw "
                         "input disabled."),
                       &cv::cursor_hardware);
     this->elemContainers.back()->searchTags = "raw input";
-    this->addChoice(_("Confine Cursor"), "", &cv::confine_cursor,
+    this->addChoice(_("Confine cursor"), "", &cv::confine_cursor,
                     {{.value = "never", .name = _("Never")},
                      {.value = "gameplay", .name = _("During gameplay")},
                      {.value = "windowed", .name = _("Gameplay or windowed")},
                      {.value = "fullscreen", .name = _("Gameplay or fullscreen")},
                      {.value = "always", .name = _("Always")}});
-    this->addCheckbox(_("Disable Mouse Wheel in Play Mode"), &cv::disable_mousewheel);
-    this->addCheckbox(_("Disable Mouse Buttons in Play Mode"), &cv::disable_mousebuttons);
+    this->addCheckbox(_("Disable mouse wheel in play mode"), &cv::disable_mousewheel);
+    this->addCheckbox(_("Disable mouse buttons in play mode"), &cv::disable_mousebuttons);
     this->addCheckbox(_("Cursor ripples"), _("The cursor will ripple outwards on clicking."), &cv::draw_cursor_ripples);
 
     this->addSpacer();
     const std::string keyboardSectionTags{"keyboard keys key bindings binds keybinds keybindings"};
     CBaseUIElement *subSectionKeyboard = this->addSubSection(_("Keyboard"), keyboardSectionTags);
     if constexpr(Env::cfg(OS::WINDOWS)) {
-        this->addCheckbox(_("Raw Keyboard Input"), &cv::keyboard_raw_input);
+        this->addCheckbox(_("Raw keyboard input"), &cv::keyboard_raw_input);
         this->elemContainers.back()->searchTags = "raw input";
         if(cv::win_global_media_hotkeys.getDefaultDouble() != -1.) {  // it's set to -1 if it doesn't work
             this->addCheckbox(
-                _("Global Media Hotkeys"),
+                _("Global media hotkeys"),
                 _("Allows controlling main menu music with\nkeyboard media shortcuts, even while alt-tabbed"),
                 &cv::win_global_media_hotkeys);
         }
@@ -1622,7 +1622,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     resetAllKeyBindingsButton->setColor(rgb(0xd90000));
     resetAllKeyBindingsButton->setClickCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onKeyBindingsResetAllPressed>(this));
-    this->addSubSection(_("Keys - In-Game"), keyboardSectionTags);
+    this->addSubSection(_("Keys - In-game"), keyboardSectionTags);
     this->addKeyBindButton(fmt::format("{} (K1)", _("Click")), &binds::LEFT_CLICK);
     this->elemContainers.back()->searchTags = "left click tap";
     this->addKeyBindButton(fmt::format("{} (K2)", _("Click")), &binds::RIGHT_CLICK);
@@ -1631,38 +1631,38 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->elemContainers.back()->searchTags = "left click tap mouse";
     this->addKeyBindButton(fmt::format("{} (M2)", _("Click")), &binds::RIGHT_CLICK_2);
     this->elemContainers.back()->searchTags = "right click tap mouse";
-    this->addKeyBindButton(_("Disable Mouse Buttons"), &binds::DISABLE_MOUSE_BUTTONS);
+    this->addKeyBindButton(_("Disable mouse buttons"), &binds::DISABLE_MOUSE_BUTTONS);
     this->addKeyBindButton(_("Smoke"), &binds::SMOKE);
-    this->addKeyBindButton(_("Game Pause"), &binds::GAME_PAUSE)->setDisallowLeftMouseClickBinding(true);
-    this->addKeyBindButton(_("Skip Cutscene"), &binds::SKIP_CUTSCENE);
-    this->addKeyBindButton(_("Toggle Scoreboard"), &binds::TOGGLE_SCOREBOARD);
-    this->addKeyBindButton(_("Scrubbing (+ Click Drag!)"), &binds::SEEK_TIME);
+    this->addKeyBindButton(_("Game pause"), &binds::GAME_PAUSE)->setDisallowLeftMouseClickBinding(true);
+    this->addKeyBindButton(_("Skip"), &binds::SKIP_CUTSCENE);
+    this->addKeyBindButton(_("Toggle scoreboard"), &binds::TOGGLE_SCOREBOARD);
+    this->addKeyBindButton(_("Seek (hold and drag)"), &binds::SEEK_TIME);
     this->elemContainers.back()->searchTags = "seek";
-    this->addKeyBindButton(_("Quick Seek -5sec <<<"), &binds::SEEK_TIME_BACKWARD);
-    this->addKeyBindButton(_("Quick Seek +5sec >>>"), &binds::SEEK_TIME_FORWARD);
-    this->addKeyBindButton(_("Increase Local Song Offset"), &binds::INCREASE_LOCAL_OFFSET);
-    this->addKeyBindButton(_("Decrease Local Song Offset"), &binds::DECREASE_LOCAL_OFFSET);
-    this->addKeyBindButton(_("Quick Retry (hold briefly)"), &binds::QUICK_RETRY);
-    this->addKeyBindButton(_("Quick Save"), &binds::QUICK_SAVE);
-    this->addKeyBindButton(_("Quick Load"), &binds::QUICK_LOAD);
-    this->addKeyBindButton(_("Instant Replay"), &binds::INSTANT_REPLAY);
+    this->addKeyBindButton(_("Seek back 5 seconds"), &binds::SEEK_TIME_BACKWARD);
+    this->addKeyBindButton(_("Seek forward 5 seconds"), &binds::SEEK_TIME_FORWARD);
+    this->addKeyBindButton(_("Increase local song offset"), &binds::INCREASE_LOCAL_OFFSET);
+    this->addKeyBindButton(_("Decrease local song offset"), &binds::DECREASE_LOCAL_OFFSET);
+    this->addKeyBindButton(_("Quick retry (hold briefly)"), &binds::QUICK_RETRY);
+    this->addKeyBindButton(_("Quick save"), &binds::QUICK_SAVE);
+    this->addKeyBindButton(_("Quick load"), &binds::QUICK_LOAD);
+    this->addKeyBindButton(_("Instant replay"), &binds::INSTANT_REPLAY);
     this->addSubSection(_("Keys - FPoSu"), keyboardSectionTags);
     this->addKeyBindButton(_("Zoom"), &binds::FPOSU_ZOOM);
     this->addSubSection(_("Keys - Universal"), keyboardSectionTags);
     this->addKeyBindButton(_("Toggle chat"), &binds::TOGGLE_CHAT);
     this->addKeyBindButton(_("Toggle user list"), &binds::TOGGLE_EXTENDED_CHAT);
-    this->addKeyBindButton(_("Save Screenshot"), &binds::SAVE_SCREENSHOT);
-    this->addKeyBindButton(_("Increase Volume"), &binds::INCREASE_VOLUME);
-    this->addKeyBindButton(_("Decrease Volume"), &binds::DECREASE_VOLUME);
-    this->addKeyBindButton(_("Toggle Map Background"), &binds::TOGGLE_MAP_BACKGROUND);
-    this->addKeyBindButton(_("Boss Key (Minimize)"), &binds::BOSS_KEY);
-    this->addKeyBindButton(_("Open Skin Selection Menu"), &binds::OPEN_SKIN_SELECT_MENU);
-    this->addSubSection(_("Keys - Song Select"), keyboardSectionTags);
-    this->addKeyBindButton(_("Toggle Mod Selection Screen"), &binds::TOGGLE_MODSELECT)
+    this->addKeyBindButton(_("Save screenshot"), &binds::SAVE_SCREENSHOT);
+    this->addKeyBindButton(_("Increase volume"), &binds::INCREASE_VOLUME);
+    this->addKeyBindButton(_("Decrease volume"), &binds::DECREASE_VOLUME);
+    this->addKeyBindButton(_("Toggle map background"), &binds::TOGGLE_MAP_BACKGROUND);
+    this->addKeyBindButton(_("Boss key (minimize)"), &binds::BOSS_KEY);
+    this->addKeyBindButton(_("Open skin selection menu"), &binds::OPEN_SKIN_SELECT_MENU);
+    this->addSubSection(_("Keys - Song browser"), keyboardSectionTags);
+    this->addKeyBindButton(_("Toggle mod selection screen"), &binds::TOGGLE_MODSELECT)
         ->setTooltipText(_("(F1 can not be unbound. This is just an additional key.)"));
-    this->addKeyBindButton(_("Random Beatmap"), &binds::RANDOM_BEATMAP)
+    this->addKeyBindButton(_("Random beatmap"), &binds::RANDOM_BEATMAP)
         ->setTooltipText(_("(F2 can not be unbound. This is just an additional key.)"));
-    this->addSubSection(_("Keys - Mod Select"), keyboardSectionTags);
+    this->addSubSection(_("Keys - Mod selection"), keyboardSectionTags);
     this->addKeyBindButton(_("Easy"), &binds::MOD_EASY);
     this->addKeyBindButton(_("No Fail"), &binds::MOD_NOFAIL);
     this->addKeyBindButton(_("Half Time"), &binds::MOD_HALFTIME);
@@ -1682,10 +1682,10 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     CBaseUIElement *sectionGameplay = this->addSection(_("Gameplay"));
 
     this->addSubSection(_("General"));
-    this->backgroundDimSlider = this->addSlider(_("Background Dim:"), 0.0f, 1.0f, &cv::background_dim, 220.0f);
+    this->backgroundDimSlider = this->addSlider(_("Background dim:"), 0.0f, 1.0f, &cv::background_dim, 220.0f);
     this->backgroundDimSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     this->backgroundBrightnessSlider =
-        this->addSlider(_("Background Brightness:"), 0.0f, 1.0f, &cv::background_brightness, 220.0f);
+        this->addSlider(_("Background brightness:"), 0.0f, 1.0f, &cv::background_brightness, 220.0f);
     this->backgroundBrightnessSlider->setChangeCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     this->addSpacer();
@@ -1694,19 +1694,19 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                       &cv::background_dont_fade_during_breaks);
     this->addCheckbox(_("Show approach circle on first \"Hidden\" object"),
                       &cv::show_approach_circle_on_first_hidden_object);
-    this->addCheckbox(_("SuddenDeath restart on miss"),
+    this->addCheckbox(_("Sudden Death restart on miss"),
                       _("Skips the failing animation, and instantly restarts like SS/PF."),
                       &cv::mod_suddendeath_restart);
-    this->addCheckbox(_("Show Skip Button during Intro"), _("Skip intro to first hitobject."), &cv::skip_intro_enabled);
-    this->addCheckbox(_("Show Skip Button during Breaks"), _("Skip breaks in the middle of beatmaps."),
+    this->addCheckbox(_("Show skip button during intro"), _("Skip intro to first hitobject."), &cv::skip_intro_enabled);
+    this->addCheckbox(_("Show skip button during breaks"), _("Skip breaks in the middle of beatmaps."),
                       &cv::skip_breaks_enabled);
     // FIXME: broken
-    // this->addCheckbox(_("Save Failed Scores"), _("Allow failed scores to be saved as F ranks."),
+    // this->addCheckbox(_("Save failed scores"), _("Allow failed scores to be saved as F ranks."),
     //                   &cv::save_failed_scores);
     this->addSpacer();
     this->addSubSection(_("Mechanics"), "health drain notelock lock block blocking noteblock");
     this->addCheckbox(
-        _("Kill Player upon Failing"),
+        _("Kill player upon failing"),
         _("Enabled: Singleplayer default. You die upon failing and the beatmap stops.\nDisabled: Multiplayer "
           "default. Allows you to keep playing even after failing."),
         &cv::drain_kill);
@@ -1718,7 +1718,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addSpacer();
     this->addLabel("");
 
-    OptionsElement *notelockSelect = this->addButton(_("Select [Notelock]"), _("None"), true, &cv::notelock_type);
+    OptionsElement *notelockSelect = this->addButton(_("Select notelock"), _("None"), true, &cv::notelock_type);
     ((CBaseUIButton *)notelockSelect->baseElems[0].get())
         ->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onNotelockSelect>(this));
     this->notelockSelectButton = notelockSelect->baseElems[0].get();
@@ -1735,43 +1735,43 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addLabel("");
     this->addSpacer();
     this->addSubSection(_("Backgrounds"), "image thumbnail");
-    this->addCheckbox(_("Load Background Images (!)"),
+    this->addCheckbox(_("Load background images"),
                       _("NOTE: Disabling this will disable ALL beatmap images everywhere!"),
                       &cv::load_beatmap_background_images)
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxChangeWithLayoutUpdate>(this));
     {
         static const RenderCondition backgroundsCondition{
             []() -> bool { return cv::load_beatmap_background_images.getBool(); }};
-        this->addCheckbox(_("Draw Background in Beatmap"), &cv::draw_beatmap_background_image);
+        this->addCheckbox(_("Draw background in beatmap"), &cv::draw_beatmap_background_image);
         this->elemContainers.back()->render_condition = backgroundsCondition;
-        this->addCheckbox(_("Draw Background in SongBrowser"),
-                          _("NOTE: You can disable this if you always want menu-background."),
+        this->addCheckbox(_("Draw background in song browser"),
+                          _("NOTE: You can disable this if you always want the menu background."),
                           &cv::draw_songbrowser_background_image)
             ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxChangeWithLayoutUpdate>(this));
         this->elemContainers.back()->render_condition = backgroundsCondition;
-        this->addCheckbox(_("Draw Background Thumbnails in SongBrowser"), &cv::draw_songbrowser_thumbnails);
+        this->addCheckbox(_("Draw background thumbnails in song browser"), &cv::draw_songbrowser_thumbnails);
         this->elemContainers.back()->render_condition = backgroundsCondition;
-        this->addCheckbox(_("Draw Background in Ranking/Results Screen"), &cv::draw_rankingscreen_background_image);
+        this->addCheckbox(_("Draw background in results screen"), &cv::draw_rankingscreen_background_image);
         this->elemContainers.back()->render_condition = backgroundsCondition;
-        this->addCheckbox(_("Prefer beatmap background in Menu"),
+        this->addCheckbox(_("Prefer beatmap background in menu"),
                           _("Use the background from the currently playing song, even in the main menu."),
                           &cv::main_menu_prefer_map_bg);
         this->elemContainers.back()->render_condition = backgroundsCondition;
     }
-    this->addCheckbox(_("Draw menu-background in Menu"), &cv::draw_menu_background);
-    this->addCheckbox(_("Draw menu-background in SongBrowser"),
+    this->addCheckbox(_("Draw menu background in menu"), &cv::draw_menu_background);
+    this->addCheckbox(_("Draw menu background in song browser"),
                       _("NOTE: Only applies if \"Draw Background in SongBrowser\" is disabled."),
                       &cv::draw_songbrowser_menu_background_image);
     this->elemContainers.back()->render_condition = {[]() { return !cv::draw_songbrowser_background_image.getBool(); }};
     this->addSpacer();
-    // addCheckbox(_("Show pp on ranking screen"), &cv::rankingscreen_pp);
+    // addCheckbox(_("Show pp on results screen"), &cv::rankingscreen_pp);
 
-    this->addSubSection(_("Key Overlay"), "input visual hud key trail");
-    this->addCheckbox(_("Draw Key Overlay"), &cv::draw_inputoverlay)
+    this->addSubSection(_("Key overlay"), "input visual hud key trail");
+    this->addCheckbox(_("Draw key overlay"), &cv::draw_inputoverlay)
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxChangeWithLayoutUpdate>(this));
     {
         auto *keytrailCbox =
-            this->addCheckbox(_("Draw Key Overlay Trail"),
+            this->addCheckbox(_("Draw key overlay trail"),
                               _("Scrolling blocks next to the key overlay, visualizing how long each key was held."),
                               &cv::draw_inputoverlay_trail);
         keytrailCbox->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxChangeWithLayoutUpdate>(this));
@@ -1781,19 +1781,19 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             []() -> bool { return cv::draw_inputoverlay.getBool() && cv::draw_inputoverlay_trail.getBool(); }};
 
         this->hudInputoverlayTrailOpacitySlider =
-            this->addSlider(_("Trail Opacity:"), 0.01f, 1.0f, &cv::hud_inputoverlay_trail_alpha, 165.0f);
+            this->addSlider(_("Trail opacity:"), 0.01f, 1.0f, &cv::hud_inputoverlay_trail_alpha, 165.0f);
         this->elemContainers.back()->render_condition = trailOptionsCondition;
         this->hudInputoverlayTrailOpacitySlider->setChangeCallback(
             SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
         this->hudInputoverlayTrailOpacitySlider->setKeyDelta(0.01f);
         this->hudInputoverlayTrailSpeedSlider =
-            this->addSlider(_("Trail Speed:"), 20.0f, 500.0f, &cv::hud_inputoverlay_trail_speed, 165.0f);
+            this->addSlider(_("Trail speed:"), 20.0f, 500.0f, &cv::hud_inputoverlay_trail_speed, 165.0f);
         this->elemContainers.back()->render_condition = trailOptionsCondition;
         this->hudInputoverlayTrailSpeedSlider->setChangeCallback(
             SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
         this->hudInputoverlayTrailSpeedSlider->setKeyDelta(1.0f);
         this->hudInputoverlayTrailFadeSlider =
-            this->addSlider(_("Trail Fade Distance:"), 25.0f, 500.0f, &cv::hud_inputoverlay_trail_length, 165.0f);
+            this->addSlider(_("Trail fade distance:"), 25.0f, 500.0f, &cv::hud_inputoverlay_trail_length, 165.0f);
         this->elemContainers.back()->render_condition = trailOptionsCondition;
         this->hudInputoverlayTrailFadeSlider->setChangeCallback(
             SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
@@ -1811,22 +1811,22 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         &cv::hud_shift_tab_toggles_everything);
     this->addSpacer();
     this->addCheckboxGroup(
-        _("HUD Elements"), _("Which elements are drawn during gameplay."),
+        _("HUD elements"), _("Which elements are drawn during gameplay."),
         {{.label = _("Score"), .tooltip = {}, .cvar = &cv::draw_score},
          {.label = _("Combo"), .tooltip = {}, .cvar = &cv::draw_combo},
          {.label = _("Accuracy"), .tooltip = {}, .cvar = &cv::draw_accuracy},
          {.label = _("Clock"), .tooltip = {}, .cvar = &cv::draw_progressbar},
-         {.label = _("HitErrorBar"), .tooltip = {}, .cvar = &cv::draw_hiterrorbar},
-         {.label = _("HitErrorBar UR"), .tooltip = _("Unstable Rate"), .cvar = &cv::draw_hiterrorbar_ur},
-         {.label = _("Miss Window on HitErrorBar"), .tooltip = {}, .cvar = &cv::hud_hiterrorbar_showmisswindow},
-         {.label = _("ScoreBar"), .tooltip = _("Health/HP Bar."), .cvar = &cv::draw_scorebar},
-         {.label = _("ScoreBar-bg"),
+         {.label = _("Hit error bar"), .tooltip = {}, .cvar = &cv::draw_hiterrorbar},
+         {.label = _("Hit error bar UR"), .tooltip = _("Unstable rate"), .cvar = &cv::draw_hiterrorbar_ur},
+         {.label = _("Miss window on hit error bar"), .tooltip = {}, .cvar = &cv::hud_hiterrorbar_showmisswindow},
+         {.label = _("Score bar"), .tooltip = _("Health/HP Bar."), .cvar = &cv::draw_scorebar},
+         {.label = _("Score bar background"),
           .tooltip = _("Some skins abuse this as the playfield background image.\nIt is actually just the background "
                        "image for the Health/HP Bar."),
           .cvar = &cv::draw_scorebarbg},
-         {.label = _("ScoreBoard in singleplayer"), .tooltip = {}, .cvar = &cv::draw_scoreboard},
-         {.label = _("ScoreBoard in multiplayer"), .tooltip = {}, .cvar = &cv::draw_scoreboard_mp},
-         {.label = _("Scrubbing Timeline"), .tooltip = {}, .cvar = &cv::draw_scrubbing_timeline}});
+         {.label = _("Scoreboard in singleplayer"), .tooltip = {}, .cvar = &cv::draw_scoreboard},
+         {.label = _("Scoreboard in multiplayer"), .tooltip = {}, .cvar = &cv::draw_scoreboard_mp},
+         {.label = _("Scrubbing timeline"), .tooltip = {}, .cvar = &cv::draw_scrubbing_timeline}});
     this->statisticsGroup = this->addCheckboxGroup(
         _("Statistics"), _("Which statistics are drawn during gameplay."),
         {{.label = _("pp"),
@@ -1837,17 +1837,17 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
           .tooltip = _("Max possible total pp for active mods (full combo + perfect acc)."),
           .cvar = &cv::draw_statistics_perfectpp},
          {.label = _("Misses"), .tooltip = _("Number of misses."), .cvar = &cv::draw_statistics_misses},
-         {.label = _("SliderBreaks"),
+         {.label = _("Slider breaks"),
           .tooltip = _("Number of slider breaks."),
           .cvar = &cv::draw_statistics_sliderbreaks},
          {.label = _("Retries"),
           .tooltip = _("How many times the current map was retried."),
           .cvar = &cv::draw_statistics_retries},
-         {.label = _("Max Possible Combo"), .tooltip = {}, .cvar = &cv::draw_statistics_maxpossiblecombo},
-         {.label = _("Stars*** (Until Now)"),
+         {.label = _("Max possible combo"), .tooltip = {}, .cvar = &cv::draw_statistics_maxpossiblecombo},
+         {.label = _("Stars*** (until now)"),
           .tooltip = _("Incrementally updates the star rating (aka \"realtime stars\")."),
           .cvar = &cv::draw_statistics_livestars},
-         {.label = _("Stars* (Total)"),
+         {.label = _("Stars* (total)"),
           .tooltip = _("Total stars for active mods."),
           .cvar = &cv::draw_statistics_totalstars},
          {.label = _("BPM"), .tooltip = {}, .cvar = &cv::draw_statistics_bpm},
@@ -1858,14 +1858,14 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
          {.label = _("300 hitwindow"),
           .tooltip = _("Timing window for hitting a 300 (e.g. +-25ms)."),
           .cvar = &cv::draw_statistics_hitwindow300},
-         {.label = _("Notes Per Second"),
+         {.label = _("Notes per second"),
           .tooltip = _("How many clicks per second are currently required."),
           .cvar = &cv::draw_statistics_nps},
-         {.label = _("Note Density"),
+         {.label = _("Note density"),
           .tooltip = _("How many objects are visible at the same time."),
           .cvar = &cv::draw_statistics_nd},
-         {.label = _("Unstable Rate"), .tooltip = {}, .cvar = &cv::draw_statistics_ur},
-         {.label = _("Accuracy Error"),
+         {.label = _("Unstable rate"), .tooltip = {}, .cvar = &cv::draw_statistics_ur},
+         {.label = _("Accuracy error"),
           .tooltip = _("Average hit error delta (e.g. -5ms +15ms).\nSee \"hud_statistics_hitdelta_chunksize 30\",\nit "
                        "defines how many recent hit deltas are averaged."),
           .cvar = &cv::draw_statistics_hitdelta}});
@@ -1890,13 +1890,13 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->hudAccuracyScaleSlider->setKeyDelta(0.01f);
     this->elemContainers.back()->render_condition = {[]() { return cv::draw_accuracy.getBool(); }};
     this->hudHiterrorbarScaleSlider =
-        this->addSlider(_("HitErrorBar:"), 0.01f, 3.0f, &cv::hud_hiterrorbar_scale, 165.0f);
+        this->addSlider(_("Hit error bar:"), 0.01f, 3.0f, &cv::hud_hiterrorbar_scale, 165.0f);
     this->hudHiterrorbarScaleSlider->setChangeCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     this->hudHiterrorbarScaleSlider->setKeyDelta(0.01f);
     this->elemContainers.back()->render_condition = {[]() { return cv::draw_hiterrorbar.getBool(); }};
     this->hudHiterrorbarURScaleSlider =
-        this->addSlider(_("HitErrorBar UR:"), 0.01f, 3.0f, &cv::hud_hiterrorbar_ur_scale, 165.0f);
+        this->addSlider(_("Hit error bar UR:"), 0.01f, 3.0f, &cv::hud_hiterrorbar_ur_scale, 165.0f);
     this->hudHiterrorbarURScaleSlider->setChangeCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     this->hudHiterrorbarURScaleSlider->setKeyDelta(0.01f);
@@ -1906,18 +1906,18 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     this->hudProgressbarScaleSlider->setKeyDelta(0.01f);
     this->elemContainers.back()->render_condition = {[]() { return cv::draw_progressbar.getBool(); }};
-    this->hudScoreBarScaleSlider = this->addSlider(_("ScoreBar:"), 0.01f, 3.0f, &cv::hud_scorebar_scale, 165.0f);
+    this->hudScoreBarScaleSlider = this->addSlider(_("Score bar:"), 0.01f, 3.0f, &cv::hud_scorebar_scale, 165.0f);
     this->hudScoreBarScaleSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     this->hudScoreBarScaleSlider->setKeyDelta(0.01f);
     this->elemContainers.back()->render_condition = {[]() { return cv::draw_scorebar.getBool(); }};
-    this->hudScoreBoardScaleSlider = this->addSlider(_("ScoreBoard:"), 0.01f, 3.0f, &cv::hud_scoreboard_scale, 165.0f);
+    this->hudScoreBoardScaleSlider = this->addSlider(_("Scoreboard:"), 0.01f, 3.0f, &cv::hud_scoreboard_scale, 165.0f);
     this->hudScoreBoardScaleSlider->setChangeCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     this->hudScoreBoardScaleSlider->setKeyDelta(0.01f);
     this->elemContainers.back()->render_condition = {
         []() { return cv::draw_scoreboard.getBool() || cv::draw_scoreboard_mp.getBool(); }};
     this->hudInputoverlayScaleSlider =
-        this->addSlider(_("Key Overlay:"), 0.01f, 3.0f, &cv::hud_inputoverlay_scale, 165.0f);
+        this->addSlider(_("Key overlay:"), 0.01f, 3.0f, &cv::hud_inputoverlay_scale, 165.0f);
     this->hudInputoverlayScaleSlider->setChangeCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
     this->hudInputoverlayScaleSlider->setKeyDelta(0.01f);
@@ -1929,34 +1929,34 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->statisticsOverlayScaleSlider->setKeyDelta(0.01f);
     this->elemContainers.back()->render_condition = statisticsCondition;
     this->addSpacer();
-    this->addSubSection(_("Statistics Offset"));
+    this->addSubSection(_("Statistics offset"));
     this->elemContainers.back()->render_condition = statisticsCondition;
     this->statisticsOverlayXOffsetSlider =
-        this->addSlider(_("X Offset:"), 0.0f, 2000.0f, &cv::hud_statistics_offset_x, 165.0f, true);
+        this->addSlider(_("X offset:"), 0.0f, 2000.0f, &cv::hud_statistics_offset_x, 165.0f, true);
     this->statisticsOverlayXOffsetSlider->setChangeCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
     this->statisticsOverlayXOffsetSlider->setKeyDelta(1.0f);
     this->elemContainers.back()->render_condition = statisticsCondition;
     this->statisticsOverlayYOffsetSlider =
-        this->addSlider(_("Y Offset:"), 0.0f, 1000.0f, &cv::hud_statistics_offset_y, 165.0f, true);
+        this->addSlider(_("Y offset:"), 0.0f, 1000.0f, &cv::hud_statistics_offset_y, 165.0f, true);
     this->statisticsOverlayYOffsetSlider->setChangeCallback(
         SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
     this->statisticsOverlayYOffsetSlider->setKeyDelta(1.0f);
     this->elemContainers.back()->render_condition = statisticsCondition;
 
     this->addSubSection(_("Playfield"));
-    this->addCheckbox(_("Draw FollowPoints"), &cv::draw_followpoints);
-    this->addCheckbox(_("Draw Playfield Border"), _("Correct border relative to the current Circle Size."),
+    this->addCheckbox(_("Draw follow points"), &cv::draw_followpoints);
+    this->addCheckbox(_("Draw playfield border"), _("Correct border relative to the current circle size."),
                       &cv::draw_playfield_border)
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxChangeWithLayoutUpdate>(this));
-    this->playfieldBorderSizeSlider = this->addSlider(_("Border Size:"), 0.0f, 500.0f, &cv::hud_playfield_border_size);
+    this->playfieldBorderSizeSlider = this->addSlider(_("Border size:"), 0.0f, 500.0f, &cv::hud_playfield_border_size);
     this->elemContainers.back()->render_condition = {[]() { return cv::draw_playfield_border.getBool(); }};
     this->playfieldBorderSizeSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
     this->playfieldBorderSizeSlider->setKeyDelta(1.0f);
 
     this->addSubSection(_("Hitobjects"));
     this->addCheckbox(
-        _("Use Fast Hidden Fading Sliders (!)"),
+        _("Use fast Hidden fading sliders"),
         _("NOTE: osu! doesn't do this, so don't enable it for serious practicing.\nIf enabled: Fade out sliders "
           "with the same speed as circles."),
         &cv::mod_hd_slider_fast_fade);
@@ -1985,10 +1985,10 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     fovSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeTwoDecimalPlaces>(this));
     fovSlider->setKeyDelta(0.01f);
     CBaseUISlider *zoomedFovSlider =
-        this->addSlider(_("FOV (Zoom):"), 10.0f, 160.0f, &cv::fposu_zoom_fov, -1.0f, true, true);
+        this->addSlider(_("FOV (zoom):"), 10.0f, 160.0f, &cv::fposu_zoom_fov, -1.0f, true, true);
     zoomedFovSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeTwoDecimalPlaces>(this));
     zoomedFovSlider->setKeyDelta(0.01f);
-    this->addCheckbox(_("Zoom Key Toggle"),
+    this->addCheckbox(_("Zoom key toggle"),
                       _("Enabled: Zoom key toggles zoom.\nDisabled: Zoom while zoom key is held."),
                       &cv::fposu_zoom_toggle);
     this->addSubSection(_("FPoSu - Playfield"));
@@ -1997,7 +1997,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addCheckbox(_("Skybox"),
                       _("NOTE: Overrides \"Background cube\".\nSee skybox_example.png for cubemap layout."),
                       &cv::fposu_skybox);
-    this->addSlider(_("Background Opacity"), 0.0f, 1.0f, &cv::background_alpha)
+    this->addSlider(_("Background opacity"), 0.0f, 1.0f, &cv::background_alpha)
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
 
     this->addSubSection(_("FPoSu - Mouse"));
@@ -2012,9 +2012,9 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->cm360Textbox =
         this->addTextbox(cv::fposu_mouse_cm_360.getString(), _("cm per 360:"), &cv::fposu_mouse_cm_360);
     this->addLabel("");
-    this->addCheckbox(_("Invert Vertical"), &cv::fposu_invert_vertical);
-    this->addCheckbox(_("Invert Horizontal"), &cv::fposu_invert_horizontal);
-    this->addCheckbox(_("Tablet/Absolute Mode (!)"),
+    this->addCheckbox(_("Invert vertical"), &cv::fposu_invert_vertical);
+    this->addCheckbox(_("Invert horizontal"), &cv::fposu_invert_horizontal);
+    this->addCheckbox(_("Tablet/absolute mode"),
                       _("Don't enable this if you are using a mouse.\nIf this is enabled, then DPI and cm per "
                         "360 will be ignored!"),
                       &cv::fposu_absolute_mode);
@@ -2029,9 +2029,9 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
 
     // TRANSLATORS: Subcategory of "Bullshit" - contains joke visual settings (rainbow circles, etc.)
     this->addSubSection(_("Why"));
-    this->addCheckbox(_("Rainbow Circles"), &cv::circle_rainbow);
-    this->addCheckbox(_("Rainbow Sliders"), &cv::slider_rainbow);
-    this->addCheckbox(_("Rainbow Numbers"), &cv::circle_number_rainbow);
+    this->addCheckbox(_("Rainbow circles"), &cv::circle_rainbow);
+    this->addCheckbox(_("Rainbow sliders"), &cv::slider_rainbow);
+    this->addCheckbox(_("Rainbow numbers"), &cv::circle_number_rainbow);
     this->addCheckbox(_("Draw 300s"), &cv::hitresult_draw_300s);
 
     auto *sectionMisc = this->addSection(_("Miscellaneous"));
@@ -2041,23 +2041,23 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     }
 
     this->addSubSection(_("Screenshots"));
-    this->addCheckbox(_("Crop Screenshots"),
+    this->addCheckbox(_("Crop screenshots"),
                       _("Crop screenshots to the letterbox resolution,\nif letterboxing is enabled."),
                       &cv::crop_screenshots);
 
     // in WASM, screenshots aren't saved anywhere, the clipboard (and the screenshot toast) is how players get them
     if constexpr(!Env::cfg(OS::WASM)) {
-        this->addCheckbox(_("Copy Screenshots to Clipboard"),
+        this->addCheckbox(_("Copy screenshots to clipboard"),
                           _("If screenshots should be copied to the system clipboard\nalong with saving them to the "
                             "screenshots/ folder."),
                           &cv::screenshot_clipboard);
     }
 
     // TRANSLATORS: Subsection with options for main menu tips and social media links
-    this->addSubSection(_("Nags"), "tip menu social links");
+    this->addSubSection(_("Main menu"), "tip menu social links");
 
-    this->addCheckbox(_("Show Main Menu Tips"), &cv::main_menu_tips);
-    this->addCheckbox(_("Hide Discord/X Links"), &cv::adblock);
+    this->addCheckbox(_("Show main menu tips"), &cv::main_menu_tips);
+    this->addCheckbox(_("Hide social links"), &cv::adblock);
 
     this->addSubSection(_("Import/Reset"), "mcosu stable");
 
