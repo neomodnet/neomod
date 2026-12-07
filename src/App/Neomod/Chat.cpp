@@ -500,8 +500,7 @@ void Chat::draw() {
             g->translate3DScene(0, -(1.0f - this->fAnimation) * this->getSize().y * 1.25f,
                                 -(1.0f - this->fAnimation) * 700);
 
-            osu->getSliderFrameBuffer()->setColor(argb(f32(this->fAnimation), 1.0f, 1.0f, 1.0f));
-            osu->getSliderFrameBuffer()->draw(0, 0);
+            osu->getSliderFrameBuffer()->draw(0, 0, argb(f32(this->fAnimation), 1.0f, 1.0f, 1.0f));
         }
         g->pop3DScene();
     }
@@ -534,8 +533,7 @@ void Chat::drawTicker() {
         g->rotate3DScene(this->fAnimation * 90, 0, 0);
 
         const f32 a = (f32)Mc::clamp(6.0 - time_elapsed, 0.0, 1.0);
-        osu->getSliderFrameBuffer()->setColor(argb(a * (1.f - this->fAnimation), 1.f, 1.f, 1.f));
-        osu->getSliderFrameBuffer()->draw(0, 0);
+        osu->getSliderFrameBuffer()->draw(0, 0, argb(a * (1.f - this->fAnimation), 1.f, 1.f, 1.f));
     }
     g->pop3DScene();
 }

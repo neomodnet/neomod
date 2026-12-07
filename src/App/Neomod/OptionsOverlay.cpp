@@ -2231,8 +2231,7 @@ void OptionsOverlayImpl::draw() {
             g->translate3DScene(-(1.0f - this->fAnimation) * this->options->getSize().x * 1.25f, 0,
                                 -(1.0f - this->fAnimation) * 700);
 
-            osu->getSliderFrameBuffer()->setColor(argb((f32)this->fAnimation, 1.0f, 1.0f, 1.0f));
-            osu->getSliderFrameBuffer()->draw(0, 0);
+            osu->getSliderFrameBuffer()->draw(0, 0, argb((f32)this->fAnimation, 1.0f, 1.0f, 1.0f));
         }
         g->pop3DScene();
     }

@@ -16,7 +16,7 @@ class RenderTarget : public Resource {
     RenderTarget(int x, int y, int width, int height, MultisampleType multiSampleType = MultisampleType::X0);
     ~RenderTarget() override;
 
-    virtual void draw(int x, int y);
+    virtual void draw(int x, int y, Color color = Colors::WHITE);
     virtual void draw(int x, int y, int width, int height);
     virtual void drawRect(int x, int y, int width, int height);
 
@@ -38,7 +38,6 @@ class RenderTarget : public Resource {
         this->vPos.y = y;
     }
     void setPos(vec2 pos) { this->vPos = pos; }
-    void setColor(Color color) { this->color = color; }
     void setClearColor(Color clearColor) { this->clearColor = clearColor; }
 
     // get
@@ -67,7 +66,6 @@ class RenderTarget : public Resource {
     vec2 vPos{0.f};
     vec2 vSize{0.f};
 
-    Color color{Colors::WHITE};
     Color clearColor{};
 
     MultisampleType multiSampleType;

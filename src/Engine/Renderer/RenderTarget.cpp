@@ -20,13 +20,13 @@ RenderTarget::RenderTarget(int x, int y, int width, int height, MultisampleType 
 RenderTarget::~RenderTarget() = default;
 
 static CONSTINIT std::array<vec3, 6> lastDrawVerts1{};
-void RenderTarget::draw(int x, int y) {
+void RenderTarget::draw(int x, int y, Color color) {
     if(!this->isReady()) {
         logIfCV(debug_rt, "WARNING: RenderTarget is not ready!");
         return;
     }
 
-    g->setColor(this->color);
+    g->setColor(color);
 
     this->bind();
     {
@@ -73,7 +73,7 @@ void RenderTarget::draw(int x, int y, int width, int height) {
         return;
     }
 
-    g->setColor(this->color);
+    g->setColor(Colors::WHITE);
 
     this->bind();
     {
@@ -124,7 +124,7 @@ void RenderTarget::drawRect(int x, int y, int width, int height) {
         texCoordHeight0 = 1.0f - texCoordHeight0;
     }
 
-    g->setColor(this->color);
+    g->setColor(Colors::WHITE);
 
     this->bind();
     {
