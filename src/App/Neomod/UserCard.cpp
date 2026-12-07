@@ -13,6 +13,7 @@
 #include "SongBrowser/SongBrowser.h"
 #include "UI.h"
 #include "Graphics.h"
+#include "i18n.h"
 #include "UIAvatar.h"
 #include "UIUserContextMenu.h"
 #include "UserStatsScreen.h"
@@ -99,8 +100,8 @@ void UserCard::draw() {
         const float performanceScale = 0.3f;
         g->pushTransform();
         {
-            std::string performanceString = fmt::format("Performance:{}pp", (int)std::round(this->fPP));
-            std::string accuracyString = fmt::format("Accuracy:{:.2f}%", this->fAcc * 100.0f);
+            std::string performanceString = tformat("Performance: {}pp", (int)std::round(this->fPP));
+            std::string accuracyString = tformat("Accuracy: {:.2f}%", this->fAcc * 100.0f);
 
             const float height = this->getSize().y * 0.5f;
             const float paddingTopPercent = (1.0f - performanceScale) * 0.2f;
