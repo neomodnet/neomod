@@ -14,11 +14,11 @@ mouse_to 10 10
 @wait 30
 set_active_ui_screen modselector
 @wait 10
-mouse_to 460 79
+mouse_to 525 90
 @wait 2
 mouse_down
 @wait 2
-mouse_to 600 79
+mouse_to 650 90
 @wait 2
 mouse_to 700 350
 @wait 2

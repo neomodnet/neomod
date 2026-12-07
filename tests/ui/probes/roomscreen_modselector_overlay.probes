@@ -1,10 +1,10 @@
 # phase-3 dim pins (1280x720, modselector open over the fake room, open anim settled): room
-# elements must DRAW beneath the overlay and be darkened by the 0x88000000 fullscreen dim
-# (expected = undimmed * 0.467, the alpha-0x88-over-black factor). isInCompactMode() is false
+# elements must DRAW beneath the overlay and be darkened by the 0xcc000000 fullscreen dim
+# (expected = undimmed * 0.2, the alpha-0xcc-over-black factor). isInCompactMode() is false
 # outside play mode, so the room gets the osu-style dim, same as the songbrowser modselector.
 # "Win condition" button green fill (undimmed #73b173)
-0.689 0.219 365336 8
+0.689 0.219 172317 8
 # "Change password" button highlight (undimmed #ffffff)
-0.785 0.032 777777 8
+0.785 0.032 333333 8
 # chat "#multiplayer" tab (undimmed #696969): the chat stays up beneath the modselector and gets the same dim
-0.05 0.667 313131 8
+0.05 0.667 151515 8

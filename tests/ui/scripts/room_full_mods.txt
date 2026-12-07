@@ -24,11 +24,11 @@ ui_assert enabled modsel_ar 1
 ui_assert enabled mod_wobble 1
 ui_assert enabled playfield_mirror_horizontal 0
 ui_assert enabled mod_no_pausing 0
-mouse_to 460 79
+mouse_to 525 90
 @wait 3
 mouse_down
 @wait 3
-mouse_to 700 79
+mouse_to 697 90
 @wait 3
 mouse_up
 @wait 5
