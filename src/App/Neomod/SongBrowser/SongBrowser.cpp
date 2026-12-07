@@ -2480,63 +2480,85 @@ void SongBrowserImpl::updateLayout() {
 
     this->topbarLeft->update_pos();
 
-    // topbar right (tall enough for the dropdowns above the group buttons)
+    // topbar right
+    const f32 topbar_button_height = 30.f * dpiScale;
+    const f32 group_margin = 10.f * dpiScale;
+    const f32 label_gap = group_margin / 2;
     this->topbarRight->setPosX((f32)osu->getVirtScreenWidth() / 2);
-    this->topbarRight->setSize((f32)osu->getVirtScreenWidth() - this->topbarRight->getPos().x,
-                               Mc::max((f32)SongBrowser::getUIScale(80.f), 2 * (30.f * dpiScale) + 10.f));
+    this->topbarRight->setSize(
+        (f32)osu->getVirtScreenWidth() - this->topbarRight->getPos().x,
+        Mc::max((f32)SongBrowser::getUIScale(80.f), 2 * topbar_button_height + group_margin + label_gap));
+    const f32 topbar_width = this->topbarRight->getSize().x;
+    const f32 topbar_height = this->topbarRight->getSize().y;
 
-    // horizontal positioning by DPI makes no sense here if we want them to ever have a chance of lining up with skin elements
-    this->sortButton->setSize(200.f * dpiScale, 30.f * dpiScale);
-    this->sortButton->setRelPos((this->topbarRight->getSize() * (5.f / 6.f)).x - (this->sortButton->getSize().x / 2.f),
-                                Mc::max(0.f, this->topbarRight->getSize().y - (2 * (30.f * dpiScale) + 10.f)));
-
-    this->sortLabel->onResized();  // HACKHACK: framework bug (should update string metrics on setSizeToContent())
-    this->sortLabel->setSizeToContent(-1, 0);
-    this->sortLabel->setRelPos(this->sortButton->getRelPos().x - (this->sortLabel->getSize().x - 5.f),
-                               this->sortButton->getRelPos().y - (this->sortButton->getSize().y / 6.f));
-
-    this->groupButton->setSize(this->sortButton->getSize());
-    this->groupButton->setRelPos(
-        (this->topbarRight->getSize().x * (5.25f / 12.f)) - (this->groupButton->getSize().x / 2.f),
-        this->sortButton->getRelPos().y);
+    // the dropdowns are at least as wide as their longest option
+    McFont *dropdown_font = this->sortButton->getFont();
+    f32 longest_option = 0.f;
+    for(const auto &method : this->MAP_SORTING_METHODS) {
+        longest_option = Mc::max(longest_option, dropdown_font->getStringWidth(method.name));
+    }
+    for(const auto &name : this->GROUP_NAMES) {
+        longest_option = Mc::max(longest_option, dropdown_font->getStringWidth(name));
+    }
+    const f32 dropdown_min_width = longest_option + 2 * group_margin;
+    const f32 dropdown_max_width = Mc::max(200.f * dpiScale, dropdown_min_width);
 
     this->groupLabel->onResized();  // HACKHACK: framework bug (should update string metrics on setSizeToContent())
-    this->groupLabel->setSizeToContent(-1, 0);
-    this->groupLabel->setRelPos(this->groupButton->getRelPos().x - (this->groupLabel->getSize().x - 10.f),
-                                this->groupButton->getRelPos().y - (this->groupButton->getSize().y / 6.f));
+    this->groupLabel->setSizeToContent(0, 0);
+    this->sortLabel->onResized();
+    this->sortLabel->setSizeToContent(0, 0);
 
-    // the labels are dropped on a narrow topbar and the dropdowns share its width
-    const float group_margin = 10.f * dpiScale;
-    const bool dropdowns_fit =
-        this->groupLabel->getRelPos().x >= 0.f &&
-        this->groupButton->getRelPos().x + this->groupButton->getSize().x <= this->sortButton->getRelPos().x &&
-        this->sortButton->getRelPos().x + this->sortButton->getSize().x <= this->topbarRight->getSize().x;
-    this->groupLabel->setVisible(dropdowns_fit);
-    this->sortLabel->setVisible(dropdowns_fit);
-    if(!dropdowns_fit) {
-        const f32 dropdown_width =
-            Mc::min(this->sortButton->getSize().x, (this->topbarRight->getSize().x - 3 * group_margin) / 2);
-        this->groupButton->setSize(dropdown_width, this->sortButton->getSize().y);
-        this->sortButton->setSize(dropdown_width, this->sortButton->getSize().y);
-        this->sortButton->setRelPosX(this->topbarRight->getSize().x - group_margin - dropdown_width);
-        this->groupButton->setRelPosX(this->sortButton->getRelPos().x - group_margin - dropdown_width);
+    // "Group: [group]  Sort: [sort]" on one row needs room for the labels next to the dropdowns
+    const f32 labelled_spacing =
+        this->groupLabel->getSize().x + this->sortLabel->getSize().x + 2 * label_gap + 3 * group_margin;
+    const bool labels_fit_inline = topbar_width - labelled_spacing >= 2 * dropdown_min_width;
+
+    // group buttons below that row need room for their text
+    const std::array group_btns{this->groupByCollectionBtn, this->groupByArtistBtn, this->groupByDifficultyBtn,
+                                this->groupByNothingBtn};
+    const f32 group_btn_width = Mc::min((topbar_width - 2 * group_margin) / 4, 200 * dpiScale);
+    bool group_btns_fit = true;
+    for(auto *btn : group_btns) {
+        group_btns_fit &= btn->getFont()->getStringWidth(btn->getText()) + 2 * label_gap <= group_btn_width - 1;
+    }
+
+    // otherwise group buttons are dropped and replaced by "Sort: [sort]"
+    const bool show_group_btns = labels_fit_inline && group_btns_fit;
+    const f32 widest_label = Mc::max(this->groupLabel->getSize().x, this->sortLabel->getSize().x);
+    const f32 dropdown_width =
+        Mc::clamp<f32>(show_group_btns ? (topbar_width - labelled_spacing) / 2
+                                       : topbar_width - 2 * group_margin - label_gap - widest_label,
+                       0.f, dropdown_max_width);
+    const f32 top_row_y = topbar_height - (2 * topbar_button_height + group_margin);
+    const f32 bottom_row_y = topbar_height - topbar_button_height;
+
+    this->sortButton->setSize(dropdown_width, topbar_button_height);
+    this->sortButton->setRelPos(topbar_width - group_margin - dropdown_width,
+                                show_group_btns ? top_row_y : bottom_row_y);
+    this->groupButton->setSize(dropdown_width, topbar_button_height);
+    this->groupButton->setRelPos(show_group_btns
+                                     ? this->sortButton->getRelPos().x -
+                                           (label_gap + this->sortLabel->getSize().x + group_margin + dropdown_width)
+                                     : this->sortButton->getRelPos().x,
+                                 top_row_y);
+
+    for(auto [label, dropdown] :
+        {std::pair{this->groupLabel, this->groupButton}, {this->sortLabel, this->sortButton}}) {
+        McFont *dropdownFont = dropdown->getFont();
+        const f32 dropdownBaseline = (topbar_button_height + dropdownFont->getHeight()) / 2;
+        const f32 xHeightOffset =
+            (label->getFont()->getGlyphHeight(U'x') * label->getScale() - dropdownFont->getGlyphHeight(U'x')) / 2;
+        label->setRelPos(dropdown->getRelPos().x - label_gap - label->getSize().x,
+                         dropdown->getRelPos().y + dropdownBaseline + xHeightOffset - label->getSize().y);
     }
 
     // "hardcoded" group buttons
-    const f32 group_btn_width =
-        Mc::clamp<f32>((this->topbarRight->getSize().x - 2 * group_margin) / 4, 0.f, 200 * dpiScale);
-    this->groupByCollectionBtn->setSize(group_btn_width - 1, 30 * dpiScale);
-    this->groupByCollectionBtn->setRelPos(this->topbarRight->getSize().x - (group_margin + (4 * (group_btn_width + 1))),
-                                          this->topbarRight->getSize().y - 30 * dpiScale);
-    this->groupByArtistBtn->setSize(group_btn_width - 1, 30 * dpiScale);
-    this->groupByArtistBtn->setRelPos(this->topbarRight->getSize().x - (group_margin + (3 * (group_btn_width + 1))),
-                                      this->topbarRight->getSize().y - 30 * dpiScale);
-    this->groupByDifficultyBtn->setSize(group_btn_width - 1, 30 * dpiScale);
-    this->groupByDifficultyBtn->setRelPos(this->topbarRight->getSize().x - (group_margin + (2 * (group_btn_width + 1))),
-                                          this->topbarRight->getSize().y - 30 * dpiScale);
-    this->groupByNothingBtn->setSize(group_btn_width - 1, 30 * dpiScale);
-    this->groupByNothingBtn->setRelPos(this->topbarRight->getSize().x - (group_margin + (1 * (group_btn_width + 1))),
-                                       this->topbarRight->getSize().y - 30 * dpiScale);
+    for(f32 x = topbar_width - group_margin - 4 * group_btn_width; auto *btn : group_btns) {
+        btn->setVisible(show_group_btns);
+        btn->setSize(group_btn_width - 1, topbar_button_height);
+        btn->setRelPos(x, topbar_height - topbar_button_height);
+        x += group_btn_width;
+    }
 
     this->topbarRight->update_pos();
 

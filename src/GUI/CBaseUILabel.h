@@ -80,6 +80,7 @@ class CBaseUILabel : public CBaseUIElement {
     }
     CBaseUILabel *setScale(float newScale) {
         this->fScale = newScale;
+        this->updateStringMetrics();
         return this;
     }
 
@@ -91,6 +92,7 @@ class CBaseUILabel : public CBaseUIElement {
     [[nodiscard]] inline McFont *getFont() const { return this->font; }
     [[nodiscard]] inline std::string_view getText() const { return this->sText; }
     [[nodiscard]] inline float getStringWidth() const { return this->fStringWidth; }
+    [[nodiscard]] inline float getScale() const { return this->fScale; }
 
     void onResized() override { this->updateStringMetrics(); }
 

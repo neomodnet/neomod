@@ -65,7 +65,7 @@ void CBaseUILabel::drawText() {
 
         g->pushTransform();
         {
-            g->scale(this->fScale, this->fScale);  // XXX: not sure if scaling respects text justification
+            g->scale(this->fScale, this->fScale);
             g->translate((i32)(this->getPos().x + xPosAdd),
                          (i32)(this->getPos().y + this->getSize().y / 2.f + this->fStringHeight / 2.f));
             g->drawString(this->font, this->sText, effectiveFX);
@@ -78,7 +78,7 @@ void CBaseUILabel::drawText() {
 
 void CBaseUILabel::updateStringMetrics() {
     if(this->font != nullptr) {
-        this->fStringWidth = this->font->getStringWidth(this->sText);
-        this->fStringHeight = this->font->getHeight();
+        this->fStringWidth = this->font->getStringWidth(this->sText) * this->fScale;
+        this->fStringHeight = this->font->getHeight() * this->fScale;
     }
 }
