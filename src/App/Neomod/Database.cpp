@@ -2225,6 +2225,10 @@ void Database::loadScores(std::string_view dbPath) {
         }
     }
 
+    const auto read_count = [&dbr, wide = db_version >= 20261207] {
+        return wide ? (int)dbr.read<u32>() : (int)dbr.read<u16>();
+    };
+
     u32 nb_beatmaps = dbr.read<u32>();
     u32 nb_scores = dbr.read<u32>();
     this->scores.reserve(nb_beatmaps);
@@ -2251,13 +2255,13 @@ void Database::loadScores(std::string_view dbPath) {
             sc.bancho_score_id = dbr.read<i64>();
             sc.peppy_replay_tms = dbr.read<i64>();
 
-            sc.num300s = dbr.read<u16>();
-            sc.num100s = dbr.read<u16>();
-            sc.num50s = dbr.read<u16>();
-            sc.numGekis = dbr.read<u16>();
-            sc.numKatus = dbr.read<u16>();
-            sc.numMisses = dbr.read<u16>();
-            sc.comboMax = dbr.read<u16>();
+            sc.num300s = read_count();
+            sc.num100s = read_count();
+            sc.num50s = read_count();
+            sc.numGekis = read_count();
+            sc.numKatus = read_count();
+            sc.numMisses = read_count();
+            sc.comboMax = read_count();
 
             sc.ppv2_version = dbr.read<u32>();
             sc.ppv2_score = dbr.read<f32>();
@@ -2265,7 +2269,7 @@ void Database::loadScores(std::string_view dbPath) {
             sc.ppv2_aim_stars = dbr.read<f32>();
             sc.ppv2_speed_stars = dbr.read<f32>();
 
-            sc.numSliderBreaks = dbr.read<u16>();
+            sc.numSliderBreaks = read_count();
             sc.unstableRate = dbr.read<f32>();
             sc.hitErrorAvgMin = dbr.read<f32>();
             sc.hitErrorAvgMax = dbr.read<f32>();
@@ -2708,13 +2712,13 @@ void Database::saveScores() {
             dbr.write<i64>(score.bancho_score_id);
             dbr.write<i64>(score.peppy_replay_tms);
 
-            dbr.write<u16>(score.num300s);
-            dbr.write<u16>(score.num100s);
-            dbr.write<u16>(score.num50s);
-            dbr.write<u16>(score.numGekis);
-            dbr.write<u16>(score.numKatus);
-            dbr.write<u16>(score.numMisses);
-            dbr.write<u16>(score.comboMax);
+            dbr.write<u32>(score.num300s);
+            dbr.write<u32>(score.num100s);
+            dbr.write<u32>(score.num50s);
+            dbr.write<u32>(score.numGekis);
+            dbr.write<u32>(score.numKatus);
+            dbr.write<u32>(score.numMisses);
+            dbr.write<u32>(score.comboMax);
 
             dbr.write<u32>(score.ppv2_version);
             dbr.write<f32>(score.ppv2_score);
@@ -2722,7 +2726,7 @@ void Database::saveScores() {
             dbr.write<f32>(score.ppv2_aim_stars);
             dbr.write<f32>(score.ppv2_speed_stars);
 
-            dbr.write<u16>(score.numSliderBreaks);
+            dbr.write<u32>(score.numSliderBreaks);
             dbr.write<f32>(score.unstableRate);
             dbr.write<f32>(score.hitErrorAvgMin);
             dbr.write<f32>(score.hitErrorAvgMax);

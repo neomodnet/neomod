@@ -36,6 +36,7 @@
 
 #include <array>
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <string>
 #include <span>
@@ -492,14 +493,15 @@ bool save_osr(const FinishedScore& score, std::span<const std::string> additiona
     osr.write_string(score.beatmap_hash.to_chars().string());
     osr.write_string(score.playerName);
     osr.write_string(compressed_replay_hash.string());
-    osr.write<u16>(score.num300s);
-    osr.write<u16>(score.num100s);
-    osr.write<u16>(score.num50s);
-    osr.write<u16>(score.numGekis);
-    osr.write<u16>(score.numKatus);
-    osr.write<u16>(score.numMisses);
-    osr.write<u32>(score.score);
-    osr.write<u16>(score.comboMax);
+    const auto u16_field = [](int value) { return (u16)Mc::clamp(value, 0, 0xFFFF); };
+    osr.write<u16>(u16_field(score.num300s));
+    osr.write<u16>(u16_field(score.num100s));
+    osr.write<u16>(u16_field(score.num50s));
+    osr.write<u16>(u16_field(score.numGekis));
+    osr.write<u16>(u16_field(score.numKatus));
+    osr.write<u16>(u16_field(score.numMisses));
+    osr.write<u32>((u32)Mc::min<u64>(score.score, std::numeric_limits<u32>::max()));
+    osr.write<u16>(u16_field(score.comboMax));
     osr.write<u8>(score.perfect);
     osr.write<u32>((u32)score.mods.to_legacy());
     osr.write_string(""sv);  // life_bar_graph

@@ -67,7 +67,7 @@ struct ReconcileResult {
 };
 
 #define NEOMOD_MAPS_DB_VERSION 20261128
-#define NEOMOD_SCORE_DB_VERSION 20240725
+#define NEOMOD_SCORE_DB_VERSION 20261207
 
 class Database;
 // global for convenience, created in osu constructor, destroyed in osu constructor

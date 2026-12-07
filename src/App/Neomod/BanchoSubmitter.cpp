@@ -1,12 +1,14 @@
 // Copyright (c) 2024, kiwec, All rights reserved.
 #include "BanchoSubmitter.h"
 
+#include "AsyncPool.h"
 #include "ContainerRanges.h"
 #include "Database.h"
 #include "Bancho.h"
 #include "BanchoAes.h"
 #include "BanchoNetworking.h"
 #include "OsuConVars.h"
+#include "ReplayFile.h"
 #include "DatabaseBeatmap.h"
 #include "Engine.h"
 #include "NetworkHandler.h"
@@ -36,6 +38,7 @@ namespace {  // static namespace
 
 struct PendingSubmission {
     FinishedScore score;  // without replay frames, those are only sent compressed
+    Async::Future<std::vector<u8>> compressing;
     std::vector<u8> compressed_replay;
     u64 id;
     f64 next_attempt_time{0.0};
@@ -327,25 +330,30 @@ void send_submission(PendingSubmission &sub) {
 namespace BANCHO::Net {
 
 void submit_score(FinishedScore score) {
-    auto compressed_replay = Replay::compress_frames(score.replay);
-    if(compressed_replay.size() <= 24) {
-        debugLog("Replay too small to submit! Compressed size: {:d} bytes", compressed_replay.size());
-        return;
-    }
-
-    score.replay.clear();
+    auto compressing = Async::submit(
+        [frames = std::exchange(score.replay, {})] { return Replay::compress_frames(frames); }, Lane::Background);
     pending.push_back(PendingSubmission{
         .score = std::move(score),
-        .compressed_replay = std::move(compressed_replay),
+        .compressing = std::move(compressing),
+        .compressed_replay = {},
         .id = next_submission_id++,
     });
     update_submissions();
 }
 
 void update_submissions() {
+    for(PendingSubmission &sub : pending) {
+        if(sub.compressing.valid() && sub.compressing.is_ready()) sub.compressed_replay = sub.compressing.get();
+    }
+    std::erase_if(pending, [](const PendingSubmission &sub) {
+        if(sub.compressing.valid() || sub.compressed_replay.size() > 24) return false;
+        debugLog("Replay too small to submit! Compressed size: {:d} bytes", sub.compressed_replay.size());
+        return true;
+    });
+
     const f64 now = engine->getTime();
     for(PendingSubmission &sub : pending) {
-        if(sub.in_flight || now < sub.next_attempt_time) continue;
+        if(sub.compressing.valid() || sub.in_flight || now < sub.next_attempt_time) continue;
 
         // only the account that set the score can submit it
         if(!BanchoState::is_online() || BanchoState::endpoint != sub.score.server ||
