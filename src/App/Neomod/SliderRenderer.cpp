@@ -49,6 +49,9 @@ constexpr i32 VERTS_PER_SDF_BLOCK{6 + SDF_FAN_SLICES * 3};
 constexpr i32 CLIP_WINDOW{64};
 constexpr f32 CLIP_MARGIN{1.0f};  // overlap past the clipped boundary, like seamMargin
 
+// curve points nearer than this are the same spot, with no direction or cut between them
+constexpr f32 DIR_EPS{0.01f};
+
 // relative to the center: the center, then the rim counterclockwise
 struct FanOutline {
     std::array<vec2, SDF_FAN_SLICES + 2> corners;
@@ -66,6 +69,7 @@ struct Nearby {
 
 // cuts the fan down to what's no nearer to any of the others than to its center
 void cut_fan(FanOutline &fan, const Nearby &others) {
+    if(others.count == 0) return;
     std::array<vec2, (SDF_FAN_SLICES + 2) * 2UZ> cut{};  // each edge passes on at most two corners
     // unused corners sit at the center, which no cut reaches
     Mc::fill(fan.corners.begin() + (sSz)fan.count, fan.corners.end(), vec2{0.0f, 0.0f});
@@ -137,6 +141,54 @@ std::array<f32, 2> band_reach(const Nearby &others, vec2 offset, vec2 dir, f32 s
     }
     return {Mc::min(*Mc::min_element(reachL.begin(), reachL.end()) + CLIP_MARGIN, r),
             Mc::min(*Mc::min_element(reachR.begin(), reachR.end()) + CLIP_MARGIN, r)};
+}
+
+// what a nearby point needs to clip a block, a little looser for rounding and without divisions or roots
+struct ClipTest {
+    // the slab from the point back along -dir
+    vec2 dir{0.0f, 0.0f};
+    f32 halfLength{0.0f};
+    f32 slabEnd{0.0f};     // halfLength + 1
+    f32 slabReach{-1.0f};  // 2 (r - CLIP_MARGIN / 2), negative without a slab
+    // the fan sector of radius R, spreading to each side of mid
+    vec2 mid{0.0f, 0.0f};
+    f32 alongScale{0.0f};  // 2 R cos(spread), 0 without a fan
+    f32 sideScale{0.0f};   // 2 R sin(spread) - 2 CLIP_MARGIN
+    f32 inSpread{2.0f};    // cos(spread) |cos(spread)|, below -1 for a sector all around
+    f32 nearReach{-1.0f};  // (2 (R - CLIP_MARGIN))^2
+
+    [[nodiscard]] bool passes(vec2 q) const {
+        // in the lens beside the slab where band_reach() can reach less than r - CLIP_MARGIN / 2
+        const f32 along = std::abs(vec::dot(q, this->dir) + this->halfLength) + this->slabEnd;
+        const f32 side = std::abs(q.y * this->dir.x - q.x * this->dir.y);
+        const bool slab = along * along + side * side < this->slabReach * side;
+
+        // the sector reaching past the cut, |q|^2 / 2 + CLIP_MARGIN |q|, with |fanSide| <= |q| in the margin
+        const f32 q2 = vec::dot(q, q);
+        const f32 fanAlong = vec::dot(q, this->mid);
+        const f32 fanSide = std::abs(q.y * this->mid.x - q.x * this->mid.y);
+        const bool outside = q2 < fanAlong * this->alongScale + fanSide * this->sideScale;
+        // strict, so that the point itself (q = 0) fails; & rather than &&, which keeps GCC from vectorizing it
+        const bool inside = (q2 * this->inSpread < fanAlong * std::abs(fanAlong)) & (q2 < this->nearReach);
+        return slab | outside | inside;
+    }
+};
+
+static_assert(CLIP_WINDOW <= 64);
+
+// bit d - 1: whether the point d steps from x/y toward STEP passes, for d up to count (reads LANES - 1 past it)
+template <sSz STEP>
+u64 mark_clippers(const ClipTest &test, const f32 *x, const f32 *y, uSz count, vec2 center) {
+    u64 marks = 0;
+    for(uSz d = 1; d <= count; d += Nearby::LANES) {
+        u32 found = 0;
+        for(uSz t = 0; t < Nearby::LANES; ++t) {
+            const sSz k = STEP * (sSz)(d + t);
+            found |= (u32)test.passes(vec2{x[k], y[k]} - center) << t;
+        }
+        marks |= (u64)found << (d - 1);
+    }
+    return count < 64 ? marks & ((1ULL << count) - 1) : marks;
 }
 
 // the [first, last) blocks the drawn part from/to covers, rounded inward
@@ -758,7 +810,6 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
         // has none). the duplicates must still emit their own equal-size blocks: one block per point keeps
         // drawn_blocks()'s percent -> block snapping in lockstep with the caller's percent -> curve-point
         // mapping (snake head position).
-        constexpr f32 DIR_EPS = 0.01f;
         std::vector<vec2> dirIn(n, vec2{0.0f, 0.0f});
         std::vector<vec2> dirOut(n, vec2{0.0f, 0.0f});
         if(n >= 2) {
@@ -794,21 +845,22 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
             for(const u8 k : kept) keptPoints += k;
         }
 
-        // written through plain pointers: without strict aliasing, push_back reloads the vector after every store
+        // written through plain pointers, which is much faster than push_back here (even with strict aliasing)
         std::vector<vec3> meshVerts(VERTS_PER_SDF_BLOCK * keptPoints);
         std::vector<vec2> meshTCs(VERTS_PER_SDF_BLOCK * keptPoints);
         vec3 *vertsOut = meshVerts.data();
         vec2 *tcsOut = meshTCs.data();
 
-        // the kept points in block order, which clip the blocks up to CLIP_WINDOW away
-        std::vector<vec2> keptOnly;
-        if(keptPoints < n) {
-            keptOnly.reserve(keptPoints);
-            for(uSz i = 0; i < n; ++i)
-                if(kept[i]) keptOnly.push_back(points[i]);
+        // the kept points in block order, which clip the blocks up to CLIP_WINDOW away (padded for reads past the ends)
+        constexpr uSz CLIP_PAD = CLIP_WINDOW + Nearby::LANES;
+        std::vector<f32> clipX(keptPoints + 2 * CLIP_PAD), clipY(keptPoints + 2 * CLIP_PAD);
+        for(uSz i = 0, k = CLIP_PAD; i < n; ++i) {
+            if(!kept[i]) continue;
+            clipX[k] = points[i].x;
+            clipY[k] = points[i].y;
+            ++k;
         }
-        const std::span<const vec2> clippers = keptPoints < n ? std::span<const vec2>{keptOnly} : points;
-        Nearby others{};
+        Nearby others{};  // the ones that pass the current block's ClipTest
 
         // z: how much longer the offset gets unclipped, see the sliderField vertex shader
         const auto emitVert = [&](vec2 feature, vec2 offset, f32 unclippedLength) {
@@ -836,20 +888,12 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
             for(i32 k = 0; k < 6; ++k) emitVert(p, vec2{0.0f, 0.0f}, 0.0f);
         };
 
-        // cap/join fan at c, halfSweep (+ seamMargin) to each side of midDir, cut to where c is the nearest feature
-        const auto emitFan = [&](vec2 c, vec2 midDir, f32 halfSweep) {
-            if(midDir == vec2{0.0f, 0.0f}) {  // zero-area filler
-                for(i32 k = 0; k < SDF_FAN_SLICES * 3; ++k) emitVert(c, vec2{0.0f, 0.0f}, 0.0f);
-                return;
-            }
-            const f32 from = (f32)std::atan2(midDir.y, midDir.x) - halfSweep - seamMargin;
-            const f32 sweep = 2.0f * (halfSweep + seamMargin);
-            const f32 circumscribe = 1.0f / (f32)std::cos(sweep / (2.0f * (f32)SDF_FAN_SLICES));
-            FanOutline fan{.corners{}, .count = SDF_FAN_SLICES + 2};
-            for(i32 k = 0; k <= SDF_FAN_SLICES; ++k) {
-                const f32 a = from + sweep * (f32)k / (f32)SDF_FAN_SLICES;
-                fan.corners[k + 1] = vec2{(f32)std::cos(a), (f32)std::sin(a)} * (circumscribe * r);
-            }
+        // zero-area stand-in for a fan
+        const auto emitFillerFan = [&](vec2 c) {
+            for(i32 k = 0; k < SDF_FAN_SLICES * 3; ++k) emitVert(c, vec2{0.0f, 0.0f}, 0.0f);
+        };
+        // cap/join fan at c, cut to where c is the nearest feature
+        const auto emitFan = [&](vec2 c, FanOutline fan) {
             cut_fan(fan, others);
             assert(fan.count >= 3 && "the cuts keep the center and a corner on each side of the fan");
 
@@ -895,49 +939,25 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
             // the viewport)
             if(!kept[i]) continue;
 
-            // closest along the curve first
-            uSz count = 0;
-            const auto add = [&](uSz j) {
-                others.x[count] = clippers[j].x - points[i].x;
-                others.y[count] = clippers[j].y - points[i].y;
-                ++count;
-            };
-            const uSz back = Mc::min((uSz)CLIP_WINDOW, block);
-            const uSz ahead = Mc::min((uSz)CLIP_WINDOW, clippers.size() - 1 - block);
-            for(uSz d = 1; d <= Mc::min(back, ahead); ++d) {
-                add(block - d);
-                add(block + d);
-            }
-            for(uSz d = ahead + 1; d <= back; ++d) add(block - d);
-            for(uSz d = back + 1; d <= ahead; ++d) add(block + d);
-            for(uSz t = 0; t < Nearby::LANES; ++t) others.x[count + t] = others.y[count + t] = 0.0f;
-            for(uSz j = 0; j < count + Nearby::LANES; ++j) {
-                const f32 q2 = others.x[j] * others.x[j] + others.y[j] * others.y[j];
-                // points within DIR_EPS are the same point to the fans, so they cut nothing
-                others.edge[j] = q2 > DIR_EPS * DIR_EPS ? q2 * 0.5f + CLIP_MARGIN * std::sqrt(q2)
-                                                        : std::numeric_limits<f32>::infinity();
-            }
-            others.count = count;
-            ++block;
-
             const vec2 seg = i >= 1 ? points[i] - points[i - 1] : vec2{0.0f, 0.0f};
             const f32 segLen = vec::length(seg);
-            if(segLen > DIR_EPS)
-                emitSlab(points[i - 1], points[i], seg / segLen);
-            else  // first point or a duplicate
-                emitFillerSlab(points[i]);
+            ClipTest test{};
+            if(segLen > DIR_EPS) {
+                test.dir = seg / segLen;
+                test.halfLength = segLen * 0.5f;
+                test.slabEnd = test.halfLength + 1.0f;
+                test.slabReach = 2.0f * r - CLIP_MARGIN;
+            }
 
+            // the fan sweeps halfSweep (+ seamMargin) to each side of midDir
+            vec2 midDir{0.0f, 0.0f};
+            f32 halfSweep = 0.0f;
             if(i == 0 || i == n - 1) {
                 // cap: a half-disc facing away from the curve, or a full disc if the curve degenerates to a point
                 const vec2 away = i == 0 ? -dirOut[i] : dirIn[i];
-                if(away == vec2{0.0f, 0.0f})
-                    emitFan(points[i], vec2{1.0f, 0.0f}, PI_F);
-                else
-                    emitFan(points[i], away, PI_F * 0.5f);
-            } else if(dirIn[i] == vec2{0.0f, 0.0f} || dirOut[i] == vec2{0.0f, 0.0f}) {
-                // inside a duplicate run at the curve's start/end: the cap fan already rounds this spot
-                emitFan(points[i], vec2{0.0f, 0.0f}, 0.0f);
-            } else {
+                midDir = away == vec2{0.0f, 0.0f} ? vec2{1.0f, 0.0f} : away;
+                halfSweep = away == vec2{0.0f, 0.0f} ? PI_F : PI_F * 0.5f;
+            } else if(dirIn[i] != vec2{0.0f, 0.0f} && dirOut[i] != vec2{0.0f, 0.0f}) {
                 // join: round the outer corner (the slabs already cover the concave side), sweeping symmetrically
                 // about the outer-wedge bisector dIn - dOut. unlike picking a side from the cross-product sign,
                 // the bisector stays well-conditioned at reversals (retraced lines fold with cross == fp noise)
@@ -949,8 +969,70 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
                     bisector /= l;
                 else
                     bisector = (dIn.x * dOut.y - dIn.y * dOut.x) > 0.0f ? vec2{dIn.y, -dIn.x} : vec2{-dIn.y, dIn.x};
-                emitFan(points[i], bisector, turn * 0.5f);
+                midDir = bisector;
+                halfSweep = turn * 0.5f;
+            }  // otherwise inside a duplicate run at the curve's start/end: the cap fan already rounds this spot
+            FanOutline fan{.corners{}, .count = SDF_FAN_SLICES + 2};
+            if(midDir != vec2{0.0f, 0.0f}) {
+                const f32 from = (f32)std::atan2(midDir.y, midDir.x) - halfSweep - seamMargin;
+                const f32 sweep = 2.0f * (halfSweep + seamMargin);
+                const f32 circumscribe = 1.0f / (f32)std::cos(sweep / (2.0f * (f32)SDF_FAN_SLICES));
+                for(i32 k = 0; k <= SDF_FAN_SLICES; ++k) {
+                    const f32 a = from + sweep * (f32)k / (f32)SDF_FAN_SLICES;
+                    fan.corners[k + 1] = vec2{(f32)std::cos(a), (f32)std::sin(a)} * (circumscribe * r);
+                }
+                // the sector the rim spans from its first corner, widened past the rounding of the corners
+                const vec2 edge = fan.corners[1] / (circumscribe * r);
+                const f32 cosEdge = vec::dot(edge, midDir), sinEdge = edge.x * midDir.y - edge.y * midDir.x;
+                const f32 cosSpread = cosEdge * 0.9999995f - sinEdge * 0.001f;
+                const f32 sinSpread = sinEdge * 0.9999995f + cosEdge * 0.001f;
+                const f32 radius = circumscribe * r * (1.0f + 1e-5f);
+                const f32 near = 2.0f * Mc::max(radius - CLIP_MARGIN, 0.0f);
+                test.mid = midDir;
+                test.alongScale = 2.0f * radius * cosSpread;
+                test.sideScale = 2.0f * radius * sinSpread - 2.0f * CLIP_MARGIN;
+                test.inSpread = sinSpread > 0.0f ? cosSpread * std::abs(cosSpread) : -2.0f;
+                test.nearReach = near * near;
             }
+
+            // the window points that can clip the block, closest along the curve first
+            const f32 *x = &clipX[CLIP_PAD + block], *y = &clipY[CLIP_PAD + block];
+            const u64 behind = mark_clippers<-1>(test, x, y, Mc::min((uSz)CLIP_WINDOW, block), points[i]);
+            const u64 ahead =
+                mark_clippers<1>(test, x, y, Mc::min((uSz)CLIP_WINDOW, keptPoints - 1 - block), points[i]);
+            others.count = 0;
+            if(behind | ahead) {
+                uSz count = 0;
+                // the point behind first at each distance, branchless as both sides pass at random in dense spots
+                const auto add = [&](sSz k, u64 marked) {
+                    others.x[count] = x[k] - points[i].x;
+                    others.y[count] = y[k] - points[i].y;
+                    count += marked & 1u;
+                };
+                for(u64 left = behind | ahead; left != 0; left &= left - 1) {
+                    const auto d = (u32)std::countr_zero(left);
+                    add(-(sSz)d - 1, behind >> d);
+                    add((sSz)d + 1, ahead >> d);
+                }
+                for(uSz t = 0; t < Nearby::LANES; ++t) others.x[count + t] = others.y[count + t] = 0.0f;
+                for(uSz j = 0; j < count + Nearby::LANES; ++j) {
+                    const f32 q2 = others.x[j] * others.x[j] + others.y[j] * others.y[j];
+                    // points within DIR_EPS are the same point to the fans, so they cut nothing
+                    others.edge[j] = q2 > DIR_EPS * DIR_EPS ? q2 * 0.5f + CLIP_MARGIN * std::sqrt(q2)
+                                                            : std::numeric_limits<f32>::infinity();
+                }
+                others.count = count;
+            }
+            ++block;
+
+            if(segLen > DIR_EPS)
+                emitSlab(points[i - 1], points[i], seg / segLen);
+            else  // first point or a duplicate
+                emitFillerSlab(points[i]);
+            if(midDir != vec2{0.0f, 0.0f})
+                emitFan(points[i], fan);
+            else
+                emitFillerFan(points[i]);
         }
 
         assert(vertsOut == meshVerts.data() + meshVerts.size() && "every block emits VERTS_PER_SDF_BLOCK verts");
