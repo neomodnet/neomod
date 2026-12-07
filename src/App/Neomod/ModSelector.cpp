@@ -512,9 +512,8 @@ ModSelector::~ModSelector() = default;
 void ModSelector::draw() {
     if(!this->bVisible && !this->bScheduledHide) return;
 
-    // for compact mode (and experimental mods)
     const int margin = 10;
-    const Color backgroundColor = rgba(0x000000, 0x88);
+    const Color backgroundColor = rgba(0x000000, 0xcc);
 
     const float experimentalModsAnimationTranslation =
         -(this->experimentalContainer->getSize().x + 2.0f) * (1.0f - this->fExperimentalAnimation);
