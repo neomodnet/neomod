@@ -56,5 +56,8 @@ class OsuDirectScreen final : public ScreenBackable {
     Sync::stop_source search_cancel;
     f64 last_search_time{0.0};
 
+    // how the last search ended
+    enum class SearchEnd : u8 { NONE, NO_RESULTS, FAILED } search_end{SearchEnd::NONE};
+
     bool loading{false};
 };

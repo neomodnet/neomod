@@ -1167,9 +1167,21 @@ void OsuDirectScreen::draw() {
         g->translate(this->spinner_pos.x, this->spinner_pos.y);
         g->drawImage(osu->getSkin()->i_loading_spinner);
         g->popTransform();
+    } else if(this->search_end != SearchEnd::NONE && this->results->container.getElements().empty()) {
+        const std::string message = this->search_end == SearchEnd::FAILED
+                                        ? _("Could not load beatmaps from the server.")
+                                        : _("No beatmaps found.");
+        McFont* font = osu->getSubTitleFont();
+        const vec2 center = this->results->getPos() + this->results->getSize() / 2.f;
+        g->setColor(Colors::WHITE);
+        g->pushTransform();
+        {
+            g->translate((f32)(i32)(center.x - font->getStringWidth(message) / 2.f),
+                         (f32)(i32)(center.y + font->getHeight() / 2.f));
+            g->drawString(font, message);
+        }
+        g->popTransform();
     }
-
-    // TODO: message if no maps were found or server errored
 }
 
 void OsuDirectScreen::updateInput(CBaseUIEventCtx& c) {
@@ -1302,6 +1314,7 @@ void OsuDirectScreen::reset() {
     // cancel the in-flight request (if any) and immediately allow a new one
     this->search_cancel.request_stop();
     this->loading = false;
+    this->search_end = SearchEnd::NONE;
     this->last_search_time = 0.0;  // (also if the old results ran out or failed, which stopped fetching more)
 
     // Clear search results
@@ -1351,6 +1364,7 @@ void OsuDirectScreen::search(std::string_view query) {
             if(!success || nb_results <= 0) {
                 // HACK: reached end of results (or errored), prevent further requests
                 this->last_search_time = HUGE_VAL;
+                this->search_end = success && nb_results == 0 ? SearchEnd::NO_RESULTS : SearchEnd::FAILED;
 
                 if(nb_results == -1 && set_lines.size() >= 2) {
                     // Relay server's error message to the player
@@ -1372,6 +1386,7 @@ void OsuDirectScreen::search(std::string_view query) {
         } else {
             // HACK: reached end of results (or errored), prevent further (polled) requests
             this->last_search_time = HUGE_VAL;
+            this->search_end = SearchEnd::FAILED;
             debugLog("Server returned error fetching beatmaps: {}", response.error_msg);
             // TODO: handle failure (better)
         }
