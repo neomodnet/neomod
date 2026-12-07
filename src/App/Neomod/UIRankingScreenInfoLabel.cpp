@@ -11,6 +11,7 @@
 #include "Graphics.h"
 #include "SString.h"
 #include "Font.h"
+#include "i18n.h"
 #include "Timing.h"
 #include "UI.h"
 
@@ -34,7 +35,7 @@ UIRankingScreenInfoLabel::UIRankingScreenInfoLabel(f32 xPos, f32 yPos, f32 xSize
 void UIRankingScreenInfoLabel::draw() {
     // build strings
     const std::string titleText{fmt::format("{:s} - {:s} [{:s}]", this->sArtist, this->sTitle, this->sDiff)};
-    const std::string subTitleText{fmt::format("Beatmap by {}", this->sMapper)};
+    const std::string subTitleText{tformat("Mapped by {:s}", this->sMapper)};
     const std::string playerText{this->buildPlayerString()};
 
     const f32 globalScale = Mc::max((this->getSize().y / this->getMinimumHeight()) * 0.741f, 1.0f);
@@ -131,7 +132,7 @@ void UIRankingScreenInfoLabel::setDate(std::string_view date) {
 }
 
 std::string UIRankingScreenInfoLabel::buildPlayerString() const {
-    return fmt::format("Played by {} on {}", this->sPlayer, this->sDate);
+    return tformat("Played by {} on {}", this->sPlayer, this->sDate);
 }
 
 f32 UIRankingScreenInfoLabel::getMinimumHeight() const {
