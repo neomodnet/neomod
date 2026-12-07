@@ -62,6 +62,7 @@ class SDLGPUVertexArrayObject final : public VertexArrayObject {
 
     SDL_GPUBuffer *m_vertexBuffer{nullptr};
     u32 m_vertexBufferSize{0};
+    u32 m_blockIndices;  // from SDLGPUInterface::reserveBlockIndices(), for vaos with block indices
     DrawPrimitive m_convertedPrimitive;
 };
 

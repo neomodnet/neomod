@@ -17,7 +17,9 @@ using GLGraphicsBackend = Graphics;
 
 #include <string>
 #include <memory>
+#include <span>
 #include <unordered_map>
+#include <vector>
 
 #ifndef GLAPIENTRY
 #ifdef APIENTRY
@@ -78,6 +80,10 @@ class SDLGLInterface : public GLGraphicsBackend {
     // 1x1 transparent texture, bound in place of entirely transparent images (which are never uploaded)
     [[nodiscard]] inline GLuint getTransparentTexture() const { return this->transparentTexture; }
 
+    // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
+    // numBlocks under the same name, or 0 if that fails
+    GLuint reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks);
+
     static void setGLLog(bool on);
 
     // debugging
@@ -107,6 +113,15 @@ class SDLGLInterface : public GLGraphicsBackend {
     SDL_Window *window;
 
     GLuint transparentTexture{0};
+
+    // see reserveBlockIndices()
+    struct BlockIndexBuffer {
+        std::vector<u16> pattern;
+        u16 blockSize;
+        u32 numBlocks;
+        GLuint buffer;
+    };
+    std::vector<BlockIndexBuffer> blockIndexBuffers;
 
     // frame queue management
     std::unique_ptr<OpenGLSync> syncobj;

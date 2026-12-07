@@ -25,6 +25,7 @@
 #include <bit>
 #include <cassert>
 #include <memory>
+#include <span>
 #include <utility>
 
 class SDLGPUShader;
@@ -159,8 +160,14 @@ class SDLGPUInterface final : public ModernGraphicsShared {
                           SDL_GPUTexture *resolveTex = nullptr, SDLGPUSampleCount sampleCount = 0);
     void popRenderTarget();
 
-    // record a baked VAO draw into the deferred command list
-    void recordBakedDraw(SDL_GPUBuffer *buffer, u32 firstVertex, u32 vertexCount, DrawPrimitive primitive);
+    // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
+    // numBlocks. what recordBakedDraw() takes, NO_BLOCK_INDICES if it couldn't be created
+    u32 reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks);
+    static constexpr u32 NO_BLOCK_INDICES{~0u};
+
+    // record a baked VAO draw into the deferred command list: [first, first + count) of its vertices, or of the block
+    // indices from reserveBlockIndices()
+    void recordBakedDraw(SDL_GPUBuffer *buffer, u32 first, u32 count, DrawPrimitive primitive, u32 blockIndices);
 
     // shader switching
     void setActiveShader(SDLGPUShader *shader);
@@ -206,7 +213,8 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     void flushDrawCommands();
     void addRenderPassBoundary();
     struct Bounds;
-    void recordDraw(SDL_GPUBuffer *bakedBuffer, u32 first, u32 count, bool textured, const Bounds *ndcBounds);
+    void recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u32 first, u32 count, bool textured,
+                    const Bounds *ndcBounds);
     void resetPendingDraws();
     bool createDepthTexture(u32 width, u32 height);
 
@@ -330,6 +338,15 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     SDL_GPUBuffer *m_indexBuffer{nullptr};
     SDL_GPUTransferBuffer *m_indexTransferBuffer{nullptr};
 
+    // see reserveBlockIndices(). recorded draws refer to them by position, so that a grown buffer replaces the old one
+    struct BlockIndexBuffer {
+        std::vector<u16> pattern;
+        u16 blockSize;
+        u32 numBlocks;
+        SDL_GPUBuffer *buffer;
+    };
+    std::vector<BlockIndexBuffer> m_blockIndexBuffers;
+
     // how many commands back recordDraw() looks for one that a draw can join
     static constexpr uSz REORDER_WINDOW{8};
 
@@ -370,14 +387,15 @@ class SDLGPUInterface final : public ModernGraphicsShared {
 
     // deferred draw batching
     struct DrawCommand {
-        // vertex range for baked draws. immediate draws reference their index chunks instead and get their index
-        // range assigned here by flushDrawCommands() once the chunks are laid out
+        // vertex (or block index) range for baked draws. immediate draws reference their index chunks instead and get
+        // their index range assigned here by flushDrawCommands() once the chunks are laid out
         u32 first;
         u32 count;
         u32 firstChunk;
         u32 lastChunk;
 
         SDL_GPUBuffer *bakedBuffer;  // nullptr for immediate (uses the shared staging buffers)
+        u32 blockIndices;            // into m_blockIndexBuffers, NO_BLOCK_INDICES for a non-indexed baked draw
 
         SDL_GPUGraphicsPipeline *pipeline;
 

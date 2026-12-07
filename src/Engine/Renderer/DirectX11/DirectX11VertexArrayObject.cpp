@@ -146,6 +146,11 @@ void DirectX11VertexArrayObject::init() {
         debugLog("DirectX Error: Couldn't CreateBuffer({})", (int)this->convertedVertices.size());
         return;
     }
+    if(!this->blockIndices.empty()) {
+        this->blockIndexSlot = static_cast<DirectX11Interface*>(g)->reserveBlockIndices(
+            this->blockIndices, this->blockSize, (u32)this->convertedVertices.size() / this->blockSize);
+        if(this->blockIndexSlot == DirectX11Interface::NO_BLOCK_INDICES) return;
+    }
 
     // upload everything to gpu
     if(usage == D3D11_USAGE_DEFAULT) {
@@ -193,6 +198,7 @@ void DirectX11VertexArrayObject::destroy() {
         this->vertexBuffer->Release();
         this->vertexBuffer = nullptr;
     }
+    this->blockIndexSlot = DirectX11Interface::NO_BLOCK_INDICES;
 
     this->convertedVertices.clear();
 }
@@ -207,7 +213,8 @@ void DirectX11VertexArrayObject::draw() {
 
     if(start >= end) return;
 
-    auto* context = static_cast<DirectX11Interface*>(g)->getDeviceContext();
+    auto* dx11 = static_cast<DirectX11Interface*>(g);
+    auto* context = dx11->getDeviceContext();
 
     // draw it
     {
@@ -216,7 +223,12 @@ void DirectX11VertexArrayObject::draw() {
 
         context->IASetVertexBuffers(0, 1, &this->vertexBuffer, &stride, &offset);
         context->IASetPrimitiveTopology((D3D_PRIMITIVE_TOPOLOGY)primitiveToDirectX(this->convertedPrimitive));
-        context->Draw(end - start, start);
+        if(this->blockIndexSlot == DirectX11Interface::NO_BLOCK_INDICES) {
+            context->Draw(end - start, start);
+        } else {
+            context->IASetIndexBuffer(dx11->getBlockIndexBuffer(this->blockIndexSlot), DXGI_FORMAT_R32_UINT, 0);
+            context->DrawIndexed(end - start, start, 0);
+        }
     }
 }
 

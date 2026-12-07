@@ -39,6 +39,7 @@ class OpenGLES32VertexArrayObject final : public VertexArrayObject {
     unsigned int m_iTexcoordBuffer{0};
     unsigned int m_iColorBuffer{0};
     unsigned int m_iNormalBuffer{0};
+    unsigned int m_iBlockIndexBuffer{0};  // from SDLGLInterface::reserveBlockIndices(), with block indices
 
     // counts
     unsigned int m_iNumTexcoords{0};

@@ -34,6 +34,7 @@ class OpenGLVertexArrayObject final : public VertexArrayObject {
     unsigned int iNumNormals{0};
 
     unsigned int iVertexArray{0};
+    unsigned int iBlockIndexBuffer{0};  // from SDLGLInterface::reserveBlockIndices(), with block indices
 };
 
 #endif

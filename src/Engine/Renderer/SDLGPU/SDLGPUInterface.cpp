@@ -78,6 +78,7 @@ SDLGPUInterface::~SDLGPUInterface() {
         m_pipelineCache.clear();
         if(m_vertexBuffer) SDL_ReleaseGPUBuffer(m_device, m_vertexBuffer);
         if(m_indexBuffer) SDL_ReleaseGPUBuffer(m_device, m_indexBuffer);
+        for(const auto &indices : m_blockIndexBuffers) SDL_ReleaseGPUBuffer(m_device, indices.buffer);
         if(m_stagingMapped) SDL_UnmapGPUTransferBuffer(m_device, m_transferBuffer);
         if(m_transferBuffer) SDL_ReleaseGPUTransferBuffer(m_device, m_transferBuffer);
         if(m_indexTransferBuffer) SDL_ReleaseGPUTransferBuffer(m_device, m_indexTransferBuffer);
@@ -892,15 +893,15 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
         m_indexCount = static_cast<u32>(ip - m_indices.get());
 
         // custom shaders keep the bound texture (or the transparent dummy) even without texcoords, as before
-        recordDraw(nullptr, indexFirst, m_indexCount - indexFirst, hasTexcoords || !defaultShader,
+        recordDraw(nullptr, NO_BLOCK_INDICES, indexFirst, m_indexCount - indexFirst, hasTexcoords || !defaultShader,
                    preTransform ? &bounds : nullptr);
         unitIdx = unitEnd;
     }
 }
 
-void SDLGPUInterface::recordBakedDraw(SDL_GPUBuffer *buffer, u32 firstVertex, u32 vertexCount,
-                                      DrawPrimitive primitive) {
-    if(unlikely(!m_cmdBuf || vertexCount == 0)) return;
+void SDLGPUInterface::recordBakedDraw(SDL_GPUBuffer *buffer, u32 first, u32 count, DrawPrimitive primitive,
+                                      u32 blockIndices) {
+    if(unlikely(!m_cmdBuf || count == 0)) return;
 
     const SDLGPUPrimitiveType gpuPrimitive = primitiveToSDLGPUPrimitive(primitive);
 
@@ -914,10 +915,10 @@ void SDLGPUInterface::recordBakedDraw(SDL_GPUBuffer *buffer, u32 firstVertex, u3
     m_activeShader->setMVP(m_data->MP);
     if(m_activeShader == m_defaultShader.get()) m_defaultMVPIsIdentity = false;
 
-    recordDraw(buffer, firstVertex, vertexCount, true, nullptr);
+    recordDraw(buffer, blockIndices, first, count, true, nullptr);
 }
 
-void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 first, u32 count, bool textured,
+void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u32 first, u32 count, bool textured,
                                  const Bounds *ndcBounds) {
     if(unlikely(!m_cmdBuf || count == 0)) return;
 
@@ -1040,6 +1041,7 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 first, u32 coun
         .firstChunk = chunk,
         .lastChunk = chunk,
         .bakedBuffer = bakedBuffer,
+        .blockIndices = blockIndices,
         .pipeline = m_currentPipeline,
         .textures = textures,
         .viewport = m_viewport,
@@ -1222,7 +1224,7 @@ void SDLGPUInterface::flushDrawCommands() {
         SDL_GPUGraphicsPipeline *lastPipeline = nullptr;
         std::array<TextureBinding, MAX_TEXTURE_UNITS> lastTextures{};
         SDL_GPUBuffer *lastVertexBuffer = nullptr;
-        bool indexBufferBound = false;
+        SDL_GPUBuffer *lastIndexBuffer = nullptr;
         Viewport lastViewport{.pos = {-1.f, -1.f}, .size = {-1.f, -1.f}};
         bool lastScissorEnabled = false;
         Scissor lastScissor{.pos = {-1, -1}, .size = {-1, -1}};
@@ -1302,7 +1304,7 @@ void SDLGPUInterface::flushDrawCommands() {
                 lastTextures = cmd.textures;
             }
 
-            // bind vertex buffer (plus the index buffer for immediate draws) and draw
+            // bind vertex buffer (plus the index buffer for immediate and block indexed draws) and draw
             SDL_GPUBuffer *vb = cmd.bakedBuffer ? cmd.bakedBuffer : m_vertexBuffer;
             if(vb != lastVertexBuffer) {
                 SDL_GPUBufferBinding vertexBinding{.buffer = vb, .offset = 0};
@@ -1311,13 +1313,14 @@ void SDLGPUInterface::flushDrawCommands() {
             }
 
             ++m_statsNumDrawCalls;
-            if(cmd.bakedBuffer) {
+            if(cmd.bakedBuffer && cmd.blockIndices == NO_BLOCK_INDICES) {
                 SDL_DrawGPUPrimitives(m_renderPass, cmd.count, 1, cmd.first, 0);
             } else {
-                if(!indexBufferBound) {
-                    SDL_GPUBufferBinding indexBinding{.buffer = m_indexBuffer, .offset = 0};
+                SDL_GPUBuffer *ib = cmd.bakedBuffer ? m_blockIndexBuffers[cmd.blockIndices].buffer : m_indexBuffer;
+                if(ib != lastIndexBuffer) {
+                    SDL_GPUBufferBinding indexBinding{.buffer = ib, .offset = 0};
                     SDL_BindGPUIndexBuffer(m_renderPass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
-                    indexBufferBound = true;
+                    lastIndexBuffer = ib;
                 }
                 SDL_DrawGPUIndexedPrimitives(m_renderPass, cmd.count, 1, cmd.first, 0, 0);
             }
@@ -1794,6 +1797,32 @@ SDL_GPUTransferBuffer *SDLGPUInterface::acquireUploadTransferBuffer(u32 minSize,
         .props = 0,
     };
     return SDL_CreateGPUTransferBuffer(m_device, &tbInfo);
+}
+
+u32 SDLGPUInterface::reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks) {
+    auto it = Mc::ranges::find_if(m_blockIndexBuffers, [&](const BlockIndexBuffer &indices) {
+        return indices.blockSize == blockSize && Mc::ranges::equal(indices.pattern, pattern);
+    });
+    if(it == m_blockIndexBuffers.end())
+        it = m_blockIndexBuffers.insert(
+            it, {.pattern{pattern.begin(), pattern.end()}, .blockSize = blockSize, .numBlocks = 0, .buffer = nullptr});
+    if(it->numBlocks < numBlocks) {
+        const u64 grown = std::bit_ceil((u64)numBlocks), size = grown * pattern.size() * sizeof(u32);
+        const SDL_GPUBufferCreateInfo info{.usage = SDL_GPU_BUFFERUSAGE_INDEX, .size = (u32)size, .props = 0};
+        SDL_GPUBuffer *buffer = size <= UINT32_MAX ? SDL_CreateGPUBuffer(m_device, &info) : nullptr;
+        if(!buffer) {
+            debugLog("SDLGPUInterface: Couldn't create the indices of {} blocks: {}", numBlocks, SDL_GetError());
+            return NO_BLOCK_INDICES;
+        }
+        uploadToBuffer(buffer, 0, (u32)size, /*cycle=*/false, [&](void *dst) {
+            VertexArrayObject::writeBlockIndices(pattern, blockSize, (u32)grown, static_cast<u32 *>(dst));
+        });
+        // draws recorded with the old one draw with this one, which starts with the same indices
+        if(it->buffer) SDL_ReleaseGPUBuffer(m_device, it->buffer);
+        it->buffer = buffer;
+        it->numBlocks = (u32)grown;
+    }
+    return static_cast<u32>(it - m_blockIndexBuffers.begin());
 }
 
 void SDLGPUInterface::releaseUploadTransferBuffer(SDL_GPUTransferBuffer *&buf, u32 &size, SDL_GPUFence *fence) {

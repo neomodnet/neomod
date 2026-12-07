@@ -39,6 +39,7 @@ class DirectX11VertexArrayObject final : public VertexArrayObject {
     std::vector<DirectX11Interface::SimpleVertex> convertedVertices;
 
     ID3D11Buffer *vertexBuffer{};
+    u32 blockIndexSlot{DirectX11Interface::NO_BLOCK_INDICES};  // from reserveBlockIndices(), with block indices
 
     DrawPrimitive convertedPrimitive;
 };

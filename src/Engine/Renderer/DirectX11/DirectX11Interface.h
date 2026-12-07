@@ -15,6 +15,10 @@
 #include "BaseEnvironment.h"
 #include "ModernGraphicsShared.h"
 #include "Color.h"
+#include "types.h"
+
+#include <span>
+#include <vector>
 
 class DirectX11Shader;
 
@@ -137,6 +141,14 @@ class DirectX11Interface final : public ModernGraphicsShared {
     inline DirectX11Shader *getShaderGeneric() const { return this->shaderTexturedGeneric; }
     inline DirectX11Shader *getActiveShader() const { return this->activeShader; }
     void setTexturing(bool enabled, bool force = false) override;
+
+    // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
+    // numBlocks. what getBlockIndexBuffer() takes, NO_BLOCK_INDICES if it couldn't be created
+    u32 reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks);
+    [[nodiscard]] inline ID3D11Buffer *getBlockIndexBuffer(u32 blockIndices) const {
+        return this->blockIndexBuffers[blockIndices].buffer;
+    }
+    static constexpr u32 NO_BLOCK_INDICES{~0u};
 
    protected:
     bool init() final;
@@ -275,6 +287,15 @@ class DirectX11Interface final : public ModernGraphicsShared {
     std::vector<SimpleVertex> vertices;
     ID3D11Buffer *vertexBuffer{nullptr};
     size_t iVertexBufferNumVertexOffsetCounter{0};
+
+    // see reserveBlockIndices(). vaos refer to them by position, so that a grown buffer replaces the old one
+    struct BlockIndexBuffer {
+        std::vector<u16> pattern;
+        u16 blockSize;
+        u32 numBlocks;
+        ID3D11Buffer *buffer;
+    };
+    std::vector<BlockIndexBuffer> blockIndexBuffers;
 
     // persistent vars
     DirectX11Shader *activeShader{nullptr};

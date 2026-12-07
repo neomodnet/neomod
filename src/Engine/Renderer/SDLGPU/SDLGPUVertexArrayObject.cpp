@@ -70,6 +70,7 @@ SDLGPUVertexArrayObject::SDLGPUVertexArrayObject(SDLGPUInterface *gpu, SDL_GPUDe
     : VertexArrayObject(primitive, usage, keepInSystemMemory),
       m_gpu(gpu),
       m_device(device),
+      m_blockIndices(SDLGPUInterface::NO_BLOCK_INDICES),
       m_convertedPrimitive(primitive) {}
 SDLGPUVertexArrayObject::~SDLGPUVertexArrayObject() { destroy(); }
 
@@ -122,6 +123,11 @@ void SDLGPUVertexArrayObject::init() {
             return;
         }
         m_vertexBufferSize = bufSize;
+    }
+    if(!this->blockIndices.empty()) {
+        m_blockIndices =
+            m_gpu->reserveBlockIndices(this->blockIndices, this->blockSize, (u32)numVerts / this->blockSize);
+        if(m_blockIndices == SDLGPUInterface::NO_BLOCK_INDICES) return;
     }
 
     // interleave source data into SDLGPUSimpleVertex layout
@@ -282,6 +288,7 @@ void SDLGPUVertexArrayObject::destroy() {
         m_vertexBuffer = nullptr;
     }
     m_vertexBufferSize = 0;
+    m_blockIndices = SDLGPUInterface::NO_BLOCK_INDICES;
 
     m_convertedVertices.clear();
     m_dirtyIndices.clear();
@@ -295,7 +302,7 @@ void SDLGPUVertexArrayObject::draw() {
 
     if(start >= end) return;
 
-    m_gpu->recordBakedDraw(m_vertexBuffer, (u32)start, (u32)(end - start), m_convertedPrimitive);
+    m_gpu->recordBakedDraw(m_vertexBuffer, (u32)start, (u32)(end - start), m_convertedPrimitive, m_blockIndices);
 }
 
 #endif

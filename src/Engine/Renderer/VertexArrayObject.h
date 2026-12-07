@@ -7,6 +7,7 @@
 #include "Color.h"
 #include "Vectors.h"
 #include "noinclude.h"
+#include "types.h"
 
 #include <span>
 #include <utility>
@@ -74,6 +75,12 @@ class VertexArrayObject : public Resource {
     void setColor(int index, Color color) noexcept;
 
     inline void setType(DrawPrimitive primitive) noexcept { this->primitive = primitive; }
+    // draws every blockSize vertices through the same pattern of indices into them (TRIANGLES only), so that a mesh of
+    // equal blocks stores the vertices its triangles share once. the draw range then counts these indices
+    void setBlockIndices(std::span<const u16> pattern, u16 blockSize) noexcept;
+    // the indices setBlockIndices() draws for blocks [0, numBlocks), which backends keep in one buffer per pattern
+    static void writeBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks, u32 *out) noexcept;
+
     void setDrawRange(int fromIndex, int toIndex) noexcept;
     void setDrawPercent(float fromPercent = 0.0f, float toPercent = 1.0f,
                         int nearestMultiple = 0) noexcept;  // DEPRECATED
@@ -109,7 +116,7 @@ class VertexArrayObject : public Resource {
     [[nodiscard]] const VertexArrayObject *asVAO() const final { return this; }
 
    protected:
-    // the [start, end) vertex range to draw, from setDrawRange() or setDrawPercent()
+    // the [start, end) range to draw, from setDrawRange() or setDrawPercent(), of the vertices or the block indices
     [[nodiscard]] std::pair<int, int> getDrawRange() const noexcept;
 
     void init() override;
@@ -123,6 +130,10 @@ class VertexArrayObject : public Resource {
 
     std::vector<int> partialUpdateVertexIndices;
     std::vector<int> partialUpdateColorIndices;
+
+    // see setBlockIndices(), empty to draw the vertices in order
+    std::vector<u16> blockIndices;
+    u16 blockSize{0};
 
     unsigned int iNumVertices{0};
     int iDrawRangeFromIndex{-1};

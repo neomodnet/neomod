@@ -25,6 +25,7 @@ VertexArrayObject::Temp VertexArrayObject::temp(DrawPrimitive primitive) noexcep
     VertexArrayObject &vao = s_tempVAOs[s_tempDepth++];
     vao.VertexArrayObject::destroy();
     vao.primitive = primitive;
+    vao.blockIndices.clear();
     return Temp{&vao};
 }
 
@@ -176,6 +177,19 @@ void VertexArrayObject::setColor(int index, Color color) noexcept {
     this->partialUpdateColorIndices.push_back(index);
 }
 
+void VertexArrayObject::setBlockIndices(std::span<const u16> pattern, u16 blockSize) noexcept {
+    assert(this->primitive == DrawPrimitive::TRIANGLES && "block indices draw triangle lists");
+    assert(blockSize > 0 && pattern.size() % 3 == 0);
+    Mc::ranges::assign(this->blockIndices, pattern);
+    this->blockSize = blockSize;
+}
+
+void VertexArrayObject::writeBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks,
+                                          u32 *out) noexcept {
+    for(u32 block = 0, base = 0; block < numBlocks; ++block, base += blockSize)
+        for(const u16 index : pattern) *out++ = base + index;
+}
+
 void VertexArrayObject::setDrawRange(int fromIndex, int toIndex) noexcept {
     this->iDrawRangeFromIndex = fromIndex;
     this->iDrawRangeToIndex = toIndex;
@@ -194,18 +208,21 @@ void VertexArrayObject::reserve(size_t vertexCount) noexcept {
 
 std::pair<int, int> VertexArrayObject::getDrawRange() const noexcept {
     const int multiple = this->iDrawPercentNearestMultiple;
+    const auto count = this->blockIndices.empty()
+                           ? this->iNumVertices
+                           : this->iNumVertices / this->blockSize * (unsigned int)this->blockIndices.size();
 
     int start = this->iDrawRangeFromIndex;
     if(start < 0) {
-        start = (int)(this->iNumVertices * this->fDrawPercentFromPercent);
+        start = (int)((float)count * this->fDrawPercentFromPercent);
         if(multiple != 0 && start % multiple != 0) start += multiple - start % multiple;
     }
 
     int end = this->iDrawRangeToIndex;
     if(end < 0) {
-        end = (int)(this->iNumVertices * this->fDrawPercentToPercent);
+        end = (int)((float)count * this->fDrawPercentToPercent);
         if(multiple != 0) end -= end % multiple;
     }
 
-    return {Mc::clamp<int>(start, 0, this->iNumVertices), Mc::clamp<int>(end, 0, this->iNumVertices)};
+    return {Mc::clamp<int>(start, 0, (int)count), Mc::clamp<int>(end, 0, (int)count)};
 }

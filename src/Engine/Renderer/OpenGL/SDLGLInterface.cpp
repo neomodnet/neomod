@@ -15,6 +15,11 @@
 #include "ConVar.h"
 #include "Color.h"
 #include "LaunchArgs.h"
+#include "ContainerRanges.h"
+#include "VertexArrayObject.h"
+
+#include <bit>
+#include <cstdint>
 
 #include "Graphics_private.h"
 
@@ -136,7 +141,35 @@ bool SDLGLInterface::init() {
 
 SDLGLInterface::~SDLGLInterface() {
     if(this->transparentTexture != 0) glDeleteTextures(1, &this->transparentTexture);
+    for(const BlockIndexBuffer &indices : this->blockIndexBuffers) glDeleteBuffers(1, &indices.buffer);
     unload();
+}
+
+GLuint SDLGLInterface::reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks) {
+    auto it = Mc::ranges::find_if(this->blockIndexBuffers, [&](const BlockIndexBuffer &indices) {
+        return indices.blockSize == blockSize && Mc::ranges::equal(indices.pattern, pattern);
+    });
+    if(it == this->blockIndexBuffers.end()) {
+        GLuint buffer = 0;
+        glGenBuffers(1, &buffer);
+        it = this->blockIndexBuffers.insert(
+            it, {.pattern{pattern.begin(), pattern.end()}, .blockSize = blockSize, .numBlocks = 0, .buffer = buffer});
+    }
+    if(it->numBlocks < numBlocks) {
+        const u64 grown = std::bit_ceil((u64)numBlocks), size = grown * pattern.size() * sizeof(u32);
+        if(size > INT32_MAX) {
+            debugLog("Couldn't create the indices of {} blocks", numBlocks);
+            return 0;
+        }
+        std::vector<u32> indices(grown * pattern.size());
+        VertexArrayObject::writeBlockIndices(pattern, blockSize, (u32)grown, indices.data());
+        // webgl only lets a buffer be bound to the target it was first bound to
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, it->buffer);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)size, indices.data(), GL_STATIC_DRAW);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+        it->numBlocks = (u32)grown;
+    }
+    return it->buffer;
 }
 
 void SDLGLInterface::beginScene() {

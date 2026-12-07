@@ -21,6 +21,8 @@
 #include "RuntimePlatform.h"
 #include "Startup.h"
 #include "Algorithms.h"
+#include "ContainerRanges.h"
+#include "VertexArrayObject.h"
 
 #include "Graphics_private.h"
 
@@ -35,6 +37,7 @@
 
 #include "binary_embed.h"
 
+#include <bit>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -287,6 +290,8 @@ DirectX11Interface::~DirectX11Interface() {
     SAFE_DELETE(this->shaderTexturedGeneric);
 
     if(this->vertexBuffer) this->vertexBuffer->Release();
+    for(const BlockIndexBuffer &indices : this->blockIndexBuffers)
+        if(indices.buffer) indices.buffer->Release();
     if(this->rasterizerState) this->rasterizerState->Release();
     if(this->depthStencilState) this->depthStencilState->Release();
     if(this->blendState) this->blendState->Release();
@@ -1017,6 +1022,39 @@ Shader *DirectX11Interface::createShaderFromSource(std::string_view vertexShader
 VertexArrayObject *DirectX11Interface::createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                                bool keepInSystemMemory) {
     return new DirectX11VertexArrayObject(primitive, usage, keepInSystemMemory);
+}
+
+u32 DirectX11Interface::reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks) {
+    auto it = Mc::ranges::find_if(this->blockIndexBuffers, [&](const BlockIndexBuffer &indices) {
+        return indices.blockSize == blockSize && Mc::ranges::equal(indices.pattern, pattern);
+    });
+    if(it == this->blockIndexBuffers.end())
+        it = this->blockIndexBuffers.insert(
+            it, {.pattern{pattern.begin(), pattern.end()}, .blockSize = blockSize, .numBlocks = 0, .buffer = nullptr});
+    if(it->numBlocks < numBlocks) {
+        const u64 grown = std::bit_ceil((u64)numBlocks), size = grown * pattern.size() * sizeof(u32);
+        ID3D11Buffer *buffer = nullptr;
+        if(size <= UINT32_MAX) {
+            std::vector<u32> indices(grown * pattern.size());
+            VertexArrayObject::writeBlockIndices(pattern, blockSize, (u32)grown, indices.data());
+            const D3D11_BUFFER_DESC desc{.ByteWidth = (UINT)size,
+                                         .Usage = D3D11_USAGE_IMMUTABLE,
+                                         .BindFlags = D3D11_BIND_INDEX_BUFFER,
+                                         .CPUAccessFlags = 0,
+                                         .MiscFlags = 0,
+                                         .StructureByteStride = 0};
+            const D3D11_SUBRESOURCE_DATA data{.pSysMem = indices.data(), .SysMemPitch = 0, .SysMemSlicePitch = 0};
+            if(FAILED(this->device->CreateBuffer(&desc, &data, &buffer))) buffer = nullptr;
+        }
+        if(!buffer) {
+            debugLog("DirectX Error: Couldn't create the indices of {} blocks", numBlocks);
+            return NO_BLOCK_INDICES;
+        }
+        if(it->buffer) it->buffer->Release();
+        it->buffer = buffer;
+        it->numBlocks = (u32)grown;
+    }
+    return static_cast<u32>(it - this->blockIndexBuffers.begin());
 }
 
 void DirectX11Interface::onTransformUpdate() {

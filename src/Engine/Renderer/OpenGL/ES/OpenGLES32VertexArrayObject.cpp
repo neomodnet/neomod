@@ -17,6 +17,8 @@
 
 #include "SDLGLInterface.h"
 
+#include <cstdint>
+
 OpenGLES32VertexArrayObject::OpenGLES32VertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                          bool keepInSystemMemory)
     : VertexArrayObject(primitive, usage, keepInSystemMemory) {}
@@ -75,6 +77,12 @@ void OpenGLES32VertexArrayObject::init() {
         return;  // only fully load if we are not already loaded
 
     // handle full loads
+
+    if(!this->blockIndices.empty()) {
+        m_iBlockIndexBuffer = static_cast<SDLGLInterface *>(g)->reserveBlockIndices(
+            this->blockIndices, this->blockSize, (u32)this->vertices.size() / this->blockSize);
+        if(m_iBlockIndexBuffer == 0) return;
+    }
 
     // build and fill vertex buffer
     glGenBuffers(1, &m_iVertexBuffer);
@@ -135,6 +143,7 @@ void OpenGLES32VertexArrayObject::destroy() {
     m_iTexcoordBuffer = 0;
     m_iColorBuffer = 0;
     m_iNormalBuffer = 0;
+    m_iBlockIndexBuffer = 0;
 }
 
 void OpenGLES32VertexArrayObject::draw() {
@@ -171,7 +180,13 @@ void OpenGLES32VertexArrayObject::draw() {
     }
 
     // draw the geometry
-    glDrawArrays(SDLGLInterface::primitiveToOpenGLMap[this->primitive], start, end - start);
+    if(m_iBlockIndexBuffer == 0) {
+        glDrawArrays(SDLGLInterface::primitiveToOpenGLMap[this->primitive], start, end - start);
+    } else {
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_iBlockIndexBuffer);
+        glDrawElements(GL_TRIANGLES, end - start, GL_UNSIGNED_INT, (const void *)((uintptr_t)start * sizeof(u32)));
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    }
 
     // restore default state
     glBindBuffer(GL_ARRAY_BUFFER, gles32->getVBOVertices());

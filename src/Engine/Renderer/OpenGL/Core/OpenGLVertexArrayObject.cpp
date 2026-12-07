@@ -12,6 +12,8 @@
 #include "ConVar.h"
 #include "Logging.h"
 
+#include <cstdint>
+
 OpenGLVertexArrayObject::OpenGLVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage, bool keepInSystemMemory)
     : VertexArrayObject(primitive, usage, keepInSystemMemory) {}
 
@@ -70,6 +72,12 @@ void OpenGLVertexArrayObject::init() {
         return;  // only fully load if we are not already loaded
 
     // handle full loads
+
+    if(!this->blockIndices.empty()) {
+        this->iBlockIndexBuffer = static_cast<SDLGLInterface*>(g)->reserveBlockIndices(
+            this->blockIndices, this->blockSize, (u32)this->vertices.size() / this->blockSize);
+        if(this->iBlockIndexBuffer == 0) return;
+    }
 
     unsigned int vertexAttribArrayIndexCounter = 0;
     if(cv::r_opengl_legacy_vao_use_vertex_array.getBool()) {
@@ -176,6 +184,7 @@ void OpenGLVertexArrayObject::destroy() {
     this->iNormalBuffer = 0;
 
     this->iVertexArray = 0;
+    this->iBlockIndexBuffer = 0;
 }
 
 void OpenGLVertexArrayObject::draw() {
@@ -188,13 +197,22 @@ void OpenGLVertexArrayObject::draw() {
 
     if(start >= end) return;
 
+    const auto drawRange = [&, start = start, end = end] {
+        if(this->iBlockIndexBuffer == 0) {
+            glDrawArrays(SDLGLInterface::primitiveToOpenGLMap[this->primitive], start, end - start);
+            return;
+        }
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, this->iBlockIndexBuffer);
+        glDrawElements(GL_TRIANGLES, end - start, GL_UNSIGNED_INT, (const void*)((uintptr_t)start * sizeof(u32)));
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    };
+
     if(cv::r_opengl_legacy_vao_use_vertex_array.getBool()) {
         // set vao
         glBindVertexArray(this->iVertexArray);
 
-        // render it
-        glDrawArrays(SDLGLInterface::primitiveToOpenGLMap[this->primitive], start,
-                     end - start);  // (everything is already preconfigured inside the vertexArray)
+        // render it (everything is already preconfigured inside the vertexArray)
+        drawRange();
     } else {
         // set vertices
         GLStateCache::bindArrayBuffer(this->iVertexBuffer);
@@ -225,7 +243,7 @@ void OpenGLVertexArrayObject::draw() {
             GLStateCache::disableClientState(GL_NORMAL_ARRAY);
 
         // render it
-        glDrawArrays(SDLGLInterface::primitiveToOpenGLMap[this->primitive], start, end - start);
+        drawRange();
 
         GLStateCache::bindArrayBuffer(this->iNormalBuffer);
     }

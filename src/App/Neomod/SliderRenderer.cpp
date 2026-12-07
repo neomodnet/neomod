@@ -39,12 +39,22 @@ void load_shaders() {
     if(s_GRADIENT_SHADER == nullptr) s_GRADIENT_SHADER = resourceManager->createShaderAuto("sliderGradient");
 }
 
-// analytic SDF body: each kept curve point emits one equal-size block = a slab quad (6 verts) + a cap/join fan
-// (SDF_FAN_SLICES triangles). these must stay in lockstep: if VERTS_PER_SDF_BLOCK doesn't match the emitted count,
-// drawn_blocks() snake-snapping rounds the draw range to the wrong boundary and clips the static end cap
+// analytic SDF body: each kept curve point emits one equal-size block = a slab quad (4 verts) + a cap/join fan of
+// SDF_FAN_SLICES triangles (its center, then the rim corners), drawn through SDF_BLOCK_INDICES. these must stay in
+// lockstep: if VERTS_PER_SDF_BLOCK doesn't match the emitted count, drawn_blocks() snake-snapping rounds the draw range
+// to the wrong boundary and clips the static end cap
 constexpr i32 SDF_FAN_SLICES{4};
-constexpr i32 VERTS_PER_SDF_BLOCK{6 + SDF_FAN_SLICES * 3};
+constexpr i32 VERTS_PER_SDF_BLOCK{4 + 1 + SDF_FAN_SLICES + 1};
 static_assert(SDF_FAN_SLICES % 2 == 0, "the rim is symmetric around a corner in the middle");
+constexpr auto SDF_BLOCK_INDICES = [] {
+    std::array<u16, 6 + SDF_FAN_SLICES * 3> indices{0, 1, 2, 0, 2, 3};
+    for(u16 k = 0; k < SDF_FAN_SLICES; ++k) {
+        indices[6 + k * 3] = 4;
+        indices[6 + k * 3 + 1] = 5 + k;
+        indices[6 + k * 3 + 2] = 6 + k;
+    }
+    return indices;
+}();
 
 // blocks only cover where their feature is nearer than the curve points up to CLIP_WINDOW away along the curve
 constexpr i32 CLIP_WINDOW{64};
@@ -298,7 +308,7 @@ void draw_shape(const Body &b, vec2 target) {
         const auto drawBlocks = [&](i32 from, i32 to, f32 unclipRadius) {
             if(from >= to) return;
             s_FIELD_SHADER->setUniform1f("unclipRadius", unclipRadius);
-            vao->setDrawRange(from * VERTS_PER_SDF_BLOCK, to * VERTS_PER_SDF_BLOCK);
+            vao->setDrawRange(from * (i32)SDF_BLOCK_INDICES.size(), to * (i32)SDF_BLOCK_INDICES.size());
             g->drawVAO(vao);
         };
         const i32 numBlocks = (i32)vao->getNumVertices() / VERTS_PER_SDF_BLOCK;
@@ -874,7 +884,7 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
             *tcsOut++ = offset * invR;
         };
 
-        // segment slab a->b: a rectangle across it, as wide as its line can be the nearest feature. 6 verts.
+        // segment slab a->b: a rectangle across it, as wide as its line can be the nearest feature
         const auto emitSlab = [&](vec2 a, vec2 b, vec2 dir) {
             const auto [reachL, reachR] = band_reach(others, b - a, dir, -1.0f, vec::length(b - a) + 1.0f, r);
             const vec2 sideL = vec2{-dir.y, dir.x} * reachL, sideR = vec2{dir.y, -dir.x} * reachR;
@@ -884,18 +894,16 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
             emitVert(a, sideL, growL);
             emitVert(a, sideR, growR);
             emitVert(b, sideR, growR);
-            emitVert(a, sideL, growL);
-            emitVert(b, sideR, growR);
             emitVert(b, sideL, growL);
         };
         // zero-area stand-in where a point has no incoming segment, keeping every block equally sized
         const auto emitFillerSlab = [&](vec2 p) {
-            for(i32 k = 0; k < 6; ++k) emitVert(p, vec2{0.0f, 0.0f}, 0.0f);
+            for(i32 k = 0; k < 4; ++k) emitVert(p, vec2{0.0f, 0.0f}, 0.0f);
         };
 
         // zero-area stand-in for a fan
         const auto emitFillerFan = [&](vec2 c) {
-            for(i32 k = 0; k < SDF_FAN_SLICES * 3; ++k) emitVert(c, vec2{0.0f, 0.0f}, 0.0f);
+            for(i32 k = 0; k < SDF_FAN_SLICES + 2; ++k) emitVert(c, vec2{0.0f, 0.0f}, 0.0f);
         };
         // cap/join fan at c, cut to where c is the nearest feature
         const auto emitFan = [&](vec2 c, FanOutline fan) {
@@ -934,11 +942,8 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
                 for(uSz k = 1; k < grow.size(); ++k)
                     grow[k] = lengths[k] > 0.0f ? unclipped[k] / lengths[k] - 1.0f : 0.0f;
             }
-            for(uSz k = 1; k <= SDF_FAN_SLICES; ++k) {
-                emitVert(c, vec2{0.0f, 0.0f}, 0.0f);
-                emitVert(c, fan.corners[k], grow[k]);
-                emitVert(c, fan.corners[k + 1], grow[k + 1]);
-            }
+            emitVert(c, vec2{0.0f, 0.0f}, 0.0f);
+            for(uSz k = 1; k <= SDF_FAN_SLICES + 1; ++k) emitVert(c, fan.corners[k], grow[k]);
         };
 
         // one block per kept input point: the slab of the segment arriving at the point + the fan rounding it
@@ -1050,6 +1055,7 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
         }
 
         assert(vertsOut == meshVerts.data() + meshVerts.size() && "every block emits VERTS_PER_SDF_BLOCK verts");
+        vao->setBlockIndices(SDF_BLOCK_INDICES, (u16)VERTS_PER_SDF_BLOCK);
         vao->setVertices(std::move(meshVerts));
         vao->setTexcoords(std::move(meshTCs));
     }
