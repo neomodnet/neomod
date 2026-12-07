@@ -72,12 +72,8 @@ class SliderCurve final {
 
     [[nodiscard]] inline f32 getPixelLength() const { return m_pixelLength; }
 
-    [[nodiscard]] inline vec4 getBounds() const { return m_vBounds; }  // NOTE: not adjusted for stacking/HR
-
    private:
     std::vector<vec2> m_curvePoints;
-
-    vec4 m_vBounds;
 
     f32 m_startAngle;
     f32 m_endAngle;

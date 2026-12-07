@@ -539,12 +539,7 @@ SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, std::span<const vec2> control
 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init,hicpp-member-init)
 SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, std::span<const vec2> controlPoints, f32 ctorPixelLength,
                          f32 curvePointsSeparation)
-    : m_vBounds(std::numeric_limits<f32>::max(),  // minX
-                std::numeric_limits<f32>::max(),  // minY
-                0.0f,                             // maxX
-                0.0f                              // maxY
-                ),
-      m_startAngle(0.f),
+    : m_startAngle(0.f),
       m_endAngle(0.f),
       m_pixelLength(std::abs(ctorPixelLength)) {
     using enum SLIDERCURVETYPE;
@@ -565,14 +560,6 @@ SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, std::span<const vec2> control
     } else {
         m_type = BEZIER;
         constructBezier(controlPoints, curvePointsSeparation, (ctorType == LINEAR));
-    }
-
-    // calculate bounds
-    for(vec2 point : m_curvePoints) {
-        if(point.x < m_vBounds.x) m_vBounds.x = point.x;
-        if(point.x > m_vBounds.z) m_vBounds.z = point.x;
-        if(point.y < m_vBounds.y) m_vBounds.y = point.y;
-        if(point.y > m_vBounds.w) m_vBounds.w = point.y;
     }
 }
 
