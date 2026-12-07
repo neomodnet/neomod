@@ -57,6 +57,8 @@
 #include "score.h"
 
 namespace {
+constexpr vec2 RANKING_PANEL_STATS_SIZE{622, 505};
+
 class RankingScreenIndexLabel final : public CBaseUILabel {
    public:
     RankingScreenIndexLabel() : CBaseUILabel(-1, 0, 0, 0, "", _("You achieved the #1 score on local rankings!")) {
@@ -359,19 +361,30 @@ void RankingScreen::draw() {
         g->popTransform();
     }
 
-    // draw pp
-    if(cv::rankingscreen_pp.getBool()) {
-        const std::string ppString = this->getPPString();
-        const vec2 ppPos = this->getPPPosRaw();
+    // draw pp left of the retry and watch buttons. it gets smaller when it doesn't fit next to the stats.
+    if(const std::string ppString = this->getPPString(); cv::rankingscreen_pp.getBool() && !ppString.empty()) {
+        McFont *font = osu->getTitleFont();
+        const float gap = 20.f * Osu::getUIScale();
+        const vec2 buttonsTop = m_impl->retry_btn->getPos();
+        const float buttonsBottom = m_impl->watch_btn->getPos().y + m_impl->watch_btn->getSize().y;
+        const float right = buttonsTop.x - gap;
+        const float left =
+            m_impl->rankingPanel->getPos().x +
+            RANKING_PANEL_STATS_SIZE.x * osu->getSkin()->i_ranking_panel.scale() * m_impl->rankingPanel->getScale().x +
+            gap;
+        const float width = font->getStringWidth(ppString);
+        const float scale = Mc::clamp((right - left) / width, 0.5f, 1.f);
+        const float baseline = (buttonsTop.y + buttonsBottom + font->getHeight() * scale) / 2;
 
         g->pushTransform();
         {
-            g->translate((int)ppPos.x + 2, (int)ppPos.y + 2);
+            g->scale(scale, scale);
+            g->translate((int)(right - width * scale) + 2, (int)baseline + 2);
             g->setColor(Colors::BLACK);
-            g->drawString(osu->getTitleFont(), ppString);
+            g->drawString(font, ppString);
             g->translate(-2, -2);
             g->setColor(Colors::WHITE);
-            g->drawString(osu->getTitleFont(), ppString);
+            g->drawString(font, ppString);
         }
         g->popTransform();
     }
@@ -695,7 +708,7 @@ void RankingScreen::updateLayout() {
     this->update_pos();
 
     // NOTE: no uiScale for rankingPanel and rankingGrade, doesn't really work due to legacy layout expectations
-    const vec2 hardcodedOsuRankingPanelImageSize = vec2(622, 505) * (osu->getSkin()->i_ranking_panel.scale());
+    const vec2 hardcodedOsuRankingPanelImageSize = RANKING_PANEL_STATS_SIZE * (osu->getSkin()->i_ranking_panel.scale());
     m_impl->rankingPanel->setImage(osu->getSkin()->i_ranking_panel);
     m_impl->rankingPanel->setScale(Osu::getRectScale(hardcodedOsuRankingPanelImageSize, 317.0f),
                                    Osu::getRectScale(hardcodedOsuRankingPanelImageSize, 317.0f));
@@ -787,12 +800,4 @@ std::string RankingScreen::getPPString() const {
     } else {
         return fmt::format("{:d}pp", (int)std::round(pp));
     }
-}
-
-vec2 RankingScreen::getPPPosRaw() const {
-    const std::string ppString = this->getPPString();
-    float ppStringWidth = osu->getTitleFont()->getStringWidth(ppString);
-    return vec2(m_impl->rankingGrade->getPos().x, Osu::getRawUIScale() * 10.f) +
-           vec2(m_impl->rankingGrade->getSize().x / 2 - (ppStringWidth / 2 + Osu::getRawUIScale() * 100.f),
-                m_impl->rankings->getRelPosY() + Osu::getUIScale(400) + osu->getTitleFont()->getHeight() / 2);
 }

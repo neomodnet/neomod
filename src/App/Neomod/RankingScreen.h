@@ -53,7 +53,6 @@ class RankingScreen final : public ScreenBackable {
     void setOnlinePanelText();
 
     [[nodiscard]] std::string getPPString() const;
-    [[nodiscard]] vec2 getPPPosRaw() const;
 
     struct RankingScreenImpl;
     StaticPImpl<RankingScreenImpl, 1280> m_impl;
