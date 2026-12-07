@@ -913,7 +913,9 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
             for(uSz t = 0; t < Nearby::LANES; ++t) others.x[count + t] = others.y[count + t] = 0.0f;
             for(uSz j = 0; j < count + Nearby::LANES; ++j) {
                 const f32 q2 = others.x[j] * others.x[j] + others.y[j] * others.y[j];
-                others.edge[j] = q2 * 0.5f + CLIP_MARGIN * std::sqrt(q2);
+                // points within DIR_EPS are the same point to the fans, so they cut nothing
+                others.edge[j] = q2 > DIR_EPS * DIR_EPS ? q2 * 0.5f + CLIP_MARGIN * std::sqrt(q2)
+                                                        : std::numeric_limits<f32>::infinity();
             }
             others.count = count;
             ++block;
