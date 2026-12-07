@@ -482,7 +482,7 @@ void OpenGLInterface::drawVAO(VertexArrayObject *vao) {
 
     // unbind any previous VBO/VAO to ensure client-side arrays are used correctly
     GLStateCache::bindArrayBuffer(0);
-    if(cv::r_opengl_legacy_vao_use_vertex_array.getBool()) {
+    if(cv::r_opengl_legacy_vao_use_vertex_array.getBool() && glBindVertexArray) {
         glBindVertexArray(0);
     }
 

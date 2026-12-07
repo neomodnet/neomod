@@ -80,7 +80,7 @@ void OpenGLVertexArrayObject::init() {
     }
 
     unsigned int vertexAttribArrayIndexCounter = 0;
-    if(cv::r_opengl_legacy_vao_use_vertex_array.getBool()) {
+    if(cv::r_opengl_legacy_vao_use_vertex_array.getBool() && glBindVertexArray) {
         // build and bind vertex array
         glGenVertexArrays(1, &this->iVertexArray);
         glBindVertexArray(this->iVertexArray);
@@ -157,7 +157,7 @@ void OpenGLVertexArrayObject::init() {
         }
     }
 
-    if(cv::r_opengl_legacy_vao_use_vertex_array.getBool()) {
+    if(cv::r_opengl_legacy_vao_use_vertex_array.getBool() && glBindVertexArray) {
         glBindVertexArray(0);
     }
 
@@ -207,7 +207,7 @@ void OpenGLVertexArrayObject::draw() {
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     };
 
-    if(cv::r_opengl_legacy_vao_use_vertex_array.getBool()) {
+    if(cv::r_opengl_legacy_vao_use_vertex_array.getBool() && glBindVertexArray) {
         // set vao
         glBindVertexArray(this->iVertexArray);
 
