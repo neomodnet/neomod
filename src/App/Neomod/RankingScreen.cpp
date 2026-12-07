@@ -485,12 +485,8 @@ void RankingScreen::setScore(const FinishedScore &newscore) {
     m_impl->songInfo->setFromBeatmap(map);
     m_impl->songInfoPending = map == nullptr;
 
-    const std::string scorePlayer =
-        m_impl->storedScore.playerName.empty() ? BanchoState::get_username() : m_impl->storedScore.playerName;
-
-    m_impl->songInfo->setPlayer(m_impl->bIsUnranked ? PACKAGE_NAME : scorePlayer);
-
-    bool is_same_player = !sc.playerName.compare(BanchoState::get_username());
+    // a score named PACKAGE_NAME was just played by autoplay
+    bool is_same_player = sc.playerName == BanchoState::get_username() || sc.playerName == PACKAGE_NAME;
     m_impl->retry_btn->bVisible2 = is_same_player && !BanchoState::is_in_a_multi_room();
 
     if(!sc.has_possible_replay()) {  // e.g. mcosu scores will never have replays

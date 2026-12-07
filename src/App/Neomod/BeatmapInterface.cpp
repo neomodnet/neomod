@@ -2987,8 +2987,8 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     // save local score, but only under certain conditions
     bool isComplete = (num300s + num100s + num50s + numMisses >= numHitObjects);
     bool isZero = (liveScore->getScore() < 1);
-    bool isCheated = (osu->getModAuto() || (osu->getModAutopilot() && osu->getModRelax())) || liveScore->isUnranked() ||
-                     this->isWatching();
+    const bool isAuto = osu->getModAuto() || (osu->getModAutopilot() && osu->getModRelax());
+    bool isCheated = isAuto || liveScore->isUnranked() || this->isWatching();
 
     FinishedScore score;
 
@@ -2996,11 +2996,16 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
 
     score.unix_timestamp = Timing::getUnixTime();
 
-    if(BanchoState::is_online()) {
-        score.player_id = BanchoState::get_uid();
-        score.server = BanchoState::endpoint;
+    if(isAuto) {
+        score.playerName = PACKAGE_NAME;
+    } else if(this->isWatching()) {
+        score.playerName = osu->watched_user_name;
+        score.player_id = osu->watched_user_id;
+    } else {
+        score.playerName = BanchoState::get_username();
+        if(BanchoState::is_online()) score.player_id = BanchoState::get_uid();
     }
-    score.playerName = BanchoState::get_username();
+    if(BanchoState::is_online()) score.server = BanchoState::endpoint;
     score.passed = isComplete && !isZero && !liveScore->hasDied();
     score.grade = score.passed ? liveScore->getGrade() : ScoreGrade::F;
     // (the score is of what was played: the record only names the same content when the file didn't change)
