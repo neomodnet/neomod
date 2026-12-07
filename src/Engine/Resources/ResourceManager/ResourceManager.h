@@ -68,7 +68,6 @@ class ResourceManager final {
     void requestNextLoadAsync();
     void requestNextLoadUnmanaged();
 
-    [[nodiscard]] size_t getSyncLoadMaxBatchSize() const;
     void setSyncLoadMaxBatchSize(size_t resourcesToLoad);
 
     // resources which will be garbage collected on shutdown
@@ -79,7 +78,6 @@ class ResourceManager final {
     // images
     Image *loadImage(std::string filepath, const std::string &resourceName, bool mipmapped = false,
                      bool keepInSystemMemory = false);
-    Image *loadImageUnnamed(std::string filepath, bool mipmapped = false, bool keepInSystemMemory = false);
     Image *loadImageAbs(std::string absoluteFilepath, const std::string &resourceName, bool mipmapped = false,
                         bool keepInSystemMemory = false);
     Image *loadImageAbsUnnamed(std::string absoluteFilepath, bool mipmapped = false, bool keepInSystemMemory = false);
@@ -121,13 +119,9 @@ class ResourceManager final {
     [[nodiscard]] Shader *getShader(std::string_view resourceName) const;
 
     // methods for getting all resources of a type
-    [[nodiscard]] const std::vector<Image *> &getImages() const;
     [[nodiscard]] const std::vector<McFont *> &getFonts() const;
     [[nodiscard]] const std::vector<Sound *> &getSounds() const;
     [[nodiscard]] const std::vector<Shader *> &getShaders() const;
-    [[nodiscard]] const std::vector<RenderTarget *> &getRenderTargets() const;
-    [[nodiscard]] const std::vector<TextureAtlas *> &getTextureAtlases() const;
-    [[nodiscard]] const std::vector<VertexArrayObject *> &getVertexArrayObjects() const;
     [[nodiscard]] const std::vector<Resource *> &getResources() const;
 
     [[nodiscard]] bool isLoading() const;

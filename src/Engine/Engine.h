@@ -93,11 +93,6 @@ class Engine final : public KeyboardListener {
     // engine specifics
     [[nodiscard]] inline bool isShuttingDown() const { return this->bShuttingDown; }
 
-    // interfaces
-   public:
-    [[nodiscard]] inline const std::vector<Mouse *> &getMice() const { return this->mice; }
-    [[nodiscard]] inline const std::vector<Keyboard *> &getKeyboards() const { return this->keyboards; }
-
     // screen
     void requestResolutionChange(vec2 newResolution);
     [[nodiscard]] inline McRect getScreenRect() const { return this->screenRect; }
@@ -109,7 +104,6 @@ class Engine final : public KeyboardListener {
     [[nodiscard]] constexpr double getTime() const { return this->dTime; }
     [[nodiscard]] constexpr double getFrameTime() const { return this->dFrameTime; }
     [[nodiscard]] constexpr u64 getFrameCount() const { return this->iFrameCount; }
-    [[nodiscard]] double getSimulatedVsyncFrameDelta() const;  // 0 on non-vsync frames
 
     // clang-format off
     // NOTE: if engine_throttle cvar is off, this will always return true
@@ -133,8 +127,6 @@ class Engine final : public KeyboardListener {
     void runtime_assert(bool cond, Mc::cstr_view reason);
 
     // input devices
-    std::vector<Mouse *> mice;
-    std::vector<Keyboard *> keyboards;
     std::vector<InputDevice *> inputDevices;
 
     // timing

@@ -8,8 +8,6 @@ class UIButtonRounded : public CBaseUIButton {
     UIButtonRounded(float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0, std::string name = {},
                     std::string text = {}, int cornerRadius = 6);
     ~UIButtonRounded() override;
-    UIButtonRounded* setCornerRadius(int radius);
-    [[nodiscard]] inline int getCornerRadius() const { return this->cornerRadius; }
 
    protected:
     void drawBackground() override;

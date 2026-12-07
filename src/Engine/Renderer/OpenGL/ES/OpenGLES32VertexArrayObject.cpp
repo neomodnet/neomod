@@ -112,8 +112,6 @@ void OpenGLES32VertexArrayObject::init() {
 
     // build and fill normal buffer
     if(this->normals.size() > 0) {
-        m_iNumNormals = this->normals.size();
-
         glGenBuffers(1, &m_iNormalBuffer);
         glBindBuffer(GL_ARRAY_BUFFER, m_iNormalBuffer);
         glBufferData(GL_ARRAY_BUFFER, sizeof(vec3) * this->normals.size(), &(this->normals[0]),

@@ -127,12 +127,9 @@ struct UI final {
     inline void setScreen(std::nullptr_t) { this->hide(); }
     void setScreen(UIScreen* screen);
 
-    // queryable with peekOverlay or removable with popOverlay
+    // removable with popOverlay
     // when pushed, the pushed overlay is set visible (but the parent is not set invisible)
     MC_UNREVOCABLE UIOverlay* pushOverlay(std::unique_ptr<UIOverlay> overlay);
-
-    // returns false if overlay has been destroyed
-    [[nodiscard]] bool peekOverlay(UIOverlay* overlay) const;
 
     // when popped, the parent is set visible/active
     std::unique_ptr<UIOverlay> popOverlay(UIOverlay* overlay);

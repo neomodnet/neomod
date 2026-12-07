@@ -19,11 +19,6 @@ class CBaseUISelectableTextView : public CBaseUIScrollView {
 
     [[nodiscard]] std::optional<CURSORTYPE> getCursorShape() override;
 
-    CBaseUISelectableTextView *setSelectionColor(Color color) {
-        this->selectionColor = color;
-        return this;
-    }
-
     [[nodiscard]] bool hasSelection() const { return this->bHasSelection && this->selAnchor != this->selHead; }
     [[nodiscard]] std::string getSelectedText() const;
     void clearSelection() { this->bHasSelection = this->bSelecting = false; }

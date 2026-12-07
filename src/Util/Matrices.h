@@ -72,17 +72,6 @@ struct Matrix {
 
     constexpr Matrix &identity() { return *this = Matrix(); }
 
-    constexpr Matrix &transpose() {
-        for(int col = 0; col < N; col++) {
-            for(int row = col + 1; row < N; row++) {
-                const float tmp = m[col * N + row];
-                m[col * N + row] = m[row * N + col];
-                m[row * N + col] = tmp;
-            }
-        }
-        return *this;
-    }
-
     // becomes the identity if the matrix isn't invertible
     Matrix &invert() {
         const float det = getDeterminant();

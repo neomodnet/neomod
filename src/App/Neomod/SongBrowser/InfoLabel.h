@@ -24,7 +24,6 @@ class InfoLabel final : public CBaseUIButton {
     void setLocalOffset(i32 localOffset) { this->iLocalOffset = localOffset; }
     void setOnlineOffset(i32 onlineOffset) { this->iOnlineOffset = onlineOffset; }
 
-    [[nodiscard]] f32 getMinimumWidth() const;
     [[nodiscard]] f32 getMinimumHeight() const;
 
     [[nodiscard]] i32 getBeatmapID() const { return this->iBeatmapId; }

@@ -26,7 +26,6 @@ class OpenGLES32VertexArrayObject final : public VertexArrayObject {
 
     [[nodiscard]] inline unsigned int getNumTexcoords0() const { return m_iNumTexcoords; }
     [[nodiscard]] inline unsigned int getNumColors() const { return m_iNumColors; }
-    [[nodiscard]] inline unsigned int getNumNormals() const { return m_iNumNormals; }
 
    protected:
     void init() override;
@@ -44,7 +43,6 @@ class OpenGLES32VertexArrayObject final : public VertexArrayObject {
     // counts
     unsigned int m_iNumTexcoords{0};
     unsigned int m_iNumColors{0};
-    unsigned int m_iNumNormals{0};
 };
 
 #endif

@@ -30,5 +30,3 @@ void UILabel::onFocusStolen() {
 void UILabel::setTooltipText(std::string_view text) {
     this->tooltipTextLines = SString::split_newlines<std::string>(text);
 }
-
-std::string UILabel::getTooltipText() const { return SString::join(this->tooltipTextLines, '\n'); }

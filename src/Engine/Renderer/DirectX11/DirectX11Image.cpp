@@ -27,8 +27,6 @@ DirectX11Image::DirectX11Image(std::string filepath, bool mipmapped, bool keepIn
 
     this->iTextureUnitBackup = 0;
     this->prevShaderResourceView = nullptr;
-
-    this->bShared = false;
 }
 
 DirectX11Image::DirectX11Image(int width, int height, bool mipmapped, bool keepInSystemMemory)
@@ -39,8 +37,6 @@ DirectX11Image::DirectX11Image(int width, int height, bool mipmapped, bool keepI
 
     this->iTextureUnitBackup = 0;
     this->prevShaderResourceView = nullptr;
-
-    this->bShared = false;
 }
 
 DirectX11Image::~DirectX11Image() {
@@ -107,8 +103,7 @@ void DirectX11Image::init() {
             textureDesc.Usage = D3D11_USAGE_DEFAULT;
             textureDesc.BindFlags = (this->bMipmapped ? D3D11_BIND_RENDER_TARGET : 0) | D3D11_BIND_SHADER_RESOURCE;
             textureDesc.CPUAccessFlags = 0;
-            textureDesc.MiscFlags = (this->bMipmapped ? D3D11_RESOURCE_MISC_GENERATE_MIPS : 0) |
-                                    (this->bShared ? D3D11_RESOURCE_MISC_SHARED : 0);
+            textureDesc.MiscFlags = this->bMipmapped ? D3D11_RESOURCE_MISC_GENERATE_MIPS : 0;
         }
 
         auto dirtyRects = this->getDirtyRects();

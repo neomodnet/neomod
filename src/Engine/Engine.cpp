@@ -105,7 +105,6 @@ Engine::Engine() {
         mouse = new Mouse();
         this->runtime_assert(!!mouse, "Mouse failed to initialize!");
         this->inputDevices.push_back(mouse);
-        this->mice.push_back(mouse);
 
         touch = new Touch();
         this->runtime_assert(!!touch, "Touch failed to initialize!");
@@ -113,7 +112,6 @@ Engine::Engine() {
         keyboard = new Keyboard();
         this->runtime_assert(!!keyboard, "Keyboard failed to initialize!");
         this->inputDevices.push_back(keyboard);
-        this->keyboards.push_back(keyboard);
 
         // graphics are started once the engine exists, see SDLMain::initialize()
 
@@ -182,8 +180,6 @@ Engine::~Engine() {
         SAFE_DELETE(device);
     }
     this->inputDevices.clear();
-    this->mice.clear();
-    this->keyboards.clear();
 
     mouse = nullptr;
     keyboard = nullptr;
@@ -694,18 +690,6 @@ void Engine::onEngineThrottleChanged(float newVal) {
         this->bEngineThrottle = false;
     } else {
         this->bEngineThrottle = true;
-    }
-}
-
-double Engine::getSimulatedVsyncFrameDelta() const {
-    if(this->bEngineThrottle) {
-        if(this->fVsyncFrameCounterTime == 0.) {
-            return env->getDisplayRefreshTime();
-        } else {
-            return 0;
-        }
-    } else {
-        return this->dFrameTime;
     }
 }
 

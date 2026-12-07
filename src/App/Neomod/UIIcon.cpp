@@ -40,5 +40,3 @@ void UIIcon::onFocusStolen() {
 void UIIcon::setTooltipText(std::string_view text) {
     this->tooltipTextLines = SString::split_newlines<std::string>(text);
 }
-
-std::string UIIcon::getTooltipText() const { return SString::join(this->tooltipTextLines, '\n'); }

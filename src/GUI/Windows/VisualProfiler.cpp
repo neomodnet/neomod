@@ -105,7 +105,6 @@ VisualProfiler::VisualProfiler() : CBaseUIElement(0, 0, 0, 0, "") {
     this->lineVao = resourceManager->createVertexArrayObject(DrawPrimitive::LINES, DrawUsageType::DYNAMIC, true);
 
     this->bScheduledForceRebuildLineVao = false;
-    this->bRequiresAltShiftKeysToFreeze = false;
 }
 
 VisualProfiler::~VisualProfiler() { vprof = nullptr; }
@@ -489,7 +488,7 @@ void VisualProfiler::tick() {
         this->infoGatherer->update();
     }
 
-    const bool isFrozen = (keyboard->isShiftDown() && (!this->bRequiresAltShiftKeysToFreeze || keyboard->isAltDown()));
+    const bool isFrozen = keyboard->isShiftDown();
 
     if(cv::debug_vprof.getBool() || cv::vprof_spike.getBool()) {
         if(!isFrozen) {
@@ -690,14 +689,6 @@ void VisualProfiler::addInfoBladeEngineTextLine(std::string text) {
         return;
 
     this->engineTextLines.push_back(std::move(text));
-}
-
-void VisualProfiler::addInfoBladeAppTextLine(std::string text) {
-    if(!cv::vprof.getBool() || !this->bVisible ||
-       cv::vprof_display_mode.getVal<INFO_BLADE_DISPLAY_MODE>() != INFO_BLADE_DISPLAY_MODE::APP_INFO)
-        return;
-
-    this->appTextLines.push_back(std::move(text));
 }
 
 void VisualProfiler::setProfile(ProfilerProfile *profile) {

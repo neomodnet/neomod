@@ -449,7 +449,7 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/GUI/CBaseUIContainer.cpp src/GUI/CBaseUIDispatch.cpp \
 	src/GUI/CBaseUIDropdown.cpp src/GUI/CBaseUIElement.cpp \
 	src/GUI/CBaseUIEventCtx.cpp src/GUI/CBaseUIImage.cpp \
-	src/GUI/CBaseUIImageButton.cpp src/GUI/CBaseUILabel.cpp \
+	src/GUI/CBaseUILabel.cpp \
 	src/GUI/CBaseUIList.cpp src/GUI/CBaseUIMenu.cpp \
 	src/GUI/CBaseUIMenuBar.cpp src/GUI/CBaseUINumberField.cpp \
 	src/GUI/CBaseUIPopupLayer.cpp src/GUI/CBaseUIScrollView.cpp \
@@ -846,7 +846,6 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	src/GUI/neomod-CBaseUIElement.$(OBJEXT) \
 	src/GUI/neomod-CBaseUIEventCtx.$(OBJEXT) \
 	src/GUI/neomod-CBaseUIImage.$(OBJEXT) \
-	src/GUI/neomod-CBaseUIImageButton.$(OBJEXT) \
 	src/GUI/neomod-CBaseUILabel.$(OBJEXT) \
 	src/GUI/neomod-CBaseUIList.$(OBJEXT) \
 	src/GUI/neomod-CBaseUIMenu.$(OBJEXT) \
@@ -1234,7 +1233,6 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/GUI/$(DEPDIR)/neomod-CBaseUIElement.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUIEventCtx.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUIImage.Po \
-	src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUILabel.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUIList.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUIMenu.Po \
@@ -1979,7 +1977,7 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/GUI/CBaseUIContainer.cpp src/GUI/CBaseUIDispatch.cpp \
 	src/GUI/CBaseUIDropdown.cpp src/GUI/CBaseUIElement.cpp \
 	src/GUI/CBaseUIEventCtx.cpp src/GUI/CBaseUIImage.cpp \
-	src/GUI/CBaseUIImageButton.cpp src/GUI/CBaseUILabel.cpp \
+	src/GUI/CBaseUILabel.cpp \
 	src/GUI/CBaseUIList.cpp src/GUI/CBaseUIMenu.cpp \
 	src/GUI/CBaseUIMenuBar.cpp src/GUI/CBaseUINumberField.cpp \
 	src/GUI/CBaseUIPopupLayer.cpp src/GUI/CBaseUIScrollView.cpp \
@@ -3432,8 +3430,6 @@ src/GUI/neomod-CBaseUIEventCtx.$(OBJEXT): src/GUI/$(am__dirstamp) \
 	src/GUI/$(DEPDIR)/$(am__dirstamp)
 src/GUI/neomod-CBaseUIImage.$(OBJEXT): src/GUI/$(am__dirstamp) \
 	src/GUI/$(DEPDIR)/$(am__dirstamp)
-src/GUI/neomod-CBaseUIImageButton.$(OBJEXT): src/GUI/$(am__dirstamp) \
-	src/GUI/$(DEPDIR)/$(am__dirstamp)
 src/GUI/neomod-CBaseUILabel.$(OBJEXT): src/GUI/$(am__dirstamp) \
 	src/GUI/$(DEPDIR)/$(am__dirstamp)
 src/GUI/neomod-CBaseUIList.$(OBJEXT): src/GUI/$(am__dirstamp) \
@@ -4287,7 +4283,6 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIElement.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIEventCtx.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIImage.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUILabel.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIList.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIMenu.Po@am__quote@ # am--include-marker
@@ -7602,20 +7597,6 @@ src/GUI/neomod-CBaseUIImage.obj: src/GUI/CBaseUIImage.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/GUI/neomod-CBaseUIImage.obj `if test -f 'src/GUI/CBaseUIImage.cpp'; then $(CYGPATH_W) 'src/GUI/CBaseUIImage.cpp'; else $(CYGPATH_W) '$(srcdir)/src/GUI/CBaseUIImage.cpp'; fi`
 
-src/GUI/neomod-CBaseUIImageButton.o: src/GUI/CBaseUIImageButton.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/GUI/neomod-CBaseUIImageButton.o -MD -MP -MF src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Tpo -c -o src/GUI/neomod-CBaseUIImageButton.o `test -f 'src/GUI/CBaseUIImageButton.cpp' || echo '$(srcdir)/'`src/GUI/CBaseUIImageButton.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Tpo src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/GUI/CBaseUIImageButton.cpp' object='src/GUI/neomod-CBaseUIImageButton.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/GUI/neomod-CBaseUIImageButton.o `test -f 'src/GUI/CBaseUIImageButton.cpp' || echo '$(srcdir)/'`src/GUI/CBaseUIImageButton.cpp
-
-src/GUI/neomod-CBaseUIImageButton.obj: src/GUI/CBaseUIImageButton.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/GUI/neomod-CBaseUIImageButton.obj -MD -MP -MF src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Tpo -c -o src/GUI/neomod-CBaseUIImageButton.obj `if test -f 'src/GUI/CBaseUIImageButton.cpp'; then $(CYGPATH_W) 'src/GUI/CBaseUIImageButton.cpp'; else $(CYGPATH_W) '$(srcdir)/src/GUI/CBaseUIImageButton.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Tpo src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/GUI/CBaseUIImageButton.cpp' object='src/GUI/neomod-CBaseUIImageButton.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/GUI/neomod-CBaseUIImageButton.obj `if test -f 'src/GUI/CBaseUIImageButton.cpp'; then $(CYGPATH_W) 'src/GUI/CBaseUIImageButton.cpp'; else $(CYGPATH_W) '$(srcdir)/src/GUI/CBaseUIImageButton.cpp'; fi`
-
 src/GUI/neomod-CBaseUILabel.o: src/GUI/CBaseUILabel.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/GUI/neomod-CBaseUILabel.o -MD -MP -MF src/GUI/$(DEPDIR)/neomod-CBaseUILabel.Tpo -c -o src/GUI/neomod-CBaseUILabel.o `test -f 'src/GUI/CBaseUILabel.cpp' || echo '$(srcdir)/'`src/GUI/CBaseUILabel.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/GUI/$(DEPDIR)/neomod-CBaseUILabel.Tpo src/GUI/$(DEPDIR)/neomod-CBaseUILabel.Po
@@ -10232,7 +10213,6 @@ distclean: distclean-am
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIElement.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIEventCtx.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIImage.Po
-	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUILabel.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIList.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIMenu.Po
@@ -10642,7 +10622,6 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIElement.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIEventCtx.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIImage.Po
-	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIImageButton.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUILabel.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIList.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIMenu.Po

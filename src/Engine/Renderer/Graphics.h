@@ -138,10 +138,6 @@ class Graphics {
         return this->drawRoundedRect((int)pos.x, (int)pos.y, (int)size.x, (int)size.y, radius);
     }
 
-    inline void drawArc(int cx, int cy, int radius, float startAngle, float endAngle) {
-        return this->drawArcf((float)cx + 0.5f, (float)cy + 0.5f, (float)radius, startAngle, endAngle);
-    }
-
     inline void fillRectf(float x, float y, float width, float height) {
         return this->fillRectf(FillRectOptions{.x = x, .y = y, .width = width, .height = height});
     }
@@ -254,7 +250,6 @@ class Graphics {
     // matrices & transforms
     void pushTransform();
     void popTransform();
-    void forceUpdateTransform();
 
     // 2D
     // TODO: rename these to translate2D() etc.
@@ -276,8 +271,6 @@ class Graphics {
     void setWorldMatrixMul(Matrix4 &worldMatrix);
     void setProjectionMatrix(Matrix4 &projectionMatrix);
 
-    [[nodiscard]] Matrix4 getWorldMatrix() const;
-    [[nodiscard]] Matrix4 getProjectionMatrix() const;
     [[nodiscard]] Matrix4 getMVP() const;
 
     // 3d gui scenes

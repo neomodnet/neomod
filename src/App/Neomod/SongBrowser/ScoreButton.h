@@ -50,10 +50,6 @@ class ScoreButton final : public CBaseUIButton {
     void setIndex(int index) { this->iScoreIndexNumber = index; }
 
     [[nodiscard]] inline const FinishedScore &getScore() const { return *this->storedScore; }
-    [[nodiscard]] u64 getScoreUnixTimestamp() const;
-    [[nodiscard]] u64 getScoreScore() const;
-
-    [[nodiscard]] inline std::string_view getDateTime() const { return this->sScoreDateTime; }
     [[nodiscard]] inline int getIndex() const { return this->iScoreIndexNumber; }
 
     void onMouseInside() override;
@@ -88,7 +84,6 @@ class ScoreButton final : public CBaseUIButton {
     std::string sFmtedScorePPWithCombo;
     std::string sScoreAccuracy;
     std::string sScoreAccuracyFC;
-    std::string sFmtedScoreAccuracyWithCombo;
     std::string sScoreMods;
     std::string sCustom;
 

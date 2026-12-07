@@ -38,7 +38,6 @@ class AsyncResourceLoader final {
     [[nodiscard]] bool isLoadingResource(const Resource *resource) const;
     [[nodiscard]] size_t getNumInFlight() const { return this->m_inFlightCount.load(std::memory_order_acquire); }
     [[nodiscard]] inline size_t getNumAsyncDestroyQueue() const { return this->asyncDestroyQueue.size(); }
-    [[nodiscard]] inline size_t getMaxPerUpdate() const { return this->iLoadsPerUpdate; }
 
    private:
     struct InFlightResource {

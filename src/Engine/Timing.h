@@ -44,8 +44,6 @@ static forceinline void tinyYield() {
 inline constexpr u64 NS_PER_SECOND = 1'000'000'000;
 inline constexpr u64 NS_PER_MS = 1'000'000;
 inline constexpr u64 NS_PER_US = 1'000;
-inline constexpr u64 US_PER_MS = 1'000;
-inline constexpr u64 MS_PER_SECOND = 1'000;
 
 namespace detail {
 void yield_internal() noexcept;
@@ -92,16 +90,8 @@ inline INLINE_BODY void sleepMS(u64 ms) noexcept {
     ms > 0 ? detail::sleep_ns_internal(ms * NS_PER_MS) : detail::yield_internal();
 }
 
-inline INLINE_BODY void sleepPrecise(u64 us) noexcept {
-    us > 0 ? detail::sleep_ns_precise_internal(us * NS_PER_US) : detail::yield_internal();
-}
-
 inline INLINE_BODY void sleepNSPrecise(u64 ns) noexcept {
     ns > 0 ? detail::sleep_ns_precise_internal(ns) : detail::yield_internal();
-}
-
-inline INLINE_BODY void sleepMSPrecise(u64 ms) noexcept {
-    ms > 0 ? detail::sleep_ns_precise_internal(ms * NS_PER_MS) : detail::yield_internal();
 }
 
 // current time (since init.) in seconds as float
@@ -137,19 +127,6 @@ class Timer {
     [[nodiscard]] inline double getElapsedTime() const noexcept {
         return detail::time_ns_to_secs<double>(this->lastUpdateNS - this->startTimeNS);
     }
-
-    [[nodiscard]] inline u64 getElapsedTimeMS() const noexcept {
-        return ticksNSToMS(this->lastUpdateNS - this->startTimeNS);
-    }
-
-    [[nodiscard]] inline u64 getElapsedTimeNS() const noexcept { return this->lastUpdateNS - this->startTimeNS; }
-
-    // get elapsed time without needing update()
-    [[nodiscard]] inline double getLiveElapsedTime() const noexcept {
-        return detail::time_ns_to_secs<double>(getTicksNS() - this->startTimeNS);
-    }
-
-    [[nodiscard]] inline u64 getLiveElapsedTimeNS() const noexcept { return getTicksNS() - this->startTimeNS; }
 
    private:
     u64 startTimeNS{};

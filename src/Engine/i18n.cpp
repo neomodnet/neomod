@@ -15,63 +15,13 @@
 
 #include <array>
 #include <string_view>
-#include <unordered_map>
-#include <utility>  // std::unreachable on gcc
 
 namespace i18n {
 
 namespace {
 
-// Reference: https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html
-enum class PLURAL_FORM : u8 {
-    ONE_FORM,
-    TWO_FORMS_A,
-    TWO_FORMS_B,
-    THREE_FORMS_A,
-    THREE_FORMS_B,
-    THREE_FORMS_C,
-    THREE_FORMS_D,
-    THREE_FORMS_E,
-    THREE_FORMS_F,
-    THREE_FORMS_G,
-    FOUR_FORMS,
-    SIX_FORMS,
-};
-
-using enum PLURAL_FORM;
-
-static const std::unordered_map<std::string_view, PLURAL_FORM> plural_forms_table = {
-    {"ja", ONE_FORM},       {"vi", ONE_FORM},      {"ko", ONE_FORM},      {"th", ONE_FORM},      {"zh", ONE_FORM},
-
-    {"en", TWO_FORMS_A},    {"de", TWO_FORMS_A},   {"nl", TWO_FORMS_A},   {"sv", TWO_FORMS_A},   {"da", TWO_FORMS_A},
-    {"no", TWO_FORMS_A},    {"fo", TWO_FORMS_A},   {"es", TWO_FORMS_A},   {"pt", TWO_FORMS_A},   {"it", TWO_FORMS_A},
-    {"el", TWO_FORMS_A},    {"bg", TWO_FORMS_A},   {"fi", TWO_FORMS_A},   {"et", TWO_FORMS_A},   {"he", TWO_FORMS_A},
-    {"id", TWO_FORMS_A},    {"eo", TWO_FORMS_A},   {"hu", TWO_FORMS_A},   {"tr", TWO_FORMS_A},
-
-    {"pt-BR", TWO_FORMS_B}, {"fr", TWO_FORMS_B},
-
-    {"lv", THREE_FORMS_A},
-
-    {"ga", THREE_FORMS_B},
-
-    {"ro", THREE_FORMS_C},
-
-    {"lt", THREE_FORMS_D},
-
-    {"ru", THREE_FORMS_E},  {"uk", THREE_FORMS_E}, {"be", THREE_FORMS_E}, {"sr", THREE_FORMS_E}, {"hr", THREE_FORMS_E},
-
-    {"cs", THREE_FORMS_F},  {"sk", THREE_FORMS_F},
-
-    {"pl", THREE_FORMS_G},
-
-    {"sl", FOUR_FORMS},
-
-    {"ar", SIX_FORMS},
-};
-
 // nullptr while the source language (English) is in use
 const Language* current_language{nullptr};
-PLURAL_FORM current_plural_form{ONE_FORM};
 // empty where the .mo file has no translation
 std::array<Mc::cstr_view, std::size(TRANSLATABLE_STRINGS)> translations;
 
@@ -128,55 +78,6 @@ void load_translation(const char* data) {
     }
 }
 
-// We could parse the "Plural-Forms" header in the .mo file, but the logic is already exhaustive here
-// It's easier to add case for a rare language than to debug a C math parser!
-int get_plural(int n) {
-    switch(current_plural_form) {
-        case ONE_FORM:
-            // No plural
-            return 0;
-        case TWO_FORMS_A:
-            // Singular for 1 only
-            return n == 1 ? 0 : 1;
-        case TWO_FORMS_B:
-            // Singular for 0 and 1
-            return n > 1 ? 1 : 0;
-        case THREE_FORMS_A:
-            // Special case for 0
-            return n % 10 == 1 && n % 100 != 11 ? 0 : n != 0 ? 1 : 2;
-        case THREE_FORMS_B:
-            // Special cases for 1 and 2
-            return n == 1 ? 0 : n == 2 ? 1 : 2;
-        case THREE_FORMS_C:
-            // Special case for numbers ending in 00 or [2-9][0-9]
-            return n == 1 ? 0 : (n == 0 || (n % 100 > 0 && n % 100 < 20)) ? 1 : 2;
-        case THREE_FORMS_D:
-            // Special case for numbers ending in 1[2-9]
-            return n % 10 == 1 && n % 100 != 11                     ? 0  //
-                   : n % 10 >= 2 && (n % 100 < 10 || n % 100 >= 20) ? 1  //
-                                                                    : 2;
-        case THREE_FORMS_E:
-            // Special cases for numbers ending in 1 and 2, 3, 4 except those ending in 1[1-4]
-            return n % 10 == 1 && n % 100 != 11                                    ? 0
-                   : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1
-                                                                                   : 2;
-        case THREE_FORMS_F:
-            // Special cases for 1 and 2, 3, 4
-            return n == 1 ? 0 : (n >= 2 && n <= 4) ? 1 : 2;
-        case THREE_FORMS_G:
-            // Special case for 1 and some numbers ending in 2, 3, 4
-            return n == 1 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2;
-        case FOUR_FORMS:
-            // Special case for 1 and all numbers ending in 02, 03, 04
-            return n % 100 == 1 ? 0 : n % 100 == 2 ? 1 : n % 100 == 3 || n % 100 == 4 ? 2 : 3;
-        case SIX_FORMS:
-            // Wtf arabic needs to chill...
-            return n == 0 ? 0 : n == 1 ? 1 : n == 2 ? 2 : n % 100 >= 3 && n % 100 <= 10 ? 3 : n % 100 >= 11 ? 4 : 5;
-    }
-
-    std::unreachable();
-}
-
 }  // namespace
 
 // gen_translations.py emits TRANSLATABLE_STRINGS via Python's sorted(set(...)) over the
@@ -194,7 +95,7 @@ std::span<const Language> get_available_languages() { return {std::data(LANGUAGE
 const Language& get_current_language() { return current_language ? *current_language : LANGUAGES[0]; }
 
 void load(std::string_view locale) {
-    // The translations[], current_language, and current_plural_form globals are read
+    // The translations[] and current_language globals are read
     // unsynchronized by every _() / tformat() call across all threads. This is safe only
     // because load() runs single-threaded from the main thread (cv::language callback,
     // which fires from convar updates, plus engine->restart() teardown). Wiring this up
@@ -226,7 +127,6 @@ void load(std::string_view locale) {
 
     // prefer the exact locale (pt-BR), then the bare language (fr-CA -> fr), then another region of it (pt-PT -> pt-BR)
     const Language* match = nullptr;
-    std::string match_tag{};
     int best_rank = 0;
     for(const auto& language : LANGUAGES) {
         std::string candidate{language.code};
@@ -234,7 +134,6 @@ void load(std::string_view locale) {
         const int rank = candidate == tag ? 3 : candidate == lang ? 2 : candidate.starts_with(lang + '-') ? 1 : 0;
         if(rank > best_rank) {
             match = &language;
-            match_tag = std::move(candidate);
             best_rank = rank;
         }
     }
@@ -244,16 +143,6 @@ void load(std::string_view locale) {
         blob_key.append(match->code);
         assert(ALL_BINMAP.contains(blob_key));
         load_translation(ALL_BINMAP.at(blob_key).data() /* NOLINT(bugprone-suspicious-stringview-data-usage) */);
-
-        auto it = plural_forms_table.find(match_tag);
-        if(it == plural_forms_table.end()) it = plural_forms_table.find(SString::split(match_tag, '-')[0]);
-        if(it == plural_forms_table.end()) {
-            debugLog("Locale '{}' doesn't have registered plural forms!", match_tag);
-            current_plural_form = ONE_FORM;
-        } else {
-            current_plural_form = it->second;
-        }
-
         current_language = match;
         return;
     }
@@ -265,18 +154,6 @@ void load(std::string_view locale) {
 Mc::cstr_view translate(int index, Mc::cstr_view original) {
     if(!current_language || index == -1 || translations[index].empty()) return original;
     return translations[index];
-}
-
-Mc::cstr_view translate_plural(int index, Mc::cstr_view singular, Mc::cstr_view plural, int n) {
-    if(!current_language || index == -1 || translations[index].empty()) return n == 1 ? singular : plural;
-
-    // Plural variants are stored consecutively, separated by a NULL byte.
-    Mc::cstr_view text = translations[index];
-    for(int i = 0; i < get_plural(n); i++) {
-        text = Mc::cstr_view{text.data() + text.size() + 1};
-    }
-
-    return text;
 }
 
 }  // namespace i18n

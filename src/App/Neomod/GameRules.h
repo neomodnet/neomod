@@ -68,12 +68,6 @@ constexpr inline T mapDifficultyRange(T scaledDiff, T min, T mid, T max) {
 
 float arToMilliseconds(float AR);
 
-constexpr inline float odTo50HitWindowMS(float OD) {
-    return mapDifficultyRange(OD, MIN_HITWINDOW_50, MID_HITWINDOW_50, MAX_HITWINDOW_50);
-}
-constexpr inline float odTo100HitWindowMS(float OD) {
-    return mapDifficultyRange(OD, MIN_HITWINDOW_100, MID_HITWINDOW_100, MAX_HITWINDOW_100);
-}
 constexpr inline float odTo300HitWindowMS(float OD) {
     return mapDifficultyRange(OD, MIN_HITWINDOW_300, MID_HITWINDOW_300, MAX_HITWINDOW_300);
 }

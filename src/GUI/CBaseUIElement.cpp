@@ -55,8 +55,6 @@ const McRect &CBaseUIElement::getRect() const { return this->rect; }
 const vec2 &CBaseUIElement::getPos() const { return this->rect.getPos(); }
 const vec2 &CBaseUIElement::getSize() const { return this->rect.getSize(); }
 
-const McRect &CBaseUIElement::getRelRect() const { return this->relRect; }
-
 const vec2 &CBaseUIElement::getRelPos() const { return this->relRect.getPos(); }
 const vec2 &CBaseUIElement::getRelSize() const { return this->relRect.getSize(); }
 
@@ -129,19 +127,10 @@ CBaseUIElement *CBaseUIElement::setRect(McRect rect) {
     return this;
 }
 
-CBaseUIElement *CBaseUIElement::setRelRect(McRect rect) {
-    this->relRect = std::move(rect);
-    return this;
-}
-
 CBaseUIElement *CBaseUIElement::setVisible(bool visible) {
     if(visible == this->bVisible) return this;
     this->bVisible = visible;
     this->requestLayout();
-    return this;
-}
-CBaseUIElement *CBaseUIElement::setActive(bool active) {
-    this->bActive = active;
     return this;
 }
 CBaseUIElement *CBaseUIElement::setEnabled(bool enabled) {

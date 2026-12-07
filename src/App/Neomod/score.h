@@ -43,11 +43,6 @@ struct FinishedScore final {
                playerName == c.playerName;              //
     }
 
-    // Absolute hit deltas of every hitobject (0-254). 255 == miss
-    // This is exclusive to PPV3-converted scores
-    // NOTE: unfinished feature
-    // std::vector<u8> hitdeltas;
-
 #ifndef BUILD_TOOLS_ONLY
 
     std::vector<Replay::Frame> replay;  // not always loaded
@@ -116,8 +111,6 @@ struct FinishedScore final {
     // NOTE: unfinished feature
     // float ppv3_score = 0.f;
     // std::string ppv3_algorithm;
-
-    [[nodiscard]] std::string dbgstr() const;
 
     [[nodiscard]] inline bool is_peppy_imported() const { return this->server == "ppy.sh"; }
     [[nodiscard]] inline bool is_mcosu_imported() const { return this->client.starts_with("mcosu"); }
@@ -206,16 +199,12 @@ class LiveScore final {
     void addKeyCount(GameplayKeys key_flag);
 
     void setStarsTomTotal(float starsTomTotal) { this->fStarsTomTotal = starsTomTotal; }
-    void setStarsTomAim(float starsTomAim) { this->fStarsTomAim = starsTomAim; }
-    void setStarsTomSpeed(float starsTomSpeed) { this->fStarsTomSpeed = starsTomSpeed; }
     void setPPv2(float ppv2) { this->fPPv2 = ppv2; }
     void setIndex(int index) { this->iIndex = index; }
 
     void setNumEZRetries(int numEZRetries) { this->iNumEZRetries = numEZRetries; }
 
     [[nodiscard]] inline float getStarsTomTotal() const { return this->fStarsTomTotal; }
-    [[nodiscard]] inline float getStarsTomAim() const { return this->fStarsTomAim; }
-    [[nodiscard]] inline float getStarsTomSpeed() const { return this->fStarsTomSpeed; }
     [[nodiscard]] inline float getPPv2() const { return this->fPPv2; }
     [[nodiscard]] inline int getIndex() const { return this->iIndex; }
 
@@ -273,8 +262,6 @@ class LiveScore final {
     ScoreGrade grade;
 
     float fStarsTomTotal;
-    float fStarsTomAim;
-    float fStarsTomSpeed;
     float fPPv2;
     int iIndex;
 

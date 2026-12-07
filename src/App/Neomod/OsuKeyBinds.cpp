@@ -103,7 +103,6 @@ Bind TOGGLE_SCOREBOARD{&cv::TOGGLE_SCOREBOARD};
 }  // namespace binds
 
 bool Bind::isDefault() const { return cvar->getDefaultVal<SCANCODE>() == cvar->getVal<SCANCODE>(); }
-SCANCODE Bind::getDefault() const { return cvar->getDefaultVal<SCANCODE>(); }
 SCANCODE Bind::get() const { return cvar->getVal<SCANCODE>(); }
 
 void Bind::reset() { set(cvar->getDefaultVal<SCANCODE>()); }

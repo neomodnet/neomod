@@ -64,9 +64,6 @@ std::optional<FinishedScore> parse_score(std::string_view score_line, i32 *rank 
         score.mods = Replay::Mods::unpack(mod_packet);
     }
 
-    // @PPV3: score can only be ppv2, AND we need to recompute ppv2 on it
-    // might also be missing some important fields here, double check
-
     // Set username for given user id, since we now know both
     UserInfo *user = BANCHO::User::get_user_info(score.player_id);
     user->name = score.playerName;

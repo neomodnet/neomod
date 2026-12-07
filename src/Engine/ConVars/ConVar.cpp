@@ -517,9 +517,3 @@ void ConVar::removeAllCallbacks() {
     this->removeCallback();
     this->removeChangeCallback();
 }
-
-bool ConVar::hasSingleArgCallback() const {
-    using enum CallbackKind;
-    auto kind = this->callback.kind;
-    return kind == String || kind == Float || kind == Double;
-}

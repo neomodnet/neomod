@@ -73,7 +73,6 @@ struct ModFPoSu::FPoSuImpl {
 
     static float subdivide(std::list<VertexPair> &meshList, const std::list<VertexPair>::iterator &begin,
                            const std::list<VertexPair>::iterator &end, int n, float edgeDistance);
-    static vec3 normalFromTriangle(vec3 p1, vec3 p2, vec3 p3);
 
     Camera camera{{0, 0, 0}, {0, 0, -1}};
 
@@ -682,8 +681,6 @@ void ModFPoSu::FPoSuImpl::makePlayfield() {
         this->vao->addVertex(bottomRight);
         this->vao->addTexcoord(rightTC, bottomTC);
 
-        // (*begin).normal = normalFromTriangle(topLeft, topRight, bottomLeft);
-
         begin++;
         next++;
     }
@@ -829,13 +826,6 @@ float ModFPoSu::FPoSuImpl::subdivide(std::list<VertexPair> &meshList, const std:
     }
 
     return circumLength;
-}
-
-vec3 ModFPoSu::FPoSuImpl::normalFromTriangle(vec3 p1, vec3 p2, vec3 p3) {
-    const vec3 u = (p2 - p1);
-    const vec3 v = (p3 - p1);
-
-    return vec::normalize(vec::cross(u, v));
 }
 
 ModFPoSu3DModel::ModFPoSu3DModel(std::string_view objFilePathOrContents, Image *texture, bool source) {

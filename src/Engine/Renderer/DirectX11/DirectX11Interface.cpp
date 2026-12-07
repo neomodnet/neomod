@@ -1087,12 +1087,6 @@ int DirectX11Interface::primitiveToDirectX(DrawPrimitive primitive) {
     return D3D_PRIMITIVE_TOPOLOGY::D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 }
 
-int DirectX11Interface::compareFuncToDirectX(DrawCompareFunc /*compareFunc*/) {
-    // TODO: implement
-
-    return 0;
-}
-
 DXGI_MODE_DESC DirectX11Interface::queryCurrentSwapchainDesc() const {
     DXGI_SWAP_CHAIN_DESC swapDesc;
     auto hr = this->swapChain->GetDesc(&swapDesc);

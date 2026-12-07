@@ -126,19 +126,7 @@ inline VirtualMemoryStats enumerateVirtualMemory() {
 namespace SysMon {
 #ifdef SYSMON_UNSUPPORTED
 // This stuff isn't mission-critical, so just define these as doing nothing if it's not supported (I'd imagine WASM isn't).
-size_t getPeakRSS() { return 0; }
-size_t getCurrentRSS() { return 0; }
-size_t getVirtualSize() { return 0; }
-size_t getTotalPhysicalMemory() { return 0; }
-size_t getAvailablePhysicalMemory() { return 0; }
-size_t getTotalVirtualAddressSpace() { return 0; }
-uint64_t getPageFaultCount() { return 0; }
-size_t getSharedMemory() { return 0; }
 void getMemoryInfo(MemoryInfo& info) { (void)info; }
-double getUserCPUTime() { return 0.0; }
-double getKernelCPUTime() { return 0.0; }
-double getCPUUsagePercent() { return 0.0; }
-uint32_t getThreadCount() { return 0; }
 void getCpuInfo(CpuInfo& info) { (void)info; }
 #else
 
@@ -313,244 +301,7 @@ inline ProcStatusReader& getStatusReader() {
 #endif  // __linux__
 
 /**
- * Returns the peak (maximum so far) resident set size (physical memory use) in bytes.
- */
-size_t getPeakRSS() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    PROCESS_MEMORY_COUNTERS info;
-    get_process_memory_info(GetCurrentProcess(), &info, sizeof(info));
-    return (size_t)info.PeakWorkingSetSize;
-
-#elif (defined(_AIX) || defined(__TOS__AIX__)) || \
-    (defined(__sun__) || defined(__sun) || defined(sun) && (defined(__SVR4) || defined(__svr4__)))
-    struct psinfo psinfo;
-    int fd = -1;
-    if((fd = open("/proc/self/psinfo", O_RDONLY)) == -1) return (size_t)0L;
-    if(read(fd, &psinfo, sizeof(psinfo)) != sizeof(psinfo)) {
-        close(fd);
-        return (size_t)0L;
-    }
-    close(fd);
-    return (size_t)(psinfo.pr_rssize * 1024L);
-
-#elif defined(__unix__) || defined(__unix) || defined(unix) || (defined(__APPLE__) && defined(__MACH__))
-    struct rusage rusage{};
-    getrusage(RUSAGE_SELF, &rusage);
-#if defined(__APPLE__) && defined(__MACH__)
-    return (size_t)rusage.ru_maxrss;
-#else
-    return (size_t)(rusage.ru_maxrss * 1024L);
-#endif
-
-#else
-    return (size_t)0L;
-#endif
-}
-
-/**
- * Returns the current resident set size (physical memory use) in bytes.
- */
-size_t getCurrentRSS() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    PROCESS_MEMORY_COUNTERS info;
-    get_process_memory_info(GetCurrentProcess(), &info, sizeof(info));
-    return (size_t)info.WorkingSetSize;
-
-#elif defined(__APPLE__) && defined(__MACH__)
-    struct mach_task_basic_info info{};
-    mach_msg_type_number_t infoCount = MACH_TASK_BASIC_INFO_COUNT;
-    if(task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &infoCount) !=
-       KERN_SUCCESS)
-        return (size_t)0L;
-    return (size_t)info.resident_size;
-
-#elif defined(MCENGINE_PLATFORM_LINUX)
-    // Single syscall via persistent fd + pread
-    i64 size, resident, shared, text, data;
-    if(!getStatmReader().read(size, resident, shared, text, data)) {
-        return (size_t)0L;
-    }
-    return (size_t)resident * (size_t)sysconf(_SC_PAGESIZE);
-
-#else
-    return (size_t)0L;
-#endif
-}
-
-/**
- * Returns the current virtual memory size in bytes.
- */
-size_t getVirtualSize() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    return enumerateVirtualMemory().totalCommitted;
-
-#elif defined(__APPLE__) && defined(__MACH__)
-    struct mach_task_basic_info info{};
-    mach_msg_type_number_t infoCount = MACH_TASK_BASIC_INFO_COUNT;
-    if(task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &infoCount) !=
-       KERN_SUCCESS)
-        return (size_t)0L;
-    return (size_t)info.virtual_size;
-
-#elif defined(MCENGINE_PLATFORM_LINUX)
-    i64 size, resident, shared, text, data;
-    if(!getStatmReader().read(size, resident, shared, text, data)) {
-        return (size_t)0L;
-    }
-    return (size_t)size * (size_t)sysconf(_SC_PAGESIZE);
-
-#else
-    return (size_t)0L;
-#endif
-}
-
-/**
- * Returns the total physical memory in the system in bytes.
- */
-size_t getTotalPhysicalMemory() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    MEMORYSTATUSEX memInfo;
-    memInfo.dwLength = sizeof(MEMORYSTATUSEX);
-    if(GlobalMemoryStatusEx(&memInfo)) return (size_t)memInfo.ullTotalPhys;
-    return (size_t)0L;
-
-#elif defined(__APPLE__) && defined(__MACH__)
-    int mib[2] = {CTL_HW, HW_MEMSIZE};
-    int64_t memsize = 0;
-    size_t len = sizeof(memsize);
-    if(sysctl(&mib[0], 2, &memsize, &len, nullptr, 0) == 0) return (size_t)memsize;
-    return (size_t)0L;
-
-#elif defined(MCENGINE_PLATFORM_LINUX)
-    i64 pages = sysconf(_SC_PHYS_PAGES);
-    i64 page_size = sysconf(_SC_PAGESIZE);
-    if(pages > 0 && page_size > 0) return (size_t)pages * (size_t)page_size;
-    return (size_t)0L;
-
-#else
-    return (size_t)0L;
-#endif
-}
-
-/**
- * Returns available (free + reclaimable) physical memory in bytes.
- */
-size_t getAvailablePhysicalMemory() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    MEMORYSTATUSEX memInfo;
-    memInfo.dwLength = sizeof(MEMORYSTATUSEX);
-    if(GlobalMemoryStatusEx(&memInfo)) return (size_t)memInfo.ullAvailPhys;
-    return (size_t)0L;
-
-#elif defined(__APPLE__) && defined(__MACH__)
-    vm_statistics64_data_t vmStats;
-    mach_msg_type_number_t infoCount = HOST_VM_INFO64_COUNT;
-    if(host_statistics64(mach_host_self(), HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&vmStats), &infoCount) !=
-       KERN_SUCCESS)
-        return (size_t)0L;
-    // Free + inactive pages are generally considered "available"
-    return (size_t)(vmStats.free_count + vmStats.inactive_count) * (size_t)sysconf(_SC_PAGESIZE);
-
-#elif defined(MCENGINE_PLATFORM_LINUX)
-    // _SC_AVPHYS_PAGES gives free pages, but doesn't include reclaimable cache.
-    // For a more accurate "available" value, /proc/meminfo has MemAvailable (kernel 3.14+).
-    // Fall back to free pages if that's not available.
-    i64 pages = sysconf(_SC_AVPHYS_PAGES);
-    i64 page_size = sysconf(_SC_PAGESIZE);
-    if(pages > 0 && page_size > 0) return (size_t)pages * (size_t)page_size;
-    return (size_t)0L;
-
-#else
-    return (size_t)0L;
-#endif
-}
-
-/**
- * Returns the total virtual address space available to this process in bytes.
- * On 32-bit systems, this reflects the actual usable address space (which may be
- * 2GB, 3GB, or 4GB depending on configuration and WoW64).
- */
-size_t getTotalVirtualAddressSpace() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    MEMORYSTATUSEX memInfo;
-    memInfo.dwLength = sizeof(MEMORYSTATUSEX);
-    if(GlobalMemoryStatusEx(&memInfo)) return (size_t)memInfo.ullTotalVirtual;
-    return (size_t)0L;
-
-#elif defined(__APPLE__) && defined(__MACH__) || defined(__linux__) || defined(__linux) || defined(linux) || \
-    defined(__gnu_linux__)
-    // On Unix-like systems, the virtual address space limit is typically:
-    // - 32-bit: ~3GB user space (1GB kernel)
-    // - 64-bit: 128TB+ (varies by kernel/architecture)
-    // RLIMIT_AS gives the soft limit if set, otherwise it's RLIM_INFINITY
-    struct rlimit rl{};
-    if(getrlimit(RLIMIT_AS, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY) return (size_t)rl.rlim_cur;
-
-    // Return a reasonable default based on pointer size
-    if(sizeof(void*) == 4)
-        return (size_t)3UL * 1024 * 1024 * 1024;  // 3GB typical for 32-bit
-    else
-        return (size_t)128UL * 1024 * 1024 * 1024 * 1024;  // 128TB typical for 64-bit
-
-#else
-    return (size_t)0L;
-#endif
-}
-
-/**
- * Returns cumulative page fault count.
- * On Windows, this is total page faults.
- * On Unix, this is major faults (requiring disk I/O) from getrusage.
- */
-uint64_t getPageFaultCount() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    PROCESS_MEMORY_COUNTERS info;
-    if(get_process_memory_info(GetCurrentProcess(), &info, sizeof(info))) return (uint64_t)info.PageFaultCount;
-    return 0;
-
-#elif defined(__unix__) || defined(__unix) || defined(unix) || (defined(__APPLE__) && defined(__MACH__))
-    struct rusage rusage{};
-    if(getrusage(RUSAGE_SELF, &rusage) == 0) return (uint64_t)(rusage.ru_majflt + rusage.ru_minflt);
-    return 0;
-
-#else
-    return 0;
-#endif
-}
-
-/**
- * Returns shared memory size in bytes (memory shared with other processes,
- * typically memory-mapped files and shared libraries).
- */
-size_t getSharedMemory() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    return enumerateVirtualMemory().sharedBytes;
-
-#elif defined(__APPLE__) && defined(__MACH__)
-    // Use task_vm_info for more detailed breakdown
-    task_vm_info_data_t vmInfo;
-    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
-    if(task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&vmInfo), &count) == KERN_SUCCESS) {
-        // external pages are file-backed/shared, internal pages are anonymous/private
-        return (size_t)vmInfo.external * (size_t)sysconf(_SC_PAGESIZE);
-    }
-    return (size_t)0L;
-
-#elif defined(MCENGINE_PLATFORM_LINUX)
-    i64 size, resident, shared, text, data;
-    if(!getStatmReader().read(size, resident, shared, text, data)) {
-        return (size_t)0L;
-    }
-    return (size_t)shared * (size_t)sysconf(_SC_PAGESIZE);
-
-#else
-    return (size_t)0L;
-#endif
-}
-
-/**
  * Fills a MemoryInfo struct with all available metrics in one call.
- * More efficient to call this than call each function one at a time.
  */
 void getMemoryInfo(MemoryInfo& info) {
     memset(&info, 0, sizeof(info));
@@ -649,72 +400,6 @@ void getMemoryInfo(MemoryInfo& info) {
 #endif
 }
 
-/**
- * Returns total user-mode CPU time consumed by this process in seconds.
- */
-double getUserCPUTime() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    FILETIME creation, exit, kernel, user;
-    if(GetProcessTimes(GetCurrentProcess(), &creation, &exit, &kernel, &user)) {
-        ULARGE_INTEGER u;
-        u.LowPart = user.dwLowDateTime;
-        u.HighPart = user.dwHighDateTime;
-        return (double)u.QuadPart / 10000000.0;  // 100-nanosecond intervals to seconds
-    }
-    return 0.0;
-
-#elif defined(__APPLE__) && defined(__MACH__)
-    struct rusage rusage{};
-    if(getrusage(RUSAGE_SELF, &rusage) == 0) {
-        return (double)rusage.ru_utime.tv_sec + (double)rusage.ru_utime.tv_usec / 1000000.0;
-    }
-    return 0.0;
-
-#elif defined(MCENGINE_PLATFORM_LINUX)
-    ProcStatReader::StatData data;
-    if(getStatReader().read(data)) {
-        return data.userTime;
-    }
-    return 0.0;
-
-#else
-    return 0.0;
-#endif
-}
-
-/**
- * Returns total kernel-mode CPU time consumed by this process in seconds.
- */
-double getKernelCPUTime() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    FILETIME creation, exit, kernel, user;
-    if(GetProcessTimes(GetCurrentProcess(), &creation, &exit, &kernel, &user)) {
-        ULARGE_INTEGER k;
-        k.LowPart = kernel.dwLowDateTime;
-        k.HighPart = kernel.dwHighDateTime;
-        return (double)k.QuadPart / 10000000.0;
-    }
-    return 0.0;
-
-#elif defined(__APPLE__) && defined(__MACH__)
-    struct rusage rusage{};
-    if(getrusage(RUSAGE_SELF, &rusage) == 0) {
-        return (double)rusage.ru_stime.tv_sec + (double)rusage.ru_stime.tv_usec / 1000000.0;
-    }
-    return 0.0;
-
-#elif defined(MCENGINE_PLATFORM_LINUX)
-    ProcStatReader::StatData data;
-    if(getStatReader().read(data)) {
-        return data.kernelTime;
-    }
-    return 0.0;
-
-#else
-    return 0.0;
-#endif
-}
-
 namespace {
 inline uint64_t getMonotonicTimeMS() {
 #if defined(MCENGINE_PLATFORM_WINDOWS)
@@ -760,71 +445,7 @@ static CONSTINIT CpuUsageSamplerPortable cpuSampler{};
 }  // namespace
 
 /**
- * Returns current CPU usage percentage for this process.
- * Can exceed 100% on multicore systems (e.g., 200% = 2 cores fully utilized).
- * Uses internal sampling; first call returns 0.
- */
-double getCPUUsagePercent() {
-    const double totalCpu = getUserCPUTime() + getKernelCPUTime();
-    return cpuSampler.sample(totalCpu);
-}
-
-/**
- * Returns the number of threads in this process.
- */
-uint32_t getThreadCount() {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-    DWORD pid = GetCurrentProcessId();
-    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-    if(snapshot == INVALID_HANDLE_VALUE) return 0;
-
-    uint32_t count = 0;
-    THREADENTRY32 te;
-    te.dwSize = sizeof(THREADENTRY32);
-
-    if(Thread32First(snapshot, &te)) {
-        do {
-            if(te.th32OwnerProcessID == pid) count++;
-        } while(Thread32Next(snapshot, &te));
-    }
-
-    CloseHandle(snapshot);
-    return count;
-
-#elif defined(__APPLE__) && defined(__MACH__)
-    struct mach_task_basic_info info{};
-    mach_msg_type_number_t infoCount = MACH_TASK_BASIC_INFO_COUNT;
-    if(task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &infoCount) ==
-       KERN_SUCCESS) {
-        // task_basic_info doesn't have thread count directly, need thread_info
-        thread_array_t threads{};
-        mach_msg_type_number_t threadCount{};
-        if(task_threads(mach_task_self(), &threads, &threadCount) == KERN_SUCCESS) {
-            // Deallocate the thread list
-            for(mach_msg_type_number_t i = 0; i < threadCount; i++) {
-                mach_port_deallocate(mach_task_self(), threads[i]);
-            }
-            vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(threads), threadCount * sizeof(thread_t));
-            return (uint32_t)threadCount;
-        }
-    }
-    return 0;
-
-#elif defined(MCENGINE_PLATFORM_LINUX)
-    ProcStatReader::StatData data;
-    if(getStatReader().read(data)) {
-        return data.threadCount;
-    }
-    return 0;
-
-#else
-    return 0;
-#endif
-}
-
-/**
  * Fills a CpuInfo struct with all available CPU metrics in one call.
- * More efficient to call this than call each function one at a time.
  */
 void getCpuInfo(CpuInfo& info) {
     memset(&info, 0, sizeof(info));
@@ -841,8 +462,19 @@ void getCpuInfo(CpuInfo& info) {
         info.kernelTime = (double)k.QuadPart / 10000000.0;
     }
 
-    info.cpuUsage = cpuSampler.sample(info.userTime + info.kernelTime);
-    info.threadCount = getThreadCount();
+    if(HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); snapshot != INVALID_HANDLE_VALUE) {
+        const DWORD pid = GetCurrentProcessId();
+        THREADENTRY32 te;
+        te.dwSize = sizeof(THREADENTRY32);
+
+        if(Thread32First(snapshot, &te)) {
+            do {
+                if(te.th32OwnerProcessID == pid) info.threadCount++;
+            } while(Thread32Next(snapshot, &te));
+        }
+
+        CloseHandle(snapshot);
+    }
 
     // Windows doesn't expose context switches per-process easily
     // Could use ETW or performance counters, but that's heavyweight
@@ -855,8 +487,6 @@ void getCpuInfo(CpuInfo& info) {
         info.voluntaryCtxSwitches = (uint64_t)rusage.ru_nvcsw;
         info.involuntaryCtxSwitches = (uint64_t)rusage.ru_nivcsw;
     }
-
-    info.cpuUsage = cpuSampler.sample(info.userTime + info.kernelTime);
 
     thread_array_t threads{};
     mach_msg_type_number_t threadCount{};
@@ -876,7 +506,6 @@ void getCpuInfo(CpuInfo& info) {
         info.threadCount = statData.threadCount;
     }
 
-    info.cpuUsage = cpuSampler.sample(info.userTime + info.kernelTime);
     {
         uint64_t voluntary, involuntary;
         if(getStatusReader().readContextSwitches(voluntary, involuntary)) {
@@ -886,6 +515,8 @@ void getCpuInfo(CpuInfo& info) {
     }
 
 #endif
+
+    info.cpuUsage = cpuSampler.sample(info.userTime + info.kernelTime);
 }
 
 #endif  // SYSMON_UNSUPPORTED

@@ -413,8 +413,6 @@ float SkinImage::getResolutionScale() const {
 }
 
 int SkinImage::getNumImages() const { return static_cast<int>(m_impl->images.size()); }
-f32 SkinImage::getFrameDuration() const { return m_impl->fFrameDuration; }
-u32 SkinImage::getFrameNumber() const { return m_impl->iFrameCounter; }
 bool SkinImage::isMissingTexture() const {
     return m_impl->images.size() == 1 && m_impl->images[0].img == MISSING_TEXTURE;
 }

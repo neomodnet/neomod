@@ -28,12 +28,8 @@ class VisualProfiler : public CBaseUIElement {
     void decrementInfoBladeDisplayMode();
 
     void addInfoBladeEngineTextLine(std::string text);
-    void addInfoBladeAppTextLine(std::string text);
 
     void setProfile(ProfilerProfile *profile);
-    void setRequiresAltShiftKeysToFreeze(bool requiresAltShiftKeysToFreeze) {
-        this->bRequiresAltShiftKeysToFreeze = requiresAltShiftKeysToFreeze;
-    }
 
     bool isEnabled() override;
 
@@ -110,7 +106,6 @@ class VisualProfiler : public CBaseUIElement {
     VertexArrayObject *lineVao;
 
     bool bScheduledForceRebuildLineVao;
-    bool bRequiresAltShiftKeysToFreeze;
 
     std::vector<TEXT_LINE> textLines;
     std::vector<std::string> engineTextLines;

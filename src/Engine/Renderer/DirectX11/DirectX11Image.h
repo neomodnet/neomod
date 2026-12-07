@@ -40,11 +40,6 @@ class DirectX11Image final : public Image {
     void setFilterMode(TextureFilterMode filterMode) override;
     void setWrapMode(TextureWrapMode wrapMode) override;
 
-    // ILLEGAL:
-    inline void setShared(bool shared) { this->bShared = shared; }
-    inline ID3D11Texture2D *getTexture() const { return this->texture; }
-    inline ID3D11ShaderResourceView *getShaderResourceView() const { return this->shaderResourceView; }
-
    protected:
     void init() override;
     void initAsync() override;
@@ -63,8 +58,6 @@ class DirectX11Image final : public Image {
 
     mutable unsigned int iTextureUnitBackup;
     mutable ID3D11ShaderResourceView *prevShaderResourceView;
-
-    bool bShared;
 };
 
 #endif

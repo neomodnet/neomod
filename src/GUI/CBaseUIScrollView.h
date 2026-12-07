@@ -30,8 +30,6 @@ class CBaseUIScrollView : public CBaseUIElement {
     void scrollToElement(CBaseUIElement *element, int xOffset = 0, int yOffset = 0, bool animated = true);
 
     void scrollToLeft();
-    void scrollToRight();
-    void scrollToBottom();
     void scrollToTop();
 
     // set
@@ -56,18 +54,6 @@ class CBaseUIScrollView : public CBaseUIElement {
         this->frameColor = frameColor;
         return this;
     }
-    CBaseUIScrollView *setFrameBrightColor(Color frameBrightColor) {
-        this->frameBrightColor = frameBrightColor;
-        return this;
-    }
-    CBaseUIScrollView *setFrameDarkColor(Color frameDarkColor) {
-        this->frameDarkColor = frameDarkColor;
-        return this;
-    }
-    CBaseUIScrollView *setScrollbarColor(Color scrollbarColor) {
-        this->scrollbarColor = scrollbarColor;
-        return this;
-    }
 
     CBaseUIScrollView *setHorizontalScrolling(bool horizontalScrolling) {
         this->bHorizontalScrolling = horizontalScrolling;
@@ -81,11 +67,6 @@ class CBaseUIScrollView : public CBaseUIElement {
 
     CBaseUIScrollView *setVerticalScrolling(bool verticalScrolling) {
         this->bVerticalScrolling = verticalScrolling;
-        return this;
-    }
-
-    CBaseUIScrollView *setVerticalClipping(bool verticalClipping) {
-        this->bVerticalClipping = verticalClipping;
         return this;
     }
 
@@ -123,10 +104,6 @@ class CBaseUIScrollView : public CBaseUIElement {
         return this;
     }
 
-    CBaseUIScrollView *setScrollMouseWheelMultiplier(f32 scrollMouseWheelMultiplier) {
-        this->fScrollMouseWheelMultiplier = scrollMouseWheelMultiplier;
-        return this;
-    }
     CBaseUIScrollView *setScrollbarSizeMultiplier(f32 scrollbarSizeMultiplier) {
         this->fScrollbarSizeMultiplier = scrollbarSizeMultiplier;
         return this;
@@ -134,7 +111,6 @@ class CBaseUIScrollView : public CBaseUIElement {
 
     // get
     [[nodiscard]] inline f64 getRelPosY() const { return this->vScrollPos.y; }
-    [[nodiscard]] inline f64 getRelPosX() const { return this->vScrollPos.x; }
     [[nodiscard]] inline dvec2 getScrollSize() const { return this->vScrollSize; }
     [[nodiscard]] inline Color getBackgroundColor() const { return this->backgroundColor; }
     [[nodiscard]] inline dvec2 getVelocity() const { return dvec2{this->vScrollPos} - dvec2{this->vVelocity}; }

@@ -1,15 +1,7 @@
 // Copyright (c) 2013, PG, All rights reserved.
 #include "Quaternion.h"
-#include "Matrices.h"
 
 #include "noinclude.h"
-
-void Quaternion::set(float x, float y, float z, float w) {
-    this->x = x;
-    this->y = y;
-    this->z = z;
-    this->w = w;
-}
 
 void Quaternion::normalize() {
     float magnitudeSquared = this->w * this->w + this->x * this->x + this->y * this->y + this->z * this->z;
@@ -56,34 +48,6 @@ void Quaternion::fromEuler(float yawDeg, float pitchDeg, float rollDeg) {
     this->w = cosRoll * cosPitch * cosYaw + sinRoll * sinPitch * sinYaw;
 
     this->normalize();
-}
-
-Matrix4 Quaternion::getMatrix() const {
-    return {1.0f - 2.0f * this->y * this->y - 2.0f * this->z * this->z,
-            2.0f * this->x * this->y - 2.0f * this->z * this->w,
-            2.0f * this->x * this->z + 2.0f * this->y * this->w,
-            0.0f,
-            2.0f * this->x * this->y + 2.0f * this->z * this->w,
-            1.0f - 2.0f * this->x * this->x - 2.0f * this->z * this->z,
-            2.0f * this->y * this->z - 2.0f * this->x * this->w,
-            0.0f,
-            2.0f * this->x * this->z - 2.0f * this->y * this->w,
-            2.0f * this->y * this->z + 2.0f * this->x * this->w,
-            1.0f - 2.0f * this->x * this->x - 2.0f * this->y * this->y,
-            0.0f,
-            0.0f,
-            0.0f,
-            0.0f,
-            1.0f};
-}
-
-Matrix3 Quaternion::getMatrix3() const {
-    return {
-        1.0f - 2.0f * this->y * this->y - 2.0f * this->z * this->z, 2.0f * this->x * this->y - 2.0f * this->z * this->w,
-        2.0f * this->x * this->z + 2.0f * this->y * this->w,        2.0f * this->x * this->y + 2.0f * this->z * this->w,
-        1.0f - 2.0f * this->x * this->x - 2.0f * this->z * this->z, 2.0f * this->y * this->z - 2.0f * this->x * this->w,
-        2.0f * this->x * this->z - 2.0f * this->y * this->w,        2.0f * this->y * this->z + 2.0f * this->x * this->w,
-        1.0f - 2.0f * this->x * this->x - 2.0f * this->y * this->y};
 }
 
 Quaternion Quaternion::operator*(const Quaternion &quat) const {

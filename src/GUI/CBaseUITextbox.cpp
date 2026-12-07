@@ -552,17 +552,6 @@ void CBaseUITextbox::handleCaretKeyboardMove() {
         this->fTextScrollAddX -= std::abs(caretPosition - this->getSize().x) + this->getTextOffsetX();
 }
 
-void CBaseUITextbox::handleCaretKeyboardDelete() {
-    if(this->fTextWidth > this->getSize().x) {
-        const DrawnText drawn = this->getDrawnText();
-        const int caretPosition = this->iTextAddX +
-                                  this->font->getStringWidth(std::string_view{drawn.text}.substr(0, drawn.caret)) +
-                                  this->fTextScrollAddX;
-        if(caretPosition < (this->getSize().x - this->getTextOffsetX()))
-            this->fTextScrollAddX += std::abs(this->getSize().x - this->getTextOffsetX() - caretPosition);
-    }
-}
-
 void CBaseUITextbox::tickCaret() {
     this->caretColor.setA(1.f);
     this->fCaretBlinkStartTime = engine->getTime();

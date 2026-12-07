@@ -103,16 +103,6 @@ bool Database::sortScoreByPP(const FinishedScore &a, const FinishedScore &b) {
     return false;  // equivalent
 }
 
-f32 Database::get_star_rating(const MD5Hash &hash, ModFlags flags, f32 speed) const {
-    if(uSz idx = StarPrecalc::index_of(flags, speed); idx != StarPrecalc::INVALID_MODCOMBO) {
-        Sync::shared_lock lk(this->star_ratings_mtx);
-        if(const auto &it = this->star_ratings.find(hash); it != this->star_ratings.end()) {
-            return (*it->second)[idx];
-        }
-    }
-    return 0.f;
-}
-
 // static helper
 std::string Database::getDBPath(DatabaseType db_type) {
     static_assert(DatabaseType::LAST == DatabaseType::STABLE_MAPS, "add missing case to getDBPath");

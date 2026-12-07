@@ -226,15 +226,9 @@ Sound *ResourceManager::getSound(std::string_view resourceName) const { return p
 Shader *ResourceManager::getShader(std::string_view resourceName) const { return pImpl->tryGet<Shader>(resourceName); }
 
 // methods for getting all resources of a type
-const std::vector<Image *> &ResourceManager::getImages() const { return pImpl->vImages; }
 const std::vector<McFont *> &ResourceManager::getFonts() const { return pImpl->vFonts; }
 const std::vector<Sound *> &ResourceManager::getSounds() const { return pImpl->vSounds; }
 const std::vector<Shader *> &ResourceManager::getShaders() const { return pImpl->vShaders; }
-const std::vector<RenderTarget *> &ResourceManager::getRenderTargets() const { return pImpl->vRenderTargets; }
-const std::vector<TextureAtlas *> &ResourceManager::getTextureAtlases() const { return pImpl->vTextureAtlases; }
-const std::vector<VertexArrayObject *> &ResourceManager::getVertexArrayObjects() const {
-    return pImpl->vVertexArrayObjects;
-}
 const std::vector<Resource *> &ResourceManager::getResources() const { return pImpl->vResources; }
 
 void ResourceManager::update() {
@@ -359,8 +353,6 @@ void ResourceManager::requestNextLoadUnmanaged() {
     pImpl->nextLoadUnmanagedStack.push_back(true);
 }
 
-size_t ResourceManager::getSyncLoadMaxBatchSize() const { return pImpl->asyncLoader.getMaxPerUpdate(); }
-
 void ResourceManager::setSyncLoadMaxBatchSize(size_t resourcesToLoad) {
     pImpl->asyncLoader.setMaxPerUpdate(resourcesToLoad);
 }
@@ -421,15 +413,6 @@ Image *ResourceManager::loadImage(std::string filepath, const std::string &resou
     filepath.insert(0, Mc::Paths::materials() + "/");
     Image *img = g->createImage(filepath, mipmapped, keepInSystemMemory);
     pImpl->setResourceName(img, resourceName);
-
-    loadResource(img, true);
-
-    return img;
-}
-
-Image *ResourceManager::loadImageUnnamed(std::string filepath, bool mipmapped, bool keepInSystemMemory) {
-    filepath.insert(0, Mc::Paths::materials() + "/");
-    Image *img = g->createImage(filepath, mipmapped, keepInSystemMemory);
 
     loadResource(img, true);
 

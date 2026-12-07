@@ -109,7 +109,6 @@ struct State final {
 
     // the captor's ancestor chain at down time (outermost first): observes the drag once per
     // frame and may steal; element dtors prune themselves out
-    static constexpr const uSz MAX_CAPTURE_PATH_DEPTH{128};
     std::vector<CBaseUIElement *> capturePath{};
 
     // last cursor position delivered as a captured move (for move-edge trace gating)

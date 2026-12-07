@@ -9,9 +9,6 @@ class UIIcon : public CBaseUILabel {
     void updateInput(CBaseUIEventCtx &c) override;
     void setTooltipText(std::string_view text);
 
-    // debugging
-    [[nodiscard]] std::string getTooltipText() const;
-
    private:
     void onFocusStolen() override;
 

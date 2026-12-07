@@ -41,10 +41,6 @@ class CBaseUIImage : public CBaseUIElement {
         return this;
     }
 
-    CBaseUIImage *setRotationDeg(float rotation) {
-        this->fRot = rotation;
-        return this;
-    }
     CBaseUIImage *setScale(float xScale, float yScale) {
         this->vScale.x = xScale;
         this->vScale.y = yScale;
@@ -55,12 +51,7 @@ class CBaseUIImage : public CBaseUIElement {
         this->vScale.y = scale.y;
         return this;
     }
-    CBaseUIImage *setScaleToFit(bool scaleToFit) {
-        this->bScaleToFit = scaleToFit;
-        return this;
-    }
 
-    [[nodiscard]] inline float getRotationDeg() const { return this->fRot; }
     [[nodiscard]] inline vec2 getScale() const { return this->vScale; }
     [[nodiscard]] inline const Image *getImage() const { return this->image; }
 

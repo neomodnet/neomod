@@ -7,7 +7,6 @@
 #include "fmt/format.h"
 
 #include <optional>
-#include <atomic>
 
 // Unified Wait Utilities (◕‿◕✿)
 namespace uwu {
@@ -64,16 +63,12 @@ struct lazy_promise {
     void set(Ret &&new_ret) {
         Sync::scoped_lock lock(this->ret_mtx);
         this->ret = std::move(new_ret);
-        this->generation.fetch_add(1, std::memory_order_release);
     }
 
     bool has_pending() const {
         Sync::scoped_lock lock(this->work_mtx);
         return this->pending.has_value();
     }
-
-    // Monotonically increasing counter, incremented each time the result updates.
-    uint64_t get_generation() const { return this->generation.load(std::memory_order_acquire); }
 
    private:
     static inline uint64_t threads_created{0};
@@ -103,7 +98,6 @@ struct lazy_promise {
             {
                 Sync::scoped_lock lock(this->ret_mtx);
                 this->ret = std::move(result);
-                this->generation.fetch_add(1, std::memory_order_release);
             }
         }
     }
@@ -116,8 +110,6 @@ struct lazy_promise {
     Ret ret;
 
     Sync::jthread thread;
-
-    std::atomic<uint64_t> generation{0};
 };
 
 };  // namespace uwu

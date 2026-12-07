@@ -95,9 +95,6 @@ bool flush(bool wait = false) noexcept;
 
 [[nodiscard]] std::string filePath();
 
-// is stdout a terminal (util func.)
-[[nodiscard]] bool isaTTY() noexcept;
-
 // // custom log hooks
 // enum class HookHandle : uint64_t {};
 // using SinkCallback = std::function<void(std::string logStr)>;

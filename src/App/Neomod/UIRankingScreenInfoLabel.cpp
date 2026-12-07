@@ -134,14 +134,6 @@ std::string UIRankingScreenInfoLabel::buildPlayerString() const {
     return fmt::format("Played by {} on {}", this->sPlayer, this->sDate);
 }
 
-f32 UIRankingScreenInfoLabel::getMinimumWidth() const {
-    const f32 titleWidth = 0;
-    const f32 subTitleWidth = 0;
-    const f32 playerWidth = this->font->getStringWidth(this->buildPlayerString()) * this->fSubTitleScale;
-
-    return Mc::max({titleWidth, subTitleWidth, playerWidth});
-}
-
 f32 UIRankingScreenInfoLabel::getMinimumHeight() const {
     const f32 fontHeight = this->font->getHeight();
 

@@ -152,12 +152,9 @@ void Keyboard::addListener(KeyboardListener *keyboardListener, bool insertOnTop)
 
 void Keyboard::removeListener(KeyboardListener *keyboardListener) { std::erase(m_impl->listeners, keyboardListener); }
 
-bool Keyboard::areModsHeld(KEYMOD keymodMask) const { return (m_impl->modstate & keymodMask) == keymodMask; }
-
 bool Keyboard::isControlDown() const { return !!(m_impl->modstate & KEYMOD_CONTROL); }
 bool Keyboard::isAltDown() const { return !!(m_impl->modstate & KEYMOD_ALT); }
 bool Keyboard::isShiftDown() const { return !!(m_impl->modstate & KEYMOD_SHIFT); }
-bool Keyboard::isSuperDown() const { return !!(m_impl->modstate & KEYMOD_SUPER); }
 
 void Keyboard::offerTextTarget(TextInputClient *target, const TextInputArea &area, bool ambient) {
     auto &impl = *m_impl;

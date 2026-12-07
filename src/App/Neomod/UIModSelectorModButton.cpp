@@ -239,8 +239,8 @@ void UIModSelectorModButton::setState(int state) {
     this->osuModSelector->updateOverrideSliderLabels();
 }
 
-void UIModSelectorModButton::setState(unsigned int state, bool initialState, ConVar *cvar, std::string modName,
-                                      std::string_view tooltipText, SkinImageGetter skinImageGetter) {
+void UIModSelectorModButton::setState(unsigned int state, bool initialState, ConVar *cvar, std::string_view tooltipText,
+                                      SkinImageGetter skinImageGetter) {
     // dynamically add new state
     while(this->states.size() < state + 1) {
         STATE t{};
@@ -248,7 +248,6 @@ void UIModSelectorModButton::setState(unsigned int state, bool initialState, Con
         this->states.push_back(t);
     }
     this->states[state].cvar = cvar;
-    this->states[state].modName = std::move(modName);
     this->states[state].tooltipTextLines = SString::split_newlines<std::string>(tooltipText);
     this->states[state].skinImageGetFunc = std::move(skinImageGetter);
 
@@ -263,13 +262,6 @@ void UIModSelectorModButton::setState(unsigned int state, bool initialState, Con
         this->setState(state);
         this->setOn(true, true);
     }
-}
-
-std::string_view UIModSelectorModButton::getActiveModName() const {
-    if(this->states.size() > 0 && this->iState < this->states.size())
-        return this->states[this->iState].modName;
-    else
-        return {};
 }
 
 const SkinImage *UIModSelectorModButton::getActiveSkinImage() const {

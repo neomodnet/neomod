@@ -82,10 +82,6 @@ void VertexArrayObject::addTexcoords(std::vector<vec2> texcoords) noexcept {
     Mc::ranges::append(this->texcoords, std::move(texcoords));
 }
 
-void VertexArrayObject::addNormals(std::vector<vec3> normals) noexcept {
-    Mc::ranges::append(this->normals, std::move(normals));
-}
-
 void VertexArrayObject::addColors(std::vector<Color> colors) noexcept {
     Mc::ranges::append(this->colors, std::move(colors));
 }
@@ -97,10 +93,6 @@ void VertexArrayObject::addVertices(std::span<const vec3> vertices) noexcept {
 
 void VertexArrayObject::addTexcoords(std::span<const vec2> texcoords) noexcept {
     Mc::ranges::append(this->texcoords, texcoords);
-}
-
-void VertexArrayObject::addNormals(std::span<const vec3> normals) noexcept {
-    Mc::ranges::append(this->normals, normals);
 }
 
 void VertexArrayObject::addColors(std::span<const Color> colors) noexcept { Mc::ranges::append(this->colors, colors); }
@@ -115,10 +107,6 @@ void VertexArrayObject::setTexcoords(std::span<const vec2> texcoords) noexcept {
     this->bHasTexcoords = !this->texcoords.empty();
 }
 
-void VertexArrayObject::setNormals(std::span<const vec3> normals) noexcept {
-    Mc::ranges::assign(this->normals, normals);
-}
-
 void VertexArrayObject::setColors(std::span<const Color> colors) noexcept { Mc::ranges::assign(this->colors, colors); }
 
 void VertexArrayObject::setVertices(std::vector<vec3> &&vertices) noexcept {
@@ -131,8 +119,6 @@ void VertexArrayObject::setTexcoords(std::vector<vec2> &&texcoords) noexcept {
     this->bHasTexcoords = !this->texcoords.empty();
 }
 
-void VertexArrayObject::setNormals(std::vector<vec3> &&normals) noexcept { this->normals = std::move(normals); }
-
 void VertexArrayObject::setColors(std::vector<Color> &&colors) noexcept { this->colors = std::move(colors); }
 
 void VertexArrayObject::setVertices(const std::vector<vec3> &vertices) noexcept {
@@ -143,10 +129,6 @@ void VertexArrayObject::setVertices(const std::vector<vec3> &vertices) noexcept 
 void VertexArrayObject::setTexcoords(const std::vector<vec2> &texcoords) noexcept {
     Mc::ranges::assign(this->texcoords, texcoords);
     this->bHasTexcoords = !this->texcoords.empty();
-}
-
-void VertexArrayObject::setNormals(const std::vector<vec3> &normals) noexcept {
-    Mc::ranges::assign(this->normals, normals);
 }
 
 void VertexArrayObject::setColors(const std::vector<Color> &colors) noexcept {
@@ -195,34 +177,18 @@ void VertexArrayObject::setDrawRange(int fromIndex, int toIndex) noexcept {
     this->iDrawRangeToIndex = toIndex;
 }
 
-void VertexArrayObject::setDrawPercent(float fromPercent, float toPercent, int nearestMultiple) noexcept {
-    this->fDrawPercentFromPercent = Mc::clamp<float>(fromPercent, 0.0f, 1.0f);
-    this->fDrawPercentToPercent = Mc::clamp<float>(toPercent, 0.0f, 1.0f);
-    this->iDrawPercentNearestMultiple = nearestMultiple;
-}
-
 void VertexArrayObject::reserve(size_t vertexCount) noexcept {
     this->vertices.reserve(vertexCount);
     this->texcoords.reserve(vertexCount);
 }
 
 std::pair<int, int> VertexArrayObject::getDrawRange() const noexcept {
-    const int multiple = this->iDrawPercentNearestMultiple;
     const auto count = this->blockIndices.empty()
                            ? this->iNumVertices
                            : this->iNumVertices / this->blockSize * (unsigned int)this->blockIndices.size();
 
-    int start = this->iDrawRangeFromIndex;
-    if(start < 0) {
-        start = (int)((float)count * this->fDrawPercentFromPercent);
-        if(multiple != 0 && start % multiple != 0) start += multiple - start % multiple;
-    }
-
-    int end = this->iDrawRangeToIndex;
-    if(end < 0) {
-        end = (int)((float)count * this->fDrawPercentToPercent);
-        if(multiple != 0) end -= end % multiple;
-    }
+    const int start = this->iDrawRangeFromIndex < 0 ? 0 : this->iDrawRangeFromIndex;
+    const int end = this->iDrawRangeToIndex < 0 ? (int)count : this->iDrawRangeToIndex;
 
     return {Mc::clamp<int>(start, 0, (int)count), Mc::clamp<int>(end, 0, (int)count)};
 }

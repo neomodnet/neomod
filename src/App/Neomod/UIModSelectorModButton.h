@@ -25,12 +25,11 @@ class UIModSelectorModButton final : public CBaseUIButton {
     void resetState();
 
     void setState(int state);
-    void setState(unsigned int state, bool initialState, ConVar *cvar, std::string modName,
-                  std::string_view tooltipText, SkinImageGetter skinImageGetter);
+    void setState(unsigned int state, bool initialState, ConVar *cvar, std::string_view tooltipText,
+                  SkinImageGetter skinImageGetter);
     void setBaseScale(float xScale, float yScale);
     void setAvailable(bool available) { this->bAvailable = available; }
 
-    [[nodiscard]] std::string_view getActiveModName() const;
     [[nodiscard]] inline int getState() const { return this->iState; }
     [[nodiscard]] inline bool isOn() const { return this->bOn; }
     void onFocusStolen() override;
@@ -51,7 +50,6 @@ class UIModSelectorModButton final : public CBaseUIButton {
 
     struct STATE {
         ConVar *cvar;
-        std::string modName;
         std::vector<std::string> tooltipTextLines;
         SkinImageGetter skinImageGetFunc{nullptr};
     };

@@ -347,7 +347,6 @@ neomod_SOURCES = \
 	src/GUI/CBaseUIElement.cpp \
 	src/GUI/CBaseUIEventCtx.cpp \
 	src/GUI/CBaseUIImage.cpp \
-	src/GUI/CBaseUIImageButton.cpp \
 	src/GUI/CBaseUILabel.cpp \
 	src/GUI/CBaseUIList.cpp \
 	src/GUI/CBaseUIMenu.cpp \

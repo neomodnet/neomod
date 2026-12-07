@@ -167,11 +167,6 @@ void cycleTip(int addIndex) {
     return;
 }
 
-void cycleToPreviousTip() {
-    cycleTip(-1);
-    return;
-}
-
 void cycleToNextTip() {
     cycleTip(1);
     return;

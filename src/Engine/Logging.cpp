@@ -17,11 +17,8 @@
 #ifdef MCENGINE_PLATFORM_WINDOWS
 #include "WinDebloatDefs.h"
 #include "RuntimePlatform.h"
-#include <io.h>
 // for the console ctrl handler
 #include <SDL3/SDL_events.h>
-#else
-#include <unistd.h>
 #endif
 
 #include <array>
@@ -706,10 +703,4 @@ bool flush(bool wait) noexcept {
 }
 
 std::string filePath() { return Mc::Paths::logs() + "/" LOGFILE_BASENAME ".log"; }
-
-// extra util functions
-bool isaTTY() noexcept {
-    static const bool tty_status{isatty(fileno(stdout)) != 0};
-    return tty_status;
-}
 }  // namespace Logger

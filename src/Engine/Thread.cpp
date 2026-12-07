@@ -16,11 +16,7 @@
 
 namespace {
 using SetThreadDescription_t = HRESULT WINAPI(HANDLE hThread, PCWSTR lpThreadDescription);
-using GetThreadDescription_t = HRESULT WINAPI(HANDLE hThread, PWSTR *ppszThreadDescription);
 SetThreadDescription_t *pset_thread_desc{nullptr};
-GetThreadDescription_t *pget_thread_desc{nullptr};
-
-thread_local char thread_name_buffer[256];
 
 void try_load_funcs() noexcept {
     static dynutils::lib_obj *kernel32_handle{nullptr};
@@ -30,7 +26,6 @@ void try_load_funcs() noexcept {
         kernel32_handle = reinterpret_cast<dynutils::lib_obj *>(GetModuleHandle(TEXT("kernel32.dll")));
         if(kernel32_handle) {
             pset_thread_desc = load_func<SetThreadDescription_t>(kernel32_handle, "SetThreadDescription");
-            pget_thread_desc = load_func<GetThreadDescription_t>(kernel32_handle, "GetThreadDescription");
         }
     }
 }
@@ -38,14 +33,6 @@ void try_load_funcs() noexcept {
 
 #else
 #include <pthread.h>
-namespace {
-#if defined(__linux__) || defined(__APPLE__)
-thread_local char thread_name_buffer[16];
-#elif defined(__FreeBSD__)
-thread_local char thread_name_buffer[256];
-#endif
-// note: other platforms (like WASM) don't use thread_name_buffer
-}  // namespace
 #endif
 
 #if defined(__SSE__) || (defined(_M_IX86_FP) && (_M_IX86_FP > 0))
@@ -113,32 +100,6 @@ bool set_current_thread_name(Mc::cstr_view name) noexcept {
     return true;
 #endif
     return false;
-}
-
-const char *get_current_thread_name() noexcept {
-#if defined(_WIN32)
-    try_load_funcs();
-    if(pget_thread_desc) {
-        HANDLE handle = GetCurrentThread();
-        PWSTR thread_desc;
-        HRESULT hr = pget_thread_desc(handle, &thread_desc);
-        if(SUCCEEDED(hr) && thread_desc) {
-            std::wstring name{thread_desc};
-            LocalFree(thread_desc);
-            auto utf8_name = UniString::to_utf8(name);
-            strncpy_s(thread_name_buffer, sizeof(thread_name_buffer), utf8_name.c_str(), _TRUNCATE);
-            return thread_name_buffer;
-        }
-    }
-#elif defined(__linux__) || defined(__APPLE__)
-    if(pthread_getname_np(pthread_self(), &thread_name_buffer[0], sizeof(thread_name_buffer)) == 0) {
-        return thread_name_buffer[0] ? &thread_name_buffer[0] : PACKAGE_NAME;
-    }
-#elif defined(__FreeBSD__)
-    pthread_get_name_np(pthread_self(), &thread_name_buffer[0], sizeof(thread_name_buffer));
-    return thread_name_buffer[0] ? &thread_name_buffer[0] : PACKAGE_NAME;
-#endif
-    return PACKAGE_NAME;
 }
 
 bool is_main_thread() noexcept { return SDL_IsMainThread(); }
