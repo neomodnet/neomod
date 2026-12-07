@@ -44,6 +44,7 @@ void load_shaders() {
 // drawn_blocks() snake-snapping rounds the draw range to the wrong boundary and clips the static end cap
 constexpr i32 SDF_FAN_SLICES{4};
 constexpr i32 VERTS_PER_SDF_BLOCK{6 + SDF_FAN_SLICES * 3};
+static_assert(SDF_FAN_SLICES % 2 == 0, "the rim is symmetric around a corner in the middle");
 
 // blocks only cover where their feature is nearer than the curve points up to CLIP_WINDOW away along the curve
 constexpr i32 CLIP_WINDOW{64};
@@ -67,9 +68,10 @@ struct Nearby {
     uSz count;
 };
 
-// cuts the fan down to what's no nearer to any of the others than to its center
-void cut_fan(FanOutline &fan, const Nearby &others) {
-    if(others.count == 0) return;
+// cuts the fan down to what's no nearer to any of the others than to its center, false if nothing was cut
+bool cut_fan(FanOutline &fan, const Nearby &others) {
+    if(others.count == 0) return false;
+    bool changed = false;
     std::array<vec2, (SDF_FAN_SLICES + 2) * 2UZ> cut{};  // each edge passes on at most two corners
     // unused corners sit at the center, which no cut reaches
     Mc::fill(fan.corners.begin() + (sSz)fan.count, fan.corners.end(), vec2{0.0f, 0.0f});
@@ -115,10 +117,12 @@ void cut_fan(FanOutline &fan, const Nearby &others) {
             Mc::copy_n(cut.begin(), count, fan.corners.begin());
             Mc::fill(fan.corners.begin() + (sSz)count, fan.corners.end(), vec2{0.0f, 0.0f});
             fan.count = count;
+            changed = true;
             // the rest of the block, against the smaller fan
             found = cutting(block, t + 1);
         }
     }
+    return changed;
 }
 
 // how far the slab of a segment from the origin along dir (s0 to s1 lengthwise) reaches to its left and right
@@ -863,25 +867,26 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
         Nearby others{};  // the ones that pass the current block's ClipTest
 
         // z: how much longer the offset gets unclipped, see the sliderField vertex shader
-        const auto emitVert = [&](vec2 feature, vec2 offset, f32 unclippedLength) {
-            const f32 length = vec::length(offset);
+        const f32 invR = 1.0f / r;
+        const auto emitVert = [&](vec2 feature, vec2 offset, f32 z) {
             const vec2 p = feature + offset;
-            *vertsOut++ = vec3{p.x, p.y, length > 0.0f ? unclippedLength / length - 1.0f : 0.0f};
-            *tcsOut++ = length > 0.0f ? offset / r : vec2{0.0f, 0.0f};
+            *vertsOut++ = vec3{p.x, p.y, z};
+            *tcsOut++ = offset * invR;
         };
 
         // segment slab a->b: a rectangle across it, as wide as its line can be the nearest feature. 6 verts.
         const auto emitSlab = [&](vec2 a, vec2 b, vec2 dir) {
             const auto [reachL, reachR] = band_reach(others, b - a, dir, -1.0f, vec::length(b - a) + 1.0f, r);
             const vec2 sideL = vec2{-dir.y, dir.x} * reachL, sideR = vec2{dir.y, -dir.x} * reachR;
+            const f32 growL = r / reachL - 1.0f, growR = r / reachR - 1.0f;
             a -= dir;  // ~1px lengthwise overlap into the neighboring slabs/caps (see seamMargin); the fans
             b += dir;  // still win the max union with the exact round corner, so nothing visibly squares off
-            emitVert(a, sideL, r);
-            emitVert(a, sideR, r);
-            emitVert(b, sideR, r);
-            emitVert(a, sideL, r);
-            emitVert(b, sideR, r);
-            emitVert(b, sideL, r);
+            emitVert(a, sideL, growL);
+            emitVert(a, sideR, growR);
+            emitVert(b, sideR, growR);
+            emitVert(a, sideL, growL);
+            emitVert(b, sideR, growR);
+            emitVert(b, sideL, growL);
         };
         // zero-area stand-in where a point has no incoming segment, keeping every block equally sized
         const auto emitFillerSlab = [&](vec2 p) {
@@ -894,40 +899,45 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
         };
         // cap/join fan at c, cut to where c is the nearest feature
         const auto emitFan = [&](vec2 c, FanOutline fan) {
-            cut_fan(fan, others);
-            assert(fan.count >= 3 && "the cuts keep the center and a corner on each side of the fan");
+            // the corners of an uncut fan reach as far as they would unclipped
+            std::array<f32, SDF_FAN_SLICES + 2> grow{};
+            if(cut_fan(fan, others)) {
+                assert(fan.count >= 3 && "the cuts keep the center and a corner on each side of the fan");
 
-            std::array<f32, SDF_FAN_SLICES + 2> lengths{};
-            for(uSz k = 1; k < fan.count; ++k) lengths[k] = vec::length(fan.corners[k]);
-            // cosine of the angle the rim edge from corner k spans
-            const auto spanCos = [&](uSz k) {
-                return vec::dot(fan.corners[k], fan.corners[k + 1]) / (lengths[k] * lengths[k + 1]);
-            };
-            // halve the widest rim edges until every slice has its triangle
-            while(fan.count < fan.corners.size()) {
-                uSz widest = 1;
-                for(uSz k = 2; k + 1 < fan.count; ++k)
-                    if(spanCos(k) < spanCos(widest)) widest = k;
-                for(uSz k = fan.count; k > widest + 1; --k) {
-                    fan.corners[k] = fan.corners[k - 1];
-                    lengths[k] = lengths[k - 1];
+                std::array<f32, SDF_FAN_SLICES + 2> lengths{};
+                for(uSz k = 1; k < fan.count; ++k) lengths[k] = vec::length(fan.corners[k]);
+                // cosine of the angle the rim edge from corner k spans
+                const auto spanCos = [&](uSz k) {
+                    return vec::dot(fan.corners[k], fan.corners[k + 1]) / (lengths[k] * lengths[k + 1]);
+                };
+                // halve the widest rim edges until every slice has its triangle
+                while(fan.count < fan.corners.size()) {
+                    uSz widest = 1;
+                    for(uSz k = 2; k + 1 < fan.count; ++k)
+                        if(spanCos(k) < spanCos(widest)) widest = k;
+                    for(uSz k = fan.count; k > widest + 1; --k) {
+                        fan.corners[k] = fan.corners[k - 1];
+                        lengths[k] = lengths[k - 1];
+                    }
+                    fan.corners[widest + 1] = (fan.corners[widest] + fan.corners[widest + 2]) * 0.5f;
+                    lengths[widest + 1] = vec::length(fan.corners[widest + 1]);
+                    ++fan.count;
                 }
-                fan.corners[widest + 1] = (fan.corners[widest] + fan.corners[widest + 2]) * 0.5f;
-                lengths[widest + 1] = vec::length(fan.corners[widest + 1]);
-                ++fan.count;
-            }
 
-            // unclipped, every triangle has to reach r across its whole span
-            std::array<f32, SDF_FAN_SLICES + 2> unclipped{};
-            for(uSz k = 1; k <= SDF_FAN_SLICES; ++k) {
-                const f32 length = r / std::sqrt(Mc::max((1.0f + spanCos(k)) * 0.5f, 1e-6f));
-                unclipped[k] = Mc::max(unclipped[k], length);
-                unclipped[k + 1] = Mc::max(unclipped[k + 1], length);
+                // unclipped, every triangle has to reach r across its whole span
+                std::array<f32, SDF_FAN_SLICES + 2> unclipped{};
+                for(uSz k = 1; k <= SDF_FAN_SLICES; ++k) {
+                    const f32 length = r / std::sqrt(Mc::max((1.0f + spanCos(k)) * 0.5f, 1e-6f));
+                    unclipped[k] = Mc::max(unclipped[k], length);
+                    unclipped[k + 1] = Mc::max(unclipped[k + 1], length);
+                }
+                for(uSz k = 1; k < grow.size(); ++k)
+                    grow[k] = lengths[k] > 0.0f ? unclipped[k] / lengths[k] - 1.0f : 0.0f;
             }
             for(uSz k = 1; k <= SDF_FAN_SLICES; ++k) {
                 emitVert(c, vec2{0.0f, 0.0f}, 0.0f);
-                emitVert(c, fan.corners[k], unclipped[k]);
-                emitVert(c, fan.corners[k + 1], unclipped[k + 1]);
+                emitVert(c, fan.corners[k], grow[k]);
+                emitVert(c, fan.corners[k + 1], grow[k + 1]);
             }
         };
 
@@ -974,23 +984,27 @@ Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDi
             }  // otherwise inside a duplicate run at the curve's start/end: the cap fan already rounds this spot
             FanOutline fan{.corners{}, .count = SDF_FAN_SLICES + 2};
             if(midDir != vec2{0.0f, 0.0f}) {
-                const f32 from = (f32)std::atan2(midDir.y, midDir.x) - halfSweep - seamMargin;
-                const f32 sweep = 2.0f * (halfSweep + seamMargin);
-                const f32 circumscribe = 1.0f / (f32)std::cos(sweep / (2.0f * (f32)SDF_FAN_SLICES));
+                // the rim corners a slice apart, from SDF_FAN_SLICES / 2 slices before midDir, circumscribing the arc
+                const f32 slice = 2.0f * (halfSweep + seamMargin) / (f32)SDF_FAN_SLICES;
+                const vec2 step{std::cos(slice), std::sin(slice)};
+                const f32 radius = r / std::sqrt((1.0f + step.x) * 0.5f);
+                vec2 rim = midDir;
+                for(i32 k = 0; k < SDF_FAN_SLICES / 2; ++k)
+                    rim = vec2{rim.x * step.x + rim.y * step.y, rim.y * step.x - rim.x * step.y};
                 for(i32 k = 0; k <= SDF_FAN_SLICES; ++k) {
-                    const f32 a = from + sweep * (f32)k / (f32)SDF_FAN_SLICES;
-                    fan.corners[k + 1] = vec2{(f32)std::cos(a), (f32)std::sin(a)} * (circumscribe * r);
+                    fan.corners[k + 1] = rim * radius;
+                    rim = vec2{rim.x * step.x - rim.y * step.y, rim.y * step.x + rim.x * step.y};
                 }
                 // the sector the rim spans from its first corner, widened past the rounding of the corners
-                const vec2 edge = fan.corners[1] / (circumscribe * r);
+                const vec2 edge = fan.corners[1] / radius;
                 const f32 cosEdge = vec::dot(edge, midDir), sinEdge = edge.x * midDir.y - edge.y * midDir.x;
                 const f32 cosSpread = cosEdge * 0.9999995f - sinEdge * 0.001f;
                 const f32 sinSpread = sinEdge * 0.9999995f + cosEdge * 0.001f;
-                const f32 radius = circumscribe * r * (1.0f + 1e-5f);
-                const f32 near = 2.0f * Mc::max(radius - CLIP_MARGIN, 0.0f);
+                const f32 wide = radius * (1.0f + 1e-5f);
+                const f32 near = 2.0f * Mc::max(wide - CLIP_MARGIN, 0.0f);
                 test.mid = midDir;
-                test.alongScale = 2.0f * radius * cosSpread;
-                test.sideScale = 2.0f * radius * sinSpread - 2.0f * CLIP_MARGIN;
+                test.alongScale = 2.0f * wide * cosSpread;
+                test.sideScale = 2.0f * wide * sinSpread - 2.0f * CLIP_MARGIN;
                 test.inSpread = sinSpread > 0.0f ? cosSpread * std::abs(cosSpread) : -2.0f;
                 test.nearReach = near * near;
             }
