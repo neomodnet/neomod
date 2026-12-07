@@ -4679,6 +4679,7 @@ msgstr ""
 "Kliknij ponownie, aby ją pobrać."
 
 #: src/App/Neomod/OsuDirectScreen.cpp src/App/Neomod/SongBrowser/InfoLabel.cpp
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
 #, c++-format
 msgid "Mapped by {:s}"
 msgstr "Zmapowane przez {:s}"
@@ -4723,6 +4724,14 @@ msgstr "Pokaż tylko rankingowe beatmapy"
 #: src/App/Neomod/OsuDirectScreen.cpp
 msgid "Auto-select downloaded beatmaps"
 msgstr "Automatycznie wybieraj pobrane beatmapy"
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "Could not load beatmaps from the server."
+msgstr "Nie udało się wczytać beatmap z serwera."
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "No beatmaps found."
+msgstr "Nie znaleziono beatmap."
 
 #: src/App/Neomod/PauseOverlay.cpp
 msgid "Resume"
@@ -5440,6 +5449,11 @@ msgstr "Wypakowywanie..."
 msgid "Queued"
 msgstr "W kolejce"
 
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
+#, c++-format
+msgid "Played by {} on {}"
+msgstr "Zagrane przez {} dnia {}"
+
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "Search: "
 msgstr "Szukaj: "
@@ -5479,6 +5493,16 @@ msgstr "(Naciśnij ENTER, aby potwierdzić.)"
 #: src/App/Neomod/UpdateHandler.cpp
 msgid "Bleeding edge updates are a supporter perk."
 msgstr "Aktualizacje \"bleeding edge\" są dostępne tylko dla supporterów."
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Performance: {}pp"
+msgstr "Wydajność: {}pp"
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Accuracy: {:.2f}%"
+msgstr "Celność: {:.2f}%"
 
 #: src/Engine/File/File.cpp
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."

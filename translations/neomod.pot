@@ -4543,6 +4543,7 @@ msgid ""
 msgstr ""
 
 #: src/App/Neomod/OsuDirectScreen.cpp src/App/Neomod/SongBrowser/InfoLabel.cpp
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
 #, c++-format
 msgid "Mapped by {:s}"
 msgstr ""
@@ -4586,6 +4587,14 @@ msgstr ""
 
 #: src/App/Neomod/OsuDirectScreen.cpp
 msgid "Auto-select downloaded beatmaps"
+msgstr ""
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "Could not load beatmaps from the server."
+msgstr ""
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "No beatmaps found."
 msgstr ""
 
 #: src/App/Neomod/PauseOverlay.cpp
@@ -5304,6 +5313,11 @@ msgstr ""
 msgid "Queued"
 msgstr ""
 
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
+#, c++-format
+msgid "Played by {} on {}"
+msgstr ""
+
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "Search: "
 msgstr ""
@@ -5342,6 +5356,16 @@ msgstr ""
 
 #: src/App/Neomod/UpdateHandler.cpp
 msgid "Bleeding edge updates are a supporter perk."
+msgstr ""
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Performance: {}pp"
+msgstr ""
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Accuracy: {:.2f}%"
 msgstr ""
 
 #: src/Engine/File/File.cpp

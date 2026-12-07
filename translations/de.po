@@ -4679,6 +4679,7 @@ msgstr ""
 "Klicke erneut, um sie herunterzuladen."
 
 #: src/App/Neomod/OsuDirectScreen.cpp src/App/Neomod/SongBrowser/InfoLabel.cpp
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
 #, c++-format
 msgid "Mapped by {:s}"
 msgstr "Gemappt von {:s}"
@@ -4723,6 +4724,14 @@ msgstr "Nur Ranked-Beatmaps anzeigen"
 #: src/App/Neomod/OsuDirectScreen.cpp
 msgid "Auto-select downloaded beatmaps"
 msgstr "Heruntergeladene Beatmaps automatisch auswählen"
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "Could not load beatmaps from the server."
+msgstr "Beatmaps konnten nicht vom Server geladen werden."
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "No beatmaps found."
+msgstr "Keine Beatmaps gefunden."
 
 #: src/App/Neomod/PauseOverlay.cpp
 msgid "Resume"
@@ -5440,6 +5449,11 @@ msgstr "Wird entpackt..."
 msgid "Queued"
 msgstr "In Warteschlange"
 
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
+#, c++-format
+msgid "Played by {} on {}"
+msgstr "Gespielt von {} am {}"
+
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "Search: "
 msgstr "Suche: "
@@ -5479,6 +5493,16 @@ msgstr "(Drücke ENTER zum Bestätigen.)"
 #: src/App/Neomod/UpdateHandler.cpp
 msgid "Bleeding edge updates are a supporter perk."
 msgstr "Bleeding-Edge-Updates sind ein Supporter-Vorteil."
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Performance: {}pp"
+msgstr "Performance: {}pp"
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Accuracy: {:.2f}%"
+msgstr "Genauigkeit: {:.2f}%"
 
 #: src/Engine/File/File.cpp
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."

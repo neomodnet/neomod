@@ -4677,6 +4677,7 @@ msgstr ""
 "Klik lagi untuk mengunduhnya."
 
 #: src/App/Neomod/OsuDirectScreen.cpp src/App/Neomod/SongBrowser/InfoLabel.cpp
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
 #, c++-format
 msgid "Mapped by {:s}"
 msgstr "Dibuat oleh {:s}"
@@ -4721,6 +4722,14 @@ msgstr "Hanya tampilkan beatmap ranked"
 #: src/App/Neomod/OsuDirectScreen.cpp
 msgid "Auto-select downloaded beatmaps"
 msgstr "Pilih otomatis beatmap yang diunduh"
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "Could not load beatmaps from the server."
+msgstr "Tidak dapat memuat beatmap dari server."
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "No beatmaps found."
+msgstr "Tidak ada beatmap yang ditemukan."
 
 #: src/App/Neomod/PauseOverlay.cpp
 msgid "Resume"
@@ -5438,6 +5447,11 @@ msgstr "Mengekstrak..."
 msgid "Queued"
 msgstr "Dalam antrean"
 
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
+#, c++-format
+msgid "Played by {} on {}"
+msgstr "Dimainkan oleh {} pada {}"
+
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "Search: "
 msgstr "Cari: "
@@ -5477,6 +5491,16 @@ msgstr "(Tekan ENTER untuk mengonfirmasi.)"
 #: src/App/Neomod/UpdateHandler.cpp
 msgid "Bleeding edge updates are a supporter perk."
 msgstr "Pembaruan bleeding edge adalah keuntungan khusus supporter."
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Performance: {}pp"
+msgstr "Performa: {}pp"
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Accuracy: {:.2f}%"
+msgstr "Akurasi: {:.2f}%"
 
 #: src/Engine/File/File.cpp
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."

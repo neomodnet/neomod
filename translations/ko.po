@@ -4677,6 +4677,7 @@ msgstr ""
 "다시 클릭하면 다운로드합니다."
 
 #: src/App/Neomod/OsuDirectScreen.cpp src/App/Neomod/SongBrowser/InfoLabel.cpp
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
 #, c++-format
 msgid "Mapped by {:s}"
 msgstr "매퍼: {:s}"
@@ -4721,6 +4722,14 @@ msgstr "랭크된 비트맵만 표시"
 #: src/App/Neomod/OsuDirectScreen.cpp
 msgid "Auto-select downloaded beatmaps"
 msgstr "다운로드한 비트맵 자동 선택"
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "Could not load beatmaps from the server."
+msgstr "서버에서 비트맵을 불러올 수 없습니다."
+
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "No beatmaps found."
+msgstr "비트맵을 찾을 수 없습니다."
 
 #: src/App/Neomod/PauseOverlay.cpp
 msgid "Resume"
@@ -5438,6 +5447,11 @@ msgstr "압축 해제 중..."
 msgid "Queued"
 msgstr "대기 중"
 
+#: src/App/Neomod/UIRankingScreenInfoLabel.cpp
+#, c++-format
+msgid "Played by {} on {}"
+msgstr "{} 님의 플레이 ({})"
+
 #: src/App/Neomod/UISearchOverlay.cpp
 msgid "Search: "
 msgstr "검색: "
@@ -5477,6 +5491,16 @@ msgstr "(ENTER를 눌러 확인)"
 #: src/App/Neomod/UpdateHandler.cpp
 msgid "Bleeding edge updates are a supporter perk."
 msgstr "최신 개발 버전 업데이트는 서포터 혜택입니다."
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Performance: {}pp"
+msgstr "퍼포먼스: {}pp"
+
+#: src/App/Neomod/UserCard.cpp
+#, c++-format
+msgid "Accuracy: {:.2f}%"
+msgstr "정확도: {:.2f}%"
 
 #: src/Engine/File/File.cpp
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."
