@@ -31,6 +31,7 @@
 #include "ContainerRanges.h"
 #include "Startup.h"
 #include "CStrView.h"
+#include "Thread.h"
 
 #include "Graphics_private.h"
 
@@ -56,6 +57,7 @@ SDLGPUInterface::~SDLGPUInterface() {
     cv::r_sync_max_frames.removeAllCallbacks();  // release callback
 
     if(m_device) {
+        submitUploads();
         SDL_WaitForGPUIdle(m_device);
 
         if(m_cmdBuf) {
@@ -1063,6 +1065,8 @@ void SDLGPUInterface::resetPendingDraws() {
 }
 
 void SDLGPUInterface::flushDrawCommands() {
+    // ahead of the draws that may use them
+    submitUploads();
     if(!m_cmdBuf) return;
 
     // check if there's anything to do
@@ -1796,6 +1800,48 @@ void SDLGPUInterface::releaseUploadTransferBuffer(SDL_GPUTransferBuffer *&buf, u
     const Sync::scoped_lock lock(m_uploadTransferPoolMutex);
     m_parkedUploadBuffers.push_back(
         {.fence = fence, .buf = std::exchange(buf, nullptr), .size = std::exchange(size, 0)});
+}
+
+void *SDLGPUInterface::mapUpload(u32 size) {
+    assert(McThread::is_main_thread() && "uploads are recorded on the main thread");
+    // smaller ones share a transfer buffer of this size
+    static constexpr u32 MIN_UPLOAD_BATCH = 4 * 1024 * 1024;
+
+    m_uploadOffset = (m_uploadOffset + 15u) & ~15u;
+    if(m_uploadTransferBuffer && m_uploadOffset + size > m_uploadTransferSize) submitUploads();
+    if(!m_uploadTransferBuffer) {
+        m_uploadTransferBuffer = acquireUploadTransferBuffer(Mc::max(size, MIN_UPLOAD_BATCH), m_uploadTransferSize);
+        if(!m_uploadTransferBuffer) {
+            engine->showMessageError("SDLGPUInterface ERROR", "Failed to acquire an upload transfer buffer!");
+            return nullptr;
+        }
+    }
+    // the pool hands out idle buffers, and the copies recorded so far read other parts of it
+    auto *mapped = static_cast<u8 *>(SDL_MapGPUTransferBuffer(m_device, m_uploadTransferBuffer, false));
+    return mapped ? mapped + m_uploadOffset : nullptr;
+}
+
+void SDLGPUInterface::recordUpload(SDL_GPUBuffer *buffer, u32 offset, u32 size, bool cycle) {
+    SDL_UnmapGPUTransferBuffer(m_device, m_uploadTransferBuffer);
+    if(!m_uploadPass && (m_uploadCmdBuf || (m_uploadCmdBuf = SDL_AcquireGPUCommandBuffer(m_device))))
+        m_uploadPass = SDL_BeginGPUCopyPass(m_uploadCmdBuf);
+    if(m_uploadPass) {
+        const SDL_GPUTransferBufferLocation src{.transfer_buffer = m_uploadTransferBuffer, .offset = m_uploadOffset};
+        const SDL_GPUBufferRegion dst{.buffer = buffer, .offset = offset, .size = size};
+        SDL_UploadToGPUBuffer(m_uploadPass, &src, &dst, cycle);
+    }
+    m_uploadOffset += size;
+}
+
+void SDLGPUInterface::submitUploads() {
+    if(!m_uploadTransferBuffer) return;
+    SDL_GPUFence *fence = nullptr;
+    if(m_uploadPass) SDL_EndGPUCopyPass(m_uploadPass);
+    if(m_uploadCmdBuf) fence = SDL_SubmitGPUCommandBufferAndAcquireFence(m_uploadCmdBuf);
+    m_uploadPass = nullptr;
+    m_uploadCmdBuf = nullptr;
+    m_uploadOffset = 0;
+    releaseUploadTransferBuffer(m_uploadTransferBuffer, m_uploadTransferSize, fence);
 }
 
 // util

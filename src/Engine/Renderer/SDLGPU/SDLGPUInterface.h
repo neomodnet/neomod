@@ -25,6 +25,7 @@
 #include <bit>
 #include <cassert>
 #include <memory>
+#include <utility>
 
 class SDLGPUShader;
 class SDLGPUVertexArrayObject;
@@ -40,6 +41,7 @@ typedef struct SDL_GPURenderPass SDL_GPURenderPass;
 typedef struct SDL_GPUGraphicsPipeline SDL_GPUGraphicsPipeline;
 typedef struct SDL_GPUBuffer SDL_GPUBuffer;
 typedef struct SDL_GPUTransferBuffer SDL_GPUTransferBuffer;
+typedef struct SDL_GPUCopyPass SDL_GPUCopyPass;
 typedef struct SDL_GPUFence SDL_GPUFence;
 typedef struct SDL_GPUShader SDL_GPUShader;
 
@@ -173,6 +175,16 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     // buf and size are zeroed
     void releaseUploadTransferBuffer(SDL_GPUTransferBuffer *&buf, u32 &size, SDL_GPUFence *fence = nullptr);
 
+    // fill(void *dst) writes size bytes, which are copied into buffer at offset before the next draws (main thread only).
+    // the uploads between two flushes share a transfer buffer and a command buffer
+    template <typename F>
+    void uploadToBuffer(SDL_GPUBuffer *buffer, u32 offset, u32 size, bool cycle, F &&fill) {
+        if(void *dst = this->mapUpload(size)) {
+            std::forward<F>(fill)(dst);
+            this->recordUpload(buffer, offset, size, cycle);
+        }
+    }
+
     // 4 == SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
     static constexpr SDLGPUTextureFormat DEFAULT_TEXTURE_FORMAT{4};
 
@@ -197,6 +209,18 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     void recordDraw(SDL_GPUBuffer *bakedBuffer, u32 first, u32 count, bool textured, const Bounds *ndcBounds);
     void resetPendingDraws();
     bool createDepthTexture(u32 width, u32 height);
+
+    // uploadToBuffer(): where its data goes, then the copy from there
+    void *mapUpload(u32 size);
+    void recordUpload(SDL_GPUBuffer *buffer, u32 offset, u32 size, bool cycle);
+    void submitUploads();
+
+    // the uploads since the last flush
+    SDL_GPUCommandBuffer *m_uploadCmdBuf{nullptr};
+    SDL_GPUCopyPass *m_uploadPass{nullptr};
+    SDL_GPUTransferBuffer *m_uploadTransferBuffer{nullptr};
+    u32 m_uploadTransferSize{0};
+    u32 m_uploadOffset{0};  // into m_uploadTransferBuffer
 
     // default shader fragment uniforms (misc = texturing/inversion/colorless flags, col = tint), written on change
     void applyDefaultFragState(bool texturing, bool colorless, Color col);

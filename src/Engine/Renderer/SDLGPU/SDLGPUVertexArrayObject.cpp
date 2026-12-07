@@ -16,7 +16,6 @@
 
 #include "Algorithms.h"
 #include "ContainerRanges.h"
-#include "Engine.h"
 #include "Logging.h"
 
 #include <cstring>
@@ -125,14 +124,6 @@ void SDLGPUVertexArrayObject::init() {
         m_vertexBufferSize = bufSize;
     }
 
-    // get temp transfer buffer
-    u32 pooledSize = 0;
-    SDL_GPUTransferBuffer *transferBuffer = m_gpu->acquireUploadTransferBuffer(bufSize, pooledSize);
-    if(!transferBuffer) {
-        engine->showMessageError("SDLGPUVertexArrayObject ERROR", "Failed to acquire vertex upload transfer buffer!");
-        return;
-    }
-
     // interleave source data into SDLGPUSimpleVertex layout
     const bool hasColors = !srcColors.empty();
     const bool hasTCs = (srcTCs.size() == numVerts);
@@ -169,30 +160,12 @@ void SDLGPUVertexArrayObject::init() {
     if(this->bKeepInSystemMemory) {
         m_convertedVertices.resize(numVerts);
         interleave(m_convertedVertices.data());
-
-        if(void *mapped = SDL_MapGPUTransferBuffer(m_device, transferBuffer, false)) {
-            std::memcpy(mapped, m_convertedVertices.data(), bufSize);
-            SDL_UnmapGPUTransferBuffer(m_device, transferBuffer);
-        }
+        m_gpu->uploadToBuffer(m_vertexBuffer, 0, bufSize, /*cycle=*/true,
+                              [&](void *dst) { std::memcpy(dst, m_convertedVertices.data(), bufSize); });
     } else {
-        if(void *mapped = SDL_MapGPUTransferBuffer(m_device, transferBuffer, false)) {
-            interleave(static_cast<SDLGPUSimpleVertex *>(mapped));
-            SDL_UnmapGPUTransferBuffer(m_device, transferBuffer);
-        }
+        m_gpu->uploadToBuffer(m_vertexBuffer, 0, bufSize, /*cycle=*/false,
+                              [&](void *dst) { interleave(static_cast<SDLGPUSimpleVertex *>(dst)); });
     }
-
-    SDL_GPUFence *fence = nullptr;
-    if(auto *cmdBuf = SDL_AcquireGPUCommandBuffer(m_device)) {
-        if(auto *copyPass = SDL_BeginGPUCopyPass(cmdBuf)) {
-            SDL_GPUTransferBufferLocation src{.transfer_buffer = transferBuffer, .offset = 0};
-            SDL_GPUBufferRegion dst{.buffer = m_vertexBuffer, .offset = 0, .size = bufSize};
-            SDL_UploadToGPUBuffer(copyPass, &src, &dst, this->bKeepInSystemMemory);
-            SDL_EndGPUCopyPass(copyPass);
-        }
-        fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmdBuf);
-    }
-
-    m_gpu->releaseUploadTransferBuffer(transferBuffer, pooledSize, fence);
 
     // free system memory
     if(!this->bKeepInSystemMemory) {
@@ -286,60 +259,17 @@ void SDLGPUVertexArrayObject::uploadPartialUpdates() {
     }
 
     constexpr u32 stride = sizeof(SDLGPUSimpleVertex);
-    const bool fullUpload = (m_dirtyRuns.size() > MAX_RUNS) || (numDirtyVerts * 2 >= numConv);
-    const u32 uploadBytes = (fullUpload ? numConv : numDirtyVerts) * stride;
-
-    u32 pooledSize = 0;
-    SDL_GPUTransferBuffer *transferBuffer = m_gpu->acquireUploadTransferBuffer(uploadBytes, pooledSize);
-    if(!transferBuffer) {
-        engine->showMessageError("SDLGPUVertexArrayObject ERROR", "Failed to acquire vertex upload transfer buffer!");
+    if((m_dirtyRuns.size() > MAX_RUNS) || (numDirtyVerts * 2 >= numConv)) {
+        m_gpu->uploadToBuffer(m_vertexBuffer, 0, numConv * stride, /*cycle=*/true,
+                              [&](void *dst) { std::memcpy(dst, m_convertedVertices.data(), numConv * stride); });
         return;
     }
-
-    void *mapped = SDL_MapGPUTransferBuffer(m_device, transferBuffer, false);
-    if(!mapped) {
-        m_gpu->releaseUploadTransferBuffer(transferBuffer, pooledSize);
-        return;
+    for(const auto &run : m_dirtyRuns) {
+        const u32 runBytes = (run.end - run.start) * stride;
+        // NOTE: must not cycle here, that hands us a fresh allocation and discards everything outside of the run
+        m_gpu->uploadToBuffer(m_vertexBuffer, run.start * stride, runBytes, /*cycle=*/false,
+                              [&](void *dst) { std::memcpy(dst, &m_convertedVertices[run.start], runBytes); });
     }
-
-    if(fullUpload) {
-        std::memcpy(mapped, m_convertedVertices.data(), uploadBytes);
-    } else {
-        // pack the runs back to back, the copy commands below pick them apart again
-        auto *dst = static_cast<SDLGPUSimpleVertex *>(mapped);
-        for(const auto &run : m_dirtyRuns) {
-            const u32 count = run.end - run.start;
-            std::memcpy(dst, &m_convertedVertices[run.start], static_cast<size_t>(count) * stride);
-            dst += count;
-        }
-    }
-    SDL_UnmapGPUTransferBuffer(m_device, transferBuffer);
-
-    SDL_GPUFence *fence = nullptr;
-    if(auto *cmdBuf = SDL_AcquireGPUCommandBuffer(m_device)) {
-        if(auto *copyPass = SDL_BeginGPUCopyPass(cmdBuf)) {
-            if(fullUpload) {
-                SDL_GPUTransferBufferLocation src{.transfer_buffer = transferBuffer, .offset = 0};
-                SDL_GPUBufferRegion dst{.buffer = m_vertexBuffer, .offset = 0, .size = uploadBytes};
-                SDL_UploadToGPUBuffer(copyPass, &src, &dst, true);
-            } else {
-                u32 srcOffset = 0;
-                for(const auto &run : m_dirtyRuns) {
-                    const u32 runBytes = (run.end - run.start) * stride;
-                    SDL_GPUTransferBufferLocation src{.transfer_buffer = transferBuffer, .offset = srcOffset};
-                    SDL_GPUBufferRegion dst{.buffer = m_vertexBuffer, .offset = run.start * stride, .size = runBytes};
-                    // NOTE: must not cycle here, that hands us a fresh allocation and discards everything
-                    // outside of the run
-                    SDL_UploadToGPUBuffer(copyPass, &src, &dst, false);
-                    srcOffset += runBytes;
-                }
-            }
-            SDL_EndGPUCopyPass(copyPass);
-        }
-        fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmdBuf);
-    }
-
-    m_gpu->releaseUploadTransferBuffer(transferBuffer, pooledSize, fence);
 }
 
 void SDLGPUVertexArrayObject::initAsync() { this->setAsyncReady(true); }
