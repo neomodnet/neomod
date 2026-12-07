@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "CBaseUIElement.h"
+#include "TextMarquee.h"
 #include "types.h"
 
 class McFont;
@@ -39,4 +40,6 @@ class UIRankingScreenInfoLabel final : public CBaseUIElement {
     std::string sMapper;
     std::string sPlayer;
     std::string sDate;
+
+    TextMarquee titleMarquee;
 };

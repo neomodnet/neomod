@@ -78,7 +78,6 @@ void InfoLabel::draw() {
     i32 yCounter = this->getPos().y;
 
     // draw title
-    g->pushTransform();
     {
         const f32 titleShadowOffset = std::round((f32)this->titleFont->getDPI() / 96.0f);  // NOTE: abusing font dpi
 
@@ -86,12 +85,22 @@ void InfoLabel::draw() {
 
         yCounter += this->titleFont->getHeight() * scale;
 
-        g->scale(scale, scale);
-        g->translate((i32)(this->getPos().x), yCounter);
-        g->drawString(this->titleFont, titleText,
-                      TextFX{.col_text = Colors::WHITE, .col_shadow = Colors::BLACK, .offs_px = titleShadowOffset});
+        const auto drawAt = [&](f32 x, f32 alpha) {
+            g->pushTransform();
+            {
+                g->scale(scale, scale);
+                g->translate(x, yCounter);
+                g->drawString(this->titleFont, titleText,
+                              TextFX{.col_text = argb(alpha, 1.f, 1.f, 1.f),
+                                     .col_shadow = argb(alpha, 0.f, 0.f, 0.f),
+                                     .offs_px = titleShadowOffset});
+            }
+            g->popTransform();
+        };
+        this->titleMarquee.draw(titleText, this->titleFont->getStringWidth(titleText) * scale,
+                                std::round(this->getPos().x), this->getPos().x + this->getSize().x,
+                                TextMarquee::Mode::LOOP, drawAt);
     }
-    g->popTransform();
 
     const f32 shadowOffset = std::round((f32)this->font->getDPI() / 96.0f);  // NOTE: abusing font dpi
     TextFX shadow{.col_text = Colors::WHITE, .col_shadow = Colors::BLACK, .offs_px = shadowOffset};

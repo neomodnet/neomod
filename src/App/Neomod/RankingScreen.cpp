@@ -688,7 +688,7 @@ void RankingScreen::updateLayout() {
     m_impl->rankingTitle->setRelPos(this->getSize().x - m_impl->rankingTitle->getSize().x - Osu::getUIScale(20.0f), 0);
 
     m_impl->songInfo->setSize(
-        osu->getVirtScreenWidth(),
+        m_impl->rankingTitle->getRelPos().x - m_impl->songInfo->getRelPos().x - Osu::getUIScale(20.0f),
         Mc::max(m_impl->songInfo->getMinimumHeight(),
                 m_impl->rankingTitle->getSize().y * cv::rankingscreen_topbar_height_percent.getFloat()));
 

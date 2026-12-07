@@ -2453,9 +2453,6 @@ void SongBrowserImpl::updateLayout() {
 
     this->songInfo->onResized();  // force update metrics
     this->songInfo->setRelPos(margin, margin);
-    this->songInfo->setSize(
-        this->topbarLeft->getSize().x - margin,
-        Mc::max(this->topbarLeft->getSize().y * 0.75f, this->songInfo->getMinimumHeight() + margin));
 
     const f32 topbarLeftButtonMargin = 5 * dpiScale;
     const f32 topbarLeftButtonHeight = 30 * dpiScale;
@@ -2488,6 +2485,11 @@ void SongBrowserImpl::updateLayout() {
     this->topbarRight->setSize(
         (f32)osu->getVirtScreenWidth() - this->topbarRight->getPos().x,
         Mc::max((f32)SongBrowser::getUIScale(80.f), 2 * topbar_button_height + group_margin + label_gap));
+
+    this->songInfo->setSize(
+        this->topbarRight->getPos().x - margin - this->songInfo->getPos().x,
+        Mc::max(this->topbarLeft->getSize().y * 0.75f, this->songInfo->getMinimumHeight() + margin));
+
     const f32 topbar_width = this->topbarRight->getSize().x;
     const f32 topbar_height = this->topbarRight->getSize().y;
 
