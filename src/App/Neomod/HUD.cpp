@@ -127,7 +127,11 @@ class HUD::SeekArea final : public CBaseUIElement {
 
    protected:
     void onMouseDownInside(MouseButtonFlags buttons) override {
-        if(flags::has<MouseButtonFlags::MF_LEFT>(buttons)) this->fPrevSeekMousePosX = -1.f;
+        if(!flags::has<MouseButtonFlags::MF_LEFT>(buttons)) return;
+        this->fPrevSeekMousePosX = -1.f;
+        // a press on the skip button skips instead
+        this->bOnSkipButton = osu->getMapInterface()->isInSkippableSection() &&
+                              ui->getHUD()->getSkipClickRect().contains(mouse->getPos());
     }
 
     void onCapturedMouseMove() override {
@@ -138,7 +142,7 @@ class HUD::SeekArea final : public CBaseUIElement {
         const u32 seek_to_ms =
             static_cast<u32>(std::round(percent * (f64)(pf->getStartTimePlayable() + pf->getLengthPlayable())));
 
-        if(flags::has<MouseButtonFlags::MF_LEFT>(buttons) &&
+        if(flags::has<MouseButtonFlags::MF_LEFT>(buttons) && !this->bOnSkipButton &&
            (mousePosX != this->fPrevSeekMousePosX || !cv::scrubbing_smooth.getBool())) {
             this->fPrevSeekMousePosX = mousePosX;
 
@@ -153,6 +157,7 @@ class HUD::SeekArea final : public CBaseUIElement {
 
    private:
     f32 fPrevSeekMousePosX{-1.f};
+    bool bOnSkipButton{false};
 };
 
 void HUD::updateInput(CBaseUIEventCtx &c) {

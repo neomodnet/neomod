@@ -412,6 +412,12 @@ void AboutScreen::buildChangelog() {
         R"(- Improved loading speed of maps with many sliders)",
         R"(- Improved rendering performance of heavily self-overlapping sliders)",
         R"(- Leaderboard scores now always show the effective AR/OD (with the speed applied), locked or not)",
+        R"(- Replays:)",
+        R"(  - Fixed skippable-section looping)",
+        R"(  - Fixed the skip button seeking near the end instead of skipping)",
+        R"(  - Fixed skipping the intro of osu!stable replays)",
+        R"(  - Fixed health draining over skipped sections)",
+        R"(  - Fixed seeking playing slider tick and combo break sounds)",
         R"(- Updated updater so that it only updates updated files)",
         R"(- Web: Added support for HiDPI screens on Firefox and Safari)",
     };

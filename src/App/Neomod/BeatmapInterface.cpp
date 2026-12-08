@@ -1303,7 +1303,7 @@ void BeatmapInterface::onComboBreak() {
     if((this->bIsFirstMissSound && osu->getScore()->getCombo() > 0) ||
        osu->getScore()->getCombo() > cv::combobreak_sound_combo.getInt()) {
         this->bIsFirstMissSound = false;
-        soundEngine->play(this->getSkin()->s_combobreak);
+        if(!this->bWasSeekFrame) soundEngine->play(this->getSkin()->s_combobreak);
     }
 }
 
@@ -1376,7 +1376,7 @@ void BeatmapInterface::playHitSound(DatabaseBeatmapTypes::HITSAMPLE_BITS samples
 
 void BeatmapInterface::playSliderTickSound(DatabaseBeatmapTypes::HITSAMPLE_BITS samples, vec2 rawPos, i32 timeMS) {
     const Skin *skin = this->getSkin();
-    if(!skin) return;
+    if(this->bWasSeekFrame || !skin) return;
     HitSoundUtils::playSliderTick(*skin,
                                   HitSoundUtils::resolveSliderTick(samples, hitSoundContext(*this, *skin, timeMS)),
                                   soundPanAt(*this, rawPos));
@@ -2297,8 +2297,8 @@ void BeatmapInterface::update2() {
         (!this->bSkipScheduled && !this->bClickedSkipButton) &&
         // skipping is possible, and
         (this->bIsInSkippableSection && !this->bIsPaused && !ui->getVolumeOverlay()->isBusy()) &&
-        // any gameplay-relevant key is down, and
-        (this->isClickHeld() || mouse->isLeftDown()) &&
+        // a gameplay key (not a watched replay's) or the mouse button is down, and
+        ((!this->isWatching() && this->isClickHeld()) || mouse->isLeftDown()) &&
         // mouse is inside skip click rect
         (ui->getHUD()->getSkipClickRect().contains(mouse->getPos()))  //
     ) {

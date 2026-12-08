@@ -2258,6 +2258,7 @@ void GameplayJudge::update(f64 frameTimeSecs) {
     }
 
     // empty section detection
+    const bool wasInSkippableSection = this->bIsInSkippableSection;
     {
         const i32 legacyOffset = (this->iPreviousHitObjectTime < this->hitobjects.clickTimes[0] ? 0 : 1000);  // Mc
         const i32 nextHitObjectDelta = this->iNextHitObjectTime - this->iCurMusicPos;
@@ -2293,7 +2294,8 @@ void GameplayJudge::update(f64 frameTimeSecs) {
 
     // hp drain & failing
     // handle constant drain
-    if(this->fDrainRate > 0.0 && !this->bInBreak && !this->bIsInSkippableSection) {
+    // a step out of a skippable section doesn't drain either, since a replay steps over a skip in one frame
+    if(this->fDrainRate > 0.0 && !this->bInBreak && !this->bIsInSkippableSection && !wasInSkippableSection) {
         // special case: break drain edge cases
         bool drainAfterLastHitobjectBeforeBreakStart = (this->getMapVersion() < 8);
 

@@ -108,18 +108,25 @@ std::vector<Frame> get_frames(std::span<const u8> replay_data) {
     std::vector<Frame> replay_frames;
 
     i32 cur_music_pos = 0;
+    u32 num_entries = 0;
     std::string pending;  // partial frame entry carried across chunk boundaries
-    const auto parse_entry = [&cur_music_pos, &replay_frames](std::string_view frame_str) {
+    const auto parse_entry = [&cur_music_pos, &num_entries, &replay_frames](std::string_view frame_str) {
         Frame frame;
         if(!Parsing::parse(frame_str, &frame.milliseconds_since_last_frame, '|', &frame.x, '|', &frame.y, '|',
                            &frame.key_flags))
             return;
+        if(frame.milliseconds_since_last_frame == -12345) return;
 
-        if(frame.milliseconds_since_last_frame != -12345) {
-            cur_music_pos += frame.milliseconds_since_last_frame;
-            frame.cur_music_pos = cur_music_pos;
-            replay_frames.push_back(frame);
-        }
+        cur_music_pos += frame.milliseconds_since_last_frame;
+
+        // the two leading (256, -500) frames only mark the start and the skip boundary, and playback needs time order
+        const bool marker = num_entries++ < 2 && frame.x == 256.f && frame.y == -500.f;
+        const i32 last_music_pos = replay_frames.empty() ? 0 : replay_frames.back().cur_music_pos;
+        if(marker || (!replay_frames.empty() && cur_music_pos < last_music_pos)) return;
+
+        frame.milliseconds_since_last_frame = cur_music_pos - last_music_pos;
+        frame.cur_music_pos = cur_music_pos;
+        replay_frames.push_back(frame);
     };
 
     // parse the complete (comma-terminated) frame entries of each chunk as they arrive
