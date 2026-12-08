@@ -57,6 +57,11 @@ class CBaseUISlider : public CBaseUIElement {
         return this;
     }
 
+    CBaseUISlider *setOutlineColor(Color outlineColor) {
+        this->outlineColor = outlineColor;
+        return this;
+    }
+
     // callbacks, either void or with ourself as the argument
     using SliderChangeCallback = SA::delegate<void(CBaseUISlider *)>;
     CBaseUISlider *setChangeCallback(const SliderChangeCallback &changeCallback) {
@@ -82,12 +87,17 @@ class CBaseUISlider : public CBaseUIElement {
         return this;
     }
     CBaseUISlider *setValue(float value, bool animate = true, bool call_callback = true);
+    CBaseUISlider *setInitialValue(float value);
+
     inline float getFloat() const { return this->fCurValue; }
     inline int getInt() const { return (int)this->fCurValue; }
     inline bool getBool() const { return (bool)this->fCurValue; }
     inline float getMax() const { return this->fMaxValue; }
     inline float getMin() const { return this->fMinValue; }
     float getPercent() const;
+
+    inline int getLineOutlineSize() const { return this->iLineOutlineSize; }
+    inline Color getLineOutlineColor() const { return this->outlineColor; }
 
     // TODO: DEPRECATED, don't use this function anymore, use setChangeCallback() instead
     bool hasChanged();

@@ -78,6 +78,18 @@ struct alignas(u32) Color {
         return static_cast<T>(static_cast<float>(this->a) / 255.0f);
     }
 
+    constexpr Color& setR(Colors::Numeric auto r) {
+        this->r = Colors::to_byte(r);
+        return *this;
+    }
+    constexpr Color& setG(Colors::Numeric auto g) {
+        this->g = Colors::to_byte(g);
+        return *this;
+    }
+    constexpr Color& setB(Colors::Numeric auto b) {
+        this->b = Colors::to_byte(b);
+        return *this;
+    }
     constexpr Color& setA(Colors::Numeric auto a) {
         // written as a whole word: a byte store stalls the next read of the whole color
         constexpr int shift = std::endian::native == std::endian::little ? 24 : 0;
@@ -138,9 +150,18 @@ constexpr Color scale(Color color, float factor) {
 
 constexpr Color invert(Color color) { return argb(color.a, 255 - color.r, 255 - color.g, 255 - color.b); }
 
+constexpr Color multiply(Color color1, Color color2) {
+    return rgb(color1.Rf() * color2.Rf(), color1.Gf() * color2.Gf(), color1.Bf() * color2.Bf());
+}
+
 constexpr Color add(Color color1, Color color2) {
     return rgb(clamp(color1.Rf() + color2.Rf(), 0.0f, 1.0f), clamp(color1.Gf() + color2.Gf(), 0.0f, 1.0f),
                clamp(color1.Bf() + color2.Bf(), 0.0f, 1.0f));
+}
+
+constexpr Color subtract(Color color1, Color color2) {
+    return rgb(clamp(color1.Rf() - color2.Rf(), 0.0f, 1.0f), clamp(color1.Gf() - color2.Gf(), 0.0f, 1.0f),
+               clamp(color1.Bf() - color2.Bf(), 0.0f, 1.0f));
 }
 
 inline constexpr Color BLACK{rgb(0x000000)};

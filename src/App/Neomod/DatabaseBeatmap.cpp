@@ -582,6 +582,10 @@ MapOverrides DatabaseBeatmap::get_overrides() const {
             .nb_spinners = static_cast<u16>(this->iNumSpinners)};
 }
 
+TIMING_INFO DatabaseBeatmap::getTimingInfoForTime(i32 positionMS) const {
+    return this->timingpoints.getTimingInfo(positionMS);
+}
+
 namespace neomod::BPMCalc {
 
 template <typename T>

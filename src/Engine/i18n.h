@@ -40,6 +40,7 @@ consteval int string_index(std::string_view s) {
 
 void load(std::string_view locale);
 Mc::cstr_view translate(int index, Mc::cstr_view original);
+Mc::cstr_view translate_plural(int index, Mc::cstr_view singular, Mc::cstr_view plural, int n);
 
 std::span<const Language> get_available_languages();
 // the language load() resolved its locale to (English if it matched none)

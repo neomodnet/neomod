@@ -14,6 +14,7 @@ struct Bind final {
     ConVar *cvar;
 
     [[nodiscard]] bool isDefault() const;
+    [[nodiscard]] SCANCODE getDefault() const;
     [[nodiscard]] SCANCODE get() const;
 
     void reset();

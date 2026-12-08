@@ -88,6 +88,8 @@ class Mouse final : public InputDevice {
     [[nodiscard]] constexpr forceinline vec2 getRealPos() const { return this->vPosWithoutOffsets; }
     [[nodiscard]] constexpr forceinline vec2 getRawDelta() const { return this->vRawDelta; }
 
+    [[nodiscard]] constexpr forceinline float getSensitivity() const { return this->fSensitivity; }
+
     // button state accessors
     [[nodiscard]] constexpr forceinline bool isLeftDown() const {
         return flags::has<MouseButtonFlags::MF_LEFT>(this->buttonsHeldMask);
@@ -97,6 +99,12 @@ class Mouse final : public InputDevice {
     }
     [[nodiscard]] constexpr forceinline bool isRightDown() const {
         return flags::has<MouseButtonFlags::MF_RIGHT>(this->buttonsHeldMask);
+    }
+    [[nodiscard]] constexpr forceinline bool isButton4Down() const {
+        return flags::has<MouseButtonFlags::MF_X1>(this->buttonsHeldMask);
+    }
+    [[nodiscard]] constexpr forceinline bool isButton5Down() const {
+        return flags::has<MouseButtonFlags::MF_X2>(this->buttonsHeldMask);
     }
     [[nodiscard]] constexpr forceinline MouseButtonFlags getHeldButtons() const { return this->buttonsHeldMask; }
 

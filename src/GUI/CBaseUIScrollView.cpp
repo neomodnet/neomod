@@ -884,6 +884,10 @@ CBaseUIScrollView *CBaseUIScrollView::setScrollSize(dvec2 scrollSize) {
 
 void CBaseUIScrollView::scrollToLeft() { this->scrollToX(0); }
 
+void CBaseUIScrollView::scrollToRight() { this->scrollToX(-this->vScrollSize.x); }
+
+void CBaseUIScrollView::scrollToBottom() { this->scrollToY(-this->vScrollSize.y); }
+
 void CBaseUIScrollView::scrollToTop() { this->scrollToY(0); }
 
 void CBaseUIScrollView::onMouseDownOutside(MouseButtonFlags /*buttons*/) { this->container.stealFocus(); }

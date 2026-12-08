@@ -1589,6 +1589,12 @@ f32 GameplayJudge::getRawARForSpeedMultiplier() const {
                                             GameRules::getMaxApproachTime());
 }
 
+f32 GameplayJudge::getConstantApproachRateForSpeedMultiplier() const {
+    return GameRules::mapDifficultyRangeInv((f32)this->getRawApproachTime() * this->getSpeedMultiplier(),
+                                            GameRules::getMinApproachTime(), GameRules::getMidApproachTime(),
+                                            GameRules::getMaxApproachTime());
+}
+
 f32 GameplayJudge::getOverallDifficultyForSpeedMultiplier() const {
     return GameRules::mapDifficultyRangeInv((f32)this->getHitWindow300() * (1.0f / this->getSpeedMultiplier()),
                                             GameRules::MIN_HITWINDOW_300, GameRules::MID_HITWINDOW_300,
@@ -1597,6 +1603,12 @@ f32 GameplayJudge::getOverallDifficultyForSpeedMultiplier() const {
 
 f32 GameplayJudge::getRawODForSpeedMultiplier() const {
     return GameRules::mapDifficultyRangeInv((f32)this->getRawHitWindow300() * (1.0f / this->getSpeedMultiplier()),
+                                            GameRules::MIN_HITWINDOW_300, GameRules::MID_HITWINDOW_300,
+                                            GameRules::MAX_HITWINDOW_300);
+}
+
+f32 GameplayJudge::getConstantOverallDifficultyForSpeedMultiplier() const {
+    return GameRules::mapDifficultyRangeInv((f32)this->getRawHitWindow300() * this->getSpeedMultiplier(),
                                             GameRules::MIN_HITWINDOW_300, GameRules::MID_HITWINDOW_300,
                                             GameRules::MAX_HITWINDOW_300);
 }

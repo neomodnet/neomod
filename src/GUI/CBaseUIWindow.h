@@ -31,13 +31,39 @@ class CBaseUIWindow : public CBaseUIElement {
 
     // set
     CBaseUIWindow *setSizeToContent(int horizontalBorderSize = 1, int verticalBorderSize = 1);
+    CBaseUIWindow *setTitleBarHeight(int height) {
+        this->iTitleBarHeight = height;
+        this->updateTitleBarMetrics();
+        return this;
+    }
     CBaseUIWindow *setTitle(std::string text);
+    CBaseUIWindow *setTitleFont(McFont *titleFont) {
+        this->titleFont = titleFont;
+        this->updateTitleBarMetrics();
+        return this;
+    }
+    CBaseUIWindow *setResizeLimit(int maxWidth, int maxHeight) {
+        this->vResizeLimit = vec2(maxWidth, maxHeight);
+        return this;
+    }
+    CBaseUIWindow *setResizeable(bool resizeable) {
+        this->bResizeable = resizeable;
+        return this;
+    }
+    CBaseUIWindow *setDrawTitleBarLine(bool drawTitleBarLine) {
+        this->bDrawTitleBarLine = drawTitleBarLine;
+        return this;
+    }
     CBaseUIWindow *setDrawFrame(bool drawFrame) {
         this->bDrawFrame = drawFrame;
         return this;
     }
     CBaseUIWindow *setDrawBackground(bool drawBackground) {
         this->bDrawBackground = drawBackground;
+        return this;
+    }
+    CBaseUIWindow *setRoundedRectangle(bool roundedRectangle) {
+        this->bRoundedRectangle = roundedRectangle;
         return this;
     }
 
@@ -49,11 +75,27 @@ class CBaseUIWindow : public CBaseUIElement {
         this->frameColor = frameColor;
         return this;
     }
+    CBaseUIWindow *setFrameBrightColor(Color frameBrightColor) {
+        this->frameBrightColor = frameBrightColor;
+        return this;
+    }
+    CBaseUIWindow *setFrameDarkColor(Color frameDarkColor) {
+        this->frameDarkColor = frameDarkColor;
+        return this;
+    }
+    CBaseUIWindow *setTitleColor(Color titleColor) {
+        this->titleColor = titleColor;
+        return this;
+    }
 
     // get
     bool isBusy() override;
     bool isActive() override;
+    [[nodiscard]] inline bool isMoving() const { return this->bMoving; }
+    [[nodiscard]] inline bool isResizing() const { return this->bResizing; }
     [[nodiscard]] inline CBaseUIContainer *getContainer() const { return this->container.get(); }
+    [[nodiscard]] inline CBaseUIContainer *getTitleBarContainer() const { return this->titleBarContainer.get(); }
+    inline int getTitleBarHeight() { return this->iTitleBarHeight; }
 
     // events
     void onMouseDownInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
@@ -80,6 +122,8 @@ class CBaseUIWindow : public CBaseUIElement {
     void updateWindowLogic();
 
     virtual void onClosed() { ; }
+
+    inline CBaseUIButton *getCloseButton() { return this->closeButton; }
 
    private:
     // title bar

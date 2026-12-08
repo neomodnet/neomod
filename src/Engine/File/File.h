@@ -79,6 +79,9 @@ class File {
     std::string readLine();
     std::string readToString();
 
+    // returns actual amount read
+    uSz readBytes(uSz start, uSz amount, std::unique_ptr<u8[]> &out);
+
     // WARNING: this is NOT a null-terminated string! DO NOT USE THIS with UString/std::string!
     const std::unique_ptr<u8[]> &readFile();
 

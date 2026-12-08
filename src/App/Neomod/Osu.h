@@ -183,6 +183,7 @@ class Osu final : public App, public MouseListener, public TouchListener {
     [[nodiscard]] inline PreviewTrackManager *getPreviewTrackManager() const { return this->previewTrackManager.get(); }
     [[nodiscard]] inline MapExporter::Queue *getMapExports() const { return this->mapExports.get(); }
     [[nodiscard]] inline BeatmapInstaller *getBeatmapInstaller() const { return this->beatmapInstaller.get(); }
+    [[nodiscard]] inline RenderTarget *getBackBuffer() const { return this->backBuffer; }
     [[nodiscard]] inline RenderTarget *getPlayfieldBuffer() const { return this->playfieldBuffer; }
     [[nodiscard]] inline RenderTarget *getSliderFrameBuffer() const { return this->sliderFrameBuffer; }
     [[nodiscard]] inline RenderTarget *getMainMenuFramebuffer() const {

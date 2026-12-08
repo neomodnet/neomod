@@ -35,6 +35,10 @@ NOCOPY_NOMOVE(OpenGLSync)
                                   uint64_t timeoutNs);  // wait for a specific sync object to be reached
     void deleteSyncObject(GLsync syncObject);           // delete a sync object
     void setMaxFramesInFlight(int maxFrames);           // set maximum frames in flight (default: 2)
+    // get current maximum frames in flight
+    [[nodiscard]] int getMaxFramesInFlight() const { return this->iMaxFramesInFlight; }
+    // get actual frames in flight
+    [[nodiscard]] int getCurrentFramesInFlight() const { return this->frameSyncQueue.size(); }
     // clean up expired sync objects and limit frames in flight
     void manageFrameSyncQueue(bool forceWait = false);
 

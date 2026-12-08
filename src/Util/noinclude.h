@@ -29,6 +29,8 @@
 #define PI_F static_cast<float>(PI)
 #define PIOVER180_F static_cast<float>(PIOVER180)
 
+inline bool isInt(float f) { return (f == static_cast<float>(static_cast<int>(f))); }
+
 // not copy or move constructable/assignable
 // purely for clarifying intent
 #define NOCOPY_NOMOVE(classname__)                        \

@@ -41,6 +41,7 @@ class WrappedText final : public CBaseUIContainer {
 std::string getCurrentTip();
 
 void cycleTip(int addIndex);
+void cycleToPreviousTip();
 void cycleToNextTip();
 
 }  // namespace neomod::mainmenu

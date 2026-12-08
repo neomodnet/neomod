@@ -94,6 +94,8 @@ class RankingScreenIndexLabel final : public CBaseUILabel {
 
     void setVisible2(bool visible2) { this->bVisible2 = visible2; }
 
+    [[nodiscard]] inline bool isVisible2() const { return this->bVisible2; }
+
    private:
     bool bVisible2;
 };
@@ -112,6 +114,8 @@ class RankingScreenBottomElement final : public CBaseUILabel {
     }
 
     void setVisible2(bool visible2) { this->bVisible2 = visible2; }
+
+    [[nodiscard]] inline bool isVisible2() const { return this->bVisible2; }
 
    private:
     bool bVisible2;
@@ -250,6 +254,8 @@ struct RankingScreen::RankingScreenImpl {
         this->fUnstableRate = 0.0f;
         this->fHitErrorAvgMin = 0.0f;
         this->fHitErrorAvgMax = 0.0f;
+
+        this->bIsUnranked = false;
     }
     CBaseUIScrollView *rankings;
 
@@ -286,6 +292,7 @@ struct RankingScreen::RankingScreenImpl {
 
     // custom
     FinishedScore storedScore;
+    bool bIsUnranked;
     bool songInfoPending{false};  // the score's map wasn't in the database yet (a play's changed file)
 };
 
@@ -498,6 +505,9 @@ void RankingScreen::setScore(const FinishedScore &newscore) {
     m_impl->songInfo->setFromBeatmap(map);
     m_impl->songInfoPending = map == nullptr;
 
+    // @PPV3: update m_score.ppv3_score, this->score.ppv3_aim_stars, this->score.ppv3_speed_stars,
+    //        m_fHitErrorAvgMin, m_impl->fHitErrorAvgMax, m_impl->fUnstableRate
+
     // a score named PACKAGE_NAME was just played by autoplay
     bool is_same_player = sc.playerName == BanchoState::get_username() || sc.playerName == PACKAGE_NAME;
     m_impl->retry_btn->bVisible2 = is_same_player && !BanchoState::is_in_a_multi_room();
@@ -514,6 +524,7 @@ void RankingScreen::setScore(const FinishedScore &newscore) {
     }
 
     m_impl->watch_btn->bVisible2 = !BanchoState::is_in_a_multi_room();
+    m_impl->bIsUnranked = false;
 
     struct tm tm;
     std::time_t timestamp = sc.unix_timestamp;

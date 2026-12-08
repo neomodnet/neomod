@@ -38,6 +38,7 @@ class RenderTarget : public Resource {
         this->vPos.y = y;
     }
     void setPos(vec2 pos) { this->vPos = pos; }
+    void setClearColor(Color clearColor) { this->clearColor = clearColor; }
 
     // get
     [[nodiscard]] float getWidth() const { return this->vSize.x; }

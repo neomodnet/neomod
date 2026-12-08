@@ -21,3 +21,4 @@ UIScreen* UIOverlay::getParent() {
     return this->parent;
 }
 
+void UIOverlay::setParent(UIScreen* parent) { this->parent = parent; }

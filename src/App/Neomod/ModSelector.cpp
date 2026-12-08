@@ -366,10 +366,11 @@ ModSelector::ModSelector() : UIScreen() {
 void ModSelector::updateButtons(bool initial) {
     using SkinImageGetter = UIModSelectorModButton::SkinImageGetter;
     static auto setGridModbtn = [](UIModSelectorModButton *modButton, int state, bool initialState, ConVar *modCvar,
-                                   std::string_view tooltipText,
+                                   std::string modName, std::string_view tooltipText,
                                    SkinImageGetter skinImageGetter) -> UIModSelectorModButton * {
         if(modButton != nullptr) {
-            modButton->setState(state, initialState, modCvar, tooltipText, std::move(skinImageGetter));
+            modButton->setState(state, initialState, modCvar, std::move(modName), tooltipText,
+                                std::move(skinImageGetter));
             modButton->setVisible(true);
         }
 
@@ -379,21 +380,22 @@ void ModSelector::updateButtons(bool initial) {
 #define MKIMGGETR(sipmr) SA::MakeDelegate([](const Skin *skin) -> const SkinImage * { return &(skin->*&Skin::sipmr); })
 
     this->modButtonEZ = setGridModbtn(
-        this->getGridButton(EZ_POS), 0, initial && osu->getModEZ(), &cv::mod_easy,
+        this->getGridButton(EZ_POS), 0, initial && osu->getModEZ(), &cv::mod_easy, "ez",
         _("Reduces overall difficulty - larger circles, more forgiving HP drain, less accuracy required."),
         MKIMGGETR(i_modselect_ez));
     this->modButtonNF =
-        setGridModbtn(this->getGridButton(NF_POS), 0, initial && osu->getModNF(), &cv::mod_nofail,
+        setGridModbtn(this->getGridButton(NF_POS), 0, initial && osu->getModNF(), &cv::mod_nofail, "nf",
                       _("You can't fail. No matter what.\nNOTE: To disable drain completely:\nOptions > Gameplay > "
                         "Mechanics > \"Disable HP Drain\"."),
                       MKIMGGETR(i_modselect_nf));
 
     this->modButtonHR = setGridModbtn(this->getGridButton(HR_POS), 0, initial && osu->getModHR(), &cv::mod_hardrock,
-                                      _("Everything just got a bit harder..."), MKIMGGETR(i_modselect_hr));
-    this->modButtonSDPF = setGridModbtn(this->getGridButton(SDPF_POS), 0, initial && osu->getModSD(),
-                                        &cv::mod_suddendeath, _("Miss a note and fail."), MKIMGGETR(i_modselect_sd));
-    setGridModbtn(this->getGridButton(SDPF_POS), 1, initial && osu->getModSS(), &cv::mod_perfect, _("SS or quit."),
-                  MKIMGGETR(i_modselect_pf));
+                                      "hr", _("Everything just got a bit harder..."), MKIMGGETR(i_modselect_hr));
+    this->modButtonSDPF =
+        setGridModbtn(this->getGridButton(SDPF_POS), 0, initial && osu->getModSD(), &cv::mod_suddendeath, "sd",
+                      _("Miss a note and fail."), MKIMGGETR(i_modselect_sd));
+    setGridModbtn(this->getGridButton(SDPF_POS), 1, initial && osu->getModSS(), &cv::mod_perfect, "ss",
+                  _("SS or quit."), MKIMGGETR(i_modselect_pf));
 
     {
         const bool nce = cv::nightcore_enjoyer.getBool();
@@ -401,6 +403,7 @@ void ModSelector::updateButtons(bool initial) {
         // TRANSLATORS: Half Time tooltips. "Less zoom." means the song plays slower (not a camera zoom).
         // "A E S T H E T I C" is a vaporwave aesthetic meme, shown instead when Nightcore enjoyer mode is on.
         std::string_view HTTooltip     = nce ? _("A E S T H E T I C") : _("Less zoom.");
+        std::string_view HTName        = nce ? "dc"                : "ht";
         const SkinImageGetter HTMember = nce ?
                                          MKIMGGETR(i_modselect_dc) :
                                          MKIMGGETR(i_modselect_ht);
@@ -408,38 +411,40 @@ void ModSelector::updateButtons(bool initial) {
         // TRANSLATORS: Double Time tooltips. "Zoooooooooom." is the sound of going fast (not a camera zoom).
         // "uguuuuuuuu" is an anime-style meme sound, shown instead when Nightcore enjoyer mode is on.
         std::string_view DTTooltip     = nce ? _("uguuuuuuuu")     : _("Zoooooooooom.");
+        std::string_view DTName        = nce ? "nc"             : "dt";
         const SkinImageGetter DTMember = nce ?
                                          MKIMGGETR(i_modselect_nc) :
                                          MKIMGGETR(i_modselect_dt);
         // clang-format on
         this->modButtonHT = setGridModbtn(this->getGridButton(HT_POS), 0, initial && cv::mod_halftime_dummy.getBool(),
-                                          &cv::mod_halftime_dummy, HTTooltip, HTMember);
+                                          &cv::mod_halftime_dummy, std::string{HTName}, HTTooltip, HTMember);
         this->modButtonDT = setGridModbtn(this->getGridButton(DT_POS), 0, initial && cv::mod_doubletime_dummy.getBool(),
-                                          &cv::mod_doubletime_dummy, DTTooltip, DTMember);
+                                          &cv::mod_doubletime_dummy, std::string{DTName}, DTTooltip, DTMember);
     }
 
-    this->modButtonHD = setGridModbtn(this->getGridButton(HD_POS), 0, initial && osu->getModHD(), &cv::mod_hidden,
+    this->modButtonHD = setGridModbtn(this->getGridButton(HD_POS), 0, initial && osu->getModHD(), &cv::mod_hidden, "hd",
                                       _("Play with no approach circles and fading notes for a slight score advantage."),
                                       MKIMGGETR(i_modselect_hd));
 
     this->modButtonFL = setGridModbtn(this->getGridButton(FL_POS), 0, initial && osu->getModFlashlight(),
-                                      &cv::mod_flashlight, _("Restricted view area."), MKIMGGETR(i_modselect_fl));
+                                      &cv::mod_flashlight, "fl", _("Restricted view area."), MKIMGGETR(i_modselect_fl));
 
     this->modButtonRX =
-        setGridModbtn(this->getGridButton(RX_POS), 0, initial && osu->getModRelax(), &cv::mod_relax,
+        setGridModbtn(this->getGridButton(RX_POS), 0, initial && osu->getModRelax(), &cv::mod_relax, "relax",
                       _("You don't need to click.\nGive your clicking/tapping fingers a break from the heat of "
                         "things.\n** UNRANKED **"),
                       MKIMGGETR(i_modselect_rx));
     this->modButtonAP = setGridModbtn(
-        this->getGridButton(AP_POS), 0, initial && osu->getModAutopilot(), &cv::mod_autopilot,
+        this->getGridButton(AP_POS), 0, initial && osu->getModAutopilot(), &cv::mod_autopilot, "autopilot",
         _("Automatic cursor movement - just follow the rhythm.\n** UNRANKED **"), MKIMGGETR(i_modselect_ap));
-    this->modButtonSO = setGridModbtn(this->getGridButton(SO_POS), 0, initial && osu->getModSpunout(), &cv::mod_spunout,
-                                      _("Spinners will be automatically completed."), MKIMGGETR(i_modselect_so));
+    this->modButtonSO =
+        setGridModbtn(this->getGridButton(SO_POS), 0, initial && osu->getModSpunout(), &cv::mod_spunout, "spunout",
+                      _("Spinners will be automatically completed."), MKIMGGETR(i_modselect_so));
     this->modButtonAUTO =
-        setGridModbtn(this->getGridButton(AUTO_POS), 0, initial && osu->getModAuto(), &cv::mod_autoplay,
+        setGridModbtn(this->getGridButton(AUTO_POS), 0, initial && osu->getModAuto(), &cv::mod_autoplay, "auto",
                       _("Watch a perfect automated play through the song."), MKIMGGETR(i_modselect_auto));
     this->modButtonSV2 =
-        setGridModbtn(this->getGridButton(SV2_POS), 0, initial && osu->getModScorev2(), &cv::mod_scorev2,
+        setGridModbtn(this->getGridButton(SV2_POS), 0, initial && osu->getModScorev2(), &cv::mod_scorev2, "v2",
                       _("Try the future scoring system.\n** UNRANKED **"), MKIMGGETR(i_modselect_sv2));
 
     const bool isMulti = BanchoState::is_in_a_multi_room();

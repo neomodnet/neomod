@@ -346,6 +346,8 @@ class ConVar {
     [[nodiscard]] forceinline uint16_t getFlags() const { return this->iFlags; }
     [[nodiscard]] forceinline bool canHaveValue() const { return this->bCanHaveValue; }
 
+    [[nodiscard]] bool hasSingleArgCallback() const;
+
     [[nodiscard]] inline bool isFlagSet(uint16_t flag) const { return ((this->iFlags & flag) == flag); }
     [[nodiscard]] inline bool isDefault() const {
         assert(McThread::is_main_thread() && "convars belong to the main thread");

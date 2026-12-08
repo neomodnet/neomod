@@ -252,6 +252,7 @@ class Database final {
 
     mutable Sync::shared_mutex star_ratings_mtx;
     Hash::flat::map<MD5Hash, std::unique_ptr<StarPrecalc::SRArray>> star_ratings;
+    [[nodiscard]] f32 get_star_rating(const MD5Hash &hash, ModFlags flags, f32 speed) const;
 
     // this copies neosu_maps.db and neosu_scores.db to
     // neomod_ prefixed equivalents, if neomod_*.db equivalents don't already exist

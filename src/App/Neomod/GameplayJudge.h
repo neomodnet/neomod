@@ -139,8 +139,10 @@ class GameplayJudge final {
     [[nodiscard]] f64 getHitWindow50() const;
     [[nodiscard]] f32 getApproachRateForSpeedMultiplier() const;
     [[nodiscard]] f32 getRawARForSpeedMultiplier() const;
+    [[nodiscard]] f32 getConstantApproachRateForSpeedMultiplier() const;
     [[nodiscard]] f32 getOverallDifficultyForSpeedMultiplier() const;
     [[nodiscard]] f32 getRawODForSpeedMultiplier() const;
+    [[nodiscard]] f32 getConstantOverallDifficultyForSpeedMultiplier() const;
     [[nodiscard]] u32 getScoreV1DifficultyMultiplier() const;
     [[nodiscard]] LiveHitResult getHitResult(i32 delta) const;
 

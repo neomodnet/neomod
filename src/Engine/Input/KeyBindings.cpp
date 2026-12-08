@@ -1,5 +1,6 @@
 // Copyright (c) 2016, PG, All rights reserved.
 #include "KeyBindings.h"
+#include <SDL3/SDL_keyboard.h>
 
 // clang-format off
 #if defined(_WIN32)
@@ -310,6 +311,14 @@ i32 old_keycode_to_sdl_scancode(i32 key) {
     }
 
     return 0;
+}
+
+SCANCODE keycode_to_scancode(KEYCODE keycode) {
+    return SDL_GetScancodeFromKey(keycode, nullptr);
+}
+
+KEYCODE scancode_to_keycode(SCANCODE scancode) {
+    return SDL_GetKeyFromScancode((SDL_Scancode)scancode, 0, false);
 }
 
 }

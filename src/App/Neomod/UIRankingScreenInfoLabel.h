@@ -24,6 +24,7 @@ class UIRankingScreenInfoLabel final : public CBaseUIElement {
     void setPlayer(std::string_view player);
     void setDate(std::string_view date);
 
+    [[nodiscard]] f32 getMinimumWidth() const;
     [[nodiscard]] f32 getMinimumHeight() const;
 
    private:

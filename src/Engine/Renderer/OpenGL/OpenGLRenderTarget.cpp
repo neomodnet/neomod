@@ -326,4 +326,34 @@ void OpenGLRenderTarget::unbind() {
     if(this->iTextureUnitBackup != 0) glActiveTexture(GL_TEXTURE0);
 }
 
+void OpenGLRenderTarget::blitResolveFrameBufferIntoFrameBuffer(OpenGLRenderTarget *rt) {
+    if(isMultiSampled()) {
+        // HACKHACK: force disable antialiasing
+        g->setAntialiasing(false);
+
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, this->iResolveFrameBuffer);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, rt->getFrameBuffer());
+
+        glBlitFramebuffer(0, 0, (int)this->getSize().x, (int)this->getSize().y, 0, 0, (int)rt->getWidth(),
+                          (int)rt->getHeight(), GL_COLOR_BUFFER_BIT, GL_LINEAR);
+
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    }
+}
+
+void OpenGLRenderTarget::blitFrameBufferIntoFrameBuffer(OpenGLRenderTarget *rt) {
+    // HACKHACK: force disable antialiasing
+    g->setAntialiasing(false);
+
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, this->iFrameBuffer);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, rt->getFrameBuffer());
+
+    glBlitFramebuffer(0, 0, (int)this->getSize().x, (int)this->getSize().y, 0, 0, (int)rt->getWidth(),
+                      (int)rt->getHeight(), GL_COLOR_BUFFER_BIT, GL_LINEAR);
+
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+}
+
 #endif

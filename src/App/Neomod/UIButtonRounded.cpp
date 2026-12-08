@@ -8,6 +8,11 @@ UIButtonRounded::UIButtonRounded(float xPos, float yPos, float xSize, float ySiz
     : CBaseUIButton(xPos, yPos, xSize, ySize, std::move(name), std::move(text)), cornerRadius(cornerRadius) {}
 UIButtonRounded::~UIButtonRounded() = default;
 
+UIButtonRounded* UIButtonRounded::setCornerRadius(int radius) {
+    this->cornerRadius = radius;
+    return this;
+}
+
 void UIButtonRounded::drawBackground() {
     g->setColor(this->backgroundColor);
     g->fillRoundedRect((int)this->getPos().x + 1, (int)this->getPos().y + 1, (int)this->getSize().x - 1,

@@ -208,9 +208,12 @@ struct OptionsOverlayImpl final {
     void updateChoiceLabel(OptionsElement *element);
     [[nodiscard]] bool isAnyStatisticDrawn() const;
     void onSliderChange(CBaseUISlider *slider);
+    void onSliderChangeOneDecimalPlace(CBaseUISlider *slider);
     void onSliderChangeTwoDecimalPlaces(CBaseUISlider *slider);
+    void onSliderChangeOneDecimalPlaceMeters(CBaseUISlider *slider);
     void onSliderChangeInt(CBaseUISlider *slider);
     void onSliderChangeIntMS(CBaseUISlider *slider);
+    void onSliderChangeFloatMS(CBaseUISlider *slider);
     void onSliderChangePercent(CBaseUISlider *slider);
     void onFPSSliderChange(CBaseUISlider *slider);
 
@@ -757,6 +760,9 @@ class OptionsMenuKeyBindLabel final : public CBaseUILabel {
         // update text
         this->setText(labelText);
     }
+
+    void setTextColorBound(Color textColorBound) { this->textColorBound = textColorBound; }
+    void setTextColorUnbound(Color textColorUnbound) { this->textColorUnbound = textColorUnbound; }
 
    protected:
     void onMouseUpInside(MouseButtonFlags buttons) override {
@@ -3815,6 +3821,20 @@ void OptionsOverlayImpl::onFPSSliderChange(CBaseUISlider *slider) {
     }
 }
 
+void OptionsOverlayImpl::onSliderChangeOneDecimalPlace(CBaseUISlider *slider) {
+    OptionsElement *element = nullptr;
+    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
+        setFromWidget(element->cvar, std::round(slider->getFloat() * 10.0f) / 10.0f);  // round to 1 decimal place
+        if(element->baseElems.size() == 3) {
+            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
+            labelPointer->setText(element->cvar->getString());
+        }
+
+        this->onResetUpdate(element->resetButton.get());
+        DO_UPDATE_LAYOUT_CHECK(slider);
+    }
+}
+
 void OptionsOverlayImpl::onSliderChangeTwoDecimalPlaces(CBaseUISlider *slider) {
     OptionsElement *element = nullptr;
     if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
@@ -3823,6 +3843,20 @@ void OptionsOverlayImpl::onSliderChangeTwoDecimalPlaces(CBaseUISlider *slider) {
         if(element->baseElems.size() == 3) {
             auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
             labelPointer->setText(element->cvar->getString());
+        }
+
+        this->onResetUpdate(element->resetButton.get());
+        DO_UPDATE_LAYOUT_CHECK(slider);
+    }
+}
+
+void OptionsOverlayImpl::onSliderChangeOneDecimalPlaceMeters(CBaseUISlider *slider) {
+    OptionsElement *element = nullptr;
+    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
+        setFromWidget(element->cvar, std::round(slider->getFloat() * 10.0f) / 10.0f);  // round to 1 decimal place
+        if(element->baseElems.size() == 3) {
+            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
+            labelPointer->setText(fmt::format("{:.1f} m", element->cvar->getFloat()));
         }
 
         this->onResetUpdate(element->resetButton.get());
@@ -3851,6 +3885,22 @@ void OptionsOverlayImpl::onSliderChangeIntMS(CBaseUISlider *slider) {
         if(element->baseElems.size() == 3) {
             auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
             std::string text = element->cvar->getString();
+            text.append(" ms");
+            labelPointer->setText(std::move(text));
+        }
+
+        this->onResetUpdate(element->resetButton.get());
+        DO_UPDATE_LAYOUT_CHECK(slider);
+    }
+}
+
+void OptionsOverlayImpl::onSliderChangeFloatMS(CBaseUISlider *slider) {
+    OptionsElement *element = nullptr;
+    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
+        setFromWidget(element->cvar, slider->getFloat());
+        if(element->baseElems.size() == 3) {
+            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
+            std::string text = fmt::format("{}", (int)std::round(element->cvar->getFloat() * 1000.0f));
             text.append(" ms");
             labelPointer->setText(std::move(text));
         }

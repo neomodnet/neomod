@@ -121,6 +121,8 @@ class CBaseUIElement : public KeyboardListener {
     [[nodiscard]] const vec2 &getPos() const;
     [[nodiscard]] const vec2 &getSize() const;
 
+    [[nodiscard]] const McRect &getRelRect() const;
+
     [[nodiscard]] const vec2 &getRelPos() const;
     [[nodiscard]] const vec2 &getRelSize() const;
 
@@ -164,7 +166,10 @@ class CBaseUIElement : public KeyboardListener {
 
     CBaseUIElement *setRect(McRect rect);
 
+    CBaseUIElement *setRelRect(McRect rect);
+
     virtual CBaseUIElement *setVisible(bool visible);
+    virtual CBaseUIElement *setActive(bool active);
     virtual CBaseUIElement *setEnabled(bool enabled);
     virtual CBaseUIElement *setBusy(bool busy);
     virtual CBaseUIElement *setName(std::string name);

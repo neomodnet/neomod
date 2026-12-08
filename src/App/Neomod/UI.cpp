@@ -480,6 +480,13 @@ UIOverlay *UI::pushOverlay(std::unique_ptr<UIOverlay> overlay) {
     return raw;
 }
 
+bool UI::peekOverlay(UIOverlay *overlay) const {
+    if(auto it = Mc::ranges::find(this->extra_overlays, overlay); it != this->extra_overlays.end()) {
+        return true;
+    }
+    return false;
+}
+
 std::unique_ptr<UIOverlay> UI::popOverlay(UIOverlay *overlay) {
     if(auto it = Mc::ranges::find(this->extra_overlays, overlay); it != this->extra_overlays.end()) {
         std::unique_ptr<UIOverlay> overlay_out;

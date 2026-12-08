@@ -288,6 +288,22 @@ CBaseUISlider *CBaseUISlider::setValue(float value, bool animate, bool call_call
     return this;
 }
 
+CBaseUISlider *CBaseUISlider::setInitialValue(float value) {
+    this->fCurValue = Mc::clamp<float>(value, this->fMinValue, this->fMaxValue);
+    float percent = this->getPercent();
+
+    if(this->fCurValue == this->fMaxValue) percent = 1.0f;
+
+    if(!this->bHorizontal)
+        this->vBlockPos.y = (this->getSize().y - this->vBlockSize.y) * (1.0f - percent);
+    else
+        this->vBlockPos.x = (this->getSize().x - this->vBlockSize.x) * percent;
+
+    this->updateBlockPos();
+
+    return this;
+}
+
 float CBaseUISlider::getPercent() const {
     return Mc::clamp<float>((this->fCurValue - this->fMinValue) / (std::abs(this->fMaxValue - this->fMinValue)), 0.0f,
                             1.0f);

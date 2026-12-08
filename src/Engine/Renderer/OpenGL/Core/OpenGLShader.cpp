@@ -46,9 +46,12 @@ static inline void glGetObjectParameteriv_wrapper(GLuint obj, GLenum pname, GLin
 #define MCglGetInfoLog glGetShaderInfoLog
 
 #define MCglUniform1f glUniform1f
+#define MCglUniform1fv glUniform1fv
 #define MCglUniform1i glUniform1i
 #define MCglUniform2f glUniform2f
+#define MCglUniform2fv glUniform2fv
 #define MCglUniform3f glUniform3f
+#define MCglUniform3fv glUniform3fv
 #define MCglUniform4f glUniform4f
 #define MCglUniformMatrix4fv glUniformMatrix4fv
 
@@ -117,8 +120,7 @@ void OpenGLShader::disable() {
     static_cast<OpenGLInterface *>(g)->activeShader = this->activeShaderBackup;
 }
 
-void OpenGLShader::writeUniform(std::string_view name, UniformType type, const void *const data,
-                                [[maybe_unused]] u32 dataSize) {
+void OpenGLShader::writeUniform(std::string_view name, UniformType type, const void *const data, u32 dataSize) {
     if(unlikely(!this->isReady())) return;
 
     const int id = getAndCacheUniformLocation(name);
@@ -132,15 +134,24 @@ void OpenGLShader::writeUniform(std::string_view name, UniformType type, const v
         case UNI_1F:
             MCglUniform1f(id, *static_cast<const float *>(data));
             break;
+        case UNI_1FV:
+            MCglUniform1fv(id, static_cast<int>(dataSize / sizeof(float)), static_cast<const float *>(data));
+            break;
         case UNI_1I:
             MCglUniform1i(id, *static_cast<const int *>(data));
             break;
         case UNI_2F:
             MCglUniform2f(id, static_cast<const float *>(data)[0], static_cast<const float *>(data)[1]);
             break;
+        case UNI_2FV:
+            MCglUniform2fv(id, static_cast<int>(dataSize / sizeof(float) / 2), static_cast<const float *>(data));
+            break;
         case UNI_3F:
             MCglUniform3f(id, static_cast<const float *>(data)[0], static_cast<const float *>(data)[1],
                           static_cast<const float *>(data)[2]);
+            break;
+        case UNI_3FV:
+            MCglUniform3fv(id, static_cast<int>(dataSize / sizeof(float) / 3), static_cast<const float *>(data));
             break;
         case UNI_4F:
             MCglUniform4f(id, static_cast<const float *>(data)[0], static_cast<const float *>(data)[1],

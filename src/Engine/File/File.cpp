@@ -1336,6 +1336,35 @@ std::string File::readToString() {
     return "";
 }
 
+uSz File::readBytes(uSz start, uSz amount, std::unique_ptr<u8[]> &out) {
+    if(!canRead()) return 0;
+    assert(out.get() != this->vFullBuffer.get() && "can't overwrite own buffer");
+
+    if(start > this->getFileSize()) {
+        logIfCV(debug_file, "tried to read {} starting from {}, but total size is only {}", this->sFilePath, start,
+                this->getFileSize());
+        return 0;
+    }
+
+    uSz end = (start + amount);
+    if(end > this->getFileSize()) {
+        end = this->getFileSize();
+    }
+
+    const uSz toRead = end - start;
+
+    // return cached data if we have it
+    if(!!this->vFullBuffer) {
+        std::memcpy(out.get(), this->vFullBuffer.get() + start, toRead);
+        return toRead;
+    }
+
+    this->ifstream->seekg(static_cast<std::streamsize>(start), std::ios::beg);
+    this->ifstream->read(reinterpret_cast<char *>(out.get()), static_cast<std::streamsize>(toRead));
+
+    return this->ifstream->gcount();
+}
+
 const std::unique_ptr<u8[]> &File::readFile() {
     logIfCV(debug_file, "{:s} (canRead: {})", this->sFilePath, this->bReady && canRead());
 

@@ -107,13 +107,16 @@ BeatmapInterface::BeatmapInterface(MusicTrack &music) : music(music), ppv2_calc(
 
     this->fScaleFactor = 1.0f;
 
+    this->fXMultiplier = 1.0f;
     this->fNumberScale = 1.0f;
     this->fHitcircleOverlapScale = 1.0f;
     this->fRawHitcircleDiameter = 27.35f * 2.0f;
     this->fSliderFollowCircleDiameter = 0.0f;
 
     this->fAimStars = 0.0f;
+    this->fAimSliderFactor = 0.0f;
     this->fSpeedStars = 0.0f;
+    this->fSpeedNotes = 0.0f;
 
     this->bWasHREnabled = false;
     this->fPrevHitCircleDiameter = 0.0f;
@@ -1209,6 +1212,13 @@ u32 BeatmapInterface::getLengthPlayable() const {
         return this->getLength();
 }
 
+f32 BeatmapInterface::getPercentFinished() const {
+    if(f64 length = this->getLength(); length > 0.)
+        return (f64)this->getTime() / length;
+    else
+        return 0.f;
+}
+
 f32 BeatmapInterface::getPercentFinishedPlayable() const {
     if(this->bIsWaiting) {
         // (through the lead-in)
@@ -2003,6 +2013,7 @@ void BeatmapInterface::update() {
         return;
     }
 
+    // @PPV3: also calculate live ppv3
     if(ui->getHUD()->getScoringMetric() == WinCondition::PP || cv::draw_statistics_pp.getBool() ||
        cv::draw_statistics_livestars.getBool()) {
         this->ppv2_calc.update(*osu->getScore());
@@ -2753,6 +2764,12 @@ bool BeatmapInterface::isActuallyLoading() const {
     return !soundEngine->isReady() || this->music.isLoading() || this->bIsPreLoading;
 }
 
+vec2 BeatmapInterface::legacyPixels2RawPixels(vec2 coords) const {
+    // just scale
+    coords *= this->fScaleFactor;
+    return coords;
+}
+
 namespace {
 // HACKHACK: this is the worst hack possible (engine->isDrawing()), but it works
 // the problem is that the coordinate conversions are called while draw()ing and update()ing
@@ -2982,6 +2999,8 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     const f32 pp = DiffCalc::calculatePPv2(ppv2calcparams);
 
     liveScore->setStarsTomTotal(totalStars);
+    liveScore->setStarsTomAim(this->fAimStars);
+    liveScore->setStarsTomSpeed(this->fSpeedStars);
     liveScore->setPPv2(pp);
 
     // save local score, but only under certain conditions
@@ -3040,6 +3059,7 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     score.beatmap_hash = played.md5;  // NOTE: necessary for "Use Mods"
     score.replay = this->judge->replay;
 
+    // @PPV3: store ppv3 data if not already done. also double check replay is marked correctly
     score.ppv2_version = DiffCalc::PP_ALGORITHM_VERSION;
     score.ppv2_score = pp;
     score.ppv2_total_stars = totalStars;
@@ -3098,6 +3118,7 @@ void BeatmapInterface::updateHitobjectMetrics() {
     const auto &skin = this->getSkin();
 
     this->fRawHitcircleDiameter = GameRules::getRawHitCircleDiameter(this->getCS());
+    this->fXMultiplier = GameRules::getHitCircleXMultiplier();
     this->fHitcircleDiameter = GameRules::getRawHitCircleDiameter(this->getCS()) * GameRules::getHitCircleXMultiplier();
 
     this->fNumberScale = PlayfieldView::numberScale(skin, this->fRawHitcircleDiameter, this->fHitcircleDiameter);

@@ -238,6 +238,8 @@ void Graphics::setProjectionMatrix(Matrix4 &projectionMatrix) {
     m_data->bTransformUpToDate = false;
 }
 
+Matrix4 Graphics::getWorldMatrix() const { return m_data->worldTransformStack.back(); }
+Matrix4 Graphics::getProjectionMatrix() const { return m_data->projectionTransformStack.back(); }
 Matrix4 Graphics::getMVP() const { return m_data->MP; }
 
 void Graphics::push3DScene(const McRect &region) {
@@ -334,6 +336,8 @@ void Graphics::rotate3DScene(float rotx, float roty, float rotz) {
 }
 
 void Graphics::offset3DScene(float x, float y, float z) { m_data->v3dSceneOffset = vec3(x, y, z); }
+
+void Graphics::forceUpdateTransform() { this->updateTransform(); }
 
 void Graphics::updateTransform(bool force) {
     if(!m_data->bTransformUpToDate || force) {

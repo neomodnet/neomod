@@ -4,6 +4,7 @@
 #include "types.h"
 #include "SyncStoptoken.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 #include <span>
@@ -18,6 +19,7 @@ class Archive {
 
     static constexpr int COMPRESSION_STORE = 0;
     static constexpr int COMPRESSION_DEFAULT = -1;
+    static constexpr int COMPRESSION_MAX = 9;
 
     class Entry {
        public:
@@ -31,6 +33,8 @@ class Archive {
 
         // entry information
         [[nodiscard]] const std::string& getFilename() const;
+        [[nodiscard]] size_t getUncompressedSize() const;
+        [[nodiscard]] size_t getCompressedSize() const;
         [[nodiscard]] bool isDirectory() const;
         [[nodiscard]] bool isFile() const;
 
@@ -41,6 +45,7 @@ class Archive {
        private:
         std::string sFilename;
         size_t iUncompressedSize;
+        size_t iCompressedSize;
         unsigned iPermissions;
         bool bIsDirectory;
         std::vector<u8> data;  // store extracted data
@@ -63,15 +68,27 @@ class Archive {
         // get all entries at once (useful for separating files/dirs)
         std::vector<Entry> getAllEntries();
 
+        // iteration interface
+        bool hasNext();
+        Entry getCurrentEntry();
+        bool moveNext();
+
+        // convenience methods
+        Entry* findEntry(std::string_view filename);
+        bool extractAll(std::string_view outputDir, const std::vector<std::string>& ignorePaths = {},
+                        bool skipDirectories = false, const Sync::stop_token& stopToken = {});
+
        private:
         void initFromFile(const std::string& filePath);
         void initFromMemory(std::span<const u8> data);
         void cleanup();
+        [[nodiscard]] static bool isPathSafe(std::string_view path);
 
         struct archive* archive;
         std::vector<u8> vMemoryBuffer;
         bool bValid;
         bool bIterationStarted;
+        std::unique_ptr<Entry> currentEntry;
         std::string sHdrCharset;  // assumed charset for non-UTF8-flagged entry names; empty = libarchive default
     };
 
@@ -98,6 +115,7 @@ class Archive {
         bool addData(std::string_view archivePath, std::vector<u8>&& data);
 
         bool writeToFile(std::string outputPath, bool appendExtension = true, const Sync::stop_token& stopToken = {});
+        [[nodiscard]] std::vector<u8> writeToMemory(const Sync::stop_token& stopToken = {});
 
         [[nodiscard]] bool isEmpty() const { return this->pendingEntries.empty(); }
         [[nodiscard]] size_t getEntryCount() const { return this->pendingEntries.size(); }

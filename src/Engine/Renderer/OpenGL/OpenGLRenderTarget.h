@@ -22,6 +22,14 @@ class OpenGLRenderTarget final : public RenderTarget {
     void bind(unsigned int textureUnit = 0) override;
     void unbind() override;
 
+    // ILLEGAL:
+    void blitResolveFrameBufferIntoFrameBuffer(OpenGLRenderTarget *rt);
+    void blitFrameBufferIntoFrameBuffer(OpenGLRenderTarget *rt);
+    [[nodiscard]] inline unsigned int getFrameBuffer() const { return this->iFrameBuffer; }
+    [[nodiscard]] inline unsigned int getRenderTexture() const { return this->iRenderTexture; }
+    [[nodiscard]] inline unsigned int getResolveFrameBuffer() const { return this->iResolveFrameBuffer; }
+    [[nodiscard]] inline unsigned int getResolveTexture() const { return this->iResolveTexture; }
+
    protected:
     void init() override;
     void initAsync() override;

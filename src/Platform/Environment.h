@@ -140,6 +140,7 @@ class Environment {
     [[nodiscard]] inline bool isRunning() const { return m_bRunning; }
     [[nodiscard]] inline bool isRestartScheduled() const { return m_bIsRestartScheduled; }
     [[nodiscard]] inline bool isHeadless() const { return m_bHeadless; }
+    [[nodiscard]] inline Interop &getEnvInterop() { return *m_interop; }
     [[nodiscard]] inline const Mc::AppDescriptor &getAppDescriptor() const { return m_appDesc; }
 
     // files and urls this process was asked to open, oldest first: its own launch's operands, those of launches
@@ -151,6 +152,8 @@ class Environment {
     [[nodiscard]] static std::string getEnvVariable(Mc::cstr_view varToQuery, bool *isUnset = nullptr) noexcept;
     // i.e. setenv()
     static bool setEnvVariable(Mc::cstr_view varToSet, Mc::cstr_view varValue, bool overwrite = true) noexcept;
+    // i.e. unsetenv()
+    static bool unsetEnvVariable(Mc::cstr_view varToUnset) noexcept;
 
     void openURLInDefaultBrowser(std::string_view url, bool preventFocusSteal = false) noexcept;
     // opens in-memory file contents in a new browser tab, for platforms whose files the user can't reach (WASM)
@@ -186,6 +189,8 @@ class Environment {
     static bool deleteFile(Mc::cstr_view filePath) noexcept;
     [[nodiscard]] static std::vector<std::string> getFilesInFolder(std::string_view folder) noexcept;
     [[nodiscard]] static std::vector<std::string> getFoldersInFolder(std::string_view folder) noexcept;
+    [[nodiscard]] static std::vector<std::string> getEntriesInFolder(std::string_view folder) noexcept;
+    [[nodiscard]] static std::vector<std::string> getLogicalDrives() noexcept;
     // returns an absolute (i.e. fully-qualified) filesystem path
     [[nodiscard]] static std::string getFolderFromFilePath(std::string_view filepath) noexcept;
     [[nodiscard]] static std::string getFileExtensionFromFilePath(std::string_view filepath) noexcept;
@@ -256,6 +261,7 @@ class Environment {
     [[nodiscard]] const std::unordered_map<unsigned int, McRect> &getMonitors() const;
 
     [[nodiscard]] constexpr vec2 getNativeScreenSize() const { return m_vLastKnownNativeScreenSize; }
+    [[nodiscard]] McRect getDesktopRect() const;
 
     [[nodiscard]] int getDPI() const;
     [[nodiscard]] float getPixelDensity() const;  // like DPI but more annoying
@@ -287,6 +293,7 @@ class Environment {
         return flags::any<WinFlags::F_MOUSE_FOCUS | WinFlags::F_INPUT_FOCUS>(m_winflags);
     }
     [[nodiscard]] constexpr bool winMinimized() const { return flags::has<WinFlags::F_MINIMIZED>(m_winflags); }
+    [[nodiscard]] constexpr bool winMaximized() const { return flags::has<WinFlags::F_MAXIMIZED>(m_winflags); }
 
     // mouse
     [[nodiscard]] constexpr bool isCursorInWindow() const { return m_bIsCursorInsideWindow; }
@@ -312,6 +319,7 @@ class Environment {
 
     // keyboard
     [[nodiscard]] std::string scanCodeToString(SCANCODE scanCode) const;
+    [[nodiscard]] std::string keyCodeToString(KEYCODE keyCode) const;
     bool setWindowsKeyDisabled(bool disable);
     void setRawKeyboardInput(bool raw);  // enable/disable OS-level rawinput
 
@@ -329,6 +337,11 @@ class Environment {
 
     // debug
     [[nodiscard]] inline bool envDebug() const { return m_bEnvDebug; }
+
+    // platform
+    [[nodiscard]] constexpr bool isX11() const { return m_bIsX11; }
+    [[nodiscard]] constexpr bool isKMSDRM() const { return m_bIsKMSDRM; }
+    [[nodiscard]] constexpr bool isWayland() const { return m_bIsWayland; }
 
    protected:
     // arg map + monitor map live behind a pimpl so including TUs don't pay to instantiate the unordered_maps

@@ -85,6 +85,8 @@ class SkinImage final {
     [[nodiscard]] f32 getResolutionScale() const;
 
     [[nodiscard]] int getNumImages() const;
+    [[nodiscard]] f32 getFrameDuration() const;
+    [[nodiscard]] u32 getFrameNumber() const;
     [[nodiscard]] bool isMissingTexture() const;
     [[nodiscard]] bool isFromDefaultSkin() const;
 

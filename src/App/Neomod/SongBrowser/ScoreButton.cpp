@@ -49,6 +49,9 @@ inline std::string_view comboBasedSuffix(bool perfect, bool FC) { return perfect
 
 std::string ScoreButton::recentScoreIconString;
 
+u64 ScoreButton::getScoreUnixTimestamp() const { return this->storedScore->unix_timestamp; }
+u64 ScoreButton::getScoreScore() const { return this->storedScore->score; }
+
 ScoreButton::ScoreButton(UIContextMenu *contextMenu, float xPos, float yPos, float xSize, float ySize, STYLE style)
     : CBaseUIButton(xPos, yPos, xSize, ySize, "", ""),
       contextMenu(contextMenu),
@@ -678,7 +681,7 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
 
     const float accuracy = LiveScore::calculateAccuracy(sc.num300s, sc.num100s, sc.num50s, sc.numMisses) * 100.0f;
 
-    // NOTE: Allows dropped sliderends.
+    // NOTE: Allows dropped sliderends. Should fix with @PPV3
     const bool fullCombo = (sc.maxPossibleCombo > 0 && sc.numMisses == 0 && sc.numSliderBreaks == 0);
 
     this->is_friend = false;

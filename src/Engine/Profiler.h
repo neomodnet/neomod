@@ -97,6 +97,9 @@ class ProfilerNode {
     [[nodiscard]] inline ProfilerNode *getChild() const { return this->child; }
     [[nodiscard]] inline ProfilerNode *getSibling() const { return this->sibling; }
 
+    [[nodiscard]] inline double getTimeCurrentFrame() const {
+        return this->fTimeCurrentFrame;
+    }  // NOTE: this is incomplete if retrieved within engine update(), use getTimeLastFrame() instead
     [[nodiscard]] inline double getTimeLastFrame() const { return this->fTimeLastFrame; }
 
    private:
@@ -215,6 +218,7 @@ class ProfilerProfile {
     inline void endUntrackedScope(int prevUntrackedScopes) { this->iUntrackedScopes = prevUntrackedScopes; }
 
     [[nodiscard]] inline bool isEnabled() const { return (this->iEnabled != 0 || this->bEnableScheduled); }
+    [[nodiscard]] inline bool isAtRoot() const { return this->bAtRoot; }
 
     [[nodiscard]] inline int getNumGroups() const { return this->iNumGroups; }
     [[nodiscard]] inline int getNumNodes() const { return this->iNumNodes; }

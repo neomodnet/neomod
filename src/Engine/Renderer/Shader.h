@@ -18,9 +18,12 @@ class Shader : public Resource {
     virtual void disable() = 0;
 
     void setUniform1f(std::string_view name, float value);
+    void setUniform1fv(std::string_view name, int count, const float *const values);
     void setUniform1i(std::string_view name, int value);
     void setUniform2f(std::string_view name, float x, float y);
+    void setUniform2fv(std::string_view name, int count, const float *const vectors);
     void setUniform3f(std::string_view name, float x, float y, float z);
+    void setUniform3fv(std::string_view name, int count, const float *const vectors);
     void setUniform4f(std::string_view name, float x, float y, float z, float w);
     void setUniform4f(std::string_view name, Color color);
     void setUniformMatrix4fv(std::string_view name, const Matrix4 &matrix);
@@ -41,9 +44,12 @@ class Shader : public Resource {
 
     enum UniformType : unsigned char {
         UNI_1F,
+        UNI_1FV,
         UNI_1I,
         UNI_2F,
+        UNI_2FV,
         UNI_3F,
+        UNI_3FV,
         UNI_4F,
         UNI_MATRIX4FV,
     };

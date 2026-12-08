@@ -382,6 +382,16 @@ std::string InfoLabel::buildOffsetInfoString() const {
     return fmt::format("Your Offset: {:d} ms / Online Offset: {:d} ms", this->iLocalOffset, this->iOnlineOffset);
 }
 
+f32 InfoLabel::getMinimumWidth() const {
+    const f32 titleWidth = 0;
+    const f32 subTitleWidth = 0;
+    const f32 songInfoWidth = this->font->getStringWidth(this->buildSongInfoString()) * this->fSongInfoScale;
+    const f32 diffInfoWidth = this->font->getStringWidth(this->buildDiffInfoString()) * this->fDiffInfoScale;
+    const f32 offsetInfoWidth = this->font->getStringWidth(this->buildOffsetInfoString()) * this->fOffsetInfoScale;
+
+    return Mc::max({titleWidth, subTitleWidth, songInfoWidth, diffInfoWidth, offsetInfoWidth});
+}
+
 f32 InfoLabel::getMinimumHeight() const {
     const f32 titleFontHeight = this->titleFont->getHeight();
     const f32 fontHeight = this->font->getHeight();

@@ -73,6 +73,8 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     // returns true if we are actually just in the pause menu doing nothing (but NOT in "continue" screen)
     [[nodiscard]] bool isActuallyPausedAndNotSpectating() const;
 
+    [[nodiscard]] vec2 legacyPixels2RawPixels(
+        vec2 coords) const;  // only used for bounds calculations atm (just scales, nothing else)
     [[nodiscard]] vec2 pixels2OsuCoords(vec2 pixelCoords) const;  // only used for positional audio atm
     [[nodiscard]] vec2 osuCoords2Pixels(
         vec2 coords) const override;  // hitobjects should use this one (includes lots of special behaviour)
@@ -100,6 +102,9 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     [[nodiscard]] vec2 getScreenSize() const override;
 
     // hitobjects
+    [[nodiscard]] inline f32 getHitcircleXMultiplier() const {
+        return this->fXMultiplier;
+    }  // multiply osu!pixels with this to get screen pixels
     [[nodiscard]] inline f32 getHitcircleDiameter() const override { return this->fHitcircleDiameter; }
     [[nodiscard]] inline f32 getRawHitcircleDiameter() const override { return this->fRawHitcircleDiameter; }
     [[nodiscard]] inline f32 getSliderFollowCircleDiameter() const override {
@@ -115,6 +120,10 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     [[nodiscard]] inline GameplayJudge *getJudge() const { return this->judge.get(); }
 
     // score
+    [[nodiscard]] inline f32 getAimStars() const { return this->fAimStars; }
+    [[nodiscard]] inline f32 getAimSliderFactor() const { return this->fAimSliderFactor; }
+    [[nodiscard]] inline f32 getSpeedStars() const { return this->fSpeedStars; }
+    [[nodiscard]] inline f32 getSpeedNotes() const { return this->fSpeedNotes; }
     [[nodiscard]] f32 getSpeedMultiplier() const;
 
     const AsyncPPC::pp_res &getWholeMapPPInfo() const;
@@ -179,6 +188,7 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     [[nodiscard]] u32 getStartTimePlayable() const;
     [[nodiscard]] u32 getLength() const;
     [[nodiscard]] u32 getLengthPlayable() const;
+    [[nodiscard]] f32 getPercentFinished() const;
     [[nodiscard]] f32 getPercentFinishedPlayable() const;
 
     // live statistics
@@ -408,6 +418,7 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     vec2 vPlayfieldSize{0.f};
 
     // hitobject scaling (screen px)
+    f32 fXMultiplier;
     f32 fRawHitcircleDiameter{0.f};  // osu!px
     f32 fSliderFollowCircleDiameter{0.f};
     f32 fNumberScale;
@@ -428,7 +439,9 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
 
     // pp calculation buffer (only needs to be recalculated in onModUpdate(), instead of on every hit)
     f32 fAimStars;
+    f32 fAimSliderFactor;
     f32 fSpeedStars;
+    f32 fSpeedNotes;
 
     // dynamic slider vertex buffer and other recalculation checks (for live mod switching)
     f32 fPrevHitCircleDiameter;

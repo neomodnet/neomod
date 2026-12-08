@@ -35,6 +35,12 @@ class Keyboard final : public InputDevice {
     [[nodiscard]] bool isControlDown() const;
     [[nodiscard]] bool isAltDown() const;
     [[nodiscard]] bool isShiftDown() const;
+    [[nodiscard]] bool isSuperDown() const;
+
+    [[nodiscard]] bool areModsHeld(KEYMOD keymodMask) const;
+
+    // don't use KEY_ prefixed keys here, use KEYMOD_ ones!
+    [[nodiscard]] bool areModsHeld(KEYCODE keymodMask) const = delete;
 
     // typed text and IME compositions go to the text target, and the os text input (IME, on-screen keyboard) is on
     // while there is one and the window has the focus. the ui offers one every frame, with where its text is (window

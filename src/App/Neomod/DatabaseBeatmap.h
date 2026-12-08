@@ -156,6 +156,8 @@ class DatabaseBeatmap final {
 
     [[nodiscard]] inline BeatmapSet *getParentSet() const { return this->parentSet; }
 
+    [[nodiscard]] DBType::TIMING_INFO getTimingInfoForTime(i32 positionMS) const;
+
     static bool prefer_cjk_names();
 
     // raw metadata
