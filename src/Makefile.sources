@@ -253,6 +253,7 @@ neomod_SOURCES = \
 	src/App/Neomod/SpectatorScreen.cpp \
 	src/App/Neomod/Storyboard.cpp \
 	src/App/Neomod/StrainGraph.cpp \
+	src/App/Neomod/TextMarquee.cpp \
 	src/App/Neomod/ThumbnailManager.cpp \
 	src/App/Neomod/Tools/DiffCalcSuite.cpp \
 	src/App/Neomod/Tools/DiffCalcTool.cpp \
