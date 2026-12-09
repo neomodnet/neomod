@@ -43,6 +43,13 @@ constexpr f32 COLLAPSED_BAR_HEIGHT{2.f};
 constexpr f64 EXPAND_LINGER{1.5};  // after the cursor left it
 constexpr f64 EXPAND_INTRO{8.};    // after the game started, so the controls don't stay a secret
 
+// a title too long for the panel rests at its start, then scrolls left until the copy following it took its place
+constexpr f64 MARQUEE_REST{3.};
+constexpr f32 MARQUEE_SPEED{30.f};  // per second
+constexpr f32 MARQUEE_GAP{48.f};
+constexpr f32 MARQUEE_FADE{20.f};
+constexpr int MARQUEE_FADE_STEPS{5};
+
 constexpr f32 TIME_TEXT_SCALE{0.8f};
 
 std::string format_time(f64 secs) {
@@ -200,7 +207,12 @@ void NowPlaying::tick() {
     const DatabaseBeatmap *map = osu->getMapInterface()->getBeatmap();
     this->setVisible(map != nullptr);
 
-    this->title = map ? fmt::format("{} - {}", map->getArtist(), map->getTitle()) : std::string{};
+    std::string title = map ? fmt::format("{} - {}", map->getArtist(), map->getTitle()) : std::string{};
+    if(title != this->title) {
+        this->title = std::move(title);
+        this->marqueeTime = 0.;
+        this->marqueeScrollFinished = false;
+    }
 
     const f64 now = engine->getTime();
     if(this->isMouseInside() || this->seekBar->isActive()) {
@@ -218,6 +230,20 @@ void NowPlaying::tick() {
     this->pauseButton->setVisible(unrolled);
     this->nextButton->setVisible(unrolled);
     this->seekBar->setEnabled(this->expandAnim >= 1.f);
+
+    // a long title keeps scrolling while the panel is expanded, but while it's collapsed only goes around once (per
+    // song, or after the panel was expanded) before it comes to rest at its start
+    if(this->expanded) this->marqueeScrollFinished = false;
+    if(!this->marqueeScrollFinished) {
+        const f32 scale = Osu::getUIScale();
+        const f64 cycle =
+            MARQUEE_REST + (this->font->getStringWidth(this->title) + MARQUEE_GAP * scale) / (MARQUEE_SPEED * scale);
+        this->marqueeTime += engine->getFrameTime();
+        if(this->marqueeTime >= cycle) {
+            this->marqueeScrollFinished = !this->expanded;
+            this->marqueeTime = this->marqueeScrollFinished ? 0. : this->marqueeTime - cycle;
+        }
+    }
 }
 
 void NowPlaying::updateLayout() {
@@ -339,6 +365,7 @@ void NowPlaying::drawTitle() {
 
     const f32 textX = std::round(left + this->iconFont->getStringWidth(stateGlyph) * stateScale + ICON_GAP * scale);
     const f32 right = this->getPos().x + this->pinButton->getRelPos().x;
+    const f32 textWidth = this->font->getStringWidth(this->title);
     const auto drawAt = [&](f32 x, f32 alpha) {
         g->pushTransform();
         {
@@ -352,9 +379,38 @@ void NowPlaying::drawTitle() {
         g->popTransform();
     };
 
-    // a long title keeps scrolling while the panel is expanded. while collapsed, it only goes around once.
-    this->titleMarquee.draw(this->title, this->font->getStringWidth(this->title), textX, right,
-                            this->expanded ? TextMarquee::Mode::LOOP : TextMarquee::Mode::ONCE, drawAt);
+    if(textX + textWidth <= right) {
+        drawAt(textX, 1.f);
+        return;
+    }
+
+    const f32 period = textWidth + MARQUEE_GAP * scale;
+    const f32 offset =
+        this->marqueeTime < MARQUEE_REST ? 0.f : (f32)(this->marqueeTime - MARQUEE_REST) * MARQUEE_SPEED * scale;
+
+    const auto drawClipped = [&](f32 x0, f32 x1, f32 alpha) {
+        x0 = std::round(x0);
+        x1 = std::round(x1);
+        if(x1 <= x0) return;
+        g->pushClipRect(McRect(x0, this->getPos().y, x1 - x0, this->getSize().y));
+        for(const f32 x : {textX - offset, textX - offset + period}) {
+            if(x < x1 && x + textWidth > x0) drawAt(x, alpha);
+        }
+        g->popClipRect();
+    };
+
+    // rather than cutting glyphs off, the edges fade out in steps. on the left only while the title moves, and only
+    // as far as it moved (so the start of either copy doesn't pop in or out of the fade)
+    const f32 fadeRight = MARQUEE_FADE * scale;
+    const f32 fadeLeft = Mc::min({fadeRight, offset, period - offset});
+    drawClipped(textX + fadeLeft, right - fadeRight, 1.f);
+    for(int i = 0; i < MARQUEE_FADE_STEPS; i++) {
+        const f32 alpha = ((f32)i + 0.5f) / MARQUEE_FADE_STEPS;
+        const f32 from = (f32)i / MARQUEE_FADE_STEPS;
+        const f32 to = (f32)(i + 1) / MARQUEE_FADE_STEPS;
+        drawClipped(textX + fadeLeft * from, textX + fadeLeft * to, alpha);
+        drawClipped(right - fadeRight * to, right - fadeRight * from, alpha);
+    }
 }
 
 }  // namespace neomod::mainmenu

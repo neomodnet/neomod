@@ -1,7 +1,6 @@
 #pragma once
 // Copyright (c) 2016, PG, All rights reserved.
 #include "CarouselButton.h"
-#include "TextMarquee.h"
 
 class Image;
 class SongBrowser;
@@ -51,5 +50,4 @@ class SongButton : public CarouselButton {
 
    private:
     float fThumbnailFadeInTime{0.0f};
-    TextMarquee titleMarquee;
 };

@@ -1,7 +1,6 @@
 #pragma once
 // Copyright (c) 2016, PG, All rights reserved.
 #include "CBaseUIButton.h"
-#include "TextMarquee.h"
 
 class McFont;
 class DatabaseBeatmap;
@@ -61,8 +60,6 @@ class InfoLabel final : public CBaseUIButton {
 
     i32 iLocalOffset;
     i32 iOnlineOffset;
-
-    TextMarquee titleMarquee;
 
     // custom
     i32 iBeatmapId;

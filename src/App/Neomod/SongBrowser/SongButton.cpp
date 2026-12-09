@@ -140,28 +140,22 @@ void SongButton::drawTitle(float deselectedAlpha, bool forceSelectedStyle) {
     const vec2 size = this->getActualSize();
 
     const float titleScale = (size.y * this->fTitleScale) / this->font->getHeight();
-    const bool selected = this->isSelected() || forceSelectedStyle;
-    Color color = selected ? osu->getSkin()->c_song_select_active_text : osu->getSkin()->c_song_select_inactive_text;
-    if(!selected) color.setA(deselectedAlpha);
+    const bool selected = this->isSelected();
+    g->setColor((selected || forceSelectedStyle) ? osu->getSkin()->c_song_select_active_text
+                                                 : osu->getSkin()->c_song_select_inactive_text);
+    if(!(selected || forceSelectedStyle)) g->setAlpha(deselectedAlpha);
 
     const DatabaseBeatmap *map = this->getDatabaseBeatmap();
     const std::string_view title{map ? map->getTitle() : ""sv};
 
-    const auto drawAt = [&](f32 x, f32 alpha) {
-        g->setColor(Color(color).setA(color.Af() * alpha));
-        g->pushTransform();
-        {
-            g->scale(titleScale, titleScale);
-            g->translate(x, pos.y + size.y * this->fTextMarginScale + this->font->getHeight() * titleScale);
-            g->drawString(this->font, title);
-        }
-        g->popTransform();
-    };
-
-    const float right = Mc::min(pos.x + size.x, (float)osu->getVirtScreenWidth()) - size.x * 0.02f;
-    this->titleMarquee.draw(
-        title, this->font->getStringWidth(title) * titleScale, pos.x + this->fTextOffset, right,
-        this->isSelected() || this->isMouseInside() ? TextMarquee::Mode::LOOP : TextMarquee::Mode::REST, drawAt);
+    g->pushTransform();
+    {
+        g->scale(titleScale, titleScale);
+        g->translate(pos.x + this->fTextOffset,
+                     pos.y + size.y * this->fTextMarginScale + this->font->getHeight() * titleScale);
+        g->drawString(this->font, title);
+    }
+    g->popTransform();
 }
 
 void SongButton::drawSubTitle(float deselectedAlpha, bool forceSelectedStyle) {

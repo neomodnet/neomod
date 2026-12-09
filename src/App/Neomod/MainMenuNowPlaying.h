@@ -3,7 +3,6 @@
 
 #include "AnimationHandler.h"
 #include "CBaseUIContainer.h"
-#include "TextMarquee.h"
 
 #include <string>
 
@@ -45,7 +44,8 @@ class NowPlaying final : public CBaseUIContainer {
     McFont *iconFont;
 
     std::string title;
-    TextMarquee titleMarquee;
+    f64 marqueeTime{0.};        // into the title's scroll cycle
+    bool marqueeScrollFinished{false};  // resting at its start until the next song or expansion
 
     f64 expandedUntil;  // hovered, dragged or just started
     bool expanded{false};

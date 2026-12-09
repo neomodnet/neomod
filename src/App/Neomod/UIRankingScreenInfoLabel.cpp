@@ -42,18 +42,16 @@ void UIRankingScreenInfoLabel::draw() {
     const f32 fontHeight = this->font->getHeight();
 
     // draw title
-    const auto drawTitleAt = [&](f32 x, f32 alpha) {
-        g->setColor(argb(alpha, 1.f, 1.f, 1.f));
-        g->pushTransform();
-        {
-            g->scale(globalScale, globalScale);
-            g->translate(x, this->getPos().y + fontHeight * globalScale);
-            g->drawString(this->font, titleText);
-        }
-        g->popTransform();
-    };
-    this->titleMarquee.draw(titleText, this->font->getStringWidth(titleText) * globalScale, this->getPos().x,
-                            this->getPos().x + this->getSize().x, TextMarquee::Mode::LOOP, drawTitleAt);
+    g->setColor(Colors::WHITE);
+    g->pushTransform();
+    {
+        const f32 scale = globalScale;
+
+        g->scale(scale, scale);
+        g->translate(this->getPos().x, this->getPos().y + fontHeight * scale);
+        g->drawString(this->font, titleText);
+    }
+    g->popTransform();
 
     // draw subtitle
     g->setColor(Colors::WHITE);
