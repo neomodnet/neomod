@@ -21,9 +21,9 @@ macro(set_download_name dep_name version url)
     set(${_upper_dep_name}_DL_NAME "${dep_name}-${version}${_temp_ext}")
 endmacro()
 
-set(SDL3_VERSION "28e0acbbdfbd669fbfe34cf44d945196698b48d0")
+set(SDL3_VERSION "307360482c2672bf793ea581a68feaad27563c11")
 set(SDL3_URL "https://github.com/libsdl-org/SDL/archive/${SDL3_VERSION}.tar.gz")
-set(SDL3_HASH "SHA512=d499addd5cead0e8fd87bad7aa48cfe4440fbc6ae3f427e8377a77fbf6ac73b21dd751a77d73c1ad64f54111ceb31aabd7698a3d75107e5947d9eda5df12e4e9")
+set(SDL3_HASH "SHA512=501d31d02536d770f847d80a5acf5432916519689407b84a71c73c725e716449aa04d9976f2219be6ffc6eee32b60a1b3d9bcc97e00e878504bec9069ba21cd2")
 set_download_name("sdl3" "${SDL3_VERSION}" "${SDL3_URL}")
 
 set(BROTLI_VERSION "1.2.1")

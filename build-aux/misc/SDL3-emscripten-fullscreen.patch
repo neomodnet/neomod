@@ -18,7 +18,7 @@ Subject: [PATCH] emscripten: Fix desktop fullscreen state and sizing
  
      // Set the function pointers
      device->VideoInit = Emscripten_VideoInit;
-@@ -732,6 +734,10 @@
+@@ -734,6 +736,10 @@
          if (emscripten_get_fullscreen_status(&fsevent) == EMSCRIPTEN_RESULT_SUCCESS) {
              if ((fullscreen == SDL_FULLSCREEN_OP_ENTER) == fsevent.isFullscreen) {
                  return SDL_FULLSCREEN_SUCCEEDED;  // already there.
@@ -29,7 +29,7 @@ Subject: [PATCH] emscripten: Fix desktop fullscreen state and sizing
              }
          }
  
-@@ -739,15 +745,12 @@
+@@ -741,15 +747,12 @@
              EmscriptenFullscreenStrategy strategy;
              bool is_fullscreen_desktop = !window->fullscreen_exclusive;
  
@@ -51,11 +51,12 @@ Subject: [PATCH] emscripten: Fix desktop fullscreen state and sizing
              strategy.filteringMode = EMSCRIPTEN_FULLSCREEN_FILTERING_DEFAULT;
 --- a/src/video/emscripten/SDL_emscriptenevents.c
 +++ b/src/video/emscripten/SDL_emscriptenevents.c
-@@ -496,7 +496,28 @@
+@@ -489,7 +489,29 @@
      }
  
      SDL_UpdateFullscreenMode(window_data->window, fullscreenChangeEvent->isFullscreen, false);
 +
++    // size the canvas for this change before a queued request starts the next one
 +    if (window_data->fullscreen_resize) {
 +        SDL_Window *window = window_data->window;
 +        double w = window->windowed.w;
@@ -66,24 +67,26 @@ Subject: [PATCH] emscripten: Fix desktop fullscreen state and sizing
 +            w = MAIN_THREAD_EM_ASM_INT({ return window.innerWidth; });
 +            h = MAIN_THREAD_EM_ASM_INT({ return window.innerHeight; });
 +        }
-+
+ 
 +        emscripten_set_canvas_element_size(window_data->canvas_id, SDL_lroundf(w * window_data->pixel_ratio), SDL_lroundf(h * window_data->pixel_ratio));
 +
 +        // (while fullscreen, the browser's :fullscreen style sizes it)
 +        if (!fullscreenChangeEvent->isFullscreen && !window_data->external_size && window_data->pixel_ratio != 1.0f) {
 +            emscripten_set_element_css_size(window_data->canvas_id, w, h);
 +        }
- 
++
 +        SDL_SendWindowEvent(window, SDL_EVENT_WINDOW_RESIZED, SDL_lroundf(w), SDL_lroundf(h));
 +    }
 +
-     return 0;
- }
+     // if there was a fullscreen change request while we were still animating over to the new state, fire it now that we're officially idle again.
+     if (window_data->queued_fullscreen_request != -1) {  // -1==nothing pending.
+         const bool want_fullscreen = (window_data->queued_fullscreen_request != 0);
+@@ -521,8 +543,42 @@
+     }
  
-@@ -521,6 +542,40 @@
      return EM_FALSE;
- }
- 
++}
++
 +// the browser refused a fullscreen request: the windows waiting on one stay as they are
 +EMSCRIPTEN_KEEPALIVE void Emscripten_HandleFullscreenError(SDL_VideoDevice *device)
 +{
@@ -108,8 +111,8 @@ Subject: [PATCH] emscripten: Fix desktop fullscreen state and sizing
 +        };
 +        document.addEventListener("fullscreenerror", document.sdlEventHandlerFullscreenError);
 +    }, device);
-+}
-+
+ }
+ 
 +static void Emscripten_unset_fullscreenerror_callback(void)
 +{
 +    MAIN_THREAD_EM_ASM({
@@ -121,7 +124,7 @@ Subject: [PATCH] emscripten: Fix desktop fullscreen state and sizing
  static EM_BOOL Emscripten_HandleResize(int eventType, const EmscriptenUiEvent *uiEvent, void *userData)
  {
      SDL_WindowData *window_data = userData;
-@@ -1307,6 +1362,7 @@
+@@ -1309,6 +1365,7 @@
      emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, device, 0, Emscripten_HandlePointerLockChangeGlobal);
  
      emscripten_set_fullscreenchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, device, 0, Emscripten_HandleFullscreenChangeGlobal);
@@ -129,7 +132,7 @@ Subject: [PATCH] emscripten: Fix desktop fullscreen state and sizing
  
      emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, device, 0, Emscripten_HandleResizeGlobal);
  }
-@@ -1321,6 +1377,7 @@
+@@ -1323,6 +1380,7 @@
      emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, NULL, 0, NULL);
  
      emscripten_set_fullscreenchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, NULL, 0, NULL);
