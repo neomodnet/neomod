@@ -14,22 +14,22 @@ mouse_to 10 10
 @wait 30
 set_active_ui_screen modselector
 @wait 10
-mouse_to 525 90
+mouse_to 460 79
 @wait 2
 mouse_down
 @wait 2
-mouse_to 900 90
+mouse_to 850 79
 @wait 3
 mouse_up
 @wait 3
 ui_assert convar ar_override 12.5
-mouse_to 640 594
+mouse_to 640 559
 @wait 2
 mouse_down
 @wait 2
 mouse_up
 @wait 2
-mouse_to 640 639
+mouse_to 640 623
 mouse_down
 @wait 2
 mouse_up

@@ -517,8 +517,7 @@ ModSelector::~ModSelector() = default;
 void ModSelector::draw() {
     if(!this->bVisible && !this->bScheduledHide) return;
 
-    const float dpiScale = Osu::getUIScale();
-    const float margin = 10 * dpiScale;
+    const int margin = 10;
     const Color backgroundColor = rgba(0x000000, 0xcc);
 
     const float experimentalModsAnimationTranslation =
@@ -565,8 +564,6 @@ void ModSelector::draw() {
             CBaseUILabel *label = overrideSlider.label;
 
             if(desc->getPos().x < overrideSlidersStart.x) overrideSlidersStart.x = desc->getPos().x;
-            if(overrideSlider.lock != nullptr && overrideSlider.lock->getPos().x < overrideSlidersStart.x)
-                overrideSlidersStart.x = overrideSlider.lock->getPos().x;
 
             if((label->getPos().x + label->getSize().x) > overrideSlidersSize.x)
                 overrideSlidersSize.x = (label->getPos().x + label->getSize().x);
@@ -613,6 +610,8 @@ void ModSelector::draw() {
     {
         // draw hint text on left edge of screen
         {
+            const float dpiScale = Osu::getUIScale();
+
             const Mc::cstr_view experimentalText = _("Experimental mods");
             McFont *experimentalFont = osu->getSubTitleFont();
 
@@ -825,9 +824,9 @@ CBaseUIContainer *ModSelector::setVisible(bool visible) {
 
         this->updateButtons(true);          // force state update without firing callbacks
         this->updateExperimentalButtons();  // force state update without firing callbacks
+        this->updateLayout();
         this->updateScoreMultiplierLabelText();
         this->updateOverrideSliderLabels();
-        this->updateLayout();
 
         this->fAnimation = 0.0f;
         this->fAnimation.set(1.0f, 0.1f, anim::QuadOut);
@@ -903,155 +902,181 @@ void ModSelector::updateLayout() {
     if(this->modButtons[0] == nullptr || this->overrideSliders.size() < 1) return;
 
     const float dpiScale = Osu::getUIScale();
-    const vec2 screen = osu->getVirtScreenSize();
-    const bool compact = this->isInCompactMode();
-    const f32 margin = 10.f * dpiScale;
+    const float uiScale = Osu::getRawUIScale();
 
-    // outside of compact mode, the left edge has the experimental mods tab (see draw())
-    const f32 sideInset = margin + (compact ? 0.f : osu->getSubTitleFont()->getHeight() + 10.f * dpiScale);
+    if(!this->isInCompactMode())  // normal layout
+    {
+        vec2 center = osu->getVirtScreenSize() / 2.0f;
+        vec2 size = osu->getSkin()->i_modselect_ez.getSizeBase() * uiScale;
+        vec2 offset = vec2(size.x * 1.0f, size.y * 0.33f);
+        vec2 start = vec2(center.x - (size.x * GRID_WIDTH) / 2.0f - (offset.x * (GRID_WIDTH - 1)) / 2.0f,
+                          center.y - (size.y * GRID_HEIGHT) / 2.0f - (offset.y * (GRID_HEIGHT - 1)) / 2.0f);
 
-    // override slider rows are "[lock] [description] [slider] [value]", with the descriptions right-aligned against
-    // the sliders. the sliders get narrower before the descriptions or values leave the screen.
-    const f32 rowHeight = 25.f * dpiScale;
-    const f32 rowGap = (compact ? 5.f : 10.f) * dpiScale;
-    f32 descWidth = 0.f;
-    f32 lockedDescWidth = 0.f;
-    f32 valueWidth = 0.f;
-    for(const auto &ovsl : this->overrideSliders) {
-        ovsl.desc->onResized();
-        ovsl.desc->setSizeToContent(5 * dpiScale, 0);
-        ovsl.desc->setSizeY(rowHeight);
-        ovsl.label->onResized();
-        ovsl.label->setSizeToContent(0, 0);
-        ovsl.label->setSizeY(rowHeight);
-        descWidth = Mc::max(descWidth, ovsl.desc->getSize().x);
-        valueWidth = Mc::max(valueWidth, ovsl.label->getSize().x);
-        if(ovsl.lock != nullptr) {
-            ovsl.lock->setSize(rowHeight, rowHeight);
-            lockedDescWidth = Mc::max(lockedDescWidth, ovsl.desc->getSize().x);
+        // override sliders above the mod grid
+        const int margin = 10 * dpiScale;
+        const int overrideSliderWidth = Osu::getUIScale(250.0f);
+        const int overrideSliderHeight = 25 * dpiScale;
+        const int nbOverrideSliders = static_cast<int>(this->overrideSliders.size());
+        int overrideSliderOffsetY =
+            ((start.y - nbOverrideSliders * overrideSliderHeight) / (nbOverrideSliders - 1)) * 0.35f;
+        vec2 overrideSliderStart = vec2(
+            osu->getVirtScreenWidth() / 2 - overrideSliderWidth / 2,
+            start.y / 2 -
+                (nbOverrideSliders * overrideSliderHeight + (nbOverrideSliders - 1) * overrideSliderOffsetY) / 1.75f);
+
+        // the mod grid can't be centered below the sliders on a short screen. everything is stacked from the top there.
+        const bool stacked = overrideSliderStart.y < margin;
+        if(stacked) {
+            overrideSliderOffsetY = margin / 2;
+            overrideSliderStart.y = margin;
+            start.y = overrideSliderStart.y + nbOverrideSliders * overrideSliderHeight +
+                      (nbOverrideSliders - 1) * overrideSliderOffsetY + margin;
         }
-    }
-    const f32 leftWidth = Mc::max(descWidth, lockedDescWidth > 0.f ? lockedDescWidth + margin / 2 + rowHeight : 0.f);
-    const f32 sliderWidth =
-        Mc::clamp(screen.x - 4 * margin - leftWidth - valueWidth, 100.f * dpiScale, 350.f * dpiScale);
-    f32 sliderX = (screen.x - sliderWidth) / 2;
-    sliderX = Mc::min(sliderX, screen.x - 2 * margin - valueWidth - sliderWidth);
-    sliderX = Mc::max(sliderX, 2 * margin + leftWidth);
-    const auto nbOverrideSliders = static_cast<f32>(this->overrideSliders.size());
-    const f32 slidersHeight = nbOverrideSliders * rowHeight + (nbOverrideSliders - 1) * rowGap;
 
-    // the mod grid fits the screen width. enabled mods are drawn 1.25x as large, so it keeps room for that around it.
-    const f32 modScale = Osu::getRawUIScale();
-    const vec2 cellSize = osu->getSkin()->i_modselect_ez.getSizeBase() * modScale;
-    const vec2 cellSpacing = cellSize * (compact ? vec2(0.15f, 0.05f) : vec2(1.f, 0.33f));
-    const vec2 gridSize =
-        cellSize * vec2(GRID_WIDTH, GRID_HEIGHT) + cellSpacing * vec2(GRID_WIDTH - 1, GRID_HEIGHT - 1);
-    const vec2 gridPadding = cellSize * 0.125f;
-    f32 gridScale = Mc::min(1.f, (screen.x - 2 * sideInset) / (gridSize.x + 2 * gridPadding.x));
+        // mod grid buttons
+        for(int x = 0; x < GRID_WIDTH; x++) {
+            for(int y = 0; y < GRID_HEIGHT; y++) {
+                UIModSelectorModButton *button = this->getGridButton({x, y});
 
-    this->nonSubmittableWarning->onResized();
-    this->nonSubmittableWarning->setSizeToContent(0, (int)(margin / 2))->setSizeX(screen.x);
-    const f32 warningHeight = this->nonSubmittableWarning->getSize().y;
+                if(button != nullptr) {
+                    button->setPos(start + vec2(size.x * x + offset.x * x, size.y * y + offset.y * y));
+                    button->setBaseScale(1.0f * uiScale, 1.0f * uiScale);
+                    button->setSize(size);
+                }
+            }
+        }
 
-    f32 slidersY = 5.f * dpiScale;
-    f32 gridY = 0.f;
-    if(compact) {
-        // sliders at the top, the mod grid at the bottom with the warning above it
-        const f32 gridMaxHeight = screen.y - (slidersY + slidersHeight + margin) - warningHeight - margin;
-        gridScale = Mc::max(0.25f, Mc::min(gridScale, gridMaxHeight / (gridSize.y + 2 * gridPadding.y)));
-        gridY = screen.y - margin - (gridSize.y + gridPadding.y) * gridScale;
-        this->nonSubmittableWarning->setPos(0, gridY - gridPadding.y * gridScale - warningHeight);
+        for(int i = -1; const auto &ovsl : this->overrideSliders) {
+            ++i;
 
+            ovsl.desc->setSizeToContent(5 * dpiScale, 0);
+            ovsl.desc->setSizeY(overrideSliderHeight);
+
+            ovsl.slider->setBlockSize(20 * dpiScale, 20 * dpiScale);
+            ovsl.slider->setPos(overrideSliderStart.x,
+                                overrideSliderStart.y + i * overrideSliderHeight + i * overrideSliderOffsetY);
+            ovsl.slider->setSize(overrideSliderWidth, overrideSliderHeight);
+            ovsl.slider->setLineOutlineSize((int)std::round(1.f * dpiScale));
+
+            ovsl.desc->setPos(ovsl.slider->getPos().x - ovsl.desc->getSize().x - margin, ovsl.slider->getPos().y);
+
+            if(ovsl.lock != nullptr && this->overrideSliders.size() > 1) {
+                ovsl.lock->setPos(
+                    this->overrideSliders[1].desc->getPos().x - ovsl.lock->getSize().x - margin - 3 * dpiScale,
+                    ovsl.desc->getPos().y);
+                ovsl.lock->setSizeY(overrideSliderHeight);
+            }
+
+            ovsl.label->setPos(ovsl.slider->getPos().x + ovsl.slider->getSize().x + margin, ovsl.slider->getPos().y);
+            ovsl.label->setSizeToContent(0, 0);
+            ovsl.label->setSizeY(overrideSliderHeight);
+        }
+
+        // action buttons below the mod grid (side by side at the bottom of the screen when stacked)
+        float actionMinY =
+            start.y + size.y * GRID_HEIGHT + offset.y * (GRID_HEIGHT - 1);  // exact bottom of the mod buttons
+        vec2 actionSize = vec2(Osu::getUIScale(448.0f) * uiScale, size.y * 0.75f);
+        float actionOffsetY = actionSize.y * 0.5f;
+        vec2 actionStart = vec2(
+            osu->getVirtScreenWidth() / 2.0f - actionSize.x / 2.0f,
+            actionMinY + (osu->getVirtScreenHeight() - actionMinY) / 2.0f -
+                (actionSize.y * this->actionButtons.size() + actionOffsetY * (this->actionButtons.size() - 1)) / 2.0f);
+        if(stacked) {
+            actionStart.y = osu->getVirtScreenHeight() - margin - actionSize.y;
+        }
+        const f32 stackedActionWidth =
+            (actionSize.x - margin * (this->actionButtons.size() - 1)) / static_cast<f32>(this->actionButtons.size());
+        for(int i = -1; auto *actbtn : this->actionButtons) {
+            ++i;
+
+            actbtn->setVisible(true);
+            if(stacked) {
+                actbtn->setPos(actionStart.x + (stackedActionWidth + margin) * i, actionStart.y);
+            } else {
+                actbtn->setPos(actionStart.x, actionStart.y + actionSize.y * i + actionOffsetY * i);
+            }
+            actbtn->onResized();  // HACKHACK: framework, setSize*() does not update string metrics
+            actbtn->setSize(stacked ? vec2(stackedActionWidth, actionSize.y) : actionSize);
+        }
+
+        // score multiplier info label (centered between the mod grid and the action buttons when stacked)
+        const float modGridMaxY = actionMinY;
+        this->nonSubmittableWarning->setSizeToContent()->setSize(vec2(osu->getVirtScreenWidth(), 20 * uiScale));
+        static_cast<CBaseUILabel *>(this->scoreMultiplierLabel->setVisible(true))
+            ->setSizeToContent()
+            ->setSize(vec2(osu->getVirtScreenWidth(), 30 * uiScale));
+        if(stacked) {
+            this->scoreMultiplierLabel->setPos(
+                0, std::round((modGridMaxY + actionStart.y - this->scoreMultiplierLabel->getSize().y) / 2.f));
+            this->nonSubmittableWarning->setPos(
+                0, this->scoreMultiplierLabel->getPos().y - this->nonSubmittableWarning->getSize().y);
+        } else {
+            this->nonSubmittableWarning->setPos(
+                0, modGridMaxY + std::abs(actionStart.y - modGridMaxY) / 2 - this->nonSubmittableWarning->getSize().y);
+            this->scoreMultiplierLabel->setPos(
+                0, (this->nonSubmittableWarning->getPos().y + this->nonSubmittableWarning->getSize().y) + 20 * uiScale);
+        }
+    } else  // compact in-beatmap mode
+    {
+        // mod grid buttons
+        vec2 center = osu->getVirtScreenSize() / 2.0f;
+        vec2 blockSize = osu->getSkin()->i_modselect_ez.getSizeBase() * uiScale;
+        vec2 offset = vec2(blockSize.x * 0.15f, blockSize.y * 0.05f);
+        vec2 size = vec2((blockSize.x * GRID_WIDTH) + (offset.x * (GRID_WIDTH - 1)),
+                         (blockSize.y * GRID_HEIGHT) + (offset.y * (GRID_HEIGHT - 1)));
+        center.y = osu->getVirtScreenHeight() - size.y / 2 - offset.y * 3.0f;
+        vec2 start = vec2(center.x - size.x / 2.0f, center.y - size.y / 2.0f);
+
+        for(int x = 0; x < GRID_WIDTH; x++) {
+            for(int y = 0; y < GRID_HEIGHT; y++) {
+                UIModSelectorModButton *button = this->getGridButton({x, y});
+
+                if(button != nullptr) {
+                    button->setPos(start + vec2(blockSize.x * x + offset.x * x, blockSize.y * y + offset.y * y));
+                    button->setBaseScale(1 * uiScale, 1 * uiScale);
+                    button->setSize(blockSize);
+                }
+            }
+        }
+
+        // override sliders (down here because they depend on the mod grid button alignment)
+        const int margin = 10 * dpiScale;
+        int overrideSliderWidth = Osu::getUIScale(250.0f);
+        int overrideSliderHeight = 25 * dpiScale;
+        int overrideSliderOffsetY = 5 * dpiScale;
+        vec2 overrideSliderStart = vec2(osu->getVirtScreenWidth() / 2 - overrideSliderWidth / 2, 5 * dpiScale);
+        for(int i = -1; const auto &ovsl : this->overrideSliders) {
+            ++i;
+
+            ovsl.desc->setSizeToContent(5 * dpiScale, 0);
+            ovsl.desc->setSizeY(overrideSliderHeight);
+
+            ovsl.slider->setPos(overrideSliderStart.x,
+                                overrideSliderStart.y + i * overrideSliderHeight + i * overrideSliderOffsetY);
+            ovsl.slider->setSizeX(overrideSliderWidth);
+            ovsl.slider->setLineOutlineSize((int)std::round(1.f * dpiScale));
+
+            ovsl.desc->setPos(ovsl.slider->getPos().x - ovsl.desc->getSize().x - margin, ovsl.slider->getPos().y);
+
+            if(ovsl.lock != nullptr && this->overrideSliders.size() > 1) {
+                ovsl.lock->setPos(
+                    this->overrideSliders[1].desc->getPos().x - ovsl.lock->getSize().x - margin - 3 * dpiScale,
+                    ovsl.desc->getPos().y);
+                ovsl.lock->setSizeY(overrideSliderHeight);
+            }
+
+            ovsl.label->setPos(ovsl.slider->getPos().x + ovsl.slider->getSize().x + margin, ovsl.slider->getPos().y);
+            ovsl.label->setSizeToContent(0, 0);
+            ovsl.label->setSizeY(overrideSliderHeight);
+        }
+
+        // action buttons
         for(auto *actionButton : this->actionButtons) {
             actionButton->setVisible(false);
         }
+
+        // score multiplier info label
         this->scoreMultiplierLabel->setVisible(false);
-    } else {
-        this->scoreMultiplierLabel->setVisible(true);
-        this->scoreMultiplierLabel->onResized();
-        this->scoreMultiplierLabel->setSizeToContent(0, (int)(margin / 2))->setSizeX(screen.x);
-        const f32 labelsHeight = warningHeight + this->scoreMultiplierLabel->getSize().y;
-
-        const f32 actionHeight = 35.f * dpiScale;
-        const f32 actionWidth = Mc::min(448.f * dpiScale, screen.x - 2 * sideInset);
-        const auto nbActionButtons = static_cast<f32>(this->actionButtons.size());
-        const f32 stackedActionsHeight = nbActionButtons * actionHeight + (nbActionButtons - 1) * margin;
-
-        // the grid is centered on the screen when the sliders fit above it and the rest fits below it
-        const f32 gridVisualHeight = (gridSize.y + 2 * gridPadding.y) * gridScale;
-        const f32 spaceAround = (screen.y - gridVisualHeight) / 2;
-        const bool centered = spaceAround >= slidersHeight + 2 * margin &&
-                              spaceAround >= labelsHeight + margin + stackedActionsHeight + 2 * margin;
-
-        f32 labelsY = 0.f;
-        f32 actionsY = 0.f;
-        if(centered) {
-            gridY = (screen.y - gridSize.y * gridScale) / 2;
-            slidersY = (spaceAround - slidersHeight) / 2;
-            const f32 belowHeight = labelsHeight + margin + stackedActionsHeight;
-            labelsY = screen.y - spaceAround + (spaceAround - belowHeight) / 2;
-            actionsY = labelsY + labelsHeight + margin;
-        } else {
-            // otherwise everything is stacked from the top. the grid gets the space left over, and the action
-            // buttons go side by side at the bottom.
-            slidersY = margin;
-            actionsY = screen.y - margin - actionHeight;
-            const f32 gridTop = slidersY + slidersHeight + margin;
-            const f32 gridBottom = actionsY - margin - labelsHeight - margin;
-            gridScale = Mc::max(0.25f, Mc::min(gridScale, (gridBottom - gridTop) / (gridSize.y + 2 * gridPadding.y)));
-            gridY = gridTop + ((gridBottom - gridTop) - gridSize.y * gridScale) / 2;
-            labelsY = gridBottom + margin;
-        }
-
-        this->nonSubmittableWarning->setPos(0, labelsY);
-        this->scoreMultiplierLabel->setPos(0, labelsY + warningHeight);
-
-        const f32 sideBySideWidth = (actionWidth - (nbActionButtons - 1) * margin) / nbActionButtons;
-        for(int i = -1; auto *actbtn : this->actionButtons) {
-            ++i;
-            actbtn->setVisible(true);
-            actbtn->onResized();  // HACKHACK: framework, setSize*() does not update string metrics
-            if(centered) {
-                actbtn->setSize(actionWidth, actionHeight);
-                actbtn->setPos((screen.x - actionWidth) / 2, actionsY + (actionHeight + margin) * i);
-            } else {
-                actbtn->setSize(sideBySideWidth, actionHeight);
-                actbtn->setPos((screen.x - actionWidth) / 2 + (sideBySideWidth + margin) * i, actionsY);
-            }
-        }
-    }
-
-    // mod grid buttons
-    const f32 gridX = (screen.x - gridSize.x * gridScale) / 2;
-    for(int x = 0; x < GRID_WIDTH; x++) {
-        for(int y = 0; y < GRID_HEIGHT; y++) {
-            UIModSelectorModButton *button = this->getGridButton({x, y});
-            if(button == nullptr) continue;
-
-            button->setPos(vec2(gridX, gridY) + (cellSize + cellSpacing) * vec2(x, y) * gridScale);
-            button->setBaseScale(modScale * gridScale, modScale * gridScale);
-            button->setSize(cellSize * gridScale);
-        }
-    }
-
-    // override sliders
-    f32 lockX = screen.x;
-    for(const auto &ovsl : this->overrideSliders) {
-        if(ovsl.lock != nullptr)
-            lockX = Mc::min(lockX, sliderX - margin - ovsl.desc->getSize().x - margin / 2 - rowHeight);
-    }
-    for(int i = -1; const auto &ovsl : this->overrideSliders) {
-        ++i;
-        const f32 rowY = slidersY + (rowHeight + rowGap) * i;
-
-        ovsl.slider->setBlockSize(20 * dpiScale, 20 * dpiScale);
-        ovsl.slider->setPos(sliderX, rowY);
-        ovsl.slider->setSize(sliderWidth, rowHeight);
-        ovsl.slider->setLineOutlineSize((int)std::round(1.f * dpiScale));
-
-        ovsl.desc->setPos(sliderX - margin - ovsl.desc->getSize().x, rowY);
-        ovsl.label->setPos(sliderX + sliderWidth + margin, rowY);
-        if(ovsl.lock != nullptr) ovsl.lock->setPos(lockX, rowY);
     }
 
     this->updateExperimentalLayout();
