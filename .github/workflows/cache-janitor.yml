@@ -9,6 +9,7 @@ on:
 
 concurrency:
   group: cache-janitor
+  queue: max
 
 permissions:
   actions: write
