@@ -113,6 +113,13 @@ struct Skin final {
     // whether a file can be an element or the skin.ini, judging by its name
     [[nodiscard]] static bool isElementFile(std::string_view path);
 
+    struct Folder {
+        std::string name;
+        std::string dir;  // with a trailing slash
+    };
+    // the selectable skins: the local skins folder, then the osu! one (a local skin shadows an osu! one of the same name)
+    [[nodiscard]] static std::vector<Folder> findFolders(std::string_view osuSkinsDir);
+
     Skin(std::string name, std::string filepath, std::string fallbackDir = "");
     ~Skin();
     void destroy(bool everything = false);

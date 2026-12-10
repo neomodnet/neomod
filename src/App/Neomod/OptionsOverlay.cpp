@@ -3282,13 +3282,8 @@ void OptionsOverlayImpl::onSkinSelectOpened() {
 
     this->skinFolderEnumHandle = Async::submit(
         [skinFolder] {
-            const std::string localFolder = Mc::Paths::skins() + "/";
-            std::vector<std::string> skinFolders = Environment::getFoldersInFolder(localFolder);
-
-            // a skin in both folders loads from the local one, so only list that one
-            for(auto &skin : Environment::getFoldersInFolder(skinFolder)) {
-                if(!Environment::directoryExists(localFolder + skin)) skinFolders.push_back(std::move(skin));
-            }
+            std::vector<std::string> skinFolders;
+            for(auto &folder : Skin::findFolders(skinFolder)) skinFolders.push_back(std::move(folder.name));
             if(cv::sort_skins_cleaned.getBool()) {
                 // Sort skins only by alphanum characters, ignore the others
                 Mc::ranges::sort(skinFolders, SString::alnum_comp);

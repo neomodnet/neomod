@@ -405,6 +405,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed combos and hit counts above 65535 getting cut off in local scores)",
         R"(- Fixed F5 in the song browser not reporting beatmaps added by osu!stable)",
         R"(- Fixed old skin sounds not stopping when switching skins)",
+        R"(- Fixed "Random skin" not working)",
         R"(- Fixed the game freezing when submitting very long plays)",
         R"(- Fixed various minor UI issues)",
         R"(- Fixed various playfield rotation issues (fail animation, playfield_rotation, mirror + HR))",

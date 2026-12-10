@@ -408,6 +408,8 @@ class Osu final : public App, public MouseListener, public TouchListener {
     std::atomic<bool> pause_bg_threads{false};
     bool bScheduleEndlessModNextBeatmap{false};
     bool bWasBossKeyPaused{false};
+    // the cv::skin value the scheduled skin loads for (a random skin is named after the one it picked)
+    std::string skinScheduledFor;
     bool bSkinLoadWasReload{false};
     bool bSkinFilesChanged{false};
     bool bFontReloadScheduled{false};

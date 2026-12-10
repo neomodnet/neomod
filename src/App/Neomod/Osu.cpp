@@ -797,7 +797,7 @@ void Osu::update() {
             }
 
             // cv::skin may have changed while this one was loading (e.g. an .osk opened at launch)
-            if(const auto &wanted = cv::skin.getString(); !wanted.empty() && wanted != this->skin->name) {
+            if(const auto &wanted = cv::skin.getString(); !wanted.empty() && wanted != this->skinScheduledFor) {
                 this->onSkinChange(wanted);
             }
         }
@@ -2095,6 +2095,7 @@ void Osu::onSkinChange(std::string_view newSkinName) {
     if(this->bSkinLoadScheduled || this->skinScheduledToLoad != nullptr) return;
     if(this->skin && newSkinName.length() < 1) return;
     this->bSkinLoadScheduled = true;
+    this->skinScheduledFor = newSkinName;
 
     // resolve fallback skin path
     std::string fallbackDir;

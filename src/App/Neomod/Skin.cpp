@@ -74,6 +74,21 @@ bool Skin::isElementFile(std::string_view path) {
            Mc::ranges::any_of(SOUND_EXTENSIONS, [&](auto e) { return SString::strcase_equal(ext, e); });
 }
 
+std::vector<Skin::Folder> Skin::findFolders(std::string_view osuSkinsDir) {
+    std::vector<Folder> folders;
+    const std::string localDir = Mc::Paths::skins() + "/";
+    for(auto &name : Environment::getFoldersInFolder(localDir)) {
+        std::string dir = localDir + name + "/";
+        folders.push_back({.name = std::move(name), .dir = std::move(dir)});
+    }
+    for(auto &name : Environment::getFoldersInFolder(osuSkinsDir)) {
+        if(Environment::directoryExists(localDir + name)) continue;
+        std::string dir = fmt::format("{}{}/", osuSkinsDir, name);
+        folders.push_back({.name = std::move(name), .dir = std::move(dir)});
+    }
+    return folders;
+}
+
 Skin::Skin(std::string name, std::string filepath, std::string fallbackDir)
     : name(std::move(name)),
       skin_dir(std::move(filepath)),
@@ -183,30 +198,14 @@ void Skin::load() {
     {
         this->filepaths_for_random_skin.clear();
         if(this->o_random || this->o_random_elements) {
-            std::vector<std::string> skinNames;
+            const auto folders =
+                findFolders(fmt::format("{}{}", cv::osu_folder.getString(), cv::osu_folder_sub_skins.getString()));
+            for(const auto &folder : folders) this->filepaths_for_random_skin.push_back(folder.dir);
 
-            // regular skins
-            {
-                std::string skinFolder = cv::osu_folder.getString();
-                skinFolder.append(cv::osu_folder_sub_skins.getString());
-                std::vector<std::string> skinFolders = Environment::getFoldersInFolder(skinFolder);
-
-                for(const auto &i : skinFolders) {
-                    std::string randomSkinFolder = skinFolder;
-                    randomSkinFolder.append(i);
-                    randomSkinFolder.append("/");
-
-                    this->filepaths_for_random_skin.push_back(randomSkinFolder);
-                    skinNames.push_back(i);
-                }
-            }
-
-            if(this->o_random && this->filepaths_for_random_skin.size() > 0) {
-                const int randomIndex =
-                    (int)(prand() % Mc::min(this->filepaths_for_random_skin.size(), skinNames.size()));
-
-                this->name = skinNames[randomIndex];
-                this->skin_dir = this->filepaths_for_random_skin[randomIndex];
+            if(this->o_random && !folders.empty()) {
+                const auto &picked = folders[prand() % folders.size()];
+                this->name = picked.name;
+                this->skin_dir = picked.dir;
             }
         }
     }

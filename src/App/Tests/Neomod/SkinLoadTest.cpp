@@ -876,7 +876,7 @@ void SkinLoadTest::startRoundTrip() {
         cv::skin_use_skin_hitsounds.setValue(false);
     }
 
-    // (random skins get picked from the osu! skins folder while the skin loads)
+    // (random skins get picked from the local and the osu! skins folder while the skin loads)
     using enum RoundTrip::Kind;
     const bool random = rt.kind == RandomSkin || rt.kind == RandomElements;
     const std::string saved_osu_folder{cv::osu_folder.getString()};
@@ -951,8 +951,12 @@ void SkinLoadTest::checkFirstExport() {
         case RandomSkin:
             TEST_ASSERT(!m_skin->is_default && m_skin->search_dirs.back() == Mc::Paths::materials() + "/default/",
                         "the picked skin falls back to the default one, like any other skin");
-            TEST_ASSERT(m_skin->name == "exp_skin" || m_skin->name == "exp_fallback",
-                        "a fixture skin got picked: " + m_skin->name);
+            // (the local skins folder is part of the pool, next to the fixtures)
+            TEST_ASSERT(Mc::ranges::any_of(Skin::findFolders(m_tmp_dir + "osu/Skins/"),
+                                           [this](const Skin::Folder &folder) {
+                                               return folder.name == m_skin->name && folder.dir == m_skin->skin_dir;
+                                           }),
+                        "a selectable skin got picked: " + m_skin->name);
             TEST_ASSERT_EQ(fileName, m_skin->name + ".osk", "named after the picked skin");
             break;
         case RandomElements: {
@@ -962,9 +966,14 @@ void SkinLoadTest::checkFirstExport() {
                 ini != files.end() && ini->second == crypto::hash::sha256_file(fixtureDir("exp_skin") + "skin.ini"),
                 "the selected skin's skin.ini");
             // (only what the elements got loaded from, not the rest of a folder, nor the default skin's)
-            for(const std::string name : {"extras 🎨/readme.txt", "mania-key1.png", "followpoint-0.png"}) {
+            for(const std::string name : {"extras 🎨/readme.txt", "mania-key1.png"}) {
                 TEST_ASSERT(!files.contains(name), "no " + name);
             }
+            const auto followpoint = files.find("followpoint-0.png");
+            TEST_ASSERT(followpoint == files.end() ||
+                            followpoint->second !=
+                                crypto::hash::sha256_file(Mc::Paths::materials() + "/default/followpoint-0.png"),
+                        "no default followpoint-0.png");
             break;
         }
         case Given:
