@@ -1513,6 +1513,7 @@ msgid "Omit First Bar Line"
 msgstr "İlk Ölçü Çizgisini Atla"
 
 #: src/App/Neomod/Editor/Panels/TimingPanel.cpp
+#: src/App/Neomod/RankingScreen.cpp
 #, c++-format
 msgid "{} BPM"
 msgstr "{} BPM"
@@ -4777,6 +4778,11 @@ msgstr "Yıldız: {:.2f} ({:.2f} nişan, {:.2f} hız)"
 #, c++-format
 msgid "Speed: {:.3g}x"
 msgstr "Hız: {:.3g}x"
+
+#: src/App/Neomod/RankingScreen.cpp
+#, c++-format
+msgid "{} BPM ({}-{})"
+msgstr "{} BPM ({}-{})"
 
 #: src/App/Neomod/RankingScreen.cpp
 #, c++-format

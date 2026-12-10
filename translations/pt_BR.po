@@ -1513,6 +1513,7 @@ msgid "Omit First Bar Line"
 msgstr "Omitir primeira barra de compasso"
 
 #: src/App/Neomod/Editor/Panels/TimingPanel.cpp
+#: src/App/Neomod/RankingScreen.cpp
 #, c++-format
 msgid "{} BPM"
 msgstr "{} BPM"
@@ -4777,6 +4778,11 @@ msgstr "Estrelas: {:.2f} ({:.2f} mira, {:.2f} velocidade)"
 #, c++-format
 msgid "Speed: {:.3g}x"
 msgstr "Velocidade: {:.3g}x"
+
+#: src/App/Neomod/RankingScreen.cpp
+#, c++-format
+msgid "{} BPM ({}-{})"
+msgstr "{} BPM ({}-{})"
 
 #: src/App/Neomod/RankingScreen.cpp
 #, c++-format

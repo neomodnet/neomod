@@ -435,7 +435,16 @@ void RankingScreen::updateInput(CBaseUIEventCtx &c) {
                 tto->addLine(tformat("Stars: {:.2f} ({:.2f} aim, {:.2f} speed)", sc.ppv2_total_stars, sc.ppv2_aim_stars,
                                      sc.ppv2_speed_stars));
             }
-            tto->addLine(tformat("Speed: {:.3g}x", sc.mods.speed));
+            std::string speedLine = tformat("Speed: {:.3g}x", sc.mods.speed);
+            if(map) {
+                const i32 minBPM = map->getMinBPM() * sc.mods.speed;
+                const i32 maxBPM = map->getMaxBPM() * sc.mods.speed;
+                const i32 mostCommonBPM = map->getMostCommonBPM() * sc.mods.speed;
+                speedLine += "  ";
+                speedLine += minBPM == maxBPM ? tformat("{} BPM", maxBPM)
+                                              : tformat("{} BPM ({}-{})", mostCommonBPM, minBPM, maxBPM);
+            }
+            tto->addLine(std::move(speedLine));
 
             if(map) {
                 const f32 AR = GameRules::arWithSpeed(sc.mods.get_naive_ar(map), sc.mods.speed);

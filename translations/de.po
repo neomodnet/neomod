@@ -1515,6 +1515,7 @@ msgid "Omit First Bar Line"
 msgstr "Ersten Taktstrich auslassen"
 
 #: src/App/Neomod/Editor/Panels/TimingPanel.cpp
+#: src/App/Neomod/RankingScreen.cpp
 #, c++-format
 msgid "{} BPM"
 msgstr "{} BPM"
@@ -4779,6 +4780,11 @@ msgstr "Sterne: {:.2f} ({:.2f} Aim, {:.2f} Speed)"
 #, c++-format
 msgid "Speed: {:.3g}x"
 msgstr "Geschwindigkeit: {:.3g}x"
+
+#: src/App/Neomod/RankingScreen.cpp
+#, c++-format
+msgid "{} BPM ({}-{})"
+msgstr "{} BPM ({}-{})"
 
 #: src/App/Neomod/RankingScreen.cpp
 #, c++-format

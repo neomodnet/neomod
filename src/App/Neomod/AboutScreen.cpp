@@ -401,6 +401,7 @@ void AboutScreen::buildChangelog() {
         R"(- Added new default skin by fennel)",
         R"(- Added "AllowSliderTrueEndTint" to skin.ini, to tint "slidertrueend" with the combo color)",
         R"(- Added grouping by date added to the song browser)",
+        R"(- Added the BPM next to the speed in the ranking screen tooltip)",
         R"(- Allowed toggling the scoreboard and HUD while paused)",
         R"(- Fixed combos and hit counts above 65535 getting cut off in local scores)",
         R"(- Fixed F5 in the song browser not reporting beatmaps added by osu!stable)",
