@@ -395,8 +395,15 @@ void AboutScreen::onChangeClicked(CBaseUIButton *button) {
 void AboutScreen::buildChangelog() {
     std::vector<CHANGELOG> changelogs;
 
+    CHANGELOG v45_04;
+    v45_04.title = "45.04 (" CHANGELOG_TIMESTAMP ")";
+    v45_04.changes = {
+        R"()",
+    };
+    changelogs.push_back(std::move(v45_04));
+
     CHANGELOG v45_03;
-    v45_03.title = "45.03 (" CHANGELOG_TIMESTAMP ")";
+    v45_03.title = "45.03 (2026-12-11)";
     v45_03.changes = {
         R"(- Added new default skin by fennel (thanks ❤️))",
         R"(- Added "AllowSliderTrueEndTint" to skin.ini, to tint "slidertrueend" with the combo color)",
