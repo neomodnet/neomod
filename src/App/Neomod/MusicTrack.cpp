@@ -342,8 +342,12 @@ i32 MusicTrack::getOffset(const DatabaseBeatmap *map, i32 version) const {
     i32 offset =
         (i32)((cv::universal_offset.getFloat() + cv::universal_offset_hardcoded_blamepeppy.getFloat()) * this->speed) +
         cv::universal_offset_norate.getInt();
-    if(this->speed < 1.f && cv::compensate_music_speed.getBool() && this->preservePitch) {
-        offset += (i32)(((1.f - this->speed) / 0.75f) * 5);  // osu (new)
+
+    // this is unnecessary with soloud, maybe necessary with bass
+    if(soundEngine->getTypeId() == SoundEngine::BASS) {
+        if(this->speed < 1.f && cv::compensate_music_speed.getBool() && this->preservePitch) {
+            offset += (i32)(((1.f - this->speed) / 0.75f) * 5);  // osu (new)
+        }
     }
     if(version < 5) offset -= cv::old_beatmap_offset.getInt();
     if(map) offset -= map->getLocalOffset() + map->getOnlineOffset();
