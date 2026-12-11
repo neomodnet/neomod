@@ -336,11 +336,15 @@ void Environment::restart() {
 
 void Environment::openURLInDefaultBrowser(std::string_view url, bool /*preventFocusSteal*/ /*(TODO)*/) noexcept {
     // TODO: focus-stealing prevention
-    Async::dispatch(
-        [url = std::string{url}]() {
-            if(!SDL_OpenURL(url.c_str())) debugLog("Failed to open URL: {:s}", SDL_GetError());
-        },
-        Lane::Background);
+    auto open = [url = std::string{url}]() {
+        if(!SDL_OpenURL(url.c_str())) debugLog("Failed to open URL: {:s}", SDL_GetError());
+    };
+    // wasm workers have no window.open
+    if constexpr(Env::cfg(OS::WASM)) {
+        open();
+    } else {
+        Async::dispatch(std::move(open), Lane::Background);
+    }
 }
 
 #ifdef MCENGINE_PLATFORM_WASM
@@ -1079,8 +1083,13 @@ void Environment::openFileBrowser(std::string_view initialpath) const noexcept {
         }
     };
 
-    // this can block for a long time
-    Async::dispatch(std::move(doOpenURL), Lane::Background);
+    // wasm workers have no window.open
+    if constexpr(Env::cfg(OS::WASM)) {
+        doOpenURL();
+    } else {
+        // this can block for a long time
+        Async::dispatch(std::move(doOpenURL), Lane::Background);
+    }
 }
 
 void Environment::openInTextEditor(std::string_view path) const noexcept {

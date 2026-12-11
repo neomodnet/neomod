@@ -423,6 +423,7 @@ void AboutScreen::buildChangelog() {
         R"(  - Fixed seeking playing slider tick and combo break sounds)",
         R"(- Updated updater so that it only updates updated files)",
         R"(- Web: Added support for HiDPI screens on Firefox and Safari)",
+        R"(- Web: Fixed logging in and opening links)",
     };
     changelogs.push_back(std::move(v45_03));
 
