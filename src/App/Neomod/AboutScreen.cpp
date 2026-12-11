@@ -398,7 +398,7 @@ void AboutScreen::buildChangelog() {
     CHANGELOG v45_03;
     v45_03.title = "45.03 (" CHANGELOG_TIMESTAMP ")";
     v45_03.changes = {
-        R"(- Added new default skin by fennel)",
+        R"(- Added new default skin by fennel (thanks ❤️))",
         R"(- Added "AllowSliderTrueEndTint" to skin.ini, to tint "slidertrueend" with the combo color)",
         R"(- Added grouping by date added to the song browser)",
         R"(- Added the BPM next to the speed in the ranking screen tooltip)",
