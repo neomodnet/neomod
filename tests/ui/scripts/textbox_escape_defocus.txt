@@ -1,10 +1,7 @@
-# Escape precedence on a FOCUSED textbox (locked open (b): defocus-then-close). pins that
-# Escape in a focused textbox defocuses the box FIRST and leaves the enclosing screen open;
-# only a SECOND Escape closes the screen. this is ALREADY today's behavior for options
-# textboxes (the focused box consumes Escape via ScreenBackable::onKeyDown's child broadcast
-# at OptionsOverlay.cpp:2290, setting bActive=false, BEFORE the screen's escape-close fires),
-# so P4 must KEEP it through the focus-manager port (not flip). single textbox: the OAuth
-# login form only renders the server box (name/password are PASSWORD_AUTH-gated, :864).
+# Escape precedence on a FOCUSED textbox (defocus-then-close): Escape in a focused textbox
+# defocuses the box FIRST and leaves the enclosing screen open; only a SECOND Escape closes
+# the screen. single textbox: the OAuth login form only renders the server box
+# (name/password are PASSWORD_AUTH-gated).
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

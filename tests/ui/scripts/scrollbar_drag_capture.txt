@@ -1,8 +1,7 @@
-# pins P2.2 scrollbar dragging as a locked self-capture: press the options_contents vertical
+# pins scrollbar dragging as a locked self-capture: press the options_contents vertical
 # scrollbar block (the press lands on the scrollview ITSELF: downInside elem=options_contents,
-# not on a child), drag down -> content scrolls via scrollbar-follow, release. interactive
-# gesture pin in the spirit of the 2.1 lesson (drag behaviors need corpus coverage BEFORE the
-# mechanism under them changes). navigation prefix shared with scrollview_capture_steal.
+# not on a child), drag down -> content scrolls via scrollbar-follow, release. navigation
+# prefix shared with scrollview_capture_steal.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

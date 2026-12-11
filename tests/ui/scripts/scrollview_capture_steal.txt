@@ -2,9 +2,8 @@
 # ui_scrollview_resistance): the scrollview steals the press (no click: dropdown stays closed,
 # button press state cancelled), the content drag-follows (skin_select leaves the parked
 # cursor), and releasing mid-motion launches kinetic scrolling (hover transitions continue
-# AFTER the up in the golden). regressed silently at P2.1 (single-target dispatch starved the
-# scrollview's broadcast-armed gesture state); the 2.2 capture/steal API must keep this green.
-# navigation prefix shared with skins_dropdown_hover (UITestSkin fixture).
+# AFTER the up in the golden). navigation prefix shared with skins_dropdown_hover (UITestSkin
+# fixture).
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

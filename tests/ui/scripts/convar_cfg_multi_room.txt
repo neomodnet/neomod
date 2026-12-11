@@ -1,6 +1,5 @@
 # a config saved from inside a multiplayer room has to keep the client's protected convars: they
-# only READ as their default in there. the save used to run on those effective values, so the line
-# got dropped from osu.cfg (and stayed lost if the game didn't get to re-save outside of the room).
+# only READ as their default in there, and their lines stay in osu.cfg with the client's values.
 # drain_kill also has a checkbox in the options menu, which must not write the default it is showing
 # in there back as the client's value (the first visit to the options menu is what unchecks it).
 # the room's mods aren't the client's either: its own ones (mod_hidden) have to stay in the config,

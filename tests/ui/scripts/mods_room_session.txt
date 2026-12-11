@@ -1,7 +1,7 @@
 # the mods of a multiplayer room are only in effect for as long as we are in it: the player's own ones
 # stay untouched below them and are back afterwards, exactly. that includes what Replay::Mods has no
-# idea about but the mod selector resets along with everything else (mod_fadingcursor, which used to
-# be gone after a visit to a room), a custom speed, and mods that get changed from inside the room.
+# idea about but the mod selector resets along with everything else (mod_fadingcursor), a custom
+# speed, and mods that get changed from inside the room.
 # leaving takes the protection lock away and ends the session as one change: mod_mafham is protected, so
 # setting it in the room never was in effect, and it doesn't get to be for the moment in between either
 # (debug_cv logs every change of a convar's value).

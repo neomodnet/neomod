@@ -1,8 +1,7 @@
 # pins the song select bottom bar buttons as regular hit candidates. the skin's menu-back reaches under all four
 # buttons (skins draw the bar art into it) and its selection-mode-over is wide enough to overlap the other three:
 # - where hitboxes overlap, OPTIONS wins over MODE and MODE over MODS and RANDOM (the order skins are made for)
-# - the buttons win over the back button and the carousel beneath them: a MODE click toggles FPoSu and stays in the
-#   song browser (it used to also click the back button)
+# - the buttons win over the back button and the carousel beneath them
 # - the back button still takes clicks where no button is
 # at 1280x720: back button x 0-534 from y 625, MODE x 210-491, MODS 296-368, RANDOM 368-440, OPTIONS 440-512 from
 # y 636, carousel from x 366

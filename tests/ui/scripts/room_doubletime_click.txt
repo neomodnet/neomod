@@ -1,7 +1,7 @@
 # DT clicked in a multiplayer room's mod selector stays on: the click applies the room's mods (ours included) again
-# right away, and that reset of the mod selector used to turn the DT button's convar off with a deferred callback that
-# undid the new speed. synthetic room (debug_fake_room, we're the host), F1 opens the mod selector, DT is grid
-# button (2,1); the room runs frames on the wall clock, hence @wait_secs for the open animation.
+# right away, and the mod selector reset that comes with it leaves the new speed alone. synthetic room
+# (debug_fake_room, we're the host), F1 opens the mod selector, DT is grid button (2,1); the room runs frames on the
+# wall clock, hence @wait_secs for the open animation.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 mouse_raw_input 0

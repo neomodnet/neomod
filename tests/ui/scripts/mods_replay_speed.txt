@@ -1,7 +1,7 @@
 # a replay plays at its own speed also right after a play at exactly DT/HT: the DT/HT buttons' convars (which only
-# mirror the speed) went off with the mod selector's reset when the replay's mods were used, and their deferred
-# callback undid the replay's speed (replays of anything at 1x after a DT/HT play). here the instant replay (F2 from
-# the pause menu) of a DT play on the playable fixture, as in mods_replay_session.
+# mirror the speed) go off with the mod selector's reset when the replay's mods are used, which leaves the replay's
+# speed alone. here the instant replay (F2 from the pause menu) of a DT play on the playable fixture, as in
+# mods_replay_session.
 # assertion-only (audio decodes on wall-clock time); the first 'exit' only stops the replay.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667

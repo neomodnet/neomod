@@ -1,11 +1,7 @@
-# chat panel focus retention (fixes a 4.2 regression WH caught): clicking WITHIN the chat
-# panel (message area / user list, not just the input box) must KEEP the input focused so
-# typing stays in chat; only a click truly OUTSIDE the panel releases focus. before the fix,
-# clicking off the input but still inside chat dropped focus and the next keystroke leaked
-# into the song browser's type-to-search behind the still-open chat. Chat::updateInput now
-# re-focuses the input on any left-press within Chat::isMouseInside() (scoped to the panel, so
-# it does NOT re-introduce the global grab that chat_focus_steal guards).
-# uses debug_fake_room for a selected channel (#multiplayer) so the message area exists.
+# chat panel focus retention: clicking WITHIN the chat panel (message area / user list, not
+# just the input box) must KEEP the input focused so typing stays in chat instead of reaching
+# the song browser type-to-search behind it; only a click truly OUTSIDE the panel releases
+# focus. uses debug_fake_room for a selected channel (#multiplayer) so the message area exists.
 # small-chat geometry at 1280x720 (Chat::updateLayout): messages (0,504,768,186), input
 # (0,690,768,30), room UI on the right (x>768). assertion-only (the room has avatars/async
 # bits, so no ui_trace; the text asserts carry the proof and the empty trace golden is stable).

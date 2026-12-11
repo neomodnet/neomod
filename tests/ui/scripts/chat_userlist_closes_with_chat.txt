@@ -1,7 +1,7 @@
-# the F9 user list belongs to the chat the player opened. closing that chat (F8/Escape) used to
-# leave the list's own visibility set, so the next chat to come up brought it back: entering the
-# multiplayer lobby opened its forced chat together with the user list. pins (as in stable, where
-# F8 reopens the chat without the list, and can only close the list while the lobby keeps chat up):
+# the F9 user list belongs to the chat the player opened: closing that chat (F8/Escape) closes the
+# list with it, so the next chat to come up (the forced one of the multiplayer lobby) comes without
+# it. pins (as in stable, where F8 reopens the chat without the list, and can only close the list
+# while the lobby keeps chat up):
 #  - F9 then F8 in the main menu, then entering the lobby: only the chat comes up
 #  - F9 in the lobby shows the list, F8 there closes just the list and the chat stays
 options_save_on_back 0

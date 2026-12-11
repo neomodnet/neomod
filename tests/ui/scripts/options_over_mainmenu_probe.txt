@@ -1,4 +1,4 @@
-# draw-order pixel pin for the phase 3 layer stack: with options open over the
+# draw-order pixel pin for the layer stack: with options open over the
 # mainmenu, the options panel must render ABOVE the menu at the overlap point and the
 # un-overlapped menu area must stay menu-colored. probes/options_over_mainmenu_probe
 # .probes holds the points; the runner checks them against the capture below.

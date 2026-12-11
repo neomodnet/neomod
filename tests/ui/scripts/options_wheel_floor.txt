@@ -1,14 +1,12 @@
-# pins the WHEEL FLOOR (regression caught live by WH 2026-06-12): a hovered scroll
-# surface that declines the wheel (here: options_contents emptied by a no-match search,
-# fits-content) must not let the gesture act on surfaces occluded by its layer. the
-# populated songbrowser carousel sits beneath the panel; without the floor the scan falls
-# through to the screen-wide carousel-forward claim and scrolls the OCCLUDED carousel
-# (consumer elem=SongBrowser - verified pre-fix); with the floor the scan stops at the
-# options group and only the fall-through sink may take it (consumer elem=VolumeOverlay,
-# volume bar shows). the wheel point (300,288) is over options_contents AND over the
-# (empty, stable-named) score browser region beneath - NOT over the carousel, whose
-# occluded-hover button names would be selection-dependent (the known hover-gain P4 hole,
-# cf. options_over_songbrowser).
+# pins the WHEEL FLOOR: a hovered scroll surface that declines the wheel (here:
+# options_contents emptied by a no-match search, fits-content) must not let the gesture act
+# on surfaces occluded by its layer. the populated songbrowser carousel sits beneath the
+# panel; the scan stops at the options group instead of falling through to the screen-wide
+# carousel-forward claim (consumer elem=SongBrowser, scrolling the OCCLUDED carousel), and
+# only the fall-through sink may take it (consumer elem=VolumeOverlay, volume bar shows). the
+# wheel point (300,288) is over options_contents AND over the (empty, stable-named) score
+# browser region beneath - NOT over the carousel, whose occluded-hover button names would be
+# selection-dependent.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

@@ -1,9 +1,7 @@
 # the cancel half of keybind capture (the apply half is keybind_capture): clicking a
 # KeyBindButton arms capture, then Escape CANCELS it instead of binding - the convar is
 # unchanged, the notification is dismissed, and options stays OPEN (the Escape is consumed
-# by the capture, it does not bubble to ScreenBackable's close). post-4.3 the Escape is
-# consumed_by=OptionsOverlay (its own onKeyDown owns capture); pre-4.3 it was
-# consumed_by=NotificationOverlay via the deleted addKeyListener side channel.
+# by the capture, consumed_by=OptionsOverlay, and does not bubble to ScreenBackable's close).
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

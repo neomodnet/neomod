@@ -1,11 +1,11 @@
 # the mods of a replay are only in effect while it is being watched, here the instant replay (F2 from
 # the pause menu) of a play on the playable fixture (see play_modselector_dance about that one).
 # using a replay's mods resets everything the mod selector knows about, so mod_fadingcursor (which
-# Replay::Mods has no idea about) is off while watching: it used to stay off afterwards, along with
-# everything else that a copy of the player's mods can't hold.
+# Replay::Mods has no idea about) is off while watching and back afterwards, along with everything
+# else that a copy of the player's mods can't hold.
 # using mods is one change: mod_nofail is part of both the player's mods and the replay's, so nothing
-# happens to it (it used to go off and back on with everything else), while mod_fadingcursor goes off
-# once and comes back once (debug_cv logs every change of a convar's value).
+# happens to it, while mod_fadingcursor goes off once and comes back once (debug_cv logs every change
+# of a convar's value).
 # uitest-log: 0 mod_nofail =
 # uitest-log: 1 mod_fadingcursor = 0 (client)
 # uitest-log: 1 mod_fadingcursor = 1 (client)

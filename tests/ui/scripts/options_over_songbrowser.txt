@@ -1,8 +1,6 @@
-# pins the core layering promise (the UI.cpp update-loop break on mouse_consumed): with
-# the options overlay open over the songbrowser (Ctrl+O), hovering the options panel must
-# hover ONLY options elements; the songbrowser below receives no hover. today the whole
-# songbrowser is frozen while the overlay eats the mouse; P1 makes it tick again while
-# still receiving no input -- this trace must stay identical across that change.
+# pins the core layering promise: with the options overlay open over the songbrowser
+# (Ctrl+O), hovering the options panel must hover ONLY options elements; the songbrowser
+# below receives no hover.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

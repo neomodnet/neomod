@@ -1,14 +1,13 @@
-# closes the phase-3 owed manual smoke "RoomScreen multi + modselector-over-room look",
-# now automatable via the fake-online path (debug_fake_room enters a synthetic multiplayer
-# room with no server). pins:
+# the multiplayer room with the modselector over it, through the fake-online path
+# (debug_fake_room enters a synthetic multiplayer room with no server). pins:
 #  - the room renders and stays the ACTIVE base screen after joining
-#  - clicking the room's "Select mods" button opens the ModSelector as an OVERLAY (phase
-#    3.3): the room stays VISIBLE and ACTIVE beneath it (not a setScreen replace)
+#  - clicking the room's "Select mods" button opens the ModSelector as an OVERLAY: the
+#    room stays VISIBLE and ACTIVE beneath it (not a setScreen replace)
 #  - the 0x88000000 fullscreen dim darkens the room (pixel probe): isInCompactMode() is
 #    false outside play mode, so the room (not just play) gets the osu-style dim
-#  - the room's force-visible chat stays up BENEATH the modselector, dimmed with the room (it
-#    used to draw over the mod grid and the reset/close buttons; pixel probe on its tab), and
-#    the modal takes the Escape that closes it
+#  - the room's force-visible chat stays up BENEATH the modselector, dimmed with the room
+#    (not over the mod grid and the reset/close buttons; pixel probe on its tab), and the
+#    modal takes the Escape that closes it
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

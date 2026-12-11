@@ -1,12 +1,11 @@
-# pins the wheel consumption matrix across volume contexts. since P3.2 exclusivity is
-# STRUCTURAL: VolumeOverlay is the CBaseUIDispatch fall-through sink (plus a hovered-slider
-# claim), offered only deltas no hit candidate consumed - the old canChangeVolume screen
-# enumeration is gone. wheel over the options scrollview scrolls the page and must NOT
+# pins the wheel consumption matrix across volume contexts. VolumeOverlay is the
+# CBaseUIDispatch fall-through sink (plus a hovered-slider claim), offered only deltas no
+# hit candidate consumed. wheel over the options scrollview scrolls the page and must NOT
 # touch volume (options consumes, the sink never sees it); alt+wheel over the same spot
 # changes ONLY volume (scrollviews decline on alt, the delta chains to the sink); wheel
-# over the EMPTY songbrowser carousel changes volume (flipped at P3.2: the screen-wide
-# carousel-forward claim declines deltas the empty carousel cannot take, the gesture
-# chains to the sink; a full carousel scrolls instead - pinned by carousel_wheel_forward).
+# over the EMPTY songbrowser carousel changes volume (the screen-wide carousel-forward
+# claim declines deltas the empty carousel cannot take, the gesture chains to the sink; a
+# full carousel scrolls instead - pinned by carousel_wheel_forward).
 # NOTE: alt is sent as scancode 226 (LALT): SDL3 resolves the name platform-dependently
 # ("Left Option" on macOS, "Left Alt" elsewhere), numbers are portable.
 options_save_on_back 0

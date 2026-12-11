@@ -1,5 +1,5 @@
-# pins the songbrowser screen-wide carousel-forward wheel claim (P3.2, osu-stable
-# behavior) with a POPULATED carousel: wheel over dead top-bar space (no wheel-accepting
+# pins the songbrowser screen-wide carousel-forward wheel claim (osu-stable behavior)
+# with a POPULATED carousel: wheel over dead top-bar space (no wheel-accepting
 # candidate there) chains to the claim, which forwards to the carousel - the consumer
 # trace line elem=SongBrowser proves the forward CONSUMED, which (populated, scrollable)
 # means the carousel scrolled. uses the uitest_osu_folder_full fixture: ONE set with 20

@@ -1,15 +1,10 @@
-# cross-root textbox focus exclusivity (engine guiContainer root <-> app UI root), pinned
-# before 4.1 replaces engine->stealUIFocus()'s two-root stealFocus cascade (Engine.cpp:544,
-# sole caller CBaseUITextbox.cpp:628) with ONE global focus pointer in CBaseUIDispatch. observed
+# cross-root textbox focus exclusivity (engine guiContainer root <-> app UI root), observed
 # via WHERE CHARS LAND (the console textbox lives in the engine root, which ui_assert does
-# not traverse; the engine root is dispatched BEFORE the app root, so an active console
-# textbox eats chars first). the behavior must hold across the mechanism swap:
+# not traverse):
 #   - type into the focused app prompt_input -> "a"
-#   - open the quake console (console_style 0 + Shift+F1): now chars land in the console,
+#   - open the quake console (console_style 0 + Shift+F1): chars land in the console,
 #     prompt_input stays "a"
-#     (the console root out-prioritizes the still-active app box = today's dual-active mess
-#     P4's single pointer tidies, but the user-facing char-landing is identical)
-#   - click prompt_input again -> app steals focus back across roots -> "c" -> "ac"
+#   - click prompt_input again -> app takes focus back across roots -> "c" -> "ac"
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

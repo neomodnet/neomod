@@ -1,5 +1,5 @@
-# phase 2 proof, low-FPS variant: at 10 FPS sim time (dt=0.1) a same-frame press+release
-# still produces a full click (the original Mouse.h "jank at low FPS" complaint).
+# low-FPS variant of sameframe_click: at 10 FPS sim time (dt=0.1) a same-frame press+release
+# still produces a full click.
 options_save_on_back 0
 debug_fixed_frametime 0.1
 ui_trace 1

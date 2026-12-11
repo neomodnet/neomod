@@ -1,12 +1,11 @@
-# pins drag-scroll CHAINING through an unscrollable dropdown (the tablet-user gesture, cf.
-# the 2026-06-11 user reports): with the skin dropdown open (content fits -> UIContextMenu
-# disables its own scrolling), press ON the dropdown (the "default" skin button) and drag
-# past ui_scrollview_resistance. the dropdown must NOT dead-end the gesture: it declines the
-# observer steal (can't scroll), so options_contents steals instead (mouseCancel on the
-# button, no click), the options content drag-follows WITH the dropdown riding its anchor,
-# and the dropdown STAYS OPEN through the whole gesture (press was inside it, never outside).
-# release mid-motion launches kinetic scrolling. navigation prefix shared with
-# layered_scrollviews (UITestSkin fixture).
+# pins drag-scroll CHAINING through an unscrollable dropdown (the tablet-user gesture): with the
+# skin dropdown open (content fits -> UIContextMenu disables its own scrolling), press ON the
+# dropdown (the "default" skin button) and drag past ui_scrollview_resistance. the dropdown must
+# NOT dead-end the gesture: it declines the observer steal (can't scroll), so options_contents
+# steals instead (mouseCancel on the button, no click), the options content drag-follows WITH the
+# dropdown riding its anchor, and the dropdown STAYS OPEN through the whole gesture (press was
+# inside it, never outside). release mid-motion launches kinetic scrolling. navigation prefix
+# shared with layered_scrollviews (UITestSkin fixture).
 # the skin list loads on a worker thread: the @sleep lets the dropdown open before the cursor leaves the button.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667

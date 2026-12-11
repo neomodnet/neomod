@@ -1,4 +1,4 @@
-# pins ModSelector unified as an overlay (phase 3.3): F1 routes through
+# pins ModSelector as an overlay over the songbrowser: F1 routes through
 # SongBrowser::onSelectionMods -> modSelector->setVisible(true); the browser stays
 # VISIBLE and ACTIVE beneath the 0x88 dim (pixel probes), and the modal floor keeps
 # input below the modselector:
@@ -8,9 +8,7 @@
 #  - arrow volume binds keep working over the open modselector (floor-aware
 #    UI::arrowKeysClaimed: the browser's claim doesn't count from below the floor)
 #  - F1 still opens the modselector after a full open/close roundtrip (key-ups are
-#    floored while it is open, so no held-key flag may go stale; was bF1Pressed)
-# pre-3.3 this script pinned the dual identity (setScreen replace: browser hidden +
-# modselector active).
+#    floored while it is open, so no held-key flag may go stale)
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

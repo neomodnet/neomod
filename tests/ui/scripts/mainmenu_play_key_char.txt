@@ -1,12 +1,11 @@
 # pins UI::hiddenAtPress: the P that opens the songbrowser from the mainmenu (2nd visit, so
 # setVisible flips bVisible immediately instead of detouring through refreshBeatmaps) must not
-# also reach the songbrowser. its keydown walk continued below MainMenu (which does not
-# consume) into the now-visible SongBrowser (consumed_by=SongBrowser in the old trace), and
-# the press's char event landed in the type-to-search (SongBrowser::onChar). the down/text/up
-# split mirrors the real SDL order (text before the release; a plain sendkey would release
-# first and drop the snapshot). same Escape discrimination as type_to_search_songbrowser: with
-# an EMPTY search the first Escape runs onBack and leaves to the mainmenu; a typed "p" would
-# have absorbed it as "clear search".
+# also reach the songbrowser: neither its keydown (MainMenu doesn't consume it) nor its char
+# event, which would land in the type-to-search. the down/text/up split mirrors the real SDL
+# order (text before the release; a plain sendkey would release first and drop the snapshot).
+# same Escape discrimination as type_to_search_songbrowser: with an EMPTY search the first
+# Escape runs onBack and leaves to the mainmenu; a typed "p" would have absorbed it as "clear
+# search".
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

@@ -1,8 +1,5 @@
-# drag the AR override up, click Reset All Mods then Close right away: the override cvar is
-# -1 (off) once the screen is gone. this used to pin the ModSelector update-while-invisible
-# HACKHACK, when the reset animated the sliders and their callbacks kept setting the cvar
-# until the animation was done; the reset sets the cvars directly now, and the override
-# sliders don't animate (the AR block is where the pointer let go: the max).
+# drag the AR override up (the block stays where the pointer let go: the max), click Reset All
+# Mods then Close right away: the override cvar is -1 (off) once the screen is gone.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

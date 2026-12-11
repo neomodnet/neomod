@@ -1,6 +1,6 @@
-# a skin's convars replace the previous skin's as one change: reloading a skin changes nothing (its
-# values used to get taken away and put back, running every callback twice and looking like a change of
-# gameplay settings to the score), and switching to a skin that wants the same value for a convar leaves
+# a skin's convars replace the previous skin's as one change: reloading a skin changes nothing (its values
+# aren't taken away and put back, which would run every callback twice and look like a change of gameplay
+# settings to the score), and switching to a skin that wants the same value for a convar leaves
 # that convar alone. debug_cv logs every change of a convar's value, which is what gets counted here:
 # ui_scale only changes when the first skin comes and when the last one goes, the other two convars
 # belong to one of the skins each.

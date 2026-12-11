@@ -1,7 +1,6 @@
 # values a skin forces must not end up in osu.cfg: what gets saved is the client's own value, no
-# matter what is overriding it at the time. the save used to run on the effective values, so the
-# skin's fposu_fov replaced the client's, and hud_scale (forced to what happens to be its default)
-# lost its line altogether.
+# matter what is overriding it at the time: the client's fposu_fov stays instead of the skin's, and
+# hud_scale (forced to what happens to be its default) keeps its line.
 # the save is async (read old cfg -> write), hence the @sleep/@wait pairs around it; the final
 # options_save_on_back 0 keeps the exit path from saving again.
 # uitest-datadir: fresh

@@ -1,8 +1,5 @@
-# pins the UI::setScreen force-close HACK (UI.cpp:461): a base-screen swap
-# unconditionally closes the "temporary" overlays (options + prompt exercised here;
-# pause is play-mode-only). P3.2 replaces the hardcoded triple with the
-# closeOnScreenSwitch flag; the observable behavior (and this golden) must survive
-# that refactor unchanged.
+# a base-screen swap (UI::setScreen) closes the "temporary" closeOnScreenSwitch overlays
+# (options + prompt exercised here; pause is play-mode-only).
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

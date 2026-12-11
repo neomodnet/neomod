@@ -1,7 +1,7 @@
 # retrying from the pause menu must start the map with no hitobject done (they'd be invisible until their time).
 # gameplay key releases are queued even while paused, stamped with the paused music position; one in the same frame
-# as the retry click used to survive the restart and get judged on the next frame, at that position, missing every
-# object up to it. (the Z release goes in the same frame as the mouse_up that clicks retry)
+# as the retry click is dropped by the restart (judged at that position, it would miss every object up to it). the Z
+# release goes in the same frame as the mouse_up that clicks retry.
 # no debug_fixed_frametime: the music runs on wall-clock time, so the waits are in seconds.
 options_save_on_back 0
 ui_scale_to_dpi 0

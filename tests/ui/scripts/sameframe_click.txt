@@ -1,6 +1,5 @@
-# phase 2 proof: a press+release arriving in the same frame must be delivered in queue
-# order (downInside+upInside on mainmenu_cube in one frame) and the menu must expand.
-# was KNOWN-BAD (.disabled) until the 2.1 event dispatch landed; see Mouse.h history.
+# a press+release arriving in the same frame must be delivered in queue order
+# (downInside+upInside on mainmenu_cube in one frame) and the menu must expand.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

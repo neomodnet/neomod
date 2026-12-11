@@ -1,9 +1,7 @@
 # type-to-search (options): with NO textbox focused, chars route to OptionsOverlay::onChar
-# which builds the settings-search sSearchString AND consumes (OptionsOverlay.cpp:2307-2326,
-# the eat-all). distinct from songbrowser (which does NOT consume chars): here 4.2 deletes
-# the screen-level eat-all, so the walk-fallback must keep the search build alive (locked
-# open (a)). same Escape discrimination: a non-empty search Escape clears it + STAYS open
-# (:2280-2284); a second Escape on the empty search runs onBack and closes. the first Escape
+# which builds the settings-search sSearchString AND consumes (unlike the songbrowser, which
+# does NOT consume chars). same Escape discrimination: a non-empty search Escape clears it +
+# STAYS open; a second Escape on the empty search runs onBack and closes. the first Escape
 # leaving options OPEN proves the chars landed in the search.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667

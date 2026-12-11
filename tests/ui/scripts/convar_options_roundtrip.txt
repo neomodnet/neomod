@@ -1,6 +1,6 @@
 # a value forced by a skin must not leak into the client's own value through the options menu: with
-# the options open, the ui scale slider follows the skin's ui_scale, and it used to write that right
-# back as the client, so the skin's value stuck around after switching back to the default skin.
+# the options open, the ui scale slider follows the skin's ui_scale without writing it back as the
+# client value, so switching back to the default skin takes the skin's value away.
 # songbrowser_button_active_color_a has no options element: it going back to its default shows that
 # the default skin did get loaded (a skin change is ignored while another skin is still loading,
 # hence the @sleep/@wait pairs).

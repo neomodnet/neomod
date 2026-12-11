@@ -1,4 +1,4 @@
-# pins P2.2 locked slider capture: grab the AR override block, drag it far below the slider
+# pins locked slider capture: grab the AR override block, drag it far below the slider
 # rect across the mod button grid, keep moving. only the captor receives moves (captureMove
 # elem=modsel_ar), nothing beneath gains hover while captured (no hoverIn from mod buttons in
 # the golden), and the enclosing UI cannot steal the locked grab. release outside the rect ->
