@@ -405,6 +405,7 @@ void AboutScreen::buildChangelog() {
         R"(- Allowed toggling the scoreboard and HUD while paused)",
         R"(- Fixed combos and hit counts above 65535 getting cut off in local scores)",
         R"(- Fixed F5 in the song browser not reporting beatmaps added by osu!stable)",
+        R"(- Fixed health drain, spinners and AR/OD with the Timewarp mod)",
         R"(- Fixed old skin sounds not stopping when switching skins)",
         R"(- Fixed "Random skin" not working)",
         R"(- Fixed the game freezing when submitting very long plays)",

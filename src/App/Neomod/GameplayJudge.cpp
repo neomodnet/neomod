@@ -196,6 +196,17 @@ void GameplayJudge::step(const Replay::Frame &frame, f64 frameTimeSecs, u8 click
     this->update(frameTimeSecs);
 }
 
+namespace {
+// the speed the song plays at musicPos: the speed mod, which timewarp ramps up from the first object to the last
+f32 speedAt(const Replay::Mods &mods, const HitObjects &objs, i32 musicPos) {
+    const f32 speed = mods.speed >= 0.05f ? mods.speed : 1.f;
+    if(!mods.has(ModFlags::Timewarp) || objs.empty()) return speed;
+    const i32 length = objs.endTimes.back() - objs.clickTimes[0];
+    const f32 progress = length > 0 ? Mc::clamp((f32)(musicPos - objs.clickTimes[0]) / (f32)length, 0.f, 1.f) : 0.f;
+    return speed * (1.f + progress * (Mc::max(mods.timewarp_multiplier, 1.f) - 1.f));
+}
+}  // namespace
+
 void GameplayJudge::simulate_to(i32 musicPos) {
     if(this->replay.size() < 2) return;
 
@@ -233,7 +244,10 @@ void GameplayJudge::simulate_to(i32 musicPos) {
             clickKeys = 0;
         }
 
-        this->step(frame, (f64)(frame.cur_music_pos - prev_frame.cur_music_pos) / 1000.0 / this->getSpeedMultiplier(),
+        // step() takes the real time, at the speed of the frame it moves to
+        this->step(frame,
+                   (f64)(frame.cur_music_pos - prev_frame.cur_music_pos) / 1000.0 /
+                       speedAt(this->getMods(), this->hitobjects, frame.cur_music_pos),
                    clickKeys);
     }
 }
@@ -1552,10 +1566,7 @@ f32 GameplayJudge::getRawApproachTime() const {
                                                GameRules::getMidApproachTime(), GameRules::getMaxApproachTime());
 }
 
-f32 GameplayJudge::getSpeedMultiplier() const {
-    const f32 speed = this->getMods().speed;
-    return speed >= 0.05f ? speed : 1.f;
-}
+f32 GameplayJudge::getSpeedMultiplier() const { return speedAt(this->getMods(), this->hitobjects, this->iCurMusicPos); }
 
 f64 GameplayJudge::getHitWindow300() const {
     return GameRules::mapDifficultyRange<f64>(this->getOD(), GameRules::MIN_HITWINDOW_300, GameRules::MID_HITWINDOW_300,

@@ -132,6 +132,7 @@ class GameplayJudge final {
     [[nodiscard]] f32 getOD() const;
     [[nodiscard]] f32 getApproachTime() const;
     [[nodiscard]] f32 getRawApproachTime() const;
+    // the speed the song plays at now, timewarp included. the speed mod alone is getMods().speed
     [[nodiscard]] f32 getSpeedMultiplier() const;
     [[nodiscard]] f64 getHitWindow300() const;
     [[nodiscard]] f32 getRawHitWindow300() const;

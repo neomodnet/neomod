@@ -2085,16 +2085,7 @@ void BeatmapInterface::update2() {
     const HitObjects &hitobjects = this->judge->getHitObjects();
 
     // handle timewarp
-    if(cv::mod_timewarp.getBool()) {
-        if(likely(!hitobjects.empty()) && this->fCurMusicPos > hitobjects.clickTimes[0]) {
-            const f32 percentFinished = ((this->fCurMusicPos - hitobjects.clickTimes[0]) /
-                                         (f64)(hitobjects.endTimes.back() - hitobjects.clickTimes[0]));
-            f32 warp_multiplier = Mc::max(cv::mod_timewarp_multiplier.getFloat(), 1.f);
-            const f32 speed =
-                this->getSpeedMultiplier() + percentFinished * this->getSpeedMultiplier() * (warp_multiplier - 1.0f);
-            this->setMusicSpeed(speed);
-        }
-    }
+    if(this->getMods().has(ModFlags::Timewarp)) this->setMusicSpeed(this->getSpeedMultiplier());
 
     // hoist this call out (it's constant throughout an update iteration)
     const f64 current_frametime = engine->getFrameTime();
@@ -2542,7 +2533,7 @@ void BeatmapInterface::playNightcoreBeats(bool wasSeekFrame) {
     const int nightcoreBehavior = cv::nightcore_beats_behavior.getInt();
     const bool playBeats = nightcoreBehavior != 2 /* never */ &&
                            (nightcoreBehavior == 1 /*always*/ ||
-                            (this->getMods().has(ModFlags::NoPitchCorrection) && this->getSpeedMultiplier() > 1.f));
+                            (this->getMods().has(ModFlags::NoPitchCorrection) && this->getMods().speed > 1.f));
     if(!playBeats) return;
 
     // no timingpoints (is this even reachable here?)
@@ -2919,8 +2910,7 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     const f32 HP = this->getHP();
     const f32 CS = this->getCS();
     const f32 OD = this->getOD();
-    const f32 speedMultiplier =
-        this->getSpeedMultiplier();  // NOTE: not this->getSpeedMultiplier()! (outdated comment ?)
+    const f32 speedMultiplier = this->getMods().speed;  // not getSpeedMultiplier(), which includes timewarp
     const bool relax = osu->getModRelax();
     const bool hidden = osu->getModHD();
     const bool touchDevice = osu->getModTD();
@@ -3031,8 +3021,7 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     score.map = this->beatmap->getMD5() == played.md5 ? this->beatmap : nullptr;
     score.ragequit = quit;
     // fCurMusicPos < 0 means "did not start"
-    score.play_time_ms =
-        (this->fCurMusicPos > 0 ? (u64)std::round(this->fCurMusicPos / this->getSpeedMultiplier()) : 0);
+    score.play_time_ms = (this->fCurMusicPos > 0 ? (u64)std::round(this->fCurMusicPos / this->getMods().speed) : 0);
 
     // osu!stable doesn't submit scores of less than 7 seconds
     isZero |= (score.play_time_ms < 7000);

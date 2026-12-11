@@ -214,8 +214,7 @@ std::string judge(DatabaseBeatmap &map, const Scenario &scenario, const std::vec
             numFrames++;
         }
     } else {
-        const f32 speed = judge.getSpeedMultiplier();
-        for(f64 t = firstMS - 2000.0; t < lastMS + 1000.0; t += frameMS * speed) {
+        for(f64 t = firstMS - 2000.0; t < lastMS + 1000.0; t += frameMS * judge.getSpeedMultiplier()) {
             const vec2 cursor = judge.getAutoCursorPos();
             const Replay::Frame frame{.cur_music_pos = (i32)std::round(t),
                                       .milliseconds_since_last_frame = 0,
@@ -271,6 +270,7 @@ std::vector<Scenario> variants(const std::string &name, const Replay::Mods &base
         ht.speed = 0.75f;
         add("ht", ht);
     }
+    add("+TW", with(base, ModFlags::Timewarp));
     add("+FF", with(base, ModFlags::FreezeFrame));
     add("+HD", with(base, ModFlags::Hidden));
     if(autoplay) return out;
