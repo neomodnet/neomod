@@ -286,7 +286,7 @@ void Skin::load() {
         std::string origdir = this->search_dirs[0];
         this->search_dirs[0] = Mc::Paths::materials() + "/default/";
         const size_t recorded = this->files_for_export.size();
-        this->createSkinImage(this->i_menu_back2_DEFAULTSKIN, "menu-back", vec2(225, 87), 54);
+        this->createSkinImage(this->i_menu_back2_DEFAULTSKIN, "menu-back", vec2(225, 87), 87 * 0.625f);
         this->files_for_export.resize(recorded);  // (not part of this skin)
         this->search_dirs[0] = std::move(origdir);
     }
@@ -595,7 +595,8 @@ void Skin::loadElements() {
     this->loadUnsizedImage(this->i_button_mid, "button-middle", "SK_I_BUTTON_MIDDLE");
     this->loadUnsizedImage(this->i_button_right, "button-right", "SK_I_BUTTON_RIGHT");
     this->randomizeFilePath();
-    this->createSkinImage(this->i_menu_back2, "menu-back", vec2(225, 87), 54);
+    // the regular sprite scale (0.625 osu px per image px): skins continue its art in the song select bottom bar
+    this->createSkinImage(this->i_menu_back2, "menu-back", vec2(225, 87), 87 * 0.625f);
 
     this->randomizeFilePath();
 

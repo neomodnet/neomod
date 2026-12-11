@@ -337,6 +337,8 @@ struct SongBrowserImpl final {
     CBaseUIButton *groupByDifficultyBtn;
     CBaseUIButton *groupByNothingBtn;
 
+    BottomBar *bottombar;
+
     // score browser
     std::vector<ScoreButton *> scoreButtonCache;
     CBaseUIScrollView *scoreBrowser;
@@ -501,10 +503,6 @@ CarouselNode SongBrowser::getDiffNodeByHash(const MD5Hash &diff_hash) const {
 bool SongBrowser::isCarouselBuilt() const { return !pImpl->diffOrder.empty(); }
 SongBrowser::ScoreComparator SongBrowser::getScoreComparator() const { return pImpl->getScoreComparator(); }
 void SongBrowser::onFilterScoresChange(std::string_view text, int id) { return pImpl->onFilterScoresChange(text, id); }
-void SongBrowser::onSelectionMode() { return pImpl->onSelectionMode(); }
-void SongBrowser::onSelectionMods() { return pImpl->onSelectionMods(); }
-void SongBrowser::onSelectionRandom() { return pImpl->onSelectionRandom(); }
-void SongBrowser::onSelectionOptions() { return pImpl->onSelectionOptions(); }
 
 namespace {
 constexpr const Color highlightColor = argb(255, 0, 255, 0);
@@ -512,11 +510,8 @@ constexpr const Color defaultColor = argb(255, 255, 255, 255);
 }  // namespace
 
 // XXX: remove this
-f32 SongBrowser::getUIScale() {
-    auto screen = osu->getVirtScreenSize();
-    bool is_widescreen = (screen.x / screen.y) > (4.f / 3.f);
-    return screen.x / (is_widescreen ? 1366.f : 1024.f);
-}
+// a skin image pixel (at 1x) is 0.625 osu px, so it follows the screen height like the rest of the game
+f32 SongBrowser::getUIScale() { return Osu::getUIScale(0.625f); }
 
 // Because we draw skin elements 'manually' to enforce the correct scaling,
 // this helper function automatically adjusts for 2x image resolution.
@@ -526,7 +521,7 @@ f32 SongBrowser::getSkinScale(const SkinImage &img) {
 
 // Stable sizes the bottombar button hitboxes from the image dimensions, and skins rely on
 // it: wide left-padded images shift the visible button art right and expect the clickable
-// area to follow (overlaps are resolved by the hit-test order in BottomBar::updateInput()).
+// area to follow (overlaps are resolved by the button order in the BottomBar constructor).
 // Only the height is clamped to the element's base size, so screen-covering overlay-art
 // images (fake top bar trick) can't push the hitbox over the whole screen.
 vec2 SongBrowser::getSkinDimensions(const SkinImage &img) {
@@ -948,6 +943,11 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
         this->topbarRight->addBaseUIElement(this->groupByNothingBtn);
     }
 
+    this->bottombar = new BottomBar(parent, {SA::MakeDelegate<&SongBrowserImpl::onSelectionMode>(this),
+                                             SA::MakeDelegate<&SongBrowserImpl::onSelectionMods>(this),
+                                             SA::MakeDelegate<&SongBrowserImpl::onSelectionRandom>(this),
+                                             SA::MakeDelegate<&SongBrowserImpl::onSelectionOptions>(this)});
+
     // context menu
     this->contextMenu = new UIContextMenu(50, 50, 150, 0, "songbrowser_contextmenu");
     this->contextMenu->setVisible(true);
@@ -1011,6 +1011,7 @@ SongBrowserImpl::~SongBrowserImpl() {
     SAFE_DELETE(this->search);
     SAFE_DELETE(this->topbarLeft);
     SAFE_DELETE(this->topbarRight);
+    SAFE_DELETE(this->bottombar);
     SAFE_DELETE(this->scoreBrowser);
 
     cv::songbrowser_search_hardcoded_filter.removeAllCallbacks();
@@ -1129,24 +1130,36 @@ void SongBrowserImpl::draw() {
     // draw beatmap carousel
     this->carousel->draw();
 
-    // draw topbar background
+    // draw topbar background, as wide as a 16:9 screen of this height
     g->setColor(Colors::WHITE);
-    g->pushTransform();
     {
-        auto screen = osu->getVirtScreenSize();
-        bool is_widescreen = (screen.x / screen.y) > (4.f / 3.f);
+        const Image *topbar = osu->getSkin()->i_songselect_top;
+        const f32 scale = SongBrowser::getUIScale() * 1366.f / (f32)topbar->getWidth();
+        g->pushTransform();
+        {
+            g->scale(scale, scale);
+            g->drawImage(topbar, AnchorPoint::TOP_LEFT);
+        }
+        g->popTransform();
 
-        Image *topbar = osu->getSkin()->i_songselect_top;
-        f32 scale = (f32)osu->getVirtScreenWidth() / (f32)topbar->getWidth();
-        if(!is_widescreen) scale /= 0.75;  // XXX: stupid
-
-        g->scale(scale, scale);
-        g->drawImage(topbar, AnchorPoint::TOP_LEFT);
+        // a wider screen gets the last column stretched to its right edge
+        const f32 screen_width = (f32)osu->getVirtScreenWidth();
+        if(const f32 right = (f32)topbar->getWidth() * scale; right < screen_width) {
+            const f32 gap = screen_width - right;
+            g->pushTransform();
+            {
+                // twice the gap per texel: only the right half of the last texel shows, which doesn't blend
+                g->scale(2.f * gap, scale);
+                g->translate(screen_width, 0);
+                g->drawImage(topbar, AnchorPoint::TOP_RIGHT, 0.f,
+                             McRect{right, 0.f, gap, (f32)topbar->getHeight() * scale});
+            }
+            g->popTransform();
+        }
     }
-    g->popTransform();
 
     // draw bottom bar
-    BottomBar::draw();
+    this->bottombar->draw();
 
     // draw top bar
     this->topbarLeft->draw();
@@ -1162,8 +1175,8 @@ void SongBrowserImpl::draw() {
                                this->lastSearch != this->shownSearch);
     this->search->draw();
 
-    // NOTE: Intentionally not calling ScreenBackable::draw() here, since we're already drawing
-    //       the back button in draw_bottombar().
+    // NOTE: Intentionally not calling ScreenBackable::draw() here, since the bottom bar already
+    //       draws the back button.
     parent->UIScreen::draw();  // NOLINT(bugprone-parent-virtual-call)
 
     // no beatmaps found (osu folder is probably invalid)
@@ -1531,7 +1544,7 @@ void SongBrowserImpl::tick() {
     // avoid ticking extra ui elements when not visible
     this->personalBestContainer->tick();
     this->contextMenu->tick();
-    BottomBar::tick();
+    this->bottombar->tick();
     this->topbarRight->tick();
     this->scoreBrowser->tick();
     this->topbarLeft->tick();
@@ -1641,7 +1654,7 @@ void SongBrowserImpl::updateInput(CBaseUIEventCtx &c) {
 
     // registered FIRST = lowest wheel priority in this group: every hovered candidate
     // (score browser, context menu, the carousel itself) gets first refusal
-    if(c.propagate_clicks) c.addWheelClaim(parent);
+    c.addWheelClaim(parent);
 
     this->personalBestContainer->updateInput(c);
     if(this->personalBestButton && this->personalBestButton->isVisible() && this->personalBestButton->isMouseInside()) {
@@ -1650,11 +1663,9 @@ void SongBrowserImpl::updateInput(CBaseUIEventCtx &c) {
     }
     parent->ScreenBackable::updateInput(c);
 
-    // NOTE: This is placed before BottomBar::updateInput(), otherwise the context menu would close
-    //       on a bottombar selector click (yeah, a bit hacky)
+    this->bottombar->updateInput(c);
+    // the context menu draws over the bottom bar, so it comes after it
     this->contextMenu->updateInput(c);
-
-    BottomBar::updateInput(c);
 
     // update and focus handling
     this->topbarRight->updateInput(c);
@@ -1690,15 +1701,15 @@ void SongBrowserImpl::onKeyDown(KeyboardEvent &key) {
     // NOTE: no held-flag for F1: the modal modselector floors our key-ups while it is open,
     // so a flag set on the opening press could never be cleared (isRepeat is ground truth)
     if((key == KEY_F1 || key == binds::TOGGLE_MODSELECT) && !key.isRepeat()) {
-        BottomBar::press_button(BottomBar::MODS);
+        this->bottombar->press_button(BottomBar::MODS);
     }
     if((key == KEY_F2 || key == binds::RANDOM_BEATMAP) && !this->bF2Pressed) {
         this->bF2Pressed = true;
-        BottomBar::press_button(BottomBar::RANDOM);
+        this->bottombar->press_button(BottomBar::RANDOM);
     }
     if(key == KEY_F3 && !this->bF3Pressed) {
         this->bF3Pressed = true;
-        BottomBar::press_button(BottomBar::OPTIONS);
+        this->bottombar->press_button(BottomBar::OPTIONS);
     }
 
     if(key == KEY_F5) this->refreshBeatmaps(parent, /*full_rescan=*/true);
@@ -1813,8 +1824,8 @@ void SongBrowserImpl::onResolutionChange(vec2 newResolution) {
     this->allChildren.assign(parent->vElements.begin(), parent->vElements.end());
     for(CBaseUIElement *extra :
         {static_cast<CBaseUIElement *>(this->topbarLeft), static_cast<CBaseUIElement *>(this->topbarRight),
-         static_cast<CBaseUIElement *>(this->contextMenu), static_cast<CBaseUIElement *>(this->scoreBrowser),
-         static_cast<CBaseUIElement *>(this->carousel.get()),
+         static_cast<CBaseUIElement *>(this->bottombar), static_cast<CBaseUIElement *>(this->contextMenu),
+         static_cast<CBaseUIElement *>(this->scoreBrowser), static_cast<CBaseUIElement *>(this->carousel.get()),
          static_cast<CBaseUIElement *>(this->personalBestContainer.get()),
          static_cast<CBaseUIElement *>(this->search)}) {
         if(extra) this->allChildren.push_back(extra);
@@ -2613,9 +2624,9 @@ void SongBrowserImpl::updateScoreBrowserLayout() {
 
     const f32 scoreButtonWidthMax = this->topbarLeft->getSize().x;
 
-    f32 browserHeight = (f32)osu->getVirtScreenHeight() -
-                        (BottomBar::get_height() + (this->topbarLeft->getPos().y + this->topbarLeft->getSize().y)) +
-                        2 * dpiScale;
+    f32 browserHeight =
+        (f32)osu->getVirtScreenHeight() -
+        (this->bottombar->get_height() + (this->topbarLeft->getPos().y + this->topbarLeft->getSize().y)) + 2 * dpiScale;
     this->scoreBrowser->setPos(this->topbarLeft->getPos().x + 2 * dpiScale,
                                this->topbarLeft->getPos().y + this->topbarLeft->getSize().y + 4 * dpiScale);
     this->scoreBrowser->setSize(scoreButtonWidthMax, browserHeight);

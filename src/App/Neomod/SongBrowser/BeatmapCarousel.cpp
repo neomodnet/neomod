@@ -231,33 +231,31 @@ void BeatmapCarousel::updateInput(CBaseUIEventCtx &c) {
     }
 
     // handle right click absolute scrolling
-    if(c.propagate_clicks) {
-        if(mouse->isRightDown()) {
-            if(!this->bRightClickScrollCheck) {
-                this->bRightClickScrollCheck = true;
+    if(mouse->isRightDown()) {
+        if(!this->bRightClickScrollCheck) {
+            this->bRightClickScrollCheck = true;
 
-                bool isMouseInsideAnySongButton = false;
-                for(auto *button : this->windowButtons) {
-                    if(button->isMouseInside()) {
-                        isMouseInsideAnySongButton = true;
-                        break;
-                    }
+            bool isMouseInsideAnySongButton = false;
+            for(auto *button : this->windowButtons) {
+                if(button->isMouseInside()) {
+                    isMouseInsideAnySongButton = true;
+                    break;
                 }
-
-                this->bRightClickScrolling =
-                    this->isMouseInside() && !ui->getOptionsOverlay()->isMouseInside() && !isMouseInsideAnySongButton;
             }
-        } else {
-            this->bRightClickScrollCheck = false;
-            this->bRightClickScrolling = false;
-        }
 
-        if(this->bRightClickScrolling) {
-            // map onto the scrollbar's track, the upper/lower bounds of the carousel are hidden behind the bars
-            const f64 trackTop = this->getPos().y + this->fScrollbarInsetTop;
-            const f64 trackHeight = this->getSize().y - this->fScrollbarInsetTop - this->fScrollbarInsetBottom;
-            const f64 mouseYPct = Mc::clamp((mouse->getPos().y - 2.0 - trackTop) / trackHeight, 0.0, 1.0);
-            this->scrollToY(static_cast<int>(-mouseYPct * this->getScrollSize().y));
+            this->bRightClickScrolling =
+                this->isMouseInside() && !ui->getOptionsOverlay()->isMouseInside() && !isMouseInsideAnySongButton;
         }
+    } else {
+        this->bRightClickScrollCheck = false;
+        this->bRightClickScrolling = false;
+    }
+
+    if(this->bRightClickScrolling) {
+        // map onto the scrollbar's track, the upper/lower bounds of the carousel are hidden behind the bars
+        const f64 trackTop = this->getPos().y + this->fScrollbarInsetTop;
+        const f64 trackHeight = this->getSize().y - this->fScrollbarInsetTop - this->fScrollbarInsetBottom;
+        const f64 mouseYPct = Mc::clamp((mouse->getPos().y - 2.0 - trackTop) / trackHeight, 0.0, 1.0);
+        this->scrollToY(static_cast<int>(-mouseYPct * this->getScrollSize().y));
     }
 }

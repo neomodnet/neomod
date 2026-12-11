@@ -812,7 +812,7 @@ void Editor::onResized() {
 void Editor::updateInput(CBaseUIEventCtx &c) {
     if(!this->isVisible()) return;
     // registered first: whatever the cursor is over gets the wheel before the editor takes it for the time
-    if(c.propagate_clicks) c.addWheelClaim(this);
+    c.addWheelClaim(this);
     CBaseUIContainer::updateInput(c);
 }
 

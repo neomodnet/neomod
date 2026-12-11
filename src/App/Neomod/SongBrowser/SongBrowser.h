@@ -118,11 +118,6 @@ class SongBrowser final : public ScreenBackable {
     static constexpr int LOGIN_STATE_FILTER_ID{100};
     void onFilterScoresChange(std::string_view text, int id = -1);
 
-    void onSelectionMode();
-    void onSelectionMods();
-    void onSelectionRandom();
-    void onSelectionOptions();
-
    private:
     void updateLayout() override;
     void onBack() override;

@@ -194,6 +194,8 @@ def script_directives(text):
     copy: '<source>|<path>' copies a fixture file (relative to the bin dir) into the data dir before the run
     file: '<path>|<line>|<line>...' writes a fixture file (relative to the data dir) before the run; backslash
           escapes (\\x01) write raw bytes
+    png: '<path>|<width>x<height>|<RRGGBB>' writes a solid-colour PNG (relative to the data dir) before the run, e.g. a
+         skin image
     cfg: '[<file>|]<convar> <value>' is what osu.cfg (or cfg/<file>) has to hold for the convar after the run ('-' = no
          line at all)
     log: '<count> <text>' is how many lines of the log have to contain the text (0 = none)
@@ -338,6 +340,10 @@ def run_one(name, binary, bindir, datadir, record):
         (datadir / path.strip()).parent.mkdir(parents=True, exist_ok=True)
         content = "\n".join(lines) + "\n"
         (datadir / path.strip()).write_bytes(content.encode().decode("unicode_escape").encode("latin-1"))
+    for spec in directives.get("png", []):
+        path, size, color = (s.strip() for s in spec.split("|"))
+        (datadir / path).parent.mkdir(parents=True, exist_ok=True)
+        png(datadir / path, *(int(n) for n in size.split("x")), bytes.fromhex(color))
     shot = datadir / "screenshots" / f"uitest_{name}.png"
     shot.unlink(missing_ok=True)
     fixture_dirs = []

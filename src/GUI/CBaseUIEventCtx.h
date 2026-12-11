@@ -6,14 +6,9 @@
 
 class CBaseUIElement;
 
+// TODO: CBaseUIEventCtx still holds a lot of possibly redundant state with CBaseUIDispatch
 struct CBaseUIEventCtx {
     void clear();
-
-    // candidacy suppression carried along the walk: the bottom bar clears this on a click so the
-    // carousel (a full-height surface visited after it) doesn't also register as a hit candidate.
-    // this is NOT consumption - the walk keeps going; see bConsumed below.
-    // TODO: this is still dirty (also CBaseUIEventCtx still holds a lot of possibly redundant state with CBaseUIDispatch)
-    bool propagate_clicks{true};
 
     // the walk floor: a visible modal layer calls consume_mouse() and the LAYER_ORDER walk stops below it.
     bool bConsumed{false};

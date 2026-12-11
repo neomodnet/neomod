@@ -3,7 +3,6 @@
 
 void CBaseUIEventCtx::clear() {
     this->bConsumed = false;
-    this->propagate_clicks = true;
     this->currentHitTier = 0;
     this->hitCandidates.clear();
     this->hitGroupStarts.clear();

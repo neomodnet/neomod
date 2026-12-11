@@ -7,12 +7,10 @@
 #include "i18n.h"
 #include "VolNormalization.h"
 #include "BatchDiffCalc.h"
-#include "Mouse.h"
 #include "OptionsOverlay.h"
+#include "ScreenBackable.h"
 #include "UIBackButton.h"
 #include "Osu.h"
-#include "MapExporter.h"
-#include "ResourceManager.h"
 #include "Skin.h"
 #include "SkinImage.h"
 #include "SongBrowser.h"
@@ -25,9 +23,7 @@
 
 #include <atomic>
 #include <cassert>
-
-namespace BottomBar {
-using namespace neomod::sbr;
+#include <utility>
 
 namespace {
 
@@ -36,156 +32,136 @@ std::atomic<float> export_progress{-1.f};
 std::string export_entry;
 std::string export_collection;
 
-struct ButtonState {
-    McRect rect{};
-    AnimFloat alpha;  // hover alpha
-};
-std::array<ButtonState, BTN_MAX> btns{};
-Button hovered_btn = BTN_NONE;
-
 }  // namespace
 
-void update_export_progress(float progress, std::string entry_being_processed, const std::string& collection) {
+// a button with its hover image on top; the hitbox is the size of the hover image (see SongBrowser::getSkinDimensions())
+class BottomBar::SelectionButton final : public CBaseUIElement {
+    NOCOPY_NOMOVE(SelectionButton)
+   public:
+    SelectionButton(std::string name, SkinImage Skin::*image, SkinImage Skin::*overImage, SA::delegate<void()> action)
+        : CBaseUIElement(0, 0, 0, 0, std::move(name)), image(image), overImage(overImage), action(action) {}
+    ~SelectionButton() override = default;
+
+    // the hover image (the bar draws every button image beneath all of them)
+    void draw() override {
+        g->setColor(Colors::WHITE);
+        g->setAlpha(this->alpha);
+        this->drawImage(this->overImage);
+    }
+
+    void drawImage(SkinImage Skin::*which) const {
+        const SkinImage &img = osu->getSkin()->*which;
+        img.drawRaw(vec2(this->getPos().x, osu->getVirtScreenSize().y), SongBrowser::getSkinScale(img),
+                    AnchorPoint::BOTTOM_LEFT);
+    }
+
+    void press() {
+        if(!this->bMouseInside) {
+            this->alpha = 1.f;
+            this->alpha.set(0.0f, 0.1f, anim::Linear, 0.05f);
+        }
+        this->action();
+    }
+
+    SkinImage Skin::*const image;
+    SkinImage Skin::*const overImage;
+
+   protected:
+    // TODO @kiwec: do hovers make sound?
+    void onMouseInside() override { this->alpha.set(1.f, 0.1f, anim::Linear); }
+    void onMouseOutside() override { this->alpha.set(0.0f, f32(this->alpha) * 0.1f, anim::Linear); }
+    void onMouseDownInside(MouseButtonFlags /*buttons*/ = MouseButtonFlags::MF_LEFT) override { this->press(); }
+
+   private:
+    SA::delegate<void()> action;
+    AnimFloat alpha;  // hover image alpha
+};
+
+BottomBar::BottomBar(ScreenBackable *screen, const Actions &actions)
+    : CBaseUIContainer(0, 0, 0, 0, "songbrowser_bottombar"), screen(screen) {
+    // it draws over the carousel, which is visited after it
+    this->bDrawsOnTop = true;
+
+    this->btns = {
+        new SelectionButton("bottombar_mode", &Skin::i_sel_mode, &Skin::i_sel_mode_over, actions[MODE]),
+        new SelectionButton("bottombar_mods", &Skin::i_sel_mods, &Skin::i_sel_mods_over, actions[MODS]),
+        new SelectionButton("bottombar_random", &Skin::i_sel_random, &Skin::i_sel_random_over, actions[RANDOM]),
+        new SelectionButton("bottombar_options", &Skin::i_sel_options, &Skin::i_sel_options_over, actions[OPTIONS])};
+
+    // Yes, the order looks whack. That's the correct order.
+    // The hover images are drawn in it, and where hitboxes overlap, the later button wins.
+    for(const Button btn : {RANDOM, MODS, MODE, OPTIONS}) this->addBaseUIElement(this->btns[btn]);
+}
+
+void BottomBar::update_export_progress(float progress, std::string entry_being_processed,
+                                       const std::string &collection) {
     export_progress.store(progress, std::memory_order_relaxed);
     Sync::scoped_lock lk(export_progress_mtx);
     export_collection = collection;
     if(progress > 0.f) export_entry = std::move(entry_being_processed);
 }
 
-void press_button(Button btn_index) {
-    assert(btn_index < BTN_MAX);
-
-    if(hovered_btn != btn_index) {
-        btns[btn_index].alpha = 1.f;
-        btns[btn_index].alpha.set(0.0f, 0.1f, anim::Linear, 0.05f);
-    }
-
-    switch(btn_index) {
-        case MODE:
-            return g_songbrowser->onSelectionMode();
-        case MODS:
-            return g_songbrowser->onSelectionMods();
-        case RANDOM:
-            return g_songbrowser->onSelectionRandom();
-        case OPTIONS:
-            return g_songbrowser->onSelectionOptions();
-        default:
-            std::unreachable();
-            break;
-    }
-    std::unreachable();
+void BottomBar::press_button(Button btn) {
+    assert(btn < BTN_MAX);
+    this->btns[btn]->press();
 }
 
-f32 get_min_height() { return SongBrowser::getUIScale() * 101.f; }
+f32 BottomBar::get_min_height() { return SongBrowser::getUIScale() * 101.f; }
 
-f32 get_height() {
+f32 BottomBar::get_height() const {
     f32 max = 0.f;
-    for(const auto& [rect, _] : btns) {
-        if(rect.getHeight() > max) {
-            max = rect.getHeight();
-        }
-    }
-
+    for(const auto *btn : this->btns) max = Mc::max(max, btn->getSize().y);
     return Mc::max(get_min_height(), max);
 }
 
-void tick() {
-    const auto* skin = osu->getSkin();
+void BottomBar::tick() {
+    // laid out every frame, the hitboxes follow animated hover images
     const vec2 screen = osu->getVirtScreenSize();
-    bool is_widescreen = (screen.x / screen.y) > (4.f / 3.f);
+    const bool is_widescreen = (screen.x / screen.y) > (4.f / 3.f);
 
-    const SkinImage& mode_img = skin->i_sel_mode_over;
-    btns[MODE].rect.setSize(SongBrowser::getSkinDimensions(mode_img));
-    btns[MODE].rect.setPos({Osu::getUIScale(is_widescreen ? 140.0f : 120.0f), screen.y - btns[MODE].rect.getHeight()});
+    for(auto *btn : this->btns) btn->setSize(SongBrowser::getSkinDimensions(osu->getSkin()->*btn->overImage));
+    const f32 height = this->get_height();
+    this->setPos(0, screen.y - height);
+    this->setSize(screen.x, height);
 
-    const SkinImage& mods_img = skin->i_sel_mods_over;
-    btns[MODS].rect.setSize(SongBrowser::getSkinDimensions(mods_img));
-    btns[MODS].rect.setPos(
-        {btns[MODE].rect.getX() + SongBrowser::getUIScale(92.5f), screen.y - btns[MODS].rect.getHeight()});
+    f32 x = Osu::getUIScale(is_widescreen ? 140.0f : 120.0f);
+    for(const auto &[btn, gap] : {std::pair{MODE, 0.f}, {MODS, 92.5f}, {RANDOM, 77.5f}, {OPTIONS, 77.5f}}) {
+        x += (f32)SongBrowser::getUIScale(gap);
+        this->btns[btn]->setRelPos(x, height - this->btns[btn]->getSize().y);
+    }
+    this->update_pos();
 
-    const SkinImage& random_img = skin->i_sel_random_over;
-    btns[RANDOM].rect.setSize(SongBrowser::getSkinDimensions(random_img));
-    btns[RANDOM].rect.setPos(
-        {btns[MODS].rect.getX() + SongBrowser::getUIScale(77.5f), screen.y - btns[RANDOM].rect.getHeight()});
+    CBaseUIContainer::tick();
 
-    const SkinImage& options_img = skin->i_sel_options_over;
-    btns[OPTIONS].rect.setSize(SongBrowser::getSkinDimensions(options_img));
-    btns[OPTIONS].rect.setPos(
-        {btns[RANDOM].rect.getX() + SongBrowser::getUIScale(77.5f), screen.y - btns[OPTIONS].rect.getHeight()});
-
-    osu->getUserButton()->setSize(SongBrowser::getUIScale(320.f), SongBrowser::getUIScale(75.f));
-    osu->getUserButton()->setPos(btns[OPTIONS].rect.getX() + SongBrowser::getUIScale(160.f),
-                                 osu->getVirtScreenHeight() - osu->getUserButton()->getSize().y);
-    osu->getUserButton()->tick();
+    UserCard *userCard = osu->getUserButton();
+    userCard->setSize((f32)SongBrowser::getUIScale(320.f), (f32)SongBrowser::getUIScale(75.f));
+    userCard->setPos(this->btns[OPTIONS]->getPos().x + (f32)SongBrowser::getUIScale(160.f),
+                     (f32)osu->getVirtScreenHeight() - userCard->getSize().y);
+    userCard->tick();
 }
 
-void updateInput(CBaseUIEventCtx& c) {
-    static bool mouse_was_down = false;
-
-    auto mousePos = mouse->getPos();
-    bool clicked = !mouse_was_down && mouse->isLeftDown();
-    mouse_was_down = mouse->isLeftDown();
+void BottomBar::updateInput(CBaseUIEventCtx &c) {
+    if(!this->bVisible) return;
 
     // the user card draws on top of the carousel at the bottom of the screen, so it must win the
     // click there; its bDrawsOnTop flag (set after construction) ranks it above the full-height
-    // carousel scrollview that is visited later in the songbrowser walk
+    // carousel scrollview that is visited later in the songbrowser walk. the buttons draw over it,
+    // so they come after it
     osu->getUserButton()->updateInput(c);
 
-    // TODO: BottomBar isn't a CBaseUIElement so click/hover detection needs BS manual workarounds
-    bool overlay_has_mouse_inside = false;
-    for(auto* overlay :
-        {ui->getOptionsOverlayBase(), ui->getChatBase(), ui->getModSelectorBase(), ui->getTransferOverlayBase()}) {
-        if(overlay->isVisible() && overlay->isMouseInside()) {
-            overlay_has_mouse_inside = true;
-            break;
-        }
-    }
-
-    // Yes, the order looks whack. That's the correct order.
-    Button new_hover = BTN_NONE;
-    if(overlay_has_mouse_inside) {
-        clicked = false;
-    } else {
-        if(btns[OPTIONS].rect.contains(mousePos)) {
-            new_hover = OPTIONS;
-        } else if(btns[MODE].rect.contains(mousePos)) {
-            new_hover = MODE;
-        } else if(btns[MODS].rect.contains(mousePos)) {
-            new_hover = MODS;
-        } else if(btns[RANDOM].rect.contains(mousePos)) {
-            new_hover = RANDOM;
-        } else {
-            clicked = false;
-        }
-    }
-
-    if(hovered_btn != new_hover) {
-        if(hovered_btn != BTN_NONE) {
-            btns[hovered_btn].alpha.set(0.0f, f32(btns[hovered_btn].alpha) * 0.1f, anim::Linear);
-        }
-        if(new_hover != BTN_NONE) {
-            btns[new_hover].alpha.set(1.f, 0.1f, anim::Linear);
-        }
-
-        hovered_btn = new_hover;
-    }
-
-    if(clicked && c.propagate_clicks) {
-        c.propagate_clicks = false;
-        press_button(hovered_btn);
-    }
-
-    // TODO @kiwec: do hovers make sound?
+    CBaseUIContainer::updateInput(c);
 }
 
-void draw() {
-    const auto* skin = osu->getSkin();
+void BottomBar::draw() {
+    if(!this->bVisible) return;
+
+    const auto *skin = osu->getSkin();
     const vec2 screen_size = osu->getVirtScreenSize();
 
     g->pushTransform();
     {
         const f32 bar_height = get_min_height();
-        const Image* img = skin->i_songselect_bot;
+        const Image *img = skin->i_songselect_bot;
         g->setColor(Colors::WHITE);
         g->scale((f32)screen_size.x / (f32)img->getWidth(), bar_height / (f32)img->getHeight());
         g->translate(0, screen_size.y - bar_height);
@@ -194,50 +170,31 @@ void draw() {
     g->popTransform();
 
     // don't double-draw the back button
-    if(!ui->getOptionsOverlay()->isVisible()) {
-        g_songbrowser->backButton->draw();
+    if(this->screen->backable && !ui->getOptionsOverlay()->isVisible()) {
+        this->screen->backButton->draw();
     }
 
     // Draw the user card under selection elements, which can cover it for fancy effects
     // (we don't match stable perfectly, but close enough)
     osu->getUserButton()->draw();
 
-    g->setColor(Colors::WHITE);
-
     // Careful, these buttons are often used as overlays
     // eg. selection-mode usually covers the whole screen, drawing topbar, bottom right osu cookie etc
-    const std::array btn_imgs{std::pair{&btns[MODE], &skin->i_sel_mode},         //
-                              std::pair{&btns[MODS], &skin->i_sel_mods},         //
-                              std::pair{&btns[RANDOM], &skin->i_sel_random},     //
-                              std::pair{&btns[OPTIONS], &skin->i_sel_options}};  //
-    for(const auto& [btn, img] : btn_imgs) {
-        if(img == nullptr) continue;
+    g->setColor(Colors::WHITE);
+    for(const auto *btn : this->btns) btn->drawImage(btn->image);
 
-        const f32 scale = SongBrowser::getSkinScale(*img);
-        img->drawRaw(vec2(btn->rect.getX(), screen_size.y), scale, AnchorPoint::BOTTOM_LEFT);
-    }
-
-    // Ok, and now for the hover images... which are drawn in a weird order, same as update_bottombar()
-    const std::array btn_hoverimgs{std::pair{&btns[RANDOM], &skin->i_sel_random_over},     //
-                                   std::pair{&btns[MODS], &skin->i_sel_mods_over},         //
-                                   std::pair{&btns[MODE], &skin->i_sel_mode_over},         //
-                                   std::pair{&btns[OPTIONS], &skin->i_sel_options_over}};  //
-    for(const auto& [btn, img] : btn_hoverimgs) {
-        if(img == nullptr) continue;
-
-        g->setAlpha(btn->alpha);
-        const f32 scale = SongBrowser::getSkinScale(*img);
-        img->drawRaw(vec2(btn->rect.getX(), screen_size.y), scale, AnchorPoint::BOTTOM_LEFT);
-    }
+    // Ok, and now for the hover images... which are drawn in a weird order, see the constructor
+    CBaseUIContainer::draw();
 
     // mode-osu-small (often used as overlay)
-    const SkinImage& mos_img = skin->i_mode_osu_small;
+    const SkinImage &mos_img = skin->i_mode_osu_small;
     if(!mos_img.isMissingTexture()) {
+        const f32 mode_x = this->btns[MODE]->getPos().x;
+        const f32 mods_x = this->btns[MODS]->getPos().x;
         f32 mos_scale = SongBrowser::getSkinScale(mos_img);
         g->setBlendMode(DrawBlendMode::ADDITIVE);
         g->setColor(Colors::WHITE);
-        mos_img.drawRaw(vec2(btns[MODE].rect.getX() + (btns[MODS].rect.getX() - btns[MODE].rect.getX()) / 2.f,
-                             screen_size.y - SongBrowser::getUIScale(56.f)),
+        mos_img.drawRaw(vec2(mode_x + (mods_x - mode_x) / 2.f, screen_size.y - SongBrowser::getUIScale(56.f)),
                         mos_scale, AnchorPoint::CENTER);
         g->setBlendMode(DrawBlendMode::ALPHA);
     }
@@ -246,7 +203,7 @@ void draw() {
     g->setColor(rgb(0x333333));
 
     // XXX: move this to permanent toasts
-    McFont* font = engine->getDefaultFont();
+    McFont *font = engine->getDefaultFont();
     i32 calcx = osu->getUserButton()->getPos().x + osu->getUserButton()->getSize().x + 20;
     i32 calcy = osu->getUserButton()->getPos().y + 15;
     if(BatchDiffCalc::get_maps_total() > 0) {
@@ -302,4 +259,3 @@ void draw() {
 }
 
 // TODO @kiwec: default icon for mode-osu-small
-}  // namespace BottomBar

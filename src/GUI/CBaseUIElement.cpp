@@ -271,14 +271,12 @@ void CBaseUIElement::updateInput(CBaseUIEventCtx &c) {
     // hit candidacy: who MAY receive this frame's button/wheel events, and the set the dispatcher
     // ranks to pick the single hovered element. rect-based (NOT bMouseInside: the gain is deferred)
     // and NOT handle-gated (clicks filter on bHandleLeftMouse/Right/Middle, wheel on onWheel, at dispatch
-    // time); only a transparent wrapper (bClickThroughSelf) opts out. gated on propagate_clicks so a
-    // click-blocked element is not a candidate and the dispatcher never grants it hover.
-    if(c.propagate_clicks && rectInside && !this->bClickThroughSelf) c.addHitCandidate(this);
+    // time); only a transparent wrapper (bClickThroughSelf) opts out.
+    if(rectInside && !this->bClickThroughSelf) c.addHitCandidate(this);
 
     // the focus holder hears of every button, whichever it handles: a press elsewhere takes the keyboard from it
     const bool focused = this->isFocused();
-    if(c.propagate_clicks &&
-       (this->bHandleLeftMouse || this->bHandleRightMouse || this->bHandleMiddleMouse || focused)) {
+    if(this->bHandleLeftMouse || this->bHandleRightMouse || this->bHandleMiddleMouse || focused) {
         // outside-downs stay a per-element broadcast: the rect-based "pressed elsewhere" signal
         // (popup close-on-outside, contextmenu/textbox deactivation). KEPT deliberately - it is a
         // mouse concept, not keyboard focus: a context menu holding clickable items cannot be the

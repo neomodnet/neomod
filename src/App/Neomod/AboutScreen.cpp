@@ -186,7 +186,7 @@ void AboutScreen::updateInput(CBaseUIEventCtx &c) {
 
     // registered FIRST = lowest wheel priority in this group, so the active tab's scrollview gets
     // first refusal and this only catches wheels over the tab strip
-    if(c.propagate_clicks) c.addWheelClaim(this);
+    c.addWheelClaim(this);
 
     ScreenBackable::updateInput(c);
 }
@@ -411,6 +411,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed the game freezing when submitting very long plays)",
         R"(- Fixed various minor UI issues)",
         R"(- Fixed various playfield rotation issues (fail animation, playfield_rotation, mirror + HR))",
+        R"(- Improved song browser bottom bar/top bar skin compatibility (scaling/positioning))",
         R"(- Improved image loading safety and speed)",
         R"(- Improved loading speed of maps with many sliders)",
         R"(- Improved rendering performance of heavily self-overlapping sliders)",
