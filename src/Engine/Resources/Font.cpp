@@ -30,6 +30,7 @@
 #include "UniString.h"
 #include "Algorithms.h"
 
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <numeric>
@@ -57,7 +58,6 @@
 
 #include "dynutils.h"
 
-#include <array>
 #include <initializer_list>
 #endif
 
@@ -79,6 +79,24 @@ constexpr const size_t MIN_ATLAS_SIZE{256};
 constexpr const size_t MAX_ATLAS_SIZE{4096};
 
 constexpr const char32_t UNKNOWN_CHAR{U'?'};  // ASCII '?'
+
+// Unicode Default_Ignorable_Code_Point, without the Hangul fillers that fonts draw as blank spacing glyphs
+constexpr const std::array<std::pair<char32_t, char32_t>, 14> DEFAULT_IGNORABLES{{
+    {0x00AD, 0x00AD},
+    {0x034F, 0x034F},
+    {0x061C, 0x061C},
+    {0x17B4, 0x17B5},
+    {0x180B, 0x180F},
+    {0x200B, 0x200F},
+    {0x202A, 0x202E},
+    {0x2060, 0x206F},
+    {0xFE00, 0xFE0F},
+    {0xFEFF, 0xFEFF},
+    {0xFFF0, 0xFFF8},
+    {0x1BCA0, 0x1BCA3},
+    {0x1D173, 0x1D17A},
+    {0xE0000, 0xE0FFF},
+}};
 
 // other shared-across-instances things
 struct FallbackFont {
@@ -787,6 +805,13 @@ const McFontImpl::GLYPH_METRICS &McFontImpl::getGlyphMetrics(char32_t ch) const 
         existingFace = it->second->face;
     }
 
+    // variation selectors, joiners etc. only change how the characters around them are shaped, so they draw nothing
+    if(Mc::ranges::any_of(DEFAULT_IGNORABLES,
+                          [ch](const auto &range) { return ch >= range.first && ch <= range.second; })) {
+        static constexpr GLYPH_METRICS invisible{.inAtlas = true};
+        return invisible;
+    }
+
     // either no metrics, or metrics exist but glyph was evicted from atlas
     if(m_bTryFindFallbacks) {
         // we want to pretend to be const but silently load glyphs we don't have
@@ -1219,7 +1244,6 @@ FT_Face McFontImpl::getFontFaceForGlyph(char32_t ch) {
     // for likely emoji codepoints, prefer the color emoji face over other fallbacks
     if(s_sharedEmojiFace) {
         const bool isLikelyEmoji = ch >= 0x1F000 || (ch >= 0x2600 && ch <= 0x27BF) || (ch >= 0x2300 && ch <= 0x23FF) ||
-                                   (ch >= 0xFE00 && ch <= 0xFE0F) || (ch >= 0x200D && ch <= 0x200D) ||
                                    (ch >= 0x20E3 && ch <= 0x20E3);
         if(isLikelyEmoji) {
             glyphIndex = FT_Get_Char_Index(s_sharedEmojiFace, ch);
