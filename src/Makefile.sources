@@ -232,6 +232,7 @@ neomod_SOURCES = \
 	src/App/Neomod/RoomScreen.cpp \
 	src/App/Neomod/ScoreboardSlot.cpp \
 	src/App/Neomod/ScreenBackable.cpp \
+	src/App/Neomod/Screenshot.cpp \
 	src/App/Neomod/SettingsImporter.cpp \
 	src/App/Neomod/Skin.cpp \
 	src/App/Neomod/SkinArchive.cpp \

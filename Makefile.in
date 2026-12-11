@@ -366,6 +366,7 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/App/Neomod/RoomScreen.cpp \
 	src/App/Neomod/ScoreboardSlot.cpp \
 	src/App/Neomod/ScreenBackable.cpp \
+	src/App/Neomod/Screenshot.cpp \
 	src/App/Neomod/SettingsImporter.cpp src/App/Neomod/Skin.cpp \
 	src/App/Neomod/SkinArchive.cpp src/App/Neomod/SkinImage.cpp \
 	src/App/Neomod/SliderCurves.cpp \
@@ -731,6 +732,7 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	src/App/Neomod/neomod-RoomScreen.$(OBJEXT) \
 	src/App/Neomod/neomod-ScoreboardSlot.$(OBJEXT) \
 	src/App/Neomod/neomod-ScreenBackable.$(OBJEXT) \
+	src/App/Neomod/neomod-Screenshot.$(OBJEXT) \
 	src/App/Neomod/neomod-SettingsImporter.$(OBJEXT) \
 	src/App/Neomod/neomod-Skin.$(OBJEXT) \
 	src/App/Neomod/neomod-SkinArchive.$(OBJEXT) \
@@ -988,6 +990,7 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/App/Neomod/$(DEPDIR)/neomod-RoomScreen.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-ScoreboardSlot.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-ScreenBackable.Po \
+	src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-SettingsImporter.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-Skin.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-SkinArchive.Po \
@@ -1896,6 +1899,7 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/App/Neomod/RoomScreen.cpp \
 	src/App/Neomod/ScoreboardSlot.cpp \
 	src/App/Neomod/ScreenBackable.cpp \
+	src/App/Neomod/Screenshot.cpp \
 	src/App/Neomod/SettingsImporter.cpp src/App/Neomod/Skin.cpp \
 	src/App/Neomod/SkinArchive.cpp src/App/Neomod/SkinImage.cpp \
 	src/App/Neomod/SliderCurves.cpp \
@@ -3028,6 +3032,9 @@ src/App/Neomod/neomod-ScoreboardSlot.$(OBJEXT):  \
 src/App/Neomod/neomod-ScreenBackable.$(OBJEXT):  \
 	src/App/Neomod/$(am__dirstamp) \
 	src/App/Neomod/$(DEPDIR)/$(am__dirstamp)
+src/App/Neomod/neomod-Screenshot.$(OBJEXT):  \
+	src/App/Neomod/$(am__dirstamp) \
+	src/App/Neomod/$(DEPDIR)/$(am__dirstamp)
 src/App/Neomod/neomod-SettingsImporter.$(OBJEXT):  \
 	src/App/Neomod/$(am__dirstamp) \
 	src/App/Neomod/$(DEPDIR)/$(am__dirstamp)
@@ -4041,6 +4048,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-RoomScreen.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-ScoreboardSlot.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-ScreenBackable.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-SettingsImporter.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-Skin.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-SkinArchive.Po@am__quote@ # am--include-marker
@@ -5991,6 +5999,20 @@ src/App/Neomod/neomod-ScreenBackable.obj: src/App/Neomod/ScreenBackable.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/ScreenBackable.cpp' object='src/App/Neomod/neomod-ScreenBackable.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/neomod-ScreenBackable.obj `if test -f 'src/App/Neomod/ScreenBackable.cpp'; then $(CYGPATH_W) 'src/App/Neomod/ScreenBackable.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/ScreenBackable.cpp'; fi`
+
+src/App/Neomod/neomod-Screenshot.o: src/App/Neomod/Screenshot.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/neomod-Screenshot.o -MD -MP -MF src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Tpo -c -o src/App/Neomod/neomod-Screenshot.o `test -f 'src/App/Neomod/Screenshot.cpp' || echo '$(srcdir)/'`src/App/Neomod/Screenshot.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Tpo src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/Screenshot.cpp' object='src/App/Neomod/neomod-Screenshot.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/neomod-Screenshot.o `test -f 'src/App/Neomod/Screenshot.cpp' || echo '$(srcdir)/'`src/App/Neomod/Screenshot.cpp
+
+src/App/Neomod/neomod-Screenshot.obj: src/App/Neomod/Screenshot.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/neomod-Screenshot.obj -MD -MP -MF src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Tpo -c -o src/App/Neomod/neomod-Screenshot.obj `if test -f 'src/App/Neomod/Screenshot.cpp'; then $(CYGPATH_W) 'src/App/Neomod/Screenshot.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/Screenshot.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Tpo src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/Screenshot.cpp' object='src/App/Neomod/neomod-Screenshot.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/neomod-Screenshot.obj `if test -f 'src/App/Neomod/Screenshot.cpp'; then $(CYGPATH_W) 'src/App/Neomod/Screenshot.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/Screenshot.cpp'; fi`
 
 src/App/Neomod/neomod-SettingsImporter.o: src/App/Neomod/SettingsImporter.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/neomod-SettingsImporter.o -MD -MP -MF src/App/Neomod/$(DEPDIR)/neomod-SettingsImporter.Tpo -c -o src/App/Neomod/neomod-SettingsImporter.o `test -f 'src/App/Neomod/SettingsImporter.cpp' || echo '$(srcdir)/'`src/App/Neomod/SettingsImporter.cpp
@@ -9986,6 +10008,7 @@ distclean: distclean-am
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-RoomScreen.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-ScoreboardSlot.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-ScreenBackable.Po
+	-rm -f src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-SettingsImporter.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-Skin.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-SkinArchive.Po
@@ -10396,6 +10419,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-RoomScreen.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-ScoreboardSlot.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-ScreenBackable.Po
+	-rm -f src/App/Neomod/$(DEPDIR)/neomod-Screenshot.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-SettingsImporter.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-Skin.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-SkinArchive.Po
