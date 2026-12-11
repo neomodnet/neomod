@@ -40,12 +40,15 @@ struct LivePPCalc::LivePPCalcImpl {
     bool m_calculated_valid{false};
     bool m_queued_valid{false};
 
-    inline void update_calc_res(i32 curIdx, const LazyPPRes &resPair) {
+    // returns whether the live values changed
+    inline bool update_calc_res(i32 curIdx, const LazyPPRes &resPair) {
         m_calculated_valid = (resPair.calc_index == curIdx);
         m_last_calculated = resPair.calc_index;
 
+        const bool changed = m_live_pp != resPair.res.pp || m_live_stars != resPair.res.total_stars;
         m_live_pp = resPair.res.pp;
         m_live_stars = resPair.res.total_stars;
+        return changed;
     }
     inline void update_queued_idx(i32 queuedIdx) { m_last_queued = queuedIdx; }
 
@@ -109,22 +112,23 @@ struct LivePPCalc::LivePPCalcImpl {
     ~LivePPCalcImpl() = default;
 
     // designed in a way that most of the heavy lifting is done off-thread (inside the calc_inst invocation)
-    void update(const LiveScore &score) {
+    bool update(const LiveScore &score) {
         const GameplayJudge *judge = m_bmi->getJudge();
-        if(!judge) return;
+        if(!judge) return false;
         const i32 cur_hobj = judge->getCurrentHitObjectIndex();
 
         if(!needs_update(cur_hobj)) {
-            return;
+            return false;
         }
 
         // get most recent results and update hud
+        bool changed = false;
         if(auto maybe_res = m_calc_inst.try_get(); maybe_res != std::nullopt) {
-            update_calc_res(cur_hobj, *maybe_res);
+            changed = update_calc_res(cur_hobj, *maybe_res);
         }
 
         if(!needs_queue(cur_hobj)) {
-            return;
+            return changed;
         }
 
         update_queued_idx(cur_hobj);
@@ -247,6 +251,7 @@ struct LivePPCalc::LivePPCalcImpl {
             result.calc_index = p.current_hitobject;
             return result;
         });
+        return changed;
     }
 
     void invalidate() {
@@ -263,7 +268,7 @@ struct LivePPCalc::LivePPCalcImpl {
 LivePPCalc::LivePPCalc(BeatmapInterface *parent) : pImpl(parent) {}
 LivePPCalc::~LivePPCalc() = default;
 
-void LivePPCalc::update(const LiveScore &score) { return pImpl->update(score); }
+bool LivePPCalc::update(const LiveScore &score) { return pImpl->update(score); }
 void LivePPCalc::invalidate() { return pImpl->invalidate(); }
 
 float LivePPCalc::get_stars() const { return pImpl->m_live_stars; }

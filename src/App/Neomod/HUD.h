@@ -3,7 +3,6 @@
 #include "AnimationHandler.h"
 #include "Graphics_fwd.h"
 #include "UIScreen.h"
-#include "MD5Hash.h"
 #include "StrainGraph.h"
 #include "types.h"
 
@@ -11,7 +10,6 @@
 #include <cassert>
 #include <limits>
 #include <optional>
-#include <span>
 
 class UIAvatar;
 class ScoreboardSlot;
@@ -32,18 +30,17 @@ using GameplayKeys = Replay::KeyFlags;
 enum class WinCondition : uint8_t;
 
 struct SCORE_ENTRY {
-    std::string name;
-    i32 entry_id = 0;
+    std::string name{};
     i32 player_id = 0;
 
-    f32 accuracy;
+    f32 accuracy{0.f};
     f64 pp{0.f};
-    u64 score;
-    i32 currentCombo;
-    i32 maxCombo;
-    i32 misses;
-    bool dead;
-    bool highlight;
+    u64 score{0};
+    i32 currentCombo{0};
+    i32 maxCombo{0};
+    i32 misses{0};
+    bool dead{false};
+    bool highlight{false};
 };
 
 class HUD final : public UIScreen {
@@ -94,7 +91,9 @@ class HUD final : public UIScreen {
     [[nodiscard]] inline WinCondition getScoringMetric() const { return this->scoring_metric; }
     void updateScoringMetric();
 
+    // rebuilds the scoreboard for the current play
     void resetScoreboard();
+    // refreshes the live scores and ranks, cheap enough for every score change
     void updateScoreboard(bool animate);
 
     void drawScorebarBg(f32 alpha, f32 breakAnim);
@@ -122,16 +121,12 @@ class HUD final : public UIScreen {
     // ILLEGAL:
     [[nodiscard]] inline f32 getScoreBarBreakAnim() const { return this->fScoreBarBreakAnim; }
 
-    std::vector<std::unique_ptr<ScoreboardSlot>> slots;
-    ScoreboardSlot *player_slot{nullptr};  // pointer to an entry inside "slots"
-
-    MD5Hash beatmap_md5;
-
     static f32 getCursorScaleFactor();
 
    private:
-    std::span<const SCORE_ENTRY> updateAndGetCurrentScores();
-    std::vector<SCORE_ENTRY> scores_cache;
+    // in rank order
+    std::vector<std::unique_ptr<ScoreboardSlot>> slots;
+    ScoreboardSlot *player_slot{nullptr};  // pointer to an entry inside "slots"
 
     // for drawDummy
     std::vector<ScoreboardSlot> dummy_slots;
@@ -255,9 +250,6 @@ class HUD final : public UIScreen {
     McFont *tempFont;
 
     // shit code
-    const f64 fScoreboardCacheRefreshTime{0.250};  // only update every 250ms instead of every frame
-    f64 fScoreboardLastUpdateTime{0.};
-
     f32 fAccuracyXOffset;
     f32 fAccuracyYOffset;
     f32 fScoreHeight;

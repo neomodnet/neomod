@@ -948,29 +948,37 @@ void RoomScreen::on_match_started(const Room &room) {
     }
 }
 
+namespace {
+void set_slot_score(Slot &slot, const ScoreFrame &frame) {
+    slot.last_update_tms = frame.time;
+    slot.num300 = frame.num300;
+    slot.num100 = frame.num100;
+    slot.num50 = frame.num50;
+    slot.num_geki = frame.num_geki;
+    slot.num_katu = frame.num_katu;
+    slot.num_miss = frame.num_miss;
+    slot.total_score = frame.total_score;
+    slot.max_combo = frame.max_combo;
+    slot.current_combo = frame.current_combo;
+    slot.is_perfect = frame.is_perfect;
+    slot.current_hp = frame.current_hp;
+    slot.tag = frame.tag;
+
+    // hit_score != total_score: total_score also accounts for spinner bonus & mods
+    const u64 hit_score = 300UL * slot.num300 + 100UL * slot.num100 + 50UL * slot.num50;
+    const u64 max_score = 300UL * (slot.num300 + slot.num100 + slot.num50 + slot.num_miss);
+    slot.accuracy = (max_score > 0) ? (hit_score / (f64)max_score) : 0.f;
+}
+}  // namespace
+
 void RoomScreen::on_match_score_updated(PacketReader &packet) {
     auto frame = packet.read<ScoreFrame>();
     if(frame.slot_id >= BanchoState::room.slots.size()) return;
 
     auto slot = &BanchoState::room.slots[frame.slot_id];
-    slot->last_update_tms = frame.time;
-    slot->num300 = frame.num300;
-    slot->num100 = frame.num100;
-    slot->num50 = frame.num50;
-    slot->num_geki = frame.num_geki;
-    slot->num_katu = frame.num_katu;
-    slot->num_miss = frame.num_miss;
-    slot->total_score = frame.total_score;
-    slot->max_combo = frame.max_combo;
-    slot->current_combo = frame.current_combo;
-    slot->is_perfect = frame.is_perfect;
-    slot->current_hp = frame.current_hp;
-    slot->tag = frame.tag;
-
-    // hit_score != total_score: total_score also accounts for spinner bonus & mods
-    const u64 hit_score = 300UL * slot->num300 + 100UL * slot->num100 + 50UL * slot->num50;
-    const u64 max_score = 300UL * (slot->num300 + slot->num100 + slot->num50 + slot->num_miss);
-    slot->accuracy = (max_score > 0) ? (hit_score / (f64)max_score) : 0.f;
+    // our own score is always more recent here
+    if(slot->player_id == BanchoState::get_uid()) return;
+    set_slot_score(*slot, frame);
 
     bool is_scorev2 = packet.read<u8>();
     if(is_scorev2) {
@@ -1095,6 +1103,7 @@ void RoomScreen::on_player_skip(i32 user_id) {
             break;
         }
     }
+    ui->getHUD()->updateScoreboard(true);
 }
 
 void RoomScreen::on_match_aborted() {
@@ -1113,12 +1122,18 @@ void RoomScreen::on_match_aborted() {
 void RoomScreen::onClientScoreChange(bool force) {
     if(!BanchoState::is_playing_a_multi_map()) return;
 
+    const ScoreFrame frame = ScoreFrame::get();
+
+    // get_approximate_score() reads our own slot
+    auto &slots = BanchoState::room.slots;
+    if(const auto own = Mc::ranges::find(slots, BanchoState::get_uid(), &Slot::player_id); own != slots.end()) {
+        set_slot_score(*own, frame);
+    }
+
     // Update at most once every 500ms, which is how often the server passes scores on
     const f64 now = engine->getTime();
     if(!force && now < this->last_score_packet_time + 0.5) return;
     this->last_score_packet_time = now;
-
-    const ScoreFrame frame = ScoreFrame::get();
 
     Packet packet;
     if(BanchoState::fully_supports_neomod) {

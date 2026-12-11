@@ -27,6 +27,7 @@ class ScoreboardSlot final {
     void draw(WinCondition scoring_metric, float override_alpha = -1.f /* for HUD::drawDummy */);
     void updateIndex(int new_index, bool animate,
                      int player_index = -1 /* if -1 then we are the player, otherwise this is the player slot index */);
+    [[nodiscard]] int getIndex() const { return this->index; }
     SCORE_ENTRY score;
 
    private:

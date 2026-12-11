@@ -1329,223 +1329,173 @@ bool HUD::shouldDrawScoreboard() const {
     }
 }
 
-// FIXME: this is extremely suboptimal, and runs on EVERY HITRESULT DURING GAMEPLAY!!!! (LiveScore::onScoreChange)
-std::span<const SCORE_ENTRY> HUD::updateAndGetCurrentScores() {
-    this->scores_cache.clear();
+void HUD::resetScoreboard() {
+    this->slots.clear();
+    this->player_slot = nullptr;
 
     const auto *pf = osu->getMapInterface();
-
-    if(BanchoState::is_in_a_multi_room()) {
-        for(auto &slot : BanchoState::room.slots) {
-            if(!slot.is_player_playing() && !slot.has_finished_playing()) continue;
-
-            if(slot.player_id == BanchoState::get_uid()) {
-                const LiveScore &player_score = *osu->getScore();
-                // Update local player slot instantly
-                // (not including fields that won't be used for the HUD)
-                slot.num300 = (u16)player_score.getNum300s();
-                slot.num100 = (u16)player_score.getNum100s();
-                slot.num50 = (u16)player_score.getNum50s();
-                slot.num_miss = (u16)player_score.getNumMisses();
-                slot.current_combo = (u16)player_score.getCombo();
-                slot.max_combo = (u16)player_score.getComboMax();
-                slot.total_score = (i32)player_score.getScore();
-                slot.current_hp = pf->getHealth() * 200;
-                slot.accuracy = player_score.getAccuracy();
-                slot.pp = Mc::max(0.f, pf->live_pp());
-            }
-
-            const auto *user_info = BANCHO::User::get_user_info(slot.player_id, true);
-
-            SCORE_ENTRY scoreEntry;
-            scoreEntry.entry_id = slot.player_id;
-            scoreEntry.player_id = slot.player_id;
-            scoreEntry.name = user_info->name;
-            scoreEntry.currentCombo = slot.current_combo;
-            scoreEntry.maxCombo = slot.max_combo;
-            scoreEntry.misses = slot.num_miss;
-            scoreEntry.score = slot.total_score;
-            scoreEntry.accuracy = slot.accuracy;
-            scoreEntry.pp = slot.pp;
-            scoreEntry.dead = (slot.current_hp == 0);
-            scoreEntry.highlight = (slot.player_id == BanchoState::get_uid());
-
-            if(slot.has_quit()) {
-                slot.current_hp = 0;
-                // TRANSLATORS: multiplayer scoreboard tag for a player who left the match
-                scoreEntry.name = tformat("{} [quit]", user_info->name.c_str());
-            } else if(pf->isInSkippableSection() && pf->getCurrentHitObjectIndex() < 1) {
-                if(slot.skipped) {
-                    // XXX: Draw pretty "Skip" image instead
-                    // TRANSLATORS: multiplayer scoreboard tag for a player who voted to skip the intro
-                    scoreEntry.name = tformat("{} [skip]", user_info->name.c_str());
-                }
-            }
-
-            this->scores_cache.push_back(std::move(scoreEntry));
-        }
-    } else {
-        i32 nb_slots = 0;
-        {
-            const bool is_online = (BanchoState::is_online() || BanchoState::is_logging_in()) &&
-                                   cv::songbrowser_scores_filteringtype.getString() != _("Local");
-            // (a test has none to measure itself against)
-            const bool testing = pf->getKind() == BeatmapInterface::PlayKind::TEST;
-
-            const std::vector<FinishedScore> *scoreVec = nullptr;
-            if(is_online && !testing) {
-                const auto &lbIt = db->getOnlineLeaderboards().find(this->beatmap_md5);
-                if(lbIt != db->getOnlineLeaderboards().end()) {
-                    scoreVec = &lbIt->second.scores;
-                }
-            }
-
-            // use local if we had no online scores or are not online
-            bool locked_scores_mtx = false;
-            if(!scoreVec && !testing) {
-                db->scores_mtx.lock_shared();
-                locked_scores_mtx = true;
-                const auto &scoreIt = db->getScores().find(this->beatmap_md5);
-                if(scoreIt != db->getScores().end()) {
-                    scoreVec = &scoreIt->second;
-                }
-            }
-
-            if(scoreVec) {
-                for(const auto &score : *scoreVec) {
-                    SCORE_ENTRY scoreEntry;
-                    scoreEntry.entry_id = -(nb_slots + 1);
-                    scoreEntry.player_id = score.player_id;
-                    scoreEntry.name = score.playerName.c_str();
-                    scoreEntry.currentCombo = score.comboMax;
-                    scoreEntry.maxCombo = score.comboMax;
-                    scoreEntry.score = score.score;
-                    scoreEntry.pp = score.ppv2_score;
-                    scoreEntry.misses = score.numMisses;
-                    scoreEntry.accuracy =
-                        LiveScore::calculateAccuracy(score.num300s, score.num100s, score.num50s, score.numMisses);
-                    scoreEntry.dead = false;
-                    scoreEntry.highlight = false;
-                    this->scores_cache.push_back(std::move(scoreEntry));
-                    nb_slots++;
-                }
-            }
-
-            if(locked_scores_mtx) {
-                db->scores_mtx.unlock_shared();
-            }
-        }
-
-        SCORE_ENTRY playerScoreEntry;
-        if(osu->getModAuto() || (osu->getModAutopilot() && osu->getModRelax())) {
-            playerScoreEntry.name = PACKAGE_NAME;
-        } else if(pf->isWatching()) {
-            playerScoreEntry.name = osu->watched_user_name;
-            playerScoreEntry.player_id = osu->watched_user_id;
-        } else {
-            playerScoreEntry.name = BanchoState::get_username();
-            playerScoreEntry.player_id = BanchoState::get_uid();
-        }
-        const auto &playerScore = *osu->getScore();
-        playerScoreEntry.entry_id = 0;
-        playerScoreEntry.currentCombo = playerScore.getCombo();
-        playerScoreEntry.maxCombo = playerScore.getComboMax();
-        playerScoreEntry.score = playerScore.getScore();
-        playerScoreEntry.pp = Mc::max(0.f, osu->getMapInterface()->live_pp());
-        playerScoreEntry.misses = playerScore.getNumMisses();
-        playerScoreEntry.accuracy = playerScore.getAccuracy();
-        playerScoreEntry.dead = playerScore.isDead();
-        playerScoreEntry.highlight = true;
-        this->scores_cache.push_back(std::move(playerScoreEntry));
-        nb_slots++;
-    }
-
-    const WinCondition sorting_type = this->scoring_metric;
-    Mc::ranges::sort(this->scores_cache, [sorting_type](const SCORE_ENTRY &a, const SCORE_ENTRY &b) {
-        if(sorting_type == WinCondition::MISSES) {
-            return a.misses < b.misses;
-        } else if(sorting_type == WinCondition::CURRENT_COMBO) {
-            return a.currentCombo > b.currentCombo;
-        } else if(sorting_type == WinCondition::MAX_COMBO) {
-            return a.maxCombo > b.maxCombo;
-        } else if(sorting_type == WinCondition::PP) {
-            return a.pp > b.pp;
-        } else if(sorting_type == WinCondition::ACCURACY) {
-            return a.accuracy > b.accuracy;
-        } else {
-            return a.score > b.score;
-        }
-    });
-
-    return this->scores_cache;
-}
-
-void HUD::resetScoreboard() {
-    const auto *map = osu->getMapInterface()->getBeatmap();
+    const auto *map = pf->getBeatmap();
     if(map == nullptr) return;
 
-    this->beatmap_md5 = map->getMD5();
-    this->player_slot = nullptr;
-    this->slots.clear();
+    // index -1: not placed yet, so the first update places every slot
+    const auto add_slot = [this](const SCORE_ENTRY &entry) {
+        return this->slots.emplace_back(std::make_unique<ScoreboardSlot>(entry, -1)).get();
+    };
 
-    i32 player_entry_id = BanchoState::is_in_a_multi_room() ? BanchoState::get_uid() : 0;
-    i32 i = 0;
-    const auto scores = this->updateAndGetCurrentScores();
-    for(const auto &score : scores) {
-        auto slot = std::make_unique<ScoreboardSlot>(score, i);
-        if(score.entry_id == player_entry_id) {
-            this->player_slot = slot.get();
+    if(BanchoState::is_in_a_multi_room()) {
+        // names and scores come from the room, see updateScoreboard()
+        for(const auto &slot : BanchoState::room.slots) {
+            if(!slot.is_player_playing() && !slot.has_finished_playing()) continue;
+
+            const bool is_player = slot.player_id == BanchoState::get_uid();
+            ScoreboardSlot *added = add_slot({.player_id = slot.player_id, .highlight = is_player});
+            if(is_player) this->player_slot = added;
         }
-        this->slots.push_back(std::move(slot));
-        i++;
+    } else {
+        // the scores to beat don't change during a play
+        const bool is_online = (BanchoState::is_online() || BanchoState::is_logging_in()) &&
+                               cv::songbrowser_scores_filteringtype.getString() != _("Local");
+        // (a test has none to measure itself against)
+        const bool testing = pf->getKind() == BeatmapInterface::PlayKind::TEST;
+
+        const std::vector<FinishedScore> *scoreVec = nullptr;
+        if(is_online && !testing) {
+            const auto &lbIt = db->getOnlineLeaderboards().find(map->getMD5());
+            if(lbIt != db->getOnlineLeaderboards().end()) {
+                scoreVec = &lbIt->second.scores;
+            }
+        }
+
+        // use local if we had no online scores or are not online
+        bool locked_scores_mtx = false;
+        if(!scoreVec && !testing) {
+            db->scores_mtx.lock_shared();
+            locked_scores_mtx = true;
+            const auto &scoreIt = db->getScores().find(map->getMD5());
+            if(scoreIt != db->getScores().end()) {
+                scoreVec = &scoreIt->second;
+            }
+        }
+
+        if(scoreVec) {
+            for(const auto &score : *scoreVec) {
+                add_slot({
+                    .name = score.playerName,
+                    .player_id = score.player_id,
+                    .accuracy =
+                        LiveScore::calculateAccuracy(score.num300s, score.num100s, score.num50s, score.numMisses),
+                    .pp = score.ppv2_score,
+                    .score = score.score,
+                    .currentCombo = score.comboMax,
+                    .maxCombo = score.comboMax,
+                    .misses = score.numMisses,
+                });
+            }
+        }
+
+        if(locked_scores_mtx) {
+            db->scores_mtx.unlock_shared();
+        }
+
+        SCORE_ENTRY player{.highlight = true};
+        if(osu->getModAuto() || (osu->getModAutopilot() && osu->getModRelax())) {
+            player.name = PACKAGE_NAME;
+        } else if(pf->isWatching()) {
+            player.name = osu->watched_user_name;
+            player.player_id = osu->watched_user_id;
+        } else {
+            player.name = BanchoState::get_username();
+            player.player_id = BanchoState::get_uid();
+        }
+        this->player_slot = add_slot(player);
     }
 
-    this->fScoreboardLastUpdateTime = 0.f;
     this->updateScoreboard(false);
 }
 
 void HUD::updateScoreboard(bool animate) {
-    const f64 timeNow = engine->getTime();
-    if(this->fScoreboardLastUpdateTime + this->fScoreboardCacheRefreshTime >= timeNow) {
-        // use cached
-        return;
-    }
-    if(!this->shouldDrawScoreboard()) return;  // don't do anything if we don't want to draw the scoreboard
-    if(!this->player_slot) return;             // wait for resetScoreboard() (FIXME: spaghetti)
+    if(!this->player_slot) return;  // wait for resetScoreboard() (FIXME: spaghetti)
 
-    const auto *map = osu->getMapInterface()->getBeatmap();
-    if(map == nullptr) return;
+    const auto *pf = osu->getMapInterface();
+
+    if(BanchoState::is_in_a_multi_room()) {
+        const bool in_intro = pf->isInSkippableSection() && pf->getCurrentHitObjectIndex() < 1;
+        for(const auto &slot : BanchoState::room.slots) {
+            const auto it = Mc::ranges::find_if(
+                this->slots, [&slot](const auto &s) { return s->score.player_id == slot.player_id; });
+            if(it == this->slots.end()) continue;
+
+            SCORE_ENTRY &entry = (*it)->score;
+            const auto *user_info = BANCHO::User::get_user_info(slot.player_id, true);
+            if(slot.has_quit()) {
+                // TRANSLATORS: multiplayer scoreboard tag for a player who left the match
+                entry.name = tformat("{} [quit]", user_info->name.c_str());
+            } else if(slot.skipped && in_intro) {
+                // XXX: Draw pretty "Skip" image instead
+                // TRANSLATORS: multiplayer scoreboard tag for a player who voted to skip the intro
+                entry.name = tformat("{} [skip]", user_info->name.c_str());
+            } else {
+                entry.name = user_info->name;
+            }
+
+            // the live score is newer
+            if(it->get() == this->player_slot) continue;
+
+            entry.currentCombo = slot.current_combo;
+            entry.maxCombo = slot.max_combo;
+            entry.misses = slot.num_miss;
+            entry.score = slot.total_score;
+            entry.accuracy = slot.accuracy;
+            entry.pp = slot.pp;
+            entry.dead = slot.has_quit() || slot.current_hp == 0;
+        }
+    }
+
+    const LiveScore &score = *osu->getScore();
+    SCORE_ENTRY &player = this->player_slot->score;
+    player.currentCombo = score.getCombo();
+    player.maxCombo = score.getComboMax();
+    player.score = score.getScore();
+    player.pp = Mc::max(0.f, pf->live_pp());
+    player.misses = score.getNumMisses();
+    player.accuracy = score.getAccuracy();
+    player.dead = score.isDead();
+
+    // stable, so an entry only overtakes another by beating it
+    const WinCondition sorting_type = this->scoring_metric;
+    Mc::ranges::stable_sort(
+        this->slots,
+        [sorting_type](const SCORE_ENTRY &a, const SCORE_ENTRY &b) {
+            if(sorting_type == WinCondition::MISSES) {
+                return a.misses < b.misses;
+            } else if(sorting_type == WinCondition::CURRENT_COMBO) {
+                return a.currentCombo > b.currentCombo;
+            } else if(sorting_type == WinCondition::MAX_COMBO) {
+                return a.maxCombo > b.maxCombo;
+            } else if(sorting_type == WinCondition::PP) {
+                return a.pp > b.pp;
+            } else if(sorting_type == WinCondition::ACCURACY) {
+                return a.accuracy > b.accuracy;
+            } else {
+                return a.score > b.score;
+            }
+        },
+        [](const auto &slot) -> const SCORE_ENTRY & { return slot->score; });
 
     if(!cv::scoreboard_animations.getBool()) {
         animate = false;
     }
 
-    // Update player slot first
-    const auto new_scores = this->updateAndGetCurrentScores();
-    i32 player_index = 0;
-    for(i32 i = 0; i < new_scores.size(); i++) {
-        if(new_scores[i].entry_id != this->player_slot->score.entry_id) continue;
-
-        player_index = i;
-        this->player_slot->updateIndex(i, true);
-        this->player_slot->score = new_scores[i];
-        break;
+    // which slots are visible depends on the player position
+    const i32 player_index =
+        (i32)(Mc::ranges::find_if(this->slots, [this](const auto &slot) { return slot.get() == this->player_slot; }) -
+              this->slots.begin());
+    const bool player_moved = this->player_slot->getIndex() != player_index;
+    for(i32 i = 0; i < (i32)this->slots.size(); i++) {
+        auto &slot = this->slots[i];
+        if(!player_moved && slot->getIndex() == i) continue;
+        slot->updateIndex(i, animate, slot.get() == this->player_slot ? -1 : player_index);
     }
-
-    // Update other slots
-    for(i32 i = 0; i < new_scores.size(); i++) {
-        if(new_scores[i].entry_id == this->player_slot->score.entry_id) continue;
-
-        for(const auto &slot : this->slots) {
-            if(slot->score.entry_id != new_scores[i].entry_id) continue;
-
-            slot->updateIndex(i, animate, player_index);
-            slot->score = new_scores[i];
-            break;
-        }
-    }
-
-    this->fScoreboardLastUpdateTime = timeNow;
 }
 
 void HUD::drawHitErrorBar(BeatmapInterface *pf) {

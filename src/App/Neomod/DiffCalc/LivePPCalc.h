@@ -20,8 +20,8 @@ struct LivePPCalc {
     LivePPCalc(BeatmapInterface *parent);
     ~LivePPCalc();
 
-    // call during BeatmapInterface::update
-    void update(const LiveScore &score);
+    // call during BeatmapInterface::update. returns whether the live values changed
+    bool update(const LiveScore &score);
 
     // force refresh
     void invalidate();

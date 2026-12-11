@@ -2016,7 +2016,7 @@ void BeatmapInterface::update() {
     // @PPV3: also calculate live ppv3
     if(ui->getHUD()->getScoringMetric() == WinCondition::PP || cv::draw_statistics_pp.getBool() ||
        cv::draw_statistics_livestars.getBool()) {
-        this->ppv2_calc.update(*osu->getScore());
+        if(this->ppv2_calc.update(*osu->getScore())) ui->getHUD()->updateScoreboard(true);
     }
 
     // scene buffering logic
