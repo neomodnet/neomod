@@ -1746,7 +1746,13 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
                    spinnerScale / skin->i_spinner_approach_circle.scale() * std::lerp(0.1f, 1.86f, percent));
     };
 
-    const bool oldStyle = skin->i_spinner_bg != MISSING_TEXTURE || skin->version < 2.0f;
+    // like osu!stable, only a spinner-background of the skin itself forces the old style. a skin without new style
+    // elements of its own also gets the old style, since the default skin has no new style elements to fall back to.
+    const auto fromSkin = [](const BasicSkinImage &img) { return img != MISSING_TEXTURE && !img.isFromDefault(); };
+    const bool oldStyle =
+        skin->version < 2.0f || fromSkin(skin->i_spinner_bg) ||
+        !(fromSkin(skin->i_spinner_top) || fromSkin(skin->i_spinner_bottom) || fromSkin(skin->i_spinner_middle) ||
+          fromSkin(skin->i_spinner_middle2) || fromSkin(skin->i_spinner_glow));
     if(oldStyle) {
         if(skin->i_spinner_bg != MISSING_TEXTURE) {
             g->setColor(Color(skin->c_spinner_bg).setA(alpha));
