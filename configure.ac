@@ -1183,9 +1183,29 @@ AS_IF([test "$host_cpu" != "i686" && test -z "$WASM_CC"], [
     COMMON_FLAGS="$COMMON_FLAGS -fno-omit-frame-pointer -momit-leaf-frame-pointer"
 ])
 
+# glibc < 2.34 ignores _TIME_BITS but keeps it defined, and nsync then passes a 32-bit timespec to futex_time64
+AC_MSG_CHECKING([whether _TIME_BITS=64 makes time_t 64-bit])
+AC_LANG_PUSH([C])
+_save_CPPFLAGS="$CPPFLAGS"
 CPPFLAGS="$CPPFLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64"
+AC_COMPILE_IFELSE([
+    AC_LANG_SOURCE([[
+#include <time.h>
+_Static_assert(sizeof(time_t) == 8, "32-bit time_t");
+    ]])
+], [
+    AC_MSG_RESULT([yes])
+    _time_flags="-D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64"
+], [
+    AC_MSG_RESULT([no])
+    _time_flags="-D_FILE_OFFSET_BITS=64"
+])
+CPPFLAGS="$_save_CPPFLAGS"
+AC_LANG_POP([C])
+
+CPPFLAGS="$CPPFLAGS $_time_flags"
 AS_IF([test -z "$WASM_CC"], [
-    COMMON_FLAGS="$COMMON_FLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64 -pipe -ffunction-sections -fdata-sections -fwrapv -pthread"
+    COMMON_FLAGS="$COMMON_FLAGS $_time_flags -pipe -ffunction-sections -fdata-sections -fwrapv -pthread"
     LDFLAGS="$LDFLAGS -pthread"
     # --disable-static builds deps as shared libs under $(DEPS_PREFIX)/lib with @rpath/$ORIGIN
     # install names; add a build-tree rpath so dep configure test programs (and the in-tree
@@ -1194,7 +1214,7 @@ AS_IF([test -z "$WASM_CC"], [
         LDFLAGS="$LDFLAGS -Wl,-rpath,$PWD/build/deps/lib"
     ])
 ], [
-    COMMON_FLAGS="$COMMON_FLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64 -pipe -ffunction-sections -fdata-sections -fwrapv"
+    COMMON_FLAGS="$COMMON_FLAGS $_time_flags -pipe -ffunction-sections -fdata-sections -fwrapv"
 ])
 CXXFLAGS="$CXXFLAGS $COMMON_FLAGS -fno-exceptions" # -fno-unwind-tables -fno-rtti
 CFLAGS="$CFLAGS $COMMON_FLAGS"

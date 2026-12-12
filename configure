@@ -10911,11 +10911,55 @@ fi
 
 fi
 
+# glibc < 2.34 ignores _TIME_BITS but keeps it defined, and nsync then passes a 32-bit timespec to futex_time64
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether _TIME_BITS=64 makes time_t 64-bit" >&5
+printf %s "checking whether _TIME_BITS=64 makes time_t 64-bit... " >&6; }
+ac_ext=c
+ac_cpp='$CPP $CPPFLAGS'
+ac_compile='$CC -c $CFLAGS $CPPFLAGS conftest.$ac_ext >&5'
+ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $LIBS >&5'
+ac_compiler_gnu=$ac_cv_c_compiler_gnu
+
+_save_CPPFLAGS="$CPPFLAGS"
 CPPFLAGS="$CPPFLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64"
+cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+
+#include <time.h>
+_Static_assert(sizeof(time_t) == 8, "32-bit time_t");
+
+
+_ACEOF
+if ac_fn_c_try_compile "$LINENO"
+then :
+
+    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+printf '%s\n' "yes" >&6; }
+    _time_flags="-D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64"
+
+else case e in #(
+  e)
+    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+    _time_flags="-D_FILE_OFFSET_BITS=64"
+ ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
+CPPFLAGS="$_save_CPPFLAGS"
+ac_ext=c
+ac_cpp='$CPP $CPPFLAGS'
+ac_compile='$CC -c $CFLAGS $CPPFLAGS conftest.$ac_ext >&5'
+ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $LIBS >&5'
+ac_compiler_gnu=$ac_cv_c_compiler_gnu
+
+
+CPPFLAGS="$CPPFLAGS $_time_flags"
 if test -z "$WASM_CC"
 then :
 
-    COMMON_FLAGS="$COMMON_FLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64 -pipe -ffunction-sections -fdata-sections -fwrapv -pthread"
+    COMMON_FLAGS="$COMMON_FLAGS $_time_flags -pipe -ffunction-sections -fdata-sections -fwrapv -pthread"
     LDFLAGS="$LDFLAGS -pthread"
     # --disable-static builds deps as shared libs under $(DEPS_PREFIX)/lib with @rpath/$ORIGIN
     # install names; add a build-tree rpath so dep configure test programs (and the in-tree
@@ -10929,7 +10973,7 @@ fi
 
 else case e in #(
   e)
-    COMMON_FLAGS="$COMMON_FLAGS -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64 -pipe -ffunction-sections -fdata-sections -fwrapv"
+    COMMON_FLAGS="$COMMON_FLAGS $_time_flags -pipe -ffunction-sections -fdata-sections -fwrapv"
  ;;
 esac
 fi
