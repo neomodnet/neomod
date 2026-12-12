@@ -86,6 +86,7 @@ TEST_SOURCES := \
 	src/App/Tests/Neomod/SliderRenderTest.cpp \
 	src/App/Tests/Neomod/StoryboardTest.cpp \
 	src/App/Tests/NetworkTest.cpp \
+	src/App/Tests/PresentTest/PresentTest.cpp \
 	src/App/Tests/TestMacros.cpp \
 	src/App/Tests/ToolUITest.cpp \
 	$(NULL)

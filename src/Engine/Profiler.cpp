@@ -1,7 +1,9 @@
 // Copyright (c) 2020, PG, All rights reserved.
 #include "Profiler.h"
 
+#include "Algorithms.h"
 #include "BaseEnvironment.h"
+#include "ContainerRanges.h"
 #include "ConVar.h"
 #include "Logging.h"
 #include "Timing.h"
@@ -9,6 +11,7 @@
 #include "fmt/format.h"
 
 #include <iterator>
+#include <utility>
 
 ProfilerProfile g_profCurrentProfile(true);
 
@@ -87,6 +90,24 @@ double ProfilerProfile::sumTimes(const ProfilerNode *node, int groupID) const {
     }
 
     return sum;
+}
+
+void ProfilerProfile::getGroupTimes(std::span<double> out) const {
+    Mc::ranges::fill(out, 0.0);
+
+    const auto addNodes = [&](this const auto &self, const ProfilerNode *node) -> void {
+        for(; node != nullptr; node = node->sibling) {
+            double exclusive = node->fTimeLastFrame;
+            for(const ProfilerNode *child = node->child; child != nullptr; child = child->sibling) {
+                exclusive -= child->fTimeLastFrame;
+            }
+            // a scope entered more than once per frame only keeps its last time, so children can't add up to more
+            // than their parent unless the timer is off by a rounding error
+            if(std::cmp_less(node->iGroupID, out.size())) out[node->iGroupID] += Mc::max(exclusive, 0.0);
+            self(node->child);
+        }
+    };
+    addNodes(this->root.child);
 }
 
 void ProfilerProfile::logSlowFrame() const {
