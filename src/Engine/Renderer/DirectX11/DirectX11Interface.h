@@ -138,6 +138,7 @@ class DirectX11Interface final : public ModernGraphicsShared {
     void setActiveShader(DirectX11Shader *shader) { this->activeShader = shader; }
     inline ID3D11Device *getDevice() const { return this->device; }
     inline ID3D11DeviceContext *getDeviceContext() const { return this->deviceContext; }
+    inline IDXGISwapChain1 *getSwapChain() const { return this->swapChain; }
     inline DirectX11Shader *getShaderGeneric() const { return this->shaderTexturedGeneric; }
     inline DirectX11Shader *getActiveShader() const { return this->activeShader; }
     void setTexturing(bool enabled, bool force = false) override;

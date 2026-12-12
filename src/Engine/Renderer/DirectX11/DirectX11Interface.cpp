@@ -259,7 +259,8 @@ bool DirectX11Interface::init() {
     // cache some gpu/driver info
     if(DXGI_ADAPTER_DESC desc; SUCCEEDED(this->dxgiAdapter->GetDesc(&desc))) {
         this->gpuVendor = fmt::format("0x{:x}", desc.VendorId);
-        this->gpuModel = UniString::to_utf8(std::wstring_view{desc.Description, 128});
+        const std::wstring_view description{desc.Description, std::size(desc.Description)};
+        this->gpuModel = UniString::to_utf8(description.substr(0, description.find(L'\0')));
         this->gpuDriverVersion = fmt::format("0x{:x}/{:x}/{:x}", desc.DeviceId, desc.SubSysId, desc.Revision);
         // NOTE: this value is affected by 32-bit limits, meaning it will cap out at ~3071 MB (or ~3072 MB depending on rounding), which makes sense since we
         // can't address more video memory in a 32-bit process anyway (TODO: not relevant for 64bit builds...)

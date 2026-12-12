@@ -249,6 +249,12 @@ class Environment {
     void setMonitor(int monitor);
 
     [[nodiscard]] HWND getHwnd() const;
+    // the display server connection the window is on: the X11 Display or the wl_display (null on other platforms)
+    [[nodiscard]] void *getNativeDisplay() const;
+    // the IDXGISwapChain1 the frames are presented with (DirectX11, or SDL_gpu on D3D12 with an SDL that hands it
+    // out), null otherwise. it's made anew when the present mode changes, so ask again each time instead of keeping it
+    // (DXGI allows one flip model swapchain per window)
+    [[nodiscard]] void *getSwapChain() const;
 
     [[nodiscard]] constexpr float getDisplayRefreshRate() const { return m_fDisplayHz; }
     [[nodiscard]] constexpr float getDisplayRefreshTime() const { return m_fDisplayHzSecs; }

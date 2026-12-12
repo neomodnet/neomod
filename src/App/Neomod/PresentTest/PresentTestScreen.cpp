@@ -1,5 +1,6 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "PresentTestScreen.h"
+#include "PresentTestUtils.h"
 
 #include "Algorithms.h"
 #include "CBaseUIBox.h"
@@ -51,8 +52,6 @@
 #include <utility>
 #include <vector>
 
-using std::string_view_literals::operator""sv;
-
 namespace {
 enum class Scene : u8 { TEARING, MOTION, LATENCY, PIXELS, COUNT };
 constexpr std::array<std::string_view, (uSz)Scene::COUNT> SCENE_NAMES{"Tearing", "Motion", "Latency", "Pixel grid"};
@@ -73,6 +72,9 @@ ConVar pt_gpu_load("pt_gpu_load", 0, CLIENT, "draw this many invisible quads ove
 ConVar pt_game_cursor("pt_game_cursor", false, CLIENT,
                       "show the game cursor instead of the os cursor (drawn in the frame, unless cursor_hardware)");
 ConVar pt_hud("pt_hud", true, CLIENT, "show the frame time readout and graph");
+ConVar pt_platform("pt_platform", true, CLIENT,
+                   "ask the os and the driver how frames reach the screen (present mode, swapchain and display "
+                   "statistics) for the readout");
 ConVar pt_panel("pt_panel", true, CLIENT | NOSAVE, "show the settings panel");
 ConVar pt_graph_ms("pt_graph_ms", 0.f, CLIENT,
                    "the frame time graph shows up to this many ms (0 = two refresh periods)", Range{0., 1000.});
@@ -137,6 +139,22 @@ Color groupColor(std::string_view group) {
     if(group == VPROF_BUDGETGROUP_DRAW_SWAPBUFFERS) return rgb(0xdd2222);
     if(group == VPROF_BUDGETGROUP_ROOT) return rgb(0x888888);
     return rgb(0x00cccc);
+}
+
+using Rating = PresentTestUtils::Rating;
+
+Color ratingColor(Rating rating) {
+    switch(rating) {
+        case Rating::GOOD:
+            return rgb(0x60e080);
+        case Rating::FAIR:
+            return rgb(0xf0c040);
+        case Rating::BAD:
+            return rgb(0xff5050);
+        case Rating::NONE:
+            break;
+    }
+    return rgb(0xe8e8f0);
 }
 
 // how the style draws `element` (see UIStyle::ControlState)
@@ -315,8 +333,14 @@ struct PresentTestScreen::Stats {
     struct Row {
         std::string label;
         std::string value;
-        std::optional<Color> swatch;
-        bool warn{false};
+        Rating rating{Rating::NONE};
+    };
+
+    // the time a profiler group took per frame, in the colour the graph shows it in
+    struct Group {
+        std::string name;
+        std::string time;
+        Color color;
     };
 
     std::array<Frame, HISTORY> frames{};
@@ -325,13 +349,23 @@ struct PresentTestScreen::Stats {
     u64 lastUpdateNS{0};
 
     std::vector<Row> rows;
+    std::vector<Group> legend;
     u64 lastReadoutNS{0};
     std::vector<f64> scratch;
+    std::optional<PresentTestUtils> platform;  // what the os and the driver tell, while pt_platform asks them
 
     // the frame `age` frames ago, 0 being the latest
     [[nodiscard]] const Frame &ago(uSz age) const { return this->frames[(this->next + HISTORY - 1 - age) % HISTORY]; }
 
     void record(u64 now) {
+        if(cv::pt_platform.getBool() != this->platform.has_value()) {
+            if(this->platform) {
+                this->platform.reset();
+            } else {
+                this->platform.emplace();
+            }
+        }
+        if(this->platform) this->platform->onFrame();
         if(this->lastUpdateNS != 0) {
             Frame &frame = this->frames[this->next];
             frame.interval = (f64)(now - this->lastUpdateNS) / (f64)Timing::NS_PER_SECOND;
@@ -352,11 +386,12 @@ struct PresentTestScreen::Stats {
 
     void describe() {
         this->rows.clear();
-        const auto row = [this](std::string label, std::string value, bool warn = false) {
-            this->rows.push_back({.label = std::move(label), .value = std::move(value), .swatch = {}, .warn = warn});
+        this->legend.clear();
+        const auto row = [this](std::string label, std::string value, Rating rating = Rating::NONE) {
+            this->rows.push_back({.label = std::move(label), .value = std::move(value), .rating = rating});
         };
 
-        row("renderer", std::string{g->getName()});
+        row("renderer", fmt::format("{}, {}", g->getName(), g->getModel()));
         std::string present = fmt::format("vsync {}, frames in flight {}", cv::vsync.getBool() ? "on" : "off",
                                           cv::r_sync_max_frames.getInt());
         if(const ConVar *blockImmediate = blockImmediateConVar()) {
@@ -381,9 +416,11 @@ struct PresentTestScreen::Stats {
         std::string size = fmt::format("{:g}x{:g}, renderer {:g}x{:g}, window {:g}x{:g}", screen.x, screen.y,
                                        backbuffer.x, backbuffer.y, window.x, window.y);
         if(game != backbuffer) fmt::format_to(std::back_inserter(size), ", game {:g}x{:g} (scaled)", game.x, game.y);
-        row("size", std::move(size), screen != backbuffer || screen != window || game != backbuffer);
+        row("size", std::move(size),
+            screen != backbuffer || screen != window || game != backbuffer ? Rating::BAD : Rating::NONE);
         row("dpi", fmt::format("{} ({:.2f}x), pixel density {:.2f}", env->getDPI(), env->getDPIScale(),
                                env->getPixelDensity()));
+        if(this->platform) this->platform->describe(row);
 
         // the last second
         uSz frames = 0;
@@ -419,10 +456,9 @@ struct PresentTestScreen::Stats {
         for(int i = 1; i <= numGroups; i++) {
             const int id = i % numGroups;  // the root group (what no scope covers) last
             const std::string_view name = g_profCurrentProfile.getGroupName(id);
-            this->rows.push_back({.label = std::string{id == 0 ? "Other" : name},
-                                  .value = fmt::format("{:.3f} ms", groups[id] / (f64)frames * 1000.),
-                                  .swatch = groupColor(name),
-                                  .warn = false});
+            this->legend.push_back({.name = std::string{id == 0 ? "Other" : name},
+                                    .time = fmt::format("{:.3f} ms", groups[id] / (f64)frames * 1000.),
+                                    .color = groupColor(name)});
         }
     }
 };
@@ -452,6 +488,7 @@ PresentTestScreen::PresentTestScreen() {
     scene->addNumber(cv::pt_gpu_load, "GPU (quads)", 10., 0, "none");
     scene->addSection("Readout");
     scene->addToggle(cv::pt_hud, "Show readout");
+    scene->addToggle(cv::pt_platform, "Platform details");
     scene->addNumber(cv::pt_graph_ms, "Graph top (ms)", 1., 1, "auto");
     // in the units the os sizes windows in (points on macOS), the readout has the pixels
     scene->addSection("Window size");
@@ -848,28 +885,35 @@ void PresentTestScreen::drawHUD() {
     McFont *font = engine->getDefaultFont();
     const f32 lineHeight = std::round(font->getHeight() * 1.6f);
     const f32 margin = std::round(12.f * scale);
+    const f32 gap = std::round(12.f * scale);
     const f32 swatch = std::round(font->getHeight());
     const f32 swatchGap = std::round(6.f * scale);
 
     // live, unlike the readout below them (the frame counter is for cameras)
     const Stats &stats = *m_stats;
     const std::array<Stats::Row, 2> live{{
-        {.label = "scene", .value = std::string{SCENE_NAMES[cv::pt_scene.getInt()]}, .swatch = {}, .warn = false},
-        {.label = "frame", .value = fmt::format("{}", engine->getFrameCount()), .swatch = {}, .warn = false},
+        {.label = "scene", .value = std::string{SCENE_NAMES[cv::pt_scene.getInt()]}, .rating = Rating::NONE},
+        {.label = "frame", .value = fmt::format("{}", engine->getFrameCount()), .rating = Rating::NONE},
     }};
     f32 labelWidth = 0.f;
     for(const auto &rows : {std::span<const Stats::Row>{live}, std::span<const Stats::Row>{stats.rows}}) {
-        for(const Stats::Row &row : rows) {
-            labelWidth = Mc::max(labelWidth, font->getStringWidth(row.label) + (row.swatch ? swatch + swatchGap : 0.f));
-        }
+        for(const Stats::Row &row : rows) labelWidth = Mc::max(labelWidth, font->getStringWidth(row.label));
     }
-    const f32 valueX = margin + labelWidth + std::round(12.f * scale);
+    const f32 valueX = margin + labelWidth + gap;
+
+    // the legend goes right of the graph
+    f32 nameWidth = 0.f;
+    f32 timeWidth = 0.f;
+    for(const Stats::Group &group : stats.legend) {
+        nameWidth = Mc::max(nameWidth, swatch + swatchGap + font->getStringWidth(group.name));
+        timeWidth = Mc::max(timeWidth, font->getStringWidth(group.time));
+    }
 
     // one bar per frame, its profiler groups stacked
     const f32 width = std::round(HUD_WIDTH * scale);
     const f32 barWidth = Mc::max(1.f, std::round(2.f * scale));
-    const f32 graphWidth = width - 2.f * margin;
-    const f32 graphHeight = std::round(160.f * scale);
+    const f32 graphWidth = width - 2.f * margin - (stats.legend.empty() ? 0.f : 2.f * gap + nameWidth + timeWidth);
+    const f32 graphHeight = Mc::max(std::round(160.f * scale), lineHeight * (f32)stats.legend.size());
     const f32 graphX = margin;
     const f32 graphY = margin + lineHeight * (f32)(1 + live.size() + stats.rows.size()) + margin;
     const f64 refresh = env->getDisplayRefreshTime();
@@ -910,6 +954,12 @@ void PresentTestScreen::drawHUD() {
     mark(refresh, argb(0xc0, 0x40, 0xff, 0x40));
     if(const int target = currentLimiter().fps->getInt(); target > 0) mark(1. / target, argb(0xc0, 0x40, 0xc0, 0xff));
 
+    const f32 legendX = graphX + graphWidth + gap;
+    for(uSz i = 0; i < stats.legend.size(); i++) {
+        addRect(*vao, legendX, graphY + (f32)i * lineHeight + (lineHeight - swatch) / 2.f - 1.f, swatch, swatch,
+                stats.legend[i].color);
+    }
+
     g->setColor(Colors::WHITE);
     g->drawVAO(vao.get());
 
@@ -917,16 +967,16 @@ void PresentTestScreen::drawHUD() {
     f32 y = margin + lineHeight;
     for(const auto &rows : {std::span<const Stats::Row>{live}, std::span<const Stats::Row>{stats.rows}}) {
         for(const Stats::Row &row : rows) {
-            f32 x = margin;
-            if(row.swatch) {
-                g->setColor(*row.swatch);
-                g->fillRectf(x, y + (lineHeight - swatch) / 2.f - 1.f, swatch, swatch);
-                x += swatch + swatchGap;
-            }
-            drawText(font, row.label, x, y, rgb(0x9090a0));
-            drawText(font, row.value, valueX, y, row.warn ? rgb(0xff5050) : rgb(0xe8e8f0));
+            drawText(font, row.label, margin, y, rgb(0x9090a0));
+            drawText(font, row.value, valueX, y, ratingColor(row.rating));
             y += lineHeight;
         }
+    }
+    y = graphY;
+    for(const Stats::Group &group : stats.legend) {
+        drawText(font, group.name, legendX + swatch + swatchGap, y, rgb(0x9090a0));
+        drawText(font, group.time, legendX + nameWidth + gap, y, rgb(0xe8e8f0));
+        y += lineHeight;
     }
     drawText(font,
              fmt::format("{:.1f} ms   green: refresh period   blue: frame limiter   white: off the top", range * 1000.),
@@ -941,6 +991,7 @@ void PresentTestScreen::report() {
     m_stats->describe();
     logRaw("[PresentTest] {:<12} {}", "scene", SCENE_NAMES[cv::pt_scene.getInt()]);
     for(const Stats::Row &row : m_stats->rows) logRaw("[PresentTest] {:<12} {}", row.label, row.value);
+    for(const Stats::Group &group : m_stats->legend) logRaw("[PresentTest] {:<12} {}", group.name, group.time);
 }
 
 void PresentTestScreen::onKeyDown(KeyboardEvent &e) {

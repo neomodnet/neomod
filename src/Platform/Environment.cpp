@@ -1380,6 +1380,27 @@ HWND Environment::getHwnd() const {
     return hwnd;
 }
 
+void *Environment::getNativeDisplay() const {
+#ifdef MCENGINE_PLATFORM_LINUX
+    const SDL_PropertiesID props = SDL_GetWindowProperties(m_window);
+    if(m_bIsX11) return SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr);
+    if(m_bIsWayland) return SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr);
+#endif
+    return nullptr;
+}
+
+void *Environment::getSwapChain() const {
+#ifdef MCENGINE_FEATURE_DIRECTX11
+    if(usingDX11()) return static_cast<DirectX11Interface *>(g)->getSwapChain();
+#endif
+#ifdef MCENGINE_FEATURE_SDLGPU
+    // by name, since only a patched SDL has it (build-aux/misc/SDL3-d3d12-swapchain-property.patch)
+    constexpr const char *D3D12_SWAPCHAIN = "SDL.window.d3d12.swap_chain";
+    if(usingSDLGPU()) return SDL_GetPointerProperty(SDL_GetWindowProperties(m_window), D3D12_SWAPCHAIN, nullptr);
+#endif
+    return nullptr;
+}
+
 const std::unordered_map<unsigned int, McRect> &Environment::getMonitors() const {
     if(m_impl->monitors.size() < 1)  // lazy init
         initMonitors();

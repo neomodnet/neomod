@@ -1,0 +1,42 @@
+From: William Horvath <william@horvath.blog>
+Date: Sun, 13 Dec 2026 12:00:00 +0900
+Subject: [PATCH] d3d12: Expose the swapchain of a claimed window as a window
+ property.
+
+"SDL.window.d3d12.swap_chain" holds the IDXGISwapChain3 while the window has
+one, so that apps can query presentation details from DXGI (frame statistics,
+composition mode) like they can with their own D3D11/D3D12 swapchains.
+---
+ src/gpu/d3d12/SDL_gpu_d3d12.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/gpu/d3d12/SDL_gpu_d3d12.c b/src/gpu/d3d12/SDL_gpu_d3d12.c
+--- a/src/gpu/d3d12/SDL_gpu_d3d12.c
++++ b/src/gpu/d3d12/SDL_gpu_d3d12.c
+@@ -121,6 +121,10 @@
+ #define D3D12_GET_DEBUG_INTERFACE_FUNC      "D3D12GetDebugInterface"
+ #define D3D12_GET_INTERFACE_FUNC            "D3D12GetInterface"
+ #define WINDOW_PROPERTY_DATA                "SDL.internal.gpu.d3d12.data"
++// The IDXGISwapChain3 of a claimed window, for querying presentation details (frame statistics, composition).
++// It changes whenever the swapchain is recreated (SDL_SetGPUSwapchainParameters), so it should be read again each time
++// it's used and not kept: DXGI allows only one flip model swapchain per window.
++#define WINDOW_PROPERTY_SWAPCHAIN           "SDL.window.d3d12.swap_chain"
+ #define D3D_FEATURE_LEVEL_CHOICE            D3D_FEATURE_LEVEL_11_0
+ #define D3D_FEATURE_LEVEL_CHOICE_STR        "11_0"
+ #define D3D12_FENCE_UNSIGNALED_VALUE          0
+@@ -6949,6 +6953,7 @@
+         SDL_free(windowData->textureContainers[i].textures);
+     }
+ 
++    SDL_ClearProperty(SDL_GetWindowProperties(windowData->window), WINDOW_PROPERTY_SWAPCHAIN);
+     IDXGISwapChain_Release(windowData->swapchain);
+     windowData->swapchain = NULL;
+ 
+@@ -7153,6 +7158,7 @@
+         }
+     }
+ 
++    SDL_SetPointerProperty(SDL_GetWindowProperties(windowData->window), WINDOW_PROPERTY_SWAPCHAIN, swapchain3);
+     return true;
+ }
+ #endif

@@ -46,6 +46,7 @@ ui_assert os_cursor visible 1
 pt_bars 10
 fps_max_background 5
 fps_max 100
+pt_platform 0
 @wait 3
 mouse_to 1198 158
 @wait 3
@@ -55,6 +56,7 @@ mouse_up
 @wait 3
 ui_assert convar pt_bars 3
 ui_assert convar fps_max_background 30
+ui_assert convar pt_platform 1
 ui_assert convar fps_max 100
 sendkey Escape
 @wait 10
