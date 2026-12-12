@@ -70,6 +70,7 @@
 #include <shellapi.h>  // ShellExecuteExW
 #include <lmcons.h>
 #include <winnls.h>  // getDefaultLocale
+#include <cstdlib>   // _wgetenv_s, _wputenv_s
 #elif defined(__APPLE__) || defined(MCENGINE_PLATFORM_LINUX)
 #include <pwd.h>
 #include <unistd.h>
@@ -772,10 +773,18 @@ std::string Environment::getEnvVariable(Mc::cstr_view varToQuery, bool *isUnset)
 bool Environment::setEnvVariable(Mc::cstr_view varToSet, Mc::cstr_view varValue, bool overwrite) noexcept {
     if(varToSet.empty()) return false;
     assert(McThread::is_main_thread());
-    bool ret = SDL_setenv_unsafe(varToSet.c_str(), varValue.c_str(), overwrite);
+    bool ret = SDL_setenv_unsafe(varToSet.c_str(), varValue.c_str(), overwrite) == 0;
+#ifdef MCENGINE_PLATFORM_WINDOWS
+    // SDL only sets the win32 environment here, the C runtime keeps its own copy (what getenv() reads)
+    const std::wstring wideVar = UniString::to_wide(varToSet);
+    size_t existing = 0;
+    if(overwrite || (_wgetenv_s(&existing, nullptr, 0, wideVar.c_str()) == 0 && existing == 0)) {
+        ret = _wputenv_s(wideVar.c_str(), UniString::to_wide(varValue).c_str()) == 0 && ret;
+    }
+#endif
     if(s_sdlenv) {
         // also set SDL environment (which is decoupled from C runtime environment)
-        ret = SDL_SetEnvironmentVariable(s_sdlenv, varToSet.c_str(), varValue.c_str(), overwrite);
+        ret = SDL_SetEnvironmentVariable(s_sdlenv, varToSet.c_str(), varValue.c_str(), overwrite) && ret;
     }
     return ret;
 }
@@ -783,10 +792,14 @@ bool Environment::setEnvVariable(Mc::cstr_view varToSet, Mc::cstr_view varValue,
 bool Environment::unsetEnvVariable(Mc::cstr_view varToUnset) noexcept {
     if(varToUnset.empty()) return false;
     assert(McThread::is_main_thread());
-    bool ret = SDL_unsetenv_unsafe(varToUnset.c_str());
+    bool ret = SDL_unsetenv_unsafe(varToUnset.c_str()) == 0;
+#ifdef MCENGINE_PLATFORM_WINDOWS
+    // an empty value removes it from the C runtime copy (see setEnvVariable)
+    ret = _wputenv_s(UniString::to_wide(varToUnset).c_str(), L"") == 0 && ret;
+#endif
     if(s_sdlenv) {
         // also unset SDL environment (which is decoupled from C runtime environment)
-        ret = SDL_UnsetEnvironmentVariable(s_sdlenv, varToUnset.c_str());
+        ret = SDL_UnsetEnvironmentVariable(s_sdlenv, varToUnset.c_str()) && ret;
     }
     return ret;
 }
