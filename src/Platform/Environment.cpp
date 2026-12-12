@@ -1696,9 +1696,9 @@ void Environment::startTextInput(TextInputType type, bool screenKeyboard) {
     else
         SDL_SetHintWithPriority(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0", SDL_HINT_NORMAL);
 
-    assert((int)type >= 0 && (int)type < m_textInputProps.size());
-    assert(m_textInputProps[(int)type] != 0);
-    SDL_StartTextInputWithProperties(m_window, m_textInputProps[(int)type]);
+    assert((u8)type < m_textInputProps.size());
+    assert(m_textInputProps[(u8)type] != 0);
+    SDL_StartTextInputWithProperties(m_window, m_textInputProps[(u8)type]);
 }
 
 void Environment::stopTextInput() { SDL_StopTextInput(m_window); }
