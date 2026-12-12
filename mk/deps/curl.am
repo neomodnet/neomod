@@ -1,29 +1,23 @@
-CACERT_INCDIR := $(DEPS_CACHE)/curl-$(CURL_VERSION)/certbundle
+CACERT_INCDIR := $(DEPS_CACHE)/cacert-$(CACERT_VERSION)
 
 $(CACERT_INCDIR)/cacert.pem:
-	$(MKDIR_P) $(CACERT_INCDIR) && \
-	$(CURLCOMMAND) "https://curl.se/ca/cacert.pem" || { rm -f $@; exit 1; }
+	$(call fetch,CACERT)
 
 if BUILD_CURL
 
 # build curl + openssl (+ nghttp2 for http/2) from source
 # (also zstd to match the static-curl build, which libarchive also makes use of if available)
 $(DEPS_CACHE)/openssl-$(OPENSSL_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/openssl/openssl/releases/download/openssl-$(OPENSSL_VERSION)/openssl-$(OPENSSL_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,OPENSSL)
 
 $(DEPS_CACHE)/zstd-$(ZSTD_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/facebook/zstd/releases/download/v$(ZSTD_VERSION)/zstd-$(ZSTD_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,ZSTD)
 
 $(DEPS_CACHE)/nghttp2-$(NGHTTP2_VERSION).tar.xz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/nghttp2/nghttp2/releases/download/v$(NGHTTP2_VERSION)/nghttp2-$(NGHTTP2_VERSION).tar.xz" || { rm -f $@; exit 1; }
+	$(call fetch,NGHTTP2)
 
 $(DEPS_CACHE)/curl-$(CURL_VERSION).tar.xz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://curl.se/download/curl-$(CURL_VERSION).tar.xz" || \
-			$(CURLCOMMAND) "https://github.com/curl/curl/releases/download/curl-$(subst .,_,$(CURL_VERSION))/curl-$(CURL_VERSION).tar.xz" || { rm -f $@; exit 1; }
+	$(call fetch,CURL)
 
 # openssl has its own configuration system with explicit target names
 OPENSSL_TARGET := $(if $(filter windows,$(SYSNAME)),$(if $(filter x86_64,$(host_cpu)),mingw64,$(if $(filter i686,$(host_cpu)),mingw,mingwarm64)),$\

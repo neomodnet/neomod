@@ -128,7 +128,7 @@ add_external_project(zlib
     BUILD_COMMAND cmake --build <BINARY_DIR> --config ${CMAKE_BUILD_TYPE} --parallel ${CPU_COUNT}
 )
 
-add_external_project(bzip2
+add_external_project(bzip2_cmake
     CMAKE_ARGS
         ${EXTERNAL_PROJECT_CMAKE_ARGS}
         -DENABLE_STATIC_RUNTIME=ON
@@ -174,7 +174,7 @@ add_external_project(brotli
     BUILD_COMMAND cmake --build <BINARY_DIR> --config ${CMAKE_BUILD_TYPE} --parallel ${CPU_COUNT}
 )
 
-add_external_project(freetype
+add_external_project(freetype2
     DEPENDS brotli_external zlib_external libpng_external
     PATCH_COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_SOURCE_DIR}/patch_freetype.cmake
     CMAKE_ARGS
@@ -217,7 +217,7 @@ add_external_project(spdlog
 )
 
 add_external_project(sdl3
-    DEPENDS freetype_external
+    DEPENDS freetype2_external
     CMAKE_ARGS
         ${EXTERNAL_PROJECT_CMAKE_ARGS}
         -DSDL_SHARED=OFF
@@ -249,7 +249,7 @@ add_external_project(lzma
 )
 
 add_external_project(libarchive
-    DEPENDS lzma_external bzip2_external zlib_external
+    DEPENDS lzma_external bzip2_cmake_external zlib_external
     CMAKE_ARGS
         ${EXTERNAL_PROJECT_CMAKE_ARGS}
         -DCMAKE_C_FLAGS="${CMAKE_C_FLAGS} /FS"
@@ -472,11 +472,11 @@ ExternalProject_Add(neomod_main
     BINARY_DIR ${CMAKE_BINARY_DIR}/neomod
     DEPENDS
         zlib_external
-        bzip2_external
+        bzip2_cmake_external
         libjpeg_external
         libpng_external
         brotli_external
-        freetype_external
+        freetype2_external
         fmt_external
         spdlog_external
         sdl3_external

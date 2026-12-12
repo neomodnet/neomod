@@ -1,0 +1,189 @@
+# versions, download urls and hashes of the third-party dependencies, shared by both builds: Makefile.am includes this
+# file, configure.ac reads the minimum versions from it and cmake-win/dependencies.cmake reads it for the MSVC build.
+# tools/check_dep_updates.py lists upstream updates, and with --update moves versions and records their new hashes.
+#
+# per dependency X:
+#   X_VERSION      release or git commit that gets built from source
+#   X_MIN_VERSION  oldest system library that --enable-system-deps accepts instead
+#   X_URL          urls of the same file, tried in order
+#   X_SHA256       hash of that file
+#
+# every line is `NAME := value` or a comment on its own line, a comment after a value would end up in the value.
+# values may only use $(NAME) of an earlier line and $(subst from,to,text), the cmake and python readers support nothing else.
+
+SDL3_VERSION := 307360482c2672bf793ea581a68feaad27563c11
+SDL3_MIN_VERSION := 3.4.0
+SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
+SDL3_SHA256 := 76be6b2894e32048e7e115e949206de2d717ee04befce7ab1ecf3a3aec8fd642
+
+BROTLI_VERSION := 1.2.1
+BROTLI_MIN_VERSION := 1.1.0
+BROTLI_URL := https://github.com/google/brotli/archive/refs/tags/v$(BROTLI_VERSION).tar.gz
+BROTLI_SHA256 := 98d35d11a78dc453aebb7d10c3748f3f73ff78c8267c0dc697b8631f67bf7e8f
+
+FREETYPE2_VERSION := 2.14.3
+FREETYPE2_MIN_VERSION := 2.10.2
+FREETYPE2_URL := https://nongnu.askapache.com/freetype/freetype-$(FREETYPE2_VERSION).tar.gz https://download.savannah.gnu.org/releases/freetype/freetype-$(FREETYPE2_VERSION).tar.gz
+FREETYPE2_SHA256 := e61b31ab26358b946e767ed7eb7f4bb2e507da1cfefeb7a8861ace7fd5c899a1
+
+LIBJPEG_VERSION := 3.2.1
+LIBJPEG_MIN_VERSION := 3.0.0
+LIBJPEG_URL := https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$(LIBJPEG_VERSION)/libjpeg-turbo-$(LIBJPEG_VERSION).tar.gz
+LIBJPEG_SHA256 := c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f
+
+LIBPNG_VERSION := 1.6.59
+LIBPNG_MIN_VERSION := 1.6.38
+LIBPNG_URL := https://github.com/pnggroup/libpng/archive/refs/tags/v$(LIBPNG_VERSION).tar.gz
+LIBPNG_SHA256 := 2540302a1844ad2b2b501977abecfa850f265f97b78f065a712ab4074a89f5b5
+
+# zlib-ng
+ZLIB_VERSION := 2.3.3
+ZLIB_MIN_VERSION := 1.3
+ZLIB_URL := https://github.com/zlib-ng/zlib-ng/archive/refs/tags/$(ZLIB_VERSION).tar.gz
+ZLIB_SHA256 := f9c65aa9c852eb8255b636fd9f07ce1c406f061ec19a2e7d508b318ca0c907d1
+
+BZIP2_VERSION := 1.0.8
+BZIP2_MIN_VERSION := 1.0.8
+BZIP2_URL := https://github.com/libarchive/bzip2/archive/refs/tags/bzip2-$(BZIP2_VERSION).tar.gz
+BZIP2_SHA256 := db106b740252669664fd8f3a1c69fe7f689d5cd4b132f82ba82b9afba27627df
+
+# the MSVC build needs a later snapshot, bzip2 1.0.8 has no cmake build
+BZIP2_CMAKE_VERSION := 1ea1ac188ad4b9cb662e3f8314673c63df95a589
+BZIP2_CMAKE_URL := https://github.com/libarchive/bzip2/archive/$(BZIP2_CMAKE_VERSION).tar.gz
+BZIP2_CMAKE_SHA256 := 72f86f175ebeb5972c2824987ec4ae00c62a96e14768954e189efdc4aac24294
+
+FMT_VERSION := 4a2bc149a30e3eb53e6c70cadf02835f1a0ce8ce
+FMT_MIN_VERSION := 11.0.0
+FMT_URL := https://github.com/fmtlib/fmt/archive/$(FMT_VERSION).tar.gz
+FMT_SHA256 := 7d2e00355c4d7aa73be820ae274edb869e74e450644243d1894d611352579148
+
+LZMA_VERSION := 5.8.4
+LZMA_MIN_VERSION := 5.4.7
+LZMA_URL := https://github.com/tukaani-project/xz/releases/download/v$(LZMA_VERSION)/xz-$(LZMA_VERSION).tar.gz
+LZMA_SHA256 := 0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9
+
+LIBICONV_VERSION := 1.19
+LIBICONV_MIN_VERSION := 1.17
+LIBICONV_URL := https://ftp.gnu.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz https://mirrors.kernel.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz
+LIBICONV_SHA256 := 88dd96a8c0464eca144fc791ae60cd31cd8ee78321e67397e25fc095c4a19aa6
+
+LIBARCHIVE_VERSION := 3.8.11
+LIBARCHIVE_MIN_VERSION := 3.6.2
+LIBARCHIVE_URL := https://github.com/libarchive/libarchive/releases/download/v$(LIBARCHIVE_VERSION)/libarchive-$(LIBARCHIVE_VERSION).tar.gz
+LIBARCHIVE_SHA256 := 900fe9fc7237c2b04f090f3c3648de8fe597525771f5035016537ce2d667d12b
+
+CURL_VERSION := 8.23.0
+# due to websocket things, only very recent curl works
+CURL_MIN_VERSION := 8.16.0
+CURL_URL := https://curl.se/download/curl-$(CURL_VERSION).tar.xz https://github.com/curl/curl/releases/download/curl-$(subst .,_,$(CURL_VERSION))/curl-$(CURL_VERSION).tar.xz
+CURL_SHA256 := 8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5
+
+OPENSSL_VERSION := 4.1.1
+# only checked for alongside a system curl
+OPENSSL_MIN_VERSION := 3.0.0
+OPENSSL_URL := https://github.com/openssl/openssl/releases/download/openssl-$(OPENSSL_VERSION)/openssl-$(OPENSSL_VERSION).tar.gz
+OPENSSL_SHA256 := cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62
+
+# built alongside curl/openssl, used by libarchive
+ZSTD_VERSION := 1.5.7
+ZSTD_URL := https://github.com/facebook/zstd/releases/download/v$(ZSTD_VERSION)/zstd-$(ZSTD_VERSION).tar.gz
+ZSTD_SHA256 := eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3
+
+# built alongside curl, for HTTP/2 support
+NGHTTP2_VERSION := 1.71.0
+NGHTTP2_URL := https://github.com/nghttp2/nghttp2/releases/download/v$(NGHTTP2_VERSION)/nghttp2-$(NGHTTP2_VERSION).tar.xz
+NGHTTP2_SHA256 := c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116
+
+# git mirror
+MPG123_VERSION := 37627c0eb90b
+MPG123_MIN_VERSION := 1.30.0
+MPG123_URL := https://github.com/madebr/mpg123/archive/$(MPG123_VERSION).tar.gz
+MPG123_SHA256 := 31f5b77a62e11313a3650fe3bd65dc1564776ad1513b6a393efa45ca61a85479
+
+SPDLOG_VERSION := 1.17.0
+SPDLOG_MIN_VERSION := 1.15.0
+SPDLOG_URL := https://github.com/gabime/spdlog/archive/refs/tags/v$(SPDLOG_VERSION).tar.gz
+SPDLOG_SHA256 := d8862955c6d74e5846b3f580b1605d2428b11d97a410d86e2fb13e857cd3a744
+
+NSYNC_VERSION := 1.30.0
+NSYNC_MIN_VERSION := 1.29.2
+NSYNC_URL := https://github.com/google/nsync/archive/refs/tags/$(NSYNC_VERSION).tar.gz
+NSYNC_SHA256 := 883a0b3f8ffc1950670425df3453c127c1a3f6ed997719ca1bbe7f474235b6cc
+
+# fast and correct utf conversion utilities
+SIMDUTF_VERSION := 9.5.1
+SIMDUTF_MIN_VERSION := 9.2.0
+SIMDUTF_URL := https://github.com/simdutf/simdutf/archive/refs/tags/v$(SIMDUTF_VERSION).tar.gz
+SIMDUTF_SHA256 := c04207d091ad016f2b770f54b27987b9180e4dc303e758b990e7573d28eefa0d
+
+# regex support that doesn't have exceptions FORCED enabled
+CTRE_VERSION := 62b060684d57
+CTRE_MIN_VERSION := 3.10.0
+CTRE_URL := https://github.com/hanickadot/compile-time-regular-expressions/archive/$(CTRE_VERSION).tar.gz
+CTRE_SHA256 := 73dc2918f77a9ad08ef62a82f7c9e3ee21d20064679cc072b88ed315d8363861
+
+# the rest is always built from source when used
+
+# neoloud fork
+SOLOUD_VERSION := 96d3aeb471fba6d16f7705b12387c4075f834056
+SOLOUD_URL := https://github.com/neomodnet/neoloud/archive/$(SOLOUD_VERSION).tar.gz
+SOLOUD_SHA256 := ee1724fbdc6842db78467858cd5a38fba9934ed66e051ce9a2fb754477dd95bf
+
+MIMALLOC_VERSION := v3.7.2
+MIMALLOC_URL := https://github.com/microsoft/mimalloc/archive/$(MIMALLOC_VERSION).tar.gz
+MIMALLOC_SHA256 := 17dc88504eeb6afd06608fb3ee9ded73e1b482a8a606fbccf195a0fd3200b7eb
+
+# used for soloud (misc. audio formats) and extra image format loading
+FFMPEG_VERSION := 9.0.2
+FFMPEG_URL := https://ffmpeg.org/releases/ffmpeg-$(FFMPEG_VERSION).tar.xz
+FFMPEG_SHA256 := 8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e
+
+# header-only
+RAPIDJSON_VERSION := 297637bc0a0f00dc504dbc1a47ebdaa577f8ae19
+RAPIDJSON_URL := https://github.com/Tencent/rapidjson/archive/$(RAPIDJSON_VERSION).tar.gz
+RAPIDJSON_SHA256 := 104f57d1512da80740a3eca7d7b2acee7f749d79dbf15328ad1869c5c962011b
+
+# date of the archive.org copy of the BASS binaries (the un4seen downloads aren't versioned)
+BASS_VERSION := 20260208_202602
+BASS_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bass.zip
+BASS_SHA256 := 691759f3c3e1f2cefae045826803f17f70c88bf5e92a12a282c8248caef49005
+BASS_HEADER_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bass24-header.zip
+BASS_HEADER_SHA256 := 3a03ec9a33d0f4f9d167660da51c8bb1432e8977496995455ab137277d69636e
+BASS_LINUX_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bass24-linux.zip
+BASS_LINUX_SHA256 := 9bf723dbf750d665c14cfc099f96a056483dc35de6850d2df76af8b640435ca9
+BASSFX_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bass_fx.zip
+BASSFX_SHA256 := 14e02165c91a4bfef72c8c187c11fd9183006029bb163670921d7b6534f59df2
+BASSFX_LINUX_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bass_fx-linux.zip
+BASSFX_LINUX_SHA256 := 0af73330e83850c221fd20e5fe5be8ecb4c027965d4930ebd8fbb5b6f888afd6
+BASSMIX_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bassmix.zip
+BASSMIX_SHA256 := ec37d393531e0b746110da0d8e9c323001bc17c475694588470da79cf41af180
+BASSMIX_LINUX_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bassmix-linux.zip
+BASSMIX_LINUX_SHA256 := 0b5ba3c819e5868a9519ba29320f6d74341992cd3e771792c8993271f206a2bf
+BASSFLAC_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bassflac24.zip
+BASSFLAC_SHA256 := befcbea7bd620ec2c38a3faa0a219f33258325a949408a2f589797d7e26fcfdb
+BASSFLAC_LINUX_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bassflac24-linux.zip
+BASSFLAC_LINUX_SHA256 := 2fb18d55b99b162067156bcdc4d99e7098e047222b1b4e5023ef4c2f8fe73560
+BASSLOUD_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bassloud24.zip
+BASSLOUD_SHA256 := b7e30500766e6da810b05a20214623d5eb85f471449bfd72e565eef561870956
+BASSLOUD_LINUX_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bassloud24-linux.zip
+BASSLOUD_LINUX_SHA256 := eabf3ab029c148f05dca06b929601b43b7e9cb0fe9af4864bc8f771db46ac711
+BASSASIO_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/bassasio.zip
+BASSASIO_SHA256 := ad2d4fa7e7dd7b01cdfe0f391628567da4e40dabfc09c6331cda6d83f01c30da
+BASSWASAPI_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/basswasapi.zip
+BASSWASAPI_SHA256 := 9ee7bf679717dfc49e8e9dc8f84b293875193e7995653fbefac06065607a9299
+BASSWASAPI_HEADER_URL := https://archive.org/download/bass-libs-$(BASS_VERSION)/basswasapi24-header.zip
+BASSWASAPI_HEADER_SHA256 := 4ba99200ebef8dca11cc99cba9b5dc3e51a1c467e570de2cbc0631a038f7ea2d
+
+# mozilla CA certificates as extracted by curl, embedded for curl
+CACERT_VERSION := 2026-12-03
+CACERT_URL := https://curl.se/ca/cacert-$(CACERT_VERSION).pem
+CACERT_SHA256 := e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12
+
+# HLSL compiler for the SDL_gpu shaders of mingw builds (a new version also needs the date in the file name changed)
+DXC_VERSION := 1.8.2505.1
+DXC_URL := https://github.com/microsoft/DirectXShaderCompiler/releases/download/v$(DXC_VERSION)/linux_dxc_2025_07_14.x86_64.tar.gz
+DXC_SHA256 := f2213da1fc99dc8778c8823078e16ba97c7f80f86a1d4520ab1adf4b462bc48c
+
+# beatmaps bundled with the WASM demo
+WASM_BEATMAP_PACK_URL := https://packs.ppy.sh/S1757%20-%20osu%21%20Beatmap%20Pack%20%231757.zip
+WASM_BEATMAP_PACK_SHA256 := df49ce366a33454a1ac86db3c83fac56aab10a2bc087491e093abef83eaf09c3

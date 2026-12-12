@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
 """
-Check the dependency versions pinned in configure.ac for upstream updates.
+Check the dependency versions pinned in deps.lock for upstream updates, and update them.
 
-Dependencies are discovered from the download URLs in Makefile.am and mk/**/*.am:
-every URL that references a version variable from configure.ac (or carries a
-literal GitHub release tag) is checked against its upstream:
+Every version (X_VERSION) is checked against the upstream of the URLs that use it:
   - GitHub tag/release URLs: newest stable tag matching the URL's tag pattern
     (tags whose GitHub release is marked as a prerelease are skipped)
   - GitHub commit URLs: commits behind the default branch, plus the newest release tag
   - any other URL whose file name holds the version: the parent directory's listing
 Alternative URLs for the same version (mirrors/fallbacks) are tried in order.
 
-Only reports, never modifies anything. Uses `gh auth token` or $GITHUB_TOKEN for
-the GitHub API if available (unauthenticated requests are rate limited to 60/hour).
+--update NAME moves NAME_VERSION to the latest upstream version (NAME=VERSION to a given one) and records the new
+hashes of all files that use it. Without names it moves every version that has an update. An entry without a version
+(only NAME_URL) gets its hash recorded again. deps.lock is only written once every download succeeded.
+
+Uses `gh auth token` or $GITHUB_TOKEN for the GitHub API if available (unauthenticated requests are rate limited to 60/hour).
 """
 
 import argparse
 import concurrent.futures
-import glob
+import hashlib
 import json
 import os
 import re
@@ -27,131 +28,91 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOCK = os.path.join(ROOT, "deps.lock")
 HTTP_TIMEOUT = 20
-VERSION_CORE = r"(\d+(?:[._]\d+)*)"
+USER_AGENT = "neomod-check-dep-updates"
 PRERELEASE_WORDS = {"pre", "prerelease", "preview", "rc", "alpha", "beta", "dev", "snapshot", "test", "nightly"}
 GITHUB_RE = re.compile(
     r"^https://github\.com/(?P<repo>[^/]+/[^/]+)/"
     r"(?:archive/(?P<tags>refs/tags/)?(?P<ref>.+?)\.(?:tar\.gz|tar\.xz|tar\.bz2|zip)$|releases/download/(?P<tag>[^/]+)/)"
 )
+REF_RE = re.compile(r"\$\((\w+)\)")
+SUBST_RE = re.compile(r"\$\(subst ([^,]*),([^,]*),([^()]*)\)")
 
 
 class CheckError(Exception):
     pass
 
 
+def version_core(value):
+    """Pattern for version cores written like the one in `value`: dates (2026-12-03) also separate with dashes."""
+    return r"(\d+(?:[-._]\d+)*)" if re.search(r"\d-\d", value) else r"(\d+(?:[._]\d+)*)"
+
+
 def version_key(core):
-    parts = [int(p) for p in re.split(r"[._]", core)]
+    parts = [int(p) for p in re.split(r"[-._]", core)]
     while len(parts) > 1 and parts[-1] == 0:
         parts.pop()
     return tuple(parts)
 
 
+def same_style(core, like):
+    """`core` with the separators of the version core `like` (tags may write 8.24.0 as 8_24_0)."""
+    sep = re.search(r"[-._]", like)
+    return re.sub(r"[-._]", sep.group(), core) if sep else core
+
+
 def is_commit(value):
-    return re.fullmatch(r"[0-9a-f]{40}", value) is not None
+    return re.fullmatch(r"(?=.*[a-f])[0-9a-f]{7,40}", value) is not None
 
 
-### parsing
+### deps.lock
 
 
-def parse_configure(path):
-    """Returns {name: (raw value, line)} for shell assignments and literal AC_SUBSTs."""
+def parse_lock(path):
+    """Returns {name: (raw value, line)} for the `NAME := value` lines."""
     defs = {}
     with open(path, encoding="utf-8") as f:
         for lineno, line in enumerate(f, 1):
-            m = re.match(r"\s*([A-Za-z_]\w*)=(\"[^\"]*\"|'[^']*'|\S*)", line)
-            if not m:
-                m = re.search(r"AC_SUBST\(\[(\w+)\],\s*\[([^\]]*)\]\)", line)
-            if m and m.group(1) not in defs:
-                defs[m.group(1)] = (m.group(2).strip("\"'"), lineno)
+            m = re.match(r"(\w+) *:= *(.*)$", line.rstrip("\n"))
+            if m:
+                defs[m.group(1)] = (m.group(2), lineno)
     return defs
 
 
-def resolve_configure(defs, name, seen=()):
-    """Follows $VAR/${VAR} references to a version or commit literal. Returns (value, defining name, line) or None."""
-    if name not in defs or name in seen:
-        return None
-    value, line = defs[name]
-    m = re.fullmatch(r"\$\{?(\w+)\}?", value)
-    if m:
-        return resolve_configure(defs, m.group(1), seen + (name,))
-    if not is_commit(value) and not re.fullmatch(r"\D*" + VERSION_CORE, value):
-        return None
-    return value, name, line
+def expand(raw, defs, overrides):
+    """A raw value the way make expands it, with `overrides` ({name: value}) replacing the values of those names."""
+
+    def ref(m):
+        name = m.group(1)
+        if name in overrides:
+            return overrides[name]
+        if name not in defs:
+            sys.exit(f"deps.lock: $({name}) is not defined")
+        return expand(defs[name][0], defs, overrides)
+
+    value = REF_RE.sub(ref, raw)
+    return SUBST_RE.sub(lambda m: m.group(3).replace(m.group(1), m.group(2)), value)
 
 
-def make_expr_end(text, start):
-    """Index past the balanced $(...) starting at text[start]."""
-    depth = 0
-    for i in range(start + 1, len(text)):
-        if text[i] == "(":
-            depth += 1
-        elif text[i] == ")":
-            depth -= 1
-            if depth == 0:
-                return i + 1
-    return len(text)
-
-
-def scan_urls(text):
-    """Yields (url, offset) for URLs in automake text, keeping $(...) expressions (which may contain spaces) intact."""
-    for m in re.finditer(r"https?://", text):
-        i = m.start()
-        while i < len(text) and text[i] not in " \t\n\"'":
-            i = make_expr_end(text, i) if text.startswith("$(", i) else i + 1
-        yield text[m.start() : i], m.start()
-
-
-def make_refs(expr):
-    return re.findall(r"\$\((\w+)\)", expr)
-
-
-def discover(root):
-    """Returns {dep name: dep dict}, each with the current version and its URL templates in file order."""
-    defs = parse_configure(os.path.join(root, "configure.ac"))
-    am_files = [os.path.join(root, "Makefile.am")] + sorted(glob.glob(os.path.join(root, "mk", "**", "*.am"), recursive=True))
-
-    texts = {}
-    make_vars = {}
-    for path in am_files:
-        with open(path, encoding="utf-8") as f:
-            texts[path] = f.read()
-        for m in re.finditer(r"^(\w+)\s*[:?+]?=[ \t]*(.*)$", texts[path], re.M):
-            make_vars.setdefault(m.group(1), m.group(2))
-
-    def resolve_ref(name):
-        """A configure.ac version behind a make reference, looking through make variables that wrap exactly one."""
-        r = resolve_configure(defs, name)
-        if r or name not in make_vars:
-            return r
-        found = {x for x in (resolve_ref(n) for n in make_refs(make_vars[name])) if x}
-        return found.pop() if len(found) == 1 else None
-
+def discover(defs):
+    """Returns {version name: dep dict}, each with the current version and the URL templates that use it, in file order."""
     deps = {}
-    for path, text in texts.items():
-        rel = os.path.relpath(path, root)
-        for url, offset in scan_urls(text):
-            template = None
-            pos = 0
-            while (i := url.find("$(", pos)) >= 0:
-                end = make_expr_end(url, i)
-                found = [r for r in (resolve_ref(n) for n in make_refs(url[i:end])) if r]
-                if found and template is None:
-                    value, name, line = found[0]
-                    template = url[:i] + "{V}" + url[end:]
-                    loc = f"configure.ac:{line}"
-                pos = end
-            if template is None:
-                # a literal GitHub tag carries its own version
-                m = GITHUB_RE.match(url)
-                tag = m and (m.group("tag") or (m.group("tags") and m.group("ref")))
-                if not tag or "$(" in tag:
-                    continue
-                name = m.group("repo")
-                value = tag
-                template = url.replace(tag, "{V}", 1)
-                loc = f"{rel}:{text.count(chr(10), 0, offset) + 1}"
-            dep = deps.setdefault(name, {"name": name, "value": value, "loc": loc, "templates": []})
+    for name, (raw, _) in defs.items():
+        versions = [r for r in REF_RE.findall(raw) if r.endswith("_VERSION")]
+        if not name.endswith("_URL") or not versions:
+            continue
+        vname = versions[0]
+        dep = deps.setdefault(
+            vname,
+            {
+                "name": vname.removesuffix("_VERSION"),
+                "value": expand(defs[vname][0], defs, {}),
+                "loc": f"deps.lock:{defs[vname][1]}",
+                "templates": [],
+            },
+        )
+        for template in expand(raw, defs, {vname: "{V}"}).split():
             if template not in dep["templates"]:
                 dep["templates"].append(template)
     return deps
@@ -161,7 +122,7 @@ def discover(root):
 
 
 def http_get(url, headers=None):
-    req = urllib.request.Request(url, headers={"User-Agent": "neomod-check-dep-updates", **(headers or {})})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
             return resp.read().decode("utf-8", "replace")
@@ -232,9 +193,9 @@ def github_stable_release(repo, tags_desc):
 
 
 def split_template(segment, value):
-    """Splits a URL segment around {V} into (prefix, suffix), moving the value's leading non-digits into the prefix."""
+    """Splits a URL segment around {V} into (prefix, suffix, core), moving the value's leading non-digits into the prefix."""
     prefix, _, suffix = segment.partition("{V}")
-    m = re.fullmatch(r"(\D*)" + VERSION_CORE, value)
+    m = re.fullmatch(r"(\D*)" + version_core(value), value)
     if not m:
         return None
     return prefix + m.group(1), suffix, m.group(2)
@@ -245,7 +206,7 @@ def check_github_versioned(repo, segment, value):
     if not split:
         raise CheckError(f"unrecognized version format '{value}'")
     prefix, suffix, core = split
-    rx = re.compile(re.escape(prefix) + VERSION_CORE + re.escape(suffix))
+    rx = re.compile(re.escape(prefix) + version_core(value) + re.escape(suffix))
     _, _, tags = github_refs(repo)
     versions = {}
     for tag in tags:
@@ -257,11 +218,12 @@ def check_github_versioned(repo, segment, value):
         return None
     newer = dict(versions[k] for k in sorted(versions, reverse=True) if k > cur)
     if not newer:
-        return {"status": "ok", "latest": value}
+        return {"status": "ok", "latest": value, "new": value}
     tag, date = github_stable_release(repo, list(newer))
     if not tag:
-        return {"status": "ok", "latest": value, "note": f"only prereleases newer ({next(iter(newer))})"}
-    return {"status": "update", "latest": value[: len(value) - len(core)] + newer[tag], "note": f"released {date}" if date else ""}
+        return {"status": "ok", "latest": value, "new": value, "note": f"only prereleases newer ({next(iter(newer))})"}
+    new = value[: len(value) - len(core)] + same_style(newer[tag], core)
+    return {"status": "update", "latest": new, "new": new, "note": f"released {date}" if date else ""}
 
 
 def check_github_commit(repo, value):
@@ -269,7 +231,8 @@ def check_github_commit(repo, value):
     notes = []
     status = "ok"
     latest = branch
-    if value not in heads.values():
+    new = value
+    if not any(sha.startswith(value) for sha in heads.values()):
         # compare against the default branch, unless only another branch contains the pin
         cmp = None
         for name in [branch] + [b for b in heads if b != branch][:20]:
@@ -286,6 +249,7 @@ def check_github_commit(repo, value):
         pinned_date = cmp["base_commit"]["commit"]["committer"]["date"][:10]
         status = "update"
         latest = f"{branch} {heads[branch][:12]}"
+        new = heads[branch][: len(value)]
         notes.append(f"{cmp['ahead_by']} commits behind {branch} (pinned commit from {pinned_date})")
         if cmp["behind_by"]:
             notes.append(f"pin has {cmp['behind_by']} commits not on {branch}")
@@ -300,27 +264,32 @@ def check_github_commit(repo, value):
         cmp = github_api(f"repos/{repo}/compare/{tags[tag]}...{value}")
         contained = cmp is not None and cmp["status"] in ("ahead", "identical")
         notes.append(f"latest release {tag}" + (f" ({date})" if date else "") + ("" if contained else ", not in pinned commit"))
-    return {"status": status, "latest": latest, "note": "; ".join(notes)}
+    return {"status": status, "latest": latest, "new": new, "note": "; ".join(notes)}
 
 
 def check_listing(template, value):
     directory, _, filename = template.rpartition("/")
-    split = "{V}" in filename and split_template(filename, value)
+    split = "{V}" not in directory and split_template(filename, value)
     if not split:
-        raise CheckError("unsupported URL (version is not in the file name)")
+        raise CheckError("unsupported URL (the version has to be in the file name only)")
     prefix, suffix, core = split
     body = http_get(directory + "/")
     if body is None:
         raise CheckError(f"{directory}/: not found")
-    rx = re.compile(r"(?<![\w.-])" + re.escape(prefix) + VERSION_CORE + re.escape(suffix) + r"(?![\w.-])")
+    # an index page that redirects to the actual list
+    m = re.search(r"<meta http-equiv=\"refresh\" content=\"\d+;\s*url=([^\"]+)\"", body, re.I)
+    if m:
+        body = http_get(m.group(1)) or ""
+    rx = re.compile(r"(?<![\w.-])" + re.escape(prefix) + version_core(value) + re.escape(suffix) + r"(?![\w.-])")
     versions = {version_key(m.group(1)): m.group(1) for m in rx.finditer(body)}
     cur = version_key(core)
     if cur not in versions:
         return None
     best = max(versions)
     if best > cur:
-        return {"status": "update", "latest": value[: len(value) - len(core)] + versions[best]}
-    return {"status": "ok", "latest": value}
+        new = value[: len(value) - len(core)] + same_style(versions[best], core)
+        return {"status": "update", "latest": new, "new": new}
+    return {"status": "ok", "latest": value, "new": value}
 
 
 def check_template(template, value):
@@ -358,22 +327,81 @@ def check_dep(dep):
     return {**dep, "source": source_name(dep["templates"][0]), "status": "error", "latest": "?", "note": "; ".join(errors)}
 
 
+### updating
+
+
+def download_sha256(urls):
+    """SHA-256 of the file behind the URLs. Every mirror that can be downloaded has to serve the same file."""
+    digest = None
+    for url in urls:
+        h = hashlib.sha256()
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
+                while chunk := resp.read(1 << 20):
+                    h.update(chunk)
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            print(f"warning: {url}: {e}", file=sys.stderr)
+            continue
+        if digest and h.hexdigest() != digest[1]:
+            raise CheckError(f"{url} serves a different file than {digest[0]}")
+        digest = digest or (url, h.hexdigest())
+    if not digest:
+        raise CheckError("no URL could be downloaded")
+    return digest[1]
+
+
+def update(defs, requests):
+    """Applies {name: new version, or None to keep it} to deps.lock and records the hashes of the files that use them."""
+    versions = {}
+    entries = set()
+    for name, version in requests.items():
+        if f"{name}_VERSION" in defs:
+            versions[f"{name}_VERSION"] = version or expand(defs[f"{name}_VERSION"][0], defs, {})
+        elif f"{name}_URL" in defs:
+            entries.add(name)
+        else:
+            sys.exit(f"deps.lock has neither {name}_VERSION nor {name}_URL")
+    for name, (raw, _) in defs.items():
+        if name.endswith("_URL") and versions.keys() & set(REF_RE.findall(raw)):
+            entries.add(name.removesuffix("_URL"))
+
+    def job(entry):
+        try:
+            return entry, download_sha256(expand(defs[f"{entry}_URL"][0], defs, versions).split()), None
+        except CheckError as e:
+            return entry, None, str(e)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        results = sorted(pool.map(job, entries))
+    failed = [f"{entry}: {error}" for entry, _, error in results if error]
+    if failed:
+        sys.exit("deps.lock left unchanged, downloads failed:\n  " + "\n  ".join(failed))
+
+    changes = {**versions, **{f"{entry}_SHA256": digest for entry, digest, _ in results}}
+    with open(LOCK, encoding="utf-8") as f:
+        lines = f.readlines()
+    out = []
+    for line in lines:
+        m = re.match(r"(\w+) *:=", line)
+        name = m and m.group(1)
+        out.append(f"{name} := {changes[name]}\n" if name in changes else line)
+        # a new entry may come without its hash line
+        entry = name and name.removesuffix("_URL")
+        if name and name.endswith("_URL") and f"{entry}_SHA256" in changes and f"{entry}_SHA256" not in defs:
+            out.append(f"{entry}_SHA256 := {changes[entry + '_SHA256']}\n")
+    with open(LOCK, "w", encoding="utf-8") as f:
+        f.writelines(out)
+
+    for name, value in changes.items():
+        old = expand(defs[name][0], defs, {}) if name in defs else ""
+        print(f"{name}: " + (f"{old} -> {value}" if old != value else "unchanged"))
+
+
 ### output
 
 
-def main():
-    global GITHUB_TOKEN
-    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
-
-    GITHUB_TOKEN = github_token()
-    if not GITHUB_TOKEN:
-        print("note: no GitHub token (gh auth token / $GITHUB_TOKEN), API requests are rate limited\n", file=sys.stderr)
-
-    deps = discover(ROOT)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-        order = ["update", "error", "ok"]
-        results = sorted(pool.map(check_dep, deps.values()), key=lambda r: (order.index(r["status"]), r["name"].lower()))
-
+def print_report(results):
     def short(v):
         return v[:12] if is_commit(v) else v
 
@@ -388,6 +416,47 @@ def main():
     outdated = sum(r["status"] == "update" for r in results)
     failed = sum(r["status"] == "error" for r in results)
     print(f"\n{outdated} of {len(results)} dependencies have updates" + (f", {failed} could not be checked" if failed else ""))
+
+
+def main():
+    global GITHUB_TOKEN
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--update", nargs="*", metavar="NAME[=VERSION]", help="update versions and hashes in deps.lock")
+    args = parser.parse_args()
+
+    defs = parse_lock(LOCK)
+    deps = discover(defs)
+
+    # names to update with their new version, None until the check finds the latest one
+    requests = {}
+    for arg in args.update or []:
+        name, eq, version = arg.partition("=")
+        requests[name] = version if eq else None
+    to_check = [d for d in deps.values() if not args.update or (d["name"] in requests and requests[d["name"]] is None)]
+
+    results = []
+    if to_check:
+        GITHUB_TOKEN = github_token()
+        if not GITHUB_TOKEN:
+            print("note: no GitHub token (gh auth token / $GITHUB_TOKEN), API requests are rate limited\n", file=sys.stderr)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+            order = ["update", "error", "ok"]
+            results = sorted(pool.map(check_dep, to_check), key=lambda r: (order.index(r["status"]), r["name"].lower()))
+
+    if not args.update:
+        print_report(results)
+        if args.update is None:
+            return
+        print()
+    for r in results:
+        if r["status"] == "update" or (args.update and r["status"] == "ok"):
+            requests[r["name"]] = r["new"]
+        elif args.update and r["status"] == "error":
+            sys.exit(f"{r['name']}: {r['note']}")
+    if not requests:
+        print("nothing to update")
+        return
+    update(defs, requests)
 
 
 if __name__ == "__main__":

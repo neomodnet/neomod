@@ -18,126 +18,106 @@ CLEANFILES =
 
 # SOURCE (to-build) dependencies (conditionally downloaded depending on build configuration)
 
-CURLCOMMAND = $(CURLBIN) -fsSLo $@ --retry 3 --retry-delay 5 --retry-all-errors --connect-timeout 30 --max-time 300
+# versions, download urls and hashes
+include $(top_srcdir)/deps.lock
+# configure reads the minimum versions for --enable-system-deps from it
+CONFIG_STATUS_DEPENDENCIES = $(top_srcdir)/deps.lock
+
+# downloads the deps.lock entry $(1) to the target, which only appears once it matches the pinned hash
+fetch = $(PYTHON) $(srcdir)/build-aux/fetch_dep.py --curl "$(CURLBIN)" $(1) $@ "$($(1)_SHA256)" $(patsubst %,"%",$($(1)_URL))
 
 # always needed (if not on host)
 $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,SDL3)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/libjpeg-$(LIBJPEG_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$(LIBJPEG_VERSION)/libjpeg-turbo-$(LIBJPEG_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,LIBJPEG)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/libpng-$(LIBPNG_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/pnggroup/libpng/archive/refs/tags/v$(LIBPNG_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,LIBPNG)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/bzip2-$(BZIP2_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/libarchive/bzip2/archive/refs/tags/bzip2-$(BZIP2_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,BZIP2)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/zlib-$(ZLIB_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/zlib-ng/zlib-ng/archive/refs/tags/$(ZLIB_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,ZLIB)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/fmt-$(FMT_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/fmtlib/fmt/archive/$(FMT_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,FMT)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/spdlog-$(SPDLOG_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/gabime/spdlog/archive/refs/tags/v$(SPDLOG_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,SPDLOG)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/freetype-$(FREETYPE2_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://nongnu.askapache.com/freetype/freetype-$(FREETYPE2_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,FREETYPE2)
 
 # needed if building freetype
 $(DEPS_CACHE)/brotli-$(BROTLI_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/google/brotli/archive/refs/tags/v$(BROTLI_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,BROTLI)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/liblzma-$(LZMA_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/tukaani-project/xz/releases/download/v$(LZMA_VERSION)/xz-$(LZMA_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,LZMA)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/simdutf-$(SIMDUTF_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/simdutf/simdutf/archive/refs/tags/v$(SIMDUTF_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,SIMDUTF)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/ctre-$(CTRE_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/hanickadot/compile-time-regular-expressions/archive/$(CTRE_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,CTRE)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/libarchive-$(LIBARCHIVE_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/libarchive/libarchive/releases/download/v$(LIBARCHIVE_VERSION)/libarchive-$(LIBARCHIVE_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,LIBARCHIVE)
 
 # always needed (if not on host)
 $(DEPS_CACHE)/libiconv-$(LIBICONV_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://ftp.gnu.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz" || \
-			$(CURLCOMMAND) "https://mirrors.kernel.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,LIBICONV)
 
 # --with-nsync
 $(DEPS_CACHE)/nsync-$(NSYNC_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/google/nsync/archive/refs/tags/$(NSYNC_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,NSYNC)
 
 # --with-mimalloc
 $(DEPS_CACHE)/mimalloc-$(MIMALLOC_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/microsoft/mimalloc/archive/$(MIMALLOC_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,MIMALLOC)
 
 # --with-audio=soloud
 $(DEPS_CACHE)/SoLoud-$(SOLOUD_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/neomodnet/neoloud/archive/$(SOLOUD_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,SOLOUD)
 
 # --with-audio=soloud (mp3 decoding)
 $(DEPS_CACHE)/mpg123-$(MPG123_VERSION).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/madebr/mpg123/archive/$(MPG123_VERSION).tar.gz" || { rm -f $@; exit 1; }
+	$(call fetch,MPG123)
 
-$(DEPS_CACHE)/rapidjson-$(RAPIDJSON_COMMIT).tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/Tencent/rapidjson/archive/$(RAPIDJSON_COMMIT).tar.gz" || { rm -f $@; exit 1; }
+$(DEPS_CACHE)/rapidjson-$(RAPIDJSON_VERSION).tar.gz:
+	$(call fetch,RAPIDJSON)
 
 # --with-ffmpeg
 # if changing build params, to invalidate .built stamps (without updating version)
 FFMPEG_EPOCH := 3
-FFMPEG_URL := https://ffmpeg.org/releases/ffmpeg-$(FFMPEG_VERSION).tar.xz
 FFMPEG_TARBALL := ffmpeg-$(FFMPEG_VERSION).tar.xz
 
 $(DEPS_CACHE)/$(FFMPEG_TARBALL):
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) $(FFMPEG_URL) || { rm -f $@; exit 1; }
+	$(call fetch,FFMPEG)
 
 # used for compiling HLSL shaders for SDL_gpu on mingw builds
-# hardcoded version here for now, i don't think it matters
-$(DEPS_CACHE)/linux_dxc_2025_07_14.x86_64.tar.gz:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.8.2505.1/linux_dxc_2025_07_14.x86_64.tar.gz" || { rm -f $@; exit 1; }
+$(DEPS_CACHE)/dxc-$(DXC_VERSION).tar.gz:
+	$(call fetch,DXC)
 
 # TEMPTEMP: beatmap pack for WASM demo (pre-extracted)
 # this is going through the "osu! stable raw load" path for database loading,
 # for some reason we still only have raw loading of .osz files for neomod_maps (TODO)
-WASM_BEATMAP_PACK_URL := "https://packs.ppy.sh/S1757%20-%20osu%21%20Beatmap%20Pack%20%231757.zip"
 $(DEPS_CACHE)/wasm-beatmap-pack.zip:
-	$(MKDIR_P) $(DEPS_CACHE)
-	$(CURLCOMMAND) "$(WASM_BEATMAP_PACK_URL)" || { rm -f $@; exit 1; }
+	$(call fetch,WASM_BEATMAP_PACK)
 
 # extract the 10 smallest .osz files into subfolders
 $(builddir)/wasm-maps/.extracted: $(DEPS_CACHE)/wasm-beatmap-pack.zip
@@ -165,47 +145,33 @@ endif
 # --with-audio=bass
 # windows zips contain headers needed for all platforms
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bass.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASS)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass24-header.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bass24-header.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASS_HEADER)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass24-linux.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bass24-linux.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASS_LINUX)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassflac24.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bassflac24.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSFLAC)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassflac24-linux.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bassflac24-linux.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSFLAC_LINUX)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass_fx.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bass_fx.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSFX)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass_fx-linux.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bass_fx-linux.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSFX_LINUX)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassmix.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bassmix.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSMIX)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassmix-linux.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bassmix-linux.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSMIX_LINUX)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassloud24.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bassloud24.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSLOUD)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassloud24-linux.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bassloud24-linux.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSLOUD_LINUX)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/basswasapi.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/basswasapi.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSWASAPI)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/basswasapi24-header.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/basswasapi24-header.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSWASAPI_HEADER)
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassasio.zip:
-	$(MKDIR_P) $(DEPS_CACHE)/bass-$(BASS_VERSION) && \
-	$(CURLCOMMAND) "https://archive.org/download/bass-libs-$(BASS_VERSION)/bassasio.zip" || { rm -f $@; exit 1; }
+	$(call fetch,BASSASIO)
 
 # windows builds: only need windows zips
 $(DEPS_CACHE)/bass-$(BASS_VERSION)-windows.source: $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass.zip $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass24-header.zip $\
@@ -535,10 +501,10 @@ $(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built: $(DEPS_CACHE)/SoLoud-$(SOLOUD_VER
 INSTALL_LIB_DEPS += $(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built
 endif # USE_SOLOUD
 
-$(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_COMMIT).built: $(DEPS_CACHE)/rapidjson-$(RAPIDJSON_COMMIT).tar.gz
+$(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_VERSION).built: $(DEPS_CACHE)/rapidjson-$(RAPIDJSON_VERSION).tar.gz
 	rm -rf $(DEPS_PREFIX)/rapidjson $(DEPS_PREFIX)/include/rapidjson
 	$(MKDIR_P) $(DEPS_PREFIX)/include/ $(DEPS_PREFIX)/rapidjson
-	$(TAR) xf $(DEPS_CACHE)/rapidjson-$(RAPIDJSON_COMMIT).tar.gz -C $(DEPS_PREFIX)/rapidjson --strip-components=1 && \
+	$(TAR) xf $(DEPS_CACHE)/rapidjson-$(RAPIDJSON_VERSION).tar.gz -C $(DEPS_PREFIX)/rapidjson --strip-components=1 && \
 	cp -r $(DEPS_PREFIX)/rapidjson/include/rapidjson $(DEPS_PREFIX)/include/
 	test -f $(DEPS_PREFIX)/include/rapidjson/document.h
 	touch $@
@@ -1182,14 +1148,14 @@ SDLGPU_EMBED_DEPS := $(SDLGPU_SHADER_MANIFEST)
 SDLGPU_EMBED_MANIFEST_FLAG := -F $(SDLGPU_SHADER_MANIFEST)
 SDLGPU_DXC_FLAG := $(if $(DXC),--dxc $(DXC),)
 if DOWNLOAD_DXC
-$(DEPS_CACHE)/linux_dxc_2025_07_14.x86_64.source: $(DEPS_CACHE)/linux_dxc_2025_07_14.x86_64.tar.gz
-	$(MKDIR_P) $(DEPS_CACHE)/linux_dxc_2025_07_14 && \
-	$(TAR) xf $(DEPS_CACHE)/linux_dxc_2025_07_14.x86_64.tar.gz -C $(DEPS_CACHE)/linux_dxc_2025_07_14 --strip-components=1 && \
-	test -f $(DEPS_CACHE)/linux_dxc_2025_07_14/bin/dxc && \
+$(DEPS_CACHE)/dxc-$(DXC_VERSION).source: $(DEPS_CACHE)/dxc-$(DXC_VERSION).tar.gz
+	$(MKDIR_P) $(DEPS_CACHE)/dxc-$(DXC_VERSION) && \
+	$(TAR) xf $(DEPS_CACHE)/dxc-$(DXC_VERSION).tar.gz -C $(DEPS_CACHE)/dxc-$(DXC_VERSION) --strip-components=1 && \
+	test -f $(DEPS_CACHE)/dxc-$(DXC_VERSION)/bin/dxc && \
 	touch $@
 
-SDLGPU_DXC_FLAG += --dxc $(DEPS_CACHE)/linux_dxc_2025_07_14/bin/dxc
-SDLGPU_DXC_DEP := $(DEPS_CACHE)/linux_dxc_2025_07_14.x86_64.source
+SDLGPU_DXC_FLAG += --dxc $(DEPS_CACHE)/dxc-$(DXC_VERSION)/bin/dxc
+SDLGPU_DXC_DEP := $(DEPS_CACHE)/dxc-$(DXC_VERSION).source
 else
 SDLGPU_DXC_DEP :=
 endif
@@ -1304,7 +1270,7 @@ BUILT_SOURCES := \
 	$(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built \
 	$(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built \
 	$(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built \
-	$(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_COMMIT).built \
+	$(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_VERSION).built \
 	$(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built \
 	$(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built \
 	$(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built \

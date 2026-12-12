@@ -1864,59 +1864,12 @@ AS_IF([test "x$use_dx11" = "xyes"], [
     ])
 ])
 
-SDL3_MIN_VERSION=3.4.0
-SDL3_BUILD_VERSION=307360482c2672bf793ea581a68feaad27563c11 # git
-BROTLI_MIN_VERSION=1.1.0
-BROTLI_BUILD_VERSION=1.2.1
-FREETYPE2_MIN_VERSION=2.10.2
-FREETYPE2_BUILD_VERSION=2.14.3
-LIBJPEG_MIN_VERSION=3.0.0
-LIBJPEG_BUILD_VERSION=3.2.1
-LIBPNG_MIN_VERSION=1.6.38
-LIBPNG_BUILD_VERSION=1.6.59
-ZLIB_MIN_VERSION=1.3
-ZLIB_BUILD_VERSION=2.3.3 # zlib-ng
-BZIP2_MIN_VERSION=1.0.8
-BZIP2_BUILD_VERSION=1.0.8
-FMT_MIN_VERSION=11.0.0
-FMT_BUILD_VERSION=4a2bc149a30e3eb53e6c70cadf02835f1a0ce8ce
-LZMA_MIN_VERSION=5.4.7
-LZMA_BUILD_VERSION=5.8.4
-LIBICONV_MIN_VERSION=1.17
-LIBICONV_BUILD_VERSION=1.19
-LIBARCHIVE_MIN_VERSION=3.6.2
-LIBARCHIVE_BUILD_VERSION=3.8.11
-CURL_MIN_VERSION=8.16.0 # due to websocket things, only very recent curl works
-CURL_BUILD_VERSION=8.23.0
-OPENSSL_MIN_VERSION=3.0.0 # only for --enable-system-deps
-OPENSSL_BUILD_VERSION=4.1.1
-ZSTD_BUILD_VERSION=1.5.7 # built alongside curl/openssl, used by libarchive
-NGHTTP2_BUILD_VERSION=1.71.0 # built alongside curl, for HTTP/2 support
-MPG123_MIN_VERSION=1.30.0
-MPG123_BUILD_VERSION=37627c0eb90b # git mirror, latest as of Nov 8th, 2026 (1.34.0)
-SPDLOG_MIN_VERSION=1.15.0
-SPDLOG_BUILD_VERSION=1.17.0
-NSYNC_MIN_VERSION=1.29.2
-NSYNC_BUILD_VERSION=1.30.0
-SIMDUTF_MIN_VERSION=9.2.0
-SIMDUTF_BUILD_VERSION=9.5.1 # fast and correct utf conversion utilities
-CTRE_MIN_VERSION=3.10.0 # regex support that doesn't have exceptions FORCED enabled
-CTRE_BUILD_VERSION=62b060684d57 # git as of Jan 28th, 2026
+# oldest system libraries that --enable-system-deps accepts (deps.lock also pins the versions built from source,
+# the Makefile includes it)
+eval "$($SED -n "s/^\([[A-Z0-9_]]*_MIN_VERSION\) *:= *\(.*\)$/\1='\2'/p" "$srcdir/deps.lock")"
 
-# always build these from source if we want to use them
-AC_SUBST([SOLOUD_VERSION], [96d3aeb471fba6d16f7705b12387c4075f834056]) # neoloud fork
 AC_SUBST([SOLOUD_PREFIX],[$DEPS_PREFIX])
-AC_SUBST([MIMALLOC_VERSION], [v3.7.2])
 AC_SUBST([MIMALLOC_PREFIX],[$DEPS_PREFIX])
-
-# used for soloud (misc. audio formats) and extra image format loading
-# NOTE: the links are not stable across architectures, so this is more of a symbolic version than anything
-# (needs manual url changes in Makefile.am)
-AC_SUBST([FFMPEG_VERSION], [9.0.2])
-
-AC_SUBST([RAPIDJSON_COMMIT], [297637bc0a0f00dc504dbc1a47ebdaa577f8ae19]) # header-only
-
-AC_SUBST([BASS_VERSION], [20260208_202602]) # just mark the date so we can invalidate the cache if necessary
 
 AS_IF([test "$SYSNAME" = "linux"], [
     AS_IF([test "x$enable_system_deps" != "xno" && test "$with_networking" = "yes"], [
@@ -2010,12 +1963,10 @@ AS_IF([test "$SYSNAME" = "windows"], [
 AC_SUBST([MIMALLOC_CPPDEFS])
 
 AS_IF([test "x$have_sdl3" != "xyes"], [have_sdl3="build from source"])
-SDL3_VERSION=$SDL3_BUILD_VERSION
 SDL3_PREFIX="${DEPS_PREFIX}"
 AS_IF([test "$STATICBUILD" = "yes" && test -z "$FORCE_SDL_DYNAMIC"], [
     SDL3_STATIC=1
 ])
-AC_SUBST([SDL3_VERSION])
 AC_SUBST([SDL3_PREFIX])
 AC_SUBST([SDL3_STATIC])
 
@@ -2029,57 +1980,39 @@ AS_IF([test "x$with_libjpeg" != "xno"], [
     have_libjpeg="not used"
 ])
 
-LIBJPEG_VERSION=$LIBJPEG_BUILD_VERSION
 LIBJPEG_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([LIBJPEG_VERSION])
 AC_SUBST([LIBJPEG_PREFIX])
 
 AS_IF([test "x$have_libpng" != "xyes"], [have_libpng="build from source"])
-LIBPNG_VERSION=$LIBPNG_BUILD_VERSION
 LIBPNG_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([LIBPNG_VERSION])
 AC_SUBST([LIBPNG_PREFIX])
 
 AS_IF([test "x$have_bzip2" != "xyes"], [have_bzip2="build from source"])
-BZIP2_VERSION=$BZIP2_BUILD_VERSION
 BZIP2_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([BZIP2_VERSION])
 AC_SUBST([BZIP2_PREFIX])
 
 AS_IF([test "x$have_zlib" != "xyes"], [have_zlib="build from source"])
-ZLIB_VERSION=$ZLIB_BUILD_VERSION
 ZLIB_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([ZLIB_VERSION])
 AC_SUBST([ZLIB_PREFIX])
 
 AS_IF([test "x$have_freetype2" != "xyes"], [have_freetype2="build from source"])
-FREETYPE2_VERSION=$FREETYPE2_BUILD_VERSION
 FREETYPE2_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([FREETYPE2_VERSION])
 AC_SUBST([FREETYPE2_PREFIX])
 
 AS_IF([test "x$have_brotli" != "xyes"], [have_brotli="build from source"])
-BROTLI_VERSION=$BROTLI_BUILD_VERSION
 BROTLI_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([BROTLI_VERSION])
 AC_SUBST([BROTLI_PREFIX])
 
 AS_IF([test "x$have_fmt" != "xyes"], [have_fmt="build from source"])
-FMT_VERSION=$FMT_BUILD_VERSION
 FMT_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([FMT_VERSION])
 AC_SUBST([FMT_PREFIX])
 
 AS_IF([test "x$have_liblzma" != "xyes"], [have_liblzma="build from source"])
-LZMA_VERSION=$LZMA_BUILD_VERSION
 LZMA_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([LZMA_VERSION])
 AC_SUBST([LZMA_PREFIX])
 
 AS_IF([test "x$have_libarchive" != "xyes"], [have_libarchive="build from source"])
-LIBARCHIVE_VERSION=$LIBARCHIVE_BUILD_VERSION
 LIBARCHIVE_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([LIBARCHIVE_VERSION])
 AC_SUBST([LIBARCHIVE_PREFIX])
 
 LIBICONV_PREFIX=
@@ -2090,21 +2023,15 @@ AS_IF([test -n "$WASM_CC"], [
     have_libiconv="build from source"
     LIBICONV_PREFIX="${DEPS_PREFIX}"
 ])
-LIBICONV_VERSION=$LIBICONV_BUILD_VERSION
-AC_SUBST([LIBICONV_VERSION])
 AC_SUBST([LIBICONV_PREFIX])
 AC_DEFINE([USE_LIBICONV], [1], [Defined if libiconv is directly available.])
 
 AS_IF([test "x$have_simdutf" != "xyes"], [have_simdutf="build from source"])
-SIMDUTF_VERSION=$SIMDUTF_BUILD_VERSION
 SIMDUTF_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([SIMDUTF_VERSION])
 AC_SUBST([SIMDUTF_PREFIX])
 
 AS_IF([test "x$have_ctre" != "xyes"], [have_ctre="build from source"])
-CTRE_VERSION=$CTRE_BUILD_VERSION
 CTRE_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([CTRE_VERSION])
 AC_SUBST([CTRE_PREFIX])
 
 AS_IF([test "x$have_curl" != "xyes"], [
@@ -2118,13 +2045,8 @@ AS_IF([test "x$have_curl" != "xyes"], [
         have_openssl="build from source"
     ])
 ])
-CURL_VERSION=$CURL_BUILD_VERSION
 CURL_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([CURL_VERSION])
 AC_SUBST([CURL_PREFIX])
-AC_SUBST([OPENSSL_VERSION], [$OPENSSL_BUILD_VERSION])
-AC_SUBST([ZSTD_VERSION], [$ZSTD_BUILD_VERSION])
-AC_SUBST([NGHTTP2_VERSION], [$NGHTTP2_BUILD_VERSION])
 
 # if we are building curl (with OpenSSL), we don't need libcrypto from the system
 AS_IF([test "x$have_curl" = "xbuild from source" || test "x$have_openssl" = "xyes"], [
@@ -2136,21 +2058,15 @@ AS_IF([test "$with_soloud" = "yes"], [
 ], [
     have_mpg123="not required"
 ])
-MPG123_VERSION=$MPG123_BUILD_VERSION
 MPG123_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([MPG123_VERSION])
 AC_SUBST([MPG123_PREFIX])
 
 AS_IF([test "x$have_spdlog" != "xyes"], [have_spdlog="build from source"])
-SPDLOG_VERSION=$SPDLOG_BUILD_VERSION
 SPDLOG_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([SPDLOG_VERSION])
 AC_SUBST([SPDLOG_PREFIX])
 
 AS_IF([test "x$have_nsync" != "xyes" && test "x$with_nsync" != "xno"], [have_nsync="build from source"])
-NSYNC_VERSION=$NSYNC_BUILD_VERSION
 NSYNC_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([NSYNC_VERSION])
 AC_SUBST([NSYNC_PREFIX])
 
 AM_CONDITIONAL([BUILD_SDL3], [test "x$have_sdl3" != "xyes"])
