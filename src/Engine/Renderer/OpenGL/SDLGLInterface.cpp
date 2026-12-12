@@ -173,6 +173,10 @@ GLuint SDLGLInterface::reserveBlockIndices(std::span<const u16> pattern, u16 blo
 }
 
 void SDLGLInterface::beginScene() {
+    // the window system can reset the viewport behind the cache (macOS does when the drawable changes)
+    const auto &viewport{GLStateCache::getCurrentViewport()};
+    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+
     // block on frame queue (if enabled)
     if(!cv::r_gl_block_immediate.getBool()) {
         this->syncobj->begin();

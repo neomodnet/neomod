@@ -867,8 +867,9 @@ CONVAR(rankingscreen_pp, true, CLIENT | SKINS | SERVER);
 CONVAR(rankingscreen_topbar_height_percent, 0.785f, CLIENT | SKINS | SERVER);
 CONVAR(relax_offset, -12, CLIENT | SERVER | PROTECTED | GAMEPLAY,
        "osu!relax always hits -12 ms too early, so set this to -12 (note the negative) if you want it to be the same");
-CONVAR(resolution, "1x1"sv, CLIENT | SKINS | SERVER);
-CONVAR(letterboxed_resolution, "1x1"sv, CLIENT | SKINS | SERVER);
+CONVAR(resolution, ""sv, CLIENT | SKINS | SERVER, "fullscreen resolution, empty = the window size");
+CONVAR(letterboxed_resolution, ""sv, CLIENT | SKINS | SERVER,
+       "fullscreen resolution with letterboxing, empty = the window size");
 CONVAR(windowed_resolution, "1280x720"sv, CLIENT | SKINS | SERVER | (Env::cfg(OS::WASM) ? NOLOAD : 0));
 CONVAR(resolution_keep_aspect_ratio, false, CLIENT | SKINS | SERVER);
 CONVAR(restart_sound_engine_before_playing, false, CLIENT | SKINS | SERVER,

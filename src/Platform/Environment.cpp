@@ -1791,6 +1791,12 @@ void Environment::updateWindowStateCache() {
     // update window size (separated out for live resize callback)
     updateWindowSizeCache();
 
+    // macOS puts a fullscreen window below the notch, one point lower than the safe area says (??? weird)
+    if(Env::cfg(OS::MAC) && !!(m_winflags & WinFlags::F_FULLSCREEN)) {
+        m_vLastKnownNativeScreenSize = getWindowSize();
+        return;
+    }
+
     // update display rect
     bool found = false;
     if(const SDL_DisplayID di = SDL_GetDisplayForWindow(m_window)) {

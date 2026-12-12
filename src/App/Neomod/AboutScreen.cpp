@@ -400,6 +400,7 @@ void AboutScreen::buildChangelog() {
     v45_04.changes = {
         R"(- Added direct mouse reading for raw input on macOS (Input Monitoring), so high polling rate mice don't lose motion)",
         R"(- Fixed skins with new-style spinners drawing as old-style)",
+        R"(- Fixed slider artifacts in certain fullscreen setups on OpenGL)",
     };
     changelogs.push_back(std::move(v45_04));
 

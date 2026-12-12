@@ -195,13 +195,8 @@ Osu::Osu()
     mouse->addListener(this, true);
     touch->addListener(this);
 
-    // set default fullscreen/letterboxed/windowed resolutions to match reality
+    // set the default windowed resolution to match reality
     {
-        const auto def_res = env->getNativeScreenSize();
-        std::string def_res_str = fmt::format("{:.0f}x{:.0f}", def_res.x, def_res.y);
-        cv::resolution.setDefaultString(def_res_str);
-        cv::letterboxed_resolution.setDefaultString(def_res_str);
-
         const auto def_windowed_res = env->getWindowSize();
         std::string def_windowed_res_str = fmt::format("{:.0f}x{:.0f}", def_windowed_res.x, def_windowed_res.y);
         cv::windowed_resolution.setDefaultString(def_windowed_res_str);
@@ -1479,7 +1474,10 @@ void Osu::doResolutionChange(vec2 newResolution, ResolutionRequestFlags src) {
         const std::string &res_cv_str =
             fs_letterboxed ? cv::letterboxed_resolution.getString() : cv::resolution.getString() /* fullscreen */;
 
-        if(!res_cv_str.empty()) {
+        // an empty one is the window size
+        if(res_cv_str.empty()) {
+            newResolution = g->getResolution();
+        } else {
             newResolution = Parsing::parse_resolution(res_cv_str).value_or(this->internalRect.getSize());
         }
     }
@@ -1500,13 +1498,17 @@ void Osu::doResolutionChange(vec2 newResolution, ResolutionRequestFlags src) {
     const bool dbgcond = cv::debug_env.getBool() || cv::debug_osu.getBool();
     logIf(dbgcond, "Actual ({}): {}", res_str, fs_letterboxed ? "FS letterboxed" : fs ? "FS" : "windowed");
 
-    // save setting depending on request source
+    // save setting depending on request source (an empty fullscreen one keeps following the window)
     if(fs_letterboxed && (src & R_CV_LETTERBOXED_RES)) {
-        logIf(dbgcond, "FS letterboxed: updating from {} to {}", cv::letterboxed_resolution.getString(), res_str);
-        cv::letterboxed_resolution.setValue(res_str, false);
+        if(!cv::letterboxed_resolution.getString().empty()) {
+            logIf(dbgcond, "FS letterboxed: updating from {} to {}", cv::letterboxed_resolution.getString(), res_str);
+            cv::letterboxed_resolution.setValue(res_str, false);
+        }
     } else if(fs && (src & R_CV_RESOLUTION)) {
-        logIf(dbgcond, "FS: updating from {} to {}", cv::resolution.getString(), res_str);
-        cv::resolution.setValue(res_str, false);
+        if(!cv::resolution.getString().empty()) {
+            logIf(dbgcond, "FS: updating from {} to {}", cv::resolution.getString(), res_str);
+            cv::resolution.setValue(res_str, false);
+        }
     } else if((!fs && !fs_letterboxed) && (src & R_CV_WINDOWED_RESOLUTION)) {
         logIf(dbgcond, "windowed: updating from {} to {}", cv::windowed_resolution.getString(), res_str);
         cv::windowed_resolution.setValue(res_str, false);
@@ -1719,6 +1721,12 @@ void Osu::onWindowedResolutionChanged(std::string_view args) {
 }
 
 void Osu::onFSResChanged(std::string_view args) {
+    // empty is the window size, nothing to clean up
+    if(args.empty()) {
+        this->last_res_change_req_src |= R_CV_RESOLUTION;
+        return;
+    }
+
     auto parsed = Parsing::parse_resolution(args);
     if(!parsed.has_value()) {
         debugLog("Error: Invalid arguments {} for command 'resolution'! (Usage: e.g. \"resolution 1280x720\")", args);
@@ -1748,6 +1756,12 @@ void Osu::onFSResChanged(std::string_view args) {
 }
 
 void Osu::onFSLetterboxedResChanged(std::string_view args) {
+    // empty is the window size, nothing to clean up
+    if(args.empty()) {
+        this->last_res_change_req_src |= R_CV_LETTERBOXED_RES;
+        return;
+    }
+
     auto parsed = Parsing::parse_resolution(args);
     if(!parsed.has_value()) {
         debugLog(

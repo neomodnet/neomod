@@ -697,11 +697,7 @@ SDL_AppResult SDLMain::handleEvent(SDL_Event *event) {
                         }
                         // SAFE_AREA_CHANGED doesn't have data1/data2 filled
                         if(type == SDL_EVENT_WINDOW_SAFE_AREA_CHANGED) {
-                            if(winFullscreened()) {
-                                actualResize = getNativeScreenSize();
-                            } else {
-                                actualResize = getWindowSize();
-                            }
+                            actualResize = getWindowSize();
                         } else {
                             actualResize = vec2{(float)event->window.data1, (float)event->window.data2};
                             if(type == SDL_EVENT_WINDOW_RESIZED) {
