@@ -312,7 +312,9 @@ def source_name(template):
 
 
 def check_dep(dep):
+    """Checks every source of the dependency (a stale mirror must not hide an update) and reports the newest."""
     errors = []
+    found = []
     for template in dep["templates"]:
         try:
             result = check_template(template, dep["value"])
@@ -320,11 +322,21 @@ def check_dep(dep):
             error = f"{source_name(template)}: {e}"
         else:
             if result:
-                return {**dep, "source": source_name(template), **result}
+                found.append({**dep, "source": source_name(template), **result})
+                continue
             error = f"{source_name(template)}: current version not found upstream"
         if error not in errors:
             errors.append(error)
-    return {**dep, "source": source_name(dep["templates"][0]), "status": "error", "latest": "?", "note": "; ".join(errors)}
+    if not found:
+        return {**dep, "source": source_name(dep["templates"][0]), "status": "error", "latest": "?", "note": "; ".join(errors)}
+
+    def rank(r):
+        core = re.search(version_core(r["new"]) + "$", r["new"])
+        return r["status"] == "update", version_key(core.group(1)) if core and not is_commit(r["new"]) else ()
+
+    best = max(found, key=rank)
+    behind = [f"{r['source']} only has {r['latest']}" for r in found if rank(r) < rank(best)]
+    return {**best, "note": "; ".join(filter(None, [best.get("note"), *behind]))}
 
 
 ### updating

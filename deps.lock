@@ -11,20 +11,20 @@
 # every line is `NAME := value` or a comment on its own line, a comment after a value would end up in the value.
 # values may only use $(NAME) of an earlier line and $(subst from,to,text), the cmake and python readers support nothing else.
 
-SDL3_VERSION := 307360482c2672bf793ea581a68feaad27563c11
+SDL3_VERSION := b08d543fe2fc7995e51dceb481cbc71fc7ad609c
 SDL3_MIN_VERSION := 3.4.0
 SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
-SDL3_SHA256 := 76be6b2894e32048e7e115e949206de2d717ee04befce7ab1ecf3a3aec8fd642
+SDL3_SHA256 := 89d9e351d7aebea5469162b3168b3abd30949430084e799ac70c3f91cdf2ea16
 
 BROTLI_VERSION := 1.2.1
 BROTLI_MIN_VERSION := 1.1.0
 BROTLI_URL := https://github.com/google/brotli/archive/refs/tags/v$(BROTLI_VERSION).tar.gz
 BROTLI_SHA256 := 98d35d11a78dc453aebb7d10c3748f3f73ff78c8267c0dc697b8631f67bf7e8f
 
-FREETYPE2_VERSION := 2.14.3
+FREETYPE2_VERSION := 2.15.0
 FREETYPE2_MIN_VERSION := 2.10.2
-FREETYPE2_URL := https://nongnu.askapache.com/freetype/freetype-$(FREETYPE2_VERSION).tar.gz https://download.savannah.gnu.org/releases/freetype/freetype-$(FREETYPE2_VERSION).tar.gz
-FREETYPE2_SHA256 := e61b31ab26358b946e767ed7eb7f4bb2e507da1cfefeb7a8861ace7fd5c899a1
+FREETYPE2_URL := https://downloads.sourceforge.net/project/freetype/freetype2/$(FREETYPE2_VERSION)/freetype-$(FREETYPE2_VERSION).tar.gz https://download.savannah.gnu.org/releases/freetype/freetype-$(FREETYPE2_VERSION).tar.gz
+FREETYPE2_SHA256 := 9186627467a616d9a9e3e574748ac0c45fa77398e6364edef3041a8ba8d92f64
 
 LIBJPEG_VERSION := 3.2.1
 LIBJPEG_MIN_VERSION := 3.0.0
@@ -52,31 +52,31 @@ BZIP2_CMAKE_VERSION := 1ea1ac188ad4b9cb662e3f8314673c63df95a589
 BZIP2_CMAKE_URL := https://github.com/libarchive/bzip2/archive/$(BZIP2_CMAKE_VERSION).tar.gz
 BZIP2_CMAKE_SHA256 := 72f86f175ebeb5972c2824987ec4ae00c62a96e14768954e189efdc4aac24294
 
-FMT_VERSION := 4a2bc149a30e3eb53e6c70cadf02835f1a0ce8ce
+FMT_VERSION := 146888b730afcff6b6f8411e8e0e0d65917b7a81
 FMT_MIN_VERSION := 11.0.0
 FMT_URL := https://github.com/fmtlib/fmt/archive/$(FMT_VERSION).tar.gz
-FMT_SHA256 := 7d2e00355c4d7aa73be820ae274edb869e74e450644243d1894d611352579148
+FMT_SHA256 := 40347d8be0ca8e0b21b91af8d4d91bed7d425e2b696ec7db2feb999aab25f9a0
 
-LZMA_VERSION := 5.8.4
+LZMA_VERSION := 5.8.5
 LZMA_MIN_VERSION := 5.4.7
 LZMA_URL := https://github.com/tukaani-project/xz/releases/download/v$(LZMA_VERSION)/xz-$(LZMA_VERSION).tar.gz
-LZMA_SHA256 := 0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9
+LZMA_SHA256 := 7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789
 
-LIBICONV_VERSION := 1.19
+LIBICONV_VERSION := 1.19.1
 LIBICONV_MIN_VERSION := 1.17
 LIBICONV_URL := https://ftp.gnu.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz https://mirrors.kernel.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz
-LIBICONV_SHA256 := 88dd96a8c0464eca144fc791ae60cd31cd8ee78321e67397e25fc095c4a19aa6
+LIBICONV_SHA256 := 9a06844846d664d7122161700c10a64480d7c7bcead3091925a785b38c91edab
 
 LIBARCHIVE_VERSION := 3.8.11
 LIBARCHIVE_MIN_VERSION := 3.6.2
 LIBARCHIVE_URL := https://github.com/libarchive/libarchive/releases/download/v$(LIBARCHIVE_VERSION)/libarchive-$(LIBARCHIVE_VERSION).tar.gz
 LIBARCHIVE_SHA256 := 900fe9fc7237c2b04f090f3c3648de8fe597525771f5035016537ce2d667d12b
 
-CURL_VERSION := 8.23.0
+CURL_VERSION := 8.24.0
 # due to websocket things, only very recent curl works
 CURL_MIN_VERSION := 8.16.0
 CURL_URL := https://curl.se/download/curl-$(CURL_VERSION).tar.xz https://github.com/curl/curl/releases/download/curl-$(subst .,_,$(CURL_VERSION))/curl-$(CURL_VERSION).tar.xz
-CURL_SHA256 := 8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5
+CURL_SHA256 := fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174
 
 OPENSSL_VERSION := 4.1.1
 # only checked for alongside a system curl
@@ -85,9 +85,9 @@ OPENSSL_URL := https://github.com/openssl/openssl/releases/download/openssl-$(OP
 OPENSSL_SHA256 := cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62
 
 # built alongside curl/openssl, used by libarchive
-ZSTD_VERSION := 1.5.7
+ZSTD_VERSION := 1.6.0
 ZSTD_URL := https://github.com/facebook/zstd/releases/download/v$(ZSTD_VERSION)/zstd-$(ZSTD_VERSION).tar.gz
-ZSTD_SHA256 := eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3
+ZSTD_SHA256 := 2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8
 
 # built alongside curl, for HTTP/2 support
 NGHTTP2_VERSION := 1.71.0
@@ -95,10 +95,10 @@ NGHTTP2_URL := https://github.com/nghttp2/nghttp2/releases/download/v$(NGHTTP2_V
 NGHTTP2_SHA256 := c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116
 
 # git mirror
-MPG123_VERSION := 37627c0eb90b
+MPG123_VERSION := 548611a86a49
 MPG123_MIN_VERSION := 1.30.0
 MPG123_URL := https://github.com/madebr/mpg123/archive/$(MPG123_VERSION).tar.gz
-MPG123_SHA256 := 31f5b77a62e11313a3650fe3bd65dc1564776ad1513b6a393efa45ca61a85479
+MPG123_SHA256 := d290d5d00e5abe9cf4dd260fec4e321b2ac68593c871f2b1accefb5dba793693
 
 SPDLOG_VERSION := 1.17.0
 SPDLOG_MIN_VERSION := 1.15.0

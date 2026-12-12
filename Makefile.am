@@ -398,7 +398,6 @@ $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built: $(DEPS_CACHE)/mpg123-$(MPG123_VER
 	$(TAR) xf $(DEPS_CACHE)/mpg123-$(MPG123_VERSION).tar.gz -C $(DEPS_PREFIX)/mpg123 --strip-components=1 && \
 	cd $(DEPS_PREFIX)/mpg123 && \
 	patch -Np1<$(BUILD_MISCDIR)/0001-libmpg123-initial-support-for-VBRI-tag-parsing.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/0002-libmpg123-hardcode-aarch64-neon.patch && \
 	PKG_CONFIG="$(PKG_CONFIG)" LDFLAGS="$(LDFLAGS)" CC="$(CC)" CXX="$(CXX)" \
 	$(CMAKE_CONF_PFX) $(CMAKE) -S ports/cmake -B build -G "$(CMAKE_GEN)" \
 		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
@@ -786,6 +785,7 @@ FREETYPE2_CFLAGS += $(shell $(PKG_CONFIG) --cflags freetype2)
 FREETYPE2_LIBS += $(shell $(PKG_CONFIG) --libs freetype2)
 # only sfnt-based fonts (TrueType/OpenType, also inside WOFF/WOFF2) are ever loaded, so freetype-sfnt-only.patch drops
 # the other font drivers and the unused renderers; bzip2 was only needed for compressed PCF fonts
+# freetype's configure links Apple's libhvf whenever the SDK has its header, so that check is preset to fail
 if WASM_PLATFORM
 # Use CMake for WASM to avoid apinames native tool issue
 $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built: $(DEPS_PREFIX)/brotli-$(BROTLI_VERSION).built $(DEPS_PREFIX)/libpng-$(LIBPNG_VERSION).built $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built $(DEPS_CACHE)/freetype-$(FREETYPE2_VERSION).tar.gz
@@ -833,7 +833,7 @@ $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built: $(DEPS_PREFIX)/brotli-$(BROT
 	patch -Np1<$(BUILD_MISCDIR)/freetype-win.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/freetype-sfnt-only.patch && \
 	PKG_CONFIG="$(PKG_CONFIG)" \
-		$(CONFIGURE_PFX) ./configure $(LT_GNU_LD_CACHE) --host=$(host) --prefix="$(DEPS_PREFIX)" \
+		$(CONFIGURE_PFX) ./configure $(LT_GNU_LD_CACHE) ac_cv_header_hvf_Scaler_h=no --host=$(host) --prefix="$(DEPS_PREFIX)" \
 		--with-zlib=yes --with-bzip2=no --with-png=yes --with-harfbuzz=no --with-brotli=yes --with-librsvg=no \
 		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
 		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" \

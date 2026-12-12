@@ -111,10 +111,10 @@ $(DEPS_PREFIX)/curl-$(CURL_VERSION).built: $(DEPS_CACHE)/curl-$(CURL_VERSION).ta
 		--without-libpsl --without-libidn2 --without-libgsasl \
 		--enable-websockets --enable-ipv6 --enable-mime --enable-verbose --enable-threaded-resolver \
 		--disable-ftp --disable-file --disable-ldap --disable-ldaps --disable-rtsp --disable-dict \
-		--disable-telnet --disable-tftp --disable-pop3 --disable-imap --disable-smb --disable-smtp \
+		--disable-telnet --disable-tftp --disable-pop3 --disable-imap --disable-smtp \
 		--disable-gopher --disable-mqtt --disable-ipfs --disable-alt-svc --disable-hsts --disable-doh \
-		--disable-netrc --disable-cookies --disable-ntlm --disable-kerberos-auth --disable-negotiate-auth \
-		--disable-aws --disable-tls-srp --disable-unix-sockets --disable-sspi --disable-form-api \
+		--disable-netrc --disable-cookies --disable-kerberos-auth --disable-negotiate-auth \
+		--disable-aws --disable-unix-sockets --disable-sspi --disable-form-api \
 		--disable-docs --disable-manual \
 		--without-ca-bundle --without-ca-path --without-ca-fallback \
 		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" \

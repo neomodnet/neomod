@@ -134,14 +134,3 @@ string(REPLACE
 
 file(WRITE "${FILE_TO_PATCH}" "${FILE_CONTENT}")
 message(STATUS "patched ${FILE_TO_PATCH} to add VBRI tag support")
-
-# remove the stray empty #define in the _WIN32 branch of compat.h (upstream typo, breaks MSVC; no-op once fixed upstream)
-set(FILE_TO_PATCH "${MPG123_SOURCE_DIR}/src/compat/compat.h")
-file(READ "${FILE_TO_PATCH}" FILE_CONTENT)
-string(REPLACE
-    "#define STDERR_FILENO _fileno(stderr)\n#define\n"
-    "#define STDERR_FILENO _fileno(stderr)\n"
-    FILE_CONTENT
-    "${FILE_CONTENT}"
-)
-file(WRITE "${FILE_TO_PATCH}" "${FILE_CONTENT}")

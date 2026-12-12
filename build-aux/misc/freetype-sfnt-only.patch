@@ -1,12 +1,13 @@
 --- a/include/freetype/config/ftmodule.h
 +++ b/include/freetype/config/ftmodule.h
-@@ -12,22 +12,12 @@
+@@ -12,23 +12,12 @@
  
  FT_USE_MODULE( FT_Module_Class, autofit_module_class )
  FT_USE_MODULE( FT_Driver_ClassRec, tt_driver_class )
 -FT_USE_MODULE( FT_Driver_ClassRec, t1_driver_class )
  FT_USE_MODULE( FT_Driver_ClassRec, cff_driver_class )
 -FT_USE_MODULE( FT_Driver_ClassRec, t1cid_driver_class )
+-FT_USE_MODULE( FT_Driver_ClassRec, hvf_driver_class )
 -FT_USE_MODULE( FT_Driver_ClassRec, pfr_driver_class )
 -FT_USE_MODULE( FT_Driver_ClassRec, t42_driver_class )
 -FT_USE_MODULE( FT_Driver_ClassRec, winfnt_driver_class )
@@ -25,7 +26,7 @@
  /* EOF */
 --- a/include/freetype/config/ftoption.h
 +++ b/include/freetype/config/ftoption.h
-@@ -373,7 +373,7 @@
+@@ -389,7 +389,7 @@
     *   in your 'psnames' module.  The Type~1 driver will not be able to
     *   synthesize a Unicode charmap out of the glyphs found in the fonts.
     */
@@ -34,7 +35,7 @@
  
  
    /**************************************************************************
-@@ -563,7 +563,7 @@
+@@ -581,7 +581,7 @@
     *
     *   More details on the hooks can be found in file `otsvg.h`.
     */
@@ -54,12 +55,19 @@
  
  # CFF/OpenType font driver.
  #
-@@ -47,25 +47,25 @@
+@@ -47,31 +47,31 @@
  # Type 1 CID-keyed font driver.
  #
  # This driver needs the `psaux', `pshinter', and `psnames' modules.
 -FONT_MODULES += cid
 +# FONT_MODULES += cid
+ 
+ # Apple Hierarchical Variable Font (HVF) driver.
+ #
+ # This driver needs the `sfnt' module and Apple's HVF library.
+ # Controlled by FT_CONFIG_OPTION_HVF in ftoption.h.
+-FONT_MODULES += hvf
++# FONT_MODULES += hvf
  
  # PFR/TrueDoc font driver.  See optional extension ftpfr.c below also.
 -FONT_MODULES += pfr
@@ -86,7 +94,7 @@
  
  # SFNT files support.  If used without `truetype' or `cff', it supports
  # bitmap-only fonts within an SFNT wrapper.
-@@ -100,10 +100,10 @@
+@@ -106,10 +106,10 @@
  RASTER_MODULES += raster
  
  # OT-SVG.
@@ -99,7 +107,7 @@
  
  
  ####
-@@ -127,12 +127,12 @@
+@@ -133,12 +133,12 @@
  # Support for streams compressed with LZW (files with suffix .Z).
  #
  # See include/freetype/ftlzw.h for the API.
