@@ -1,4 +1,3 @@
-# uitest-datadir: fresh
 # uitest-file: cfg/engine.cfg|language en
 # uitest-file: collections.db|\x2d\xd84\x01\x01\x00\x00\x00\x0b\x03Mix\x00\x00\x00\x00\x03\x00\x00\x00\x0b\x20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x0b\x20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\x0b\x20be8b3c6b7708485705d8f3401a3e06a2
 # uitest-diffs: carousel alpha|Alpha|a1:1

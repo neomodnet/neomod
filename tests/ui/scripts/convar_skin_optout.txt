@@ -4,8 +4,7 @@
 # reload that comes with it doesn't happen), the
 # player's own values are what counts from then on, a skin that gets loaded in the meantime doesn't get
 # to set anything, and turning it back on gives the skin in use its settings back.
-# (a skin change is ignored while another skin is still loading, hence the @sleep/@wait pairs)
-# uitest-datadir: fresh
+# (a skin change is ignored while another skin is still loading, hence the waits for it)
 # uitest-file: skins/cvtest/skin.ini|[General]|Name: cvtest|Author: uitest||[neomod]|songbrowser_button_active_color_a: 100
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -15,32 +14,23 @@ ui_scale_to_dpi 0
 windowed_resolution 1280x720
 mouse_to 10 10
 @wait 30
+ui_wait skin loading 0
 skin cvtest
 ui_assert convar songbrowser_button_active_color_a 100
 skin_allow_convars 0
 ui_assert convar songbrowser_button_active_color_a 230
-@sleep 500
-@wait 30
-@sleep 500
-@wait 30
+ui_wait skin loading 0
 ui_assert convar songbrowser_button_active_color_a 230
 songbrowser_button_active_color_a 200
 ui_assert convar songbrowser_button_active_color_a 200
+ui_wait skin loading 0
 skin default
-@sleep 500
-@wait 30
-@sleep 500
-@wait 30
+ui_wait skin loading 0
 skin cvtest
-@sleep 500
-@wait 30
-@sleep 500
-@wait 30
+ui_wait skin loading 0
 ui_assert convar songbrowser_button_active_color_a 200
 skin_allow_convars 1
-@sleep 500
-@wait 30
-@sleep 500
-@wait 30
+@wait 5
+ui_wait skin loading 0
 ui_assert convar songbrowser_button_active_color_a 100
 exit

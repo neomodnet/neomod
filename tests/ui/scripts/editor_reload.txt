@@ -1,7 +1,6 @@
 # rebuilding the editor in place keeps its session (the open map, its time): by command, by Ctrl+Alt+E while it is
 # open (not from the main menu), and by command while it is hidden (the new root starts hidden too);
 # `editor_reload fresh` starts a new session. every start logs its session.
-# uitest-datadir: fresh
 # uitest-maps: uitest editor set|-1|2
 # uitest-file: editor/session|\x06\x01\x00\x0b\x11uitest editor set\x0b\x0adiff02.osu\x00\x01\x00\x0b\x11uitest editor set\x0b\x0adiff02.osu\xdc\x05\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00\x00
 # uitest-log: 3 editor session: 1 map(s), diff02.osu

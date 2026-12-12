@@ -1,9 +1,8 @@
 # picking a renderer in the options saves it in engine.cfg, not osu.cfg. it takes effect at the next start, which a
 # toast offers right away, but not when the pick is what the game started with (going back to it) or what is running.
 # the automatic choice says what it came to.
-# the save is async (read old cfg -> write), hence the @sleep/@wait pairs around it; the final
+# the save is async (read old cfg -> write), hence the waits for the file i/o around it; the final
 # options_save_on_back 0 keeps the exit path from saving again.
-# uitest-datadir: fresh
 # uitest-file: cfg/engine.cfg|language en
 # uitest-log: 2 This takes effect after a restart
 # uitest-cfg: engine.cfg|r_renderer opengl
@@ -77,9 +76,6 @@ sendkey Escape
 sendkey Escape
 @wait 5
 ui_assert visible optionsoverlay 0
-@sleep 200
-@wait 5
-@sleep 200
-@wait 5
+ui_wait io busy 0
 options_save_on_back 0
 exit

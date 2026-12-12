@@ -1,6 +1,5 @@
 # Help > Keyboard Shortcuts lists every command that has keys under its group heading, a command with several keys
 # once; Escape closes the list and leaves the editor shown.
-# uitest-datadir: fresh
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 mouse_raw_input 0

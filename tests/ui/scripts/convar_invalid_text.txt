@@ -6,7 +6,6 @@
 # uitest-log: 1 fposu_fov: "88fov" is not a valid float value
 # uitest-log: 1 fposu_fov: "garbage" is not a valid float value
 # uitest-log: 1 Skin wanted to set cvar 'fposu_fov' to 'garbage', but that's not a valid value for it!
-# uitest-datadir: fresh
 # uitest-file: skins/cvtest/skin.ini|[General]|Name: cvtest|Author: uitest||[neomod]|fposu_fov: garbage|hud_scale: 1.5
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -25,6 +24,7 @@ draw_fps false
 ui_assert convar draw_fps 0
 draw_fps maybe
 ui_assert convar draw_fps 0
+ui_wait skin loading 0
 skin cvtest
 @wait 5
 ui_assert convar fposu_fov 77

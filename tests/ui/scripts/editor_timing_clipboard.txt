@@ -1,6 +1,5 @@
 # copy, cut and paste on the Timing tab: Ctrl+C copies the selected point and Delete takes it out, Ctrl+V puts it back
 # at its time (the map as it was); Ctrl+X and Ctrl+V the same. Edit > Delete takes out the selected point too
-# uitest-datadir: fresh
 # uitest-file: maps/uitest timing/timing.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:UITest timing|Artist:UITest|Creator:uitest|Version:timing|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|1000,500,4,2,0,100,1,0|2999,-50,4,2,0,100,0,0|5000,400,4,2,0,100,1,0||[HitObjects]|256,192,1000,5,0,0:0:0:0:|100,100,1125,1,0,0:0:0:0:|64,192,3000,2,0,L\x7c204:192,1,140|256,192,5400,5,0,0:0:0:0:
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -37,7 +36,7 @@ sendkey 224 down
 sendkey V
 sendkey 224 up
 @wait 3
-ui_assert text editor_title UITest - UITest timing [timing]
+ui_wait text editor_title UITest - UITest timing [timing]
 sendkey 224 down
 sendkey X
 sendkey 224 up
@@ -47,7 +46,7 @@ sendkey 224 down
 sendkey V
 sendkey 224 up
 @wait 3
-ui_assert text editor_title UITest - UITest timing [timing]
+ui_wait text editor_title UITest - UITest timing [timing]
 mouse_to 300 180
 @wait 2
 mouse_down

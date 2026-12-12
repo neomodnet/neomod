@@ -1,6 +1,5 @@
 # a launch option that picks the renderer overrides what the options save: the toast says so instead of offering a
 # restart, which would pass the option on.
-# uitest-datadir: fresh
 # uitest-args: -sdlgpu
 # uitest-file: cfg/engine.cfg|language en
 # uitest-log: 1 A launch option overrides this setting

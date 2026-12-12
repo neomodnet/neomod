@@ -137,16 +137,16 @@ Engine::Engine() {
 Engine::~Engine() {
     debugLog("-= Engine Shutdown =-");
 
-    if(this->consoleReader) {
-        debugLog("Engine: Freeing console reader...");
-        this->consoleReader.reset();
-    }
-
     // reset() all global unique_ptrs
     debugLog("Engine: Freeing app...");
     SAFE_DELETE(app);
     app =
         new App();  // re-create a dummy app and delete it again at the end (paranoia, just in case something tries to dereference app in its destructor)
+
+    if(this->consoleReader) {
+        debugLog("Engine: Freeing console reader...");
+        this->consoleReader.reset();
+    }
 
     debugLog("Engine: Freeing engine GUI...");
     SAFE_DELETE(this->guiContainer);

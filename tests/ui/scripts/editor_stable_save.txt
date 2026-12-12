@@ -1,7 +1,6 @@
 # an osu!stable map is edited like any other: its first save copies its set into maps/ under its folder name, where the
 # copy stands for it (one set), and saves the map there (a bookmark and the editor settings; the md5 matches the
 # expected text), with the offset the original has; the osu!stable folder stays as it was
-# uitest-datadir: fresh
 # uitest-unchanged: uitest_osu_folder_stable
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -15,7 +14,7 @@ language en
 osu_folder uitest_osu_folder_stable
 set_active_ui_screen songbrowser
 @wait 300
-@wait_secs 2
+ui_wait sets 1
 sendtext uitest stable
 @wait 60
 sendkey Down
@@ -44,11 +43,10 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait map md5 d0468beb7e82cee41378924a6eb521aa
 ui_assert text editor_title UITest - UITest uitest stable [diff 02]
 ui_assert sets 1
 ui_assert map root maps
 ui_assert map file diff02.osu
 ui_assert map offset 7
-ui_assert map md5 d0468beb7e82cee41378924a6eb521aa
 exit

@@ -2,7 +2,6 @@
 # issues first, the others by time; the minor one once Show Minor Issues is on). picking an issue goes to its time and
 # selects its objects, a double click also shows the tab it's fixed on, and the list follows the map: without the two
 # circles at one time there's one issue less, and undo on the tab brings it back.
-# uitest-datadir: fresh
 # uitest-file: maps/uitest flawed/flawed.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:UITest flawed|Artist:UITest|Creator:uitest|Version:flawed|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|HPDrainRate:5|CircleSize:4.25|OverallDifficulty:5|ApproachRate:11|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|0,500,4,2,0,100,1,0|8000,-100,4,2,0,15,0,0|8000,-100,4,2,0,15,0,0|8400,-100,4,2,0,100,0,0||[HitObjects]|256,192,1003,5,0,0:0:0:0:|256,192,1543,1,0,0:0:0:0:|560,192,2000,1,0,0:0:0:0:|100,100,2500,1,0,0:0:0:0:|200,100,2500,1,0,0:0:0:0:|100,300,3000,1,0,0:0:0:0:|200,300,3005,1,0,0:0:0:0:|256,192,4000,8,0,4250,0:0:0:0:|400,192,5000,2,0,L\x7c610:192,1,210|256,192,7000,1,0,0:0:0:3:|256,192,8000,1,0,0:0:0:0:|100,100,9000,2,0,L\x7c180:100,1,80
 options_save_on_back 0
 debug_fixed_frametime 0.0166667

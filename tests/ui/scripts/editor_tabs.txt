@@ -1,6 +1,5 @@
 # the editor tabs: F4 and a click show the song setup instead of the playfield and its tools, F1 the playfield again.
 # the Compose tab keys do nothing on another tab, the transport keys do
-# uitest-datadir: fresh
 # uitest-maps: uitest editor set|-1|2
 options_save_on_back 0
 debug_fixed_frametime 0.0166667

@@ -49,6 +49,7 @@ void apply_results(std::span<const MapResult> results);
 [[nodiscard]] u32 get_scores_processed();
 
 [[nodiscard]] bool running();          // is the thread still running?
+[[nodiscard]] bool active();           // started and not ended by abort_calc() yet
 [[nodiscard]] bool scores_finished();  // are score recalculations done?
 [[nodiscard]] bool is_finished();      // is everything done?
 [[nodiscard]] bool did_actual_work();  // did anything actually happen?

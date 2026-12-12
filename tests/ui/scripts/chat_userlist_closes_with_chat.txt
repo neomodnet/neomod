@@ -23,11 +23,8 @@ sendkey F8
 ui_assert visible chat 0
 # the first lobby visit loads the song database (async, wall clock)
 set_active_ui_screen lobby
-@sleep 500
+ui_wait visible lobby 1
 @wait 30
-@sleep 500
-@wait 30
-ui_assert screen_active lobby 1
 ui_assert visible lobby 1
 ui_assert visible chat 1
 ui_assert visible chat_user_list 0

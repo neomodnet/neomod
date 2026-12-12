@@ -2,7 +2,6 @@
 # in the chooser (the sound files in the map folder without the song; a double click takes one, the arrow keys and Enter
 # too, No File none), which the skin loads. with everything selected they're set on the circles and the spinner, the
 # slider aside
-# uitest-datadir: fresh
 # uitest-copy: uitest_osu_folder_play/Songs/play set/silence.wav|maps/uitest samples/silence.wav
 # uitest-copy: uitest_osu_folder_play/Songs/play set/silence.wav|maps/uitest samples/kick.wav
 # uitest-copy: uitest_osu_folder_play/Songs/play set/silence.wav|maps/uitest samples/Snare.ogg

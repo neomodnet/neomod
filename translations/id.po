@@ -1699,6 +1699,10 @@ msgstr "Memulihkan sesi editor terakhir membuat game crash, jadi editor memulai 
 msgid "{} spectators"
 msgstr "{} penonton"
 
+#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Local"
+msgstr "Lokal"
+
 #. TRANSLATORS: multiplayer scoreboard tag for a player who left the match
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -1710,10 +1714,6 @@ msgstr "{} [keluar]"
 #, c++-format
 msgid "{} [skip]"
 msgstr "{} [lewati]"
-
-#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Local"
-msgstr "Lokal"
 
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -4588,45 +4588,6 @@ msgid "Local beatmap offset set to {:d} ms"
 msgstr "Offset beatmap lokal diatur ke {:d} ms"
 
 #: src/App/Neomod/Osu.cpp
-msgid "Error: Couldn't grab a screenshot :("
-msgstr "Error: Tidak dapat mengambil tangkapan layar :("
-
-#: src/App/Neomod/Osu.cpp
-msgid "Can't upload screenshot: not logged in."
-msgstr "Tidak dapat mengunggah tangkapan layar: belum masuk."
-
-#: src/App/Neomod/Osu.cpp
-msgid "Uploading screenshot"
-msgstr "Mengunggah tangkapan layar"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot upload failed: {}"
-msgstr "Gagal mengunggah tangkapan layar: {}"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot uploaded, link copied to clipboard (click to open)"
-msgstr "Tangkapan layar diunggah, tautan disalin ke papan klip (klik untuk membuka)"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot copied to clipboard (click to open in a new tab)"
-msgstr "Tangkapan layar disalin ke clipboard (klik untuk membuka di tab baru)"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot taken (click to open in a new tab)"
-msgstr "Tangkapan layar diambil (klik untuk membuka di tab baru)"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot copied to clipboard and saved to {:s}"
-msgstr "Tangkapan layar disalin ke clipboard dan disimpan ke {:s}"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot saved to {:s}"
-msgstr "Tangkapan layar disimpan ke {:s}"
-
-#: src/App/Neomod/Osu.cpp
 #, c++-format
 msgid "Skin exported to {:s}"
 msgstr "Skin diekspor ke {:s}"
@@ -5027,6 +4988,45 @@ msgstr "Kata sandi baru:"
 #: src/App/Neomod/RoomScreen.cpp
 msgid "Score V1"
 msgstr "Score V1"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Error: Couldn't grab a screenshot :("
+msgstr "Error: Tidak dapat mengambil tangkapan layar :("
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Can't upload screenshot: not logged in."
+msgstr "Tidak dapat mengunggah tangkapan layar: belum masuk."
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Uploading screenshot"
+msgstr "Mengunggah tangkapan layar"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot upload failed: {}"
+msgstr "Gagal mengunggah tangkapan layar: {}"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot uploaded, link copied to clipboard (click to open)"
+msgstr "Tangkapan layar diunggah, tautan disalin ke papan klip (klik untuk membuka)"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot copied to clipboard (click to open in a new tab)"
+msgstr "Tangkapan layar disalin ke clipboard (klik untuk membuka di tab baru)"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot taken (click to open in a new tab)"
+msgstr "Tangkapan layar diambil (klik untuk membuka di tab baru)"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot copied to clipboard and saved to {:s}"
+msgstr "Tangkapan layar disalin ke clipboard dan disimpan ke {:s}"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot saved to {:s}"
+msgstr "Tangkapan layar disimpan ke {:s}"
 
 #: src/App/Neomod/SongBrowser/BottomBar.cpp
 #, c++-format

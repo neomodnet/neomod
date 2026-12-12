@@ -465,8 +465,8 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/GUI/Windows/VisualProfiler.cpp \
 	src/Platform/CrashHandler.cpp src/Platform/Environment.cpp \
 	src/Platform/GPUDriverConfigurator.cpp \
-	src/Platform/LaunchArgs.cpp src/Platform/Paths.cpp \
-	src/Platform/RuntimePlatform.cpp \
+	src/Platform/LaunchArgs.cpp src/Platform/MacOS/MacOS.cpp \
+	src/Platform/Paths.cpp src/Platform/RuntimePlatform.cpp \
 	src/Platform/SingleInstance.cpp src/Platform/Startup.cpp \
 	src/Platform/main.cpp src/Platform/main_impl.cpp \
 	src/Util/ACFParser.cpp src/Util/MD5Hash.cpp \
@@ -873,6 +873,7 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	src/Platform/neomod-Environment.$(OBJEXT) \
 	src/Platform/neomod-GPUDriverConfigurator.$(OBJEXT) \
 	src/Platform/neomod-LaunchArgs.$(OBJEXT) \
+	src/Platform/MacOS/neomod-MacOS.$(OBJEXT) \
 	src/Platform/neomod-Paths.$(OBJEXT) \
 	src/Platform/neomod-RuntimePlatform.$(OBJEXT) \
 	src/Platform/neomod-SingleInstance.$(OBJEXT) \
@@ -1268,6 +1269,7 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/Platform/$(DEPDIR)/neomod-Startup.Po \
 	src/Platform/$(DEPDIR)/neomod-main.Po \
 	src/Platform/$(DEPDIR)/neomod-main_impl.Po \
+	src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Po \
 	src/Util/$(DEPDIR)/neomod-ACFParser.Po \
 	src/Util/$(DEPDIR)/neomod-MD5Hash.Po \
 	src/Util/$(DEPDIR)/neomod-Matrices.Po \
@@ -1998,8 +2000,8 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/GUI/Windows/VisualProfiler.cpp \
 	src/Platform/CrashHandler.cpp src/Platform/Environment.cpp \
 	src/Platform/GPUDriverConfigurator.cpp \
-	src/Platform/LaunchArgs.cpp src/Platform/Paths.cpp \
-	src/Platform/RuntimePlatform.cpp \
+	src/Platform/LaunchArgs.cpp src/Platform/MacOS/MacOS.cpp \
+	src/Platform/Paths.cpp src/Platform/RuntimePlatform.cpp \
 	src/Platform/SingleInstance.cpp src/Platform/Startup.cpp \
 	src/Platform/main.cpp src/Platform/main_impl.cpp \
 	src/Util/ACFParser.cpp src/Util/MD5Hash.cpp \
@@ -3509,6 +3511,15 @@ src/Platform/neomod-GPUDriverConfigurator.$(OBJEXT):  \
 src/Platform/neomod-LaunchArgs.$(OBJEXT):  \
 	src/Platform/$(am__dirstamp) \
 	src/Platform/$(DEPDIR)/$(am__dirstamp)
+src/Platform/MacOS/$(am__dirstamp):
+	@$(MKDIR_P) src/Platform/MacOS
+	@: >>src/Platform/MacOS/$(am__dirstamp)
+src/Platform/MacOS/$(DEPDIR)/$(am__dirstamp):
+	@$(MKDIR_P) src/Platform/MacOS/$(DEPDIR)
+	@: >>src/Platform/MacOS/$(DEPDIR)/$(am__dirstamp)
+src/Platform/MacOS/neomod-MacOS.$(OBJEXT):  \
+	src/Platform/MacOS/$(am__dirstamp) \
+	src/Platform/MacOS/$(DEPDIR)/$(am__dirstamp)
 src/Platform/neomod-Paths.$(OBJEXT): src/Platform/$(am__dirstamp) \
 	src/Platform/$(DEPDIR)/$(am__dirstamp)
 src/Platform/neomod-RuntimePlatform.$(OBJEXT):  \
@@ -3968,6 +3979,7 @@ mostlyclean-compile:
 	-rm -f src/GUI/*.$(OBJEXT)
 	-rm -f src/GUI/Windows/*.$(OBJEXT)
 	-rm -f src/Platform/*.$(OBJEXT)
+	-rm -f src/Platform/MacOS/*.$(OBJEXT)
 	-rm -f src/Util/*.$(OBJEXT)
 	-rm -f src/Util/SyncPrimitives/*.$(OBJEXT)
 
@@ -4326,6 +4338,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/Platform/$(DEPDIR)/neomod-Startup.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Platform/$(DEPDIR)/neomod-main.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Platform/$(DEPDIR)/neomod-main_impl.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Util/$(DEPDIR)/neomod-ACFParser.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Util/$(DEPDIR)/neomod-MD5Hash.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Util/$(DEPDIR)/neomod-Matrices.Po@am__quote@ # am--include-marker
@@ -7974,6 +7987,20 @@ src/Platform/neomod-LaunchArgs.obj: src/Platform/LaunchArgs.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Platform/neomod-LaunchArgs.obj `if test -f 'src/Platform/LaunchArgs.cpp'; then $(CYGPATH_W) 'src/Platform/LaunchArgs.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Platform/LaunchArgs.cpp'; fi`
 
+src/Platform/MacOS/neomod-MacOS.o: src/Platform/MacOS/MacOS.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Platform/MacOS/neomod-MacOS.o -MD -MP -MF src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Tpo -c -o src/Platform/MacOS/neomod-MacOS.o `test -f 'src/Platform/MacOS/MacOS.cpp' || echo '$(srcdir)/'`src/Platform/MacOS/MacOS.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Tpo src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Platform/MacOS/MacOS.cpp' object='src/Platform/MacOS/neomod-MacOS.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Platform/MacOS/neomod-MacOS.o `test -f 'src/Platform/MacOS/MacOS.cpp' || echo '$(srcdir)/'`src/Platform/MacOS/MacOS.cpp
+
+src/Platform/MacOS/neomod-MacOS.obj: src/Platform/MacOS/MacOS.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Platform/MacOS/neomod-MacOS.obj -MD -MP -MF src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Tpo -c -o src/Platform/MacOS/neomod-MacOS.obj `if test -f 'src/Platform/MacOS/MacOS.cpp'; then $(CYGPATH_W) 'src/Platform/MacOS/MacOS.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Platform/MacOS/MacOS.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Tpo src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Platform/MacOS/MacOS.cpp' object='src/Platform/MacOS/neomod-MacOS.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Platform/MacOS/neomod-MacOS.obj `if test -f 'src/Platform/MacOS/MacOS.cpp'; then $(CYGPATH_W) 'src/Platform/MacOS/MacOS.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Platform/MacOS/MacOS.cpp'; fi`
+
 src/Platform/neomod-Paths.o: src/Platform/Paths.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Platform/neomod-Paths.o -MD -MP -MF src/Platform/$(DEPDIR)/neomod-Paths.Tpo -c -o src/Platform/neomod-Paths.o `test -f 'src/Platform/Paths.cpp' || echo '$(srcdir)/'`src/Platform/Paths.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Platform/$(DEPDIR)/neomod-Paths.Tpo src/Platform/$(DEPDIR)/neomod-Paths.Po
@@ -9918,6 +9945,8 @@ distclean-generic:
 	-$(am__rm_f) src/GUI/Windows/$(am__dirstamp)
 	-$(am__rm_f) src/Platform/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/Platform/$(am__dirstamp)
+	-$(am__rm_f) src/Platform/MacOS/$(DEPDIR)/$(am__dirstamp)
+	-$(am__rm_f) src/Platform/MacOS/$(am__dirstamp)
 	-$(am__rm_f) src/Util/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/Util/$(am__dirstamp)
 	-$(am__rm_f) src/Util/SyncPrimitives/$(DEPDIR)/$(am__dirstamp)
@@ -10286,6 +10315,7 @@ distclean: distclean-am
 	-rm -f src/Platform/$(DEPDIR)/neomod-Startup.Po
 	-rm -f src/Platform/$(DEPDIR)/neomod-main.Po
 	-rm -f src/Platform/$(DEPDIR)/neomod-main_impl.Po
+	-rm -f src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-ACFParser.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-MD5Hash.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-Matrices.Po
@@ -10697,6 +10727,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/Platform/$(DEPDIR)/neomod-Startup.Po
 	-rm -f src/Platform/$(DEPDIR)/neomod-main.Po
 	-rm -f src/Platform/$(DEPDIR)/neomod-main_impl.Po
+	-rm -f src/Platform/MacOS/$(DEPDIR)/neomod-MacOS.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-ACFParser.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-MD5Hash.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-Matrices.Po

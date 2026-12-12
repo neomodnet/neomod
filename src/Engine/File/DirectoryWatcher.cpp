@@ -20,11 +20,12 @@ void DirectoryWatcher::update() {}
 #include "Logging.h"
 #include "Thread.h"
 #include "Hashing.h"
-#include "Timing.h"
+#include "SyncCV.h"
 #include "SyncJthread.h"
 #include "SyncMutex.h"
 
 #include <cassert>
+#include <chrono>
 #include <filesystem>
 #include <utility>
 #include <vector>
@@ -433,10 +434,11 @@ struct DirWatcherImpl {
    private:
     // Generic implementation (polling)
 
-    // These currently don't do anything
+    // wakes the worker between polls, for a changed watch list (and a stop request)
+    Sync::condition_variable_any wakeup_cv;
     void init_wakeup_notification() {}
     void destroy_wakeup_notification() {}
-    void notify_thread() {}
+    void notify_thread() { this->wakeup_cv.notify_one(); }
 
     struct Stamp {
         i64 mtime{0};
@@ -579,7 +581,9 @@ struct DirWatcherImpl {
                 state.dir_mtime = current_dir_mtime;
             }
 
-            Timing::sleepMS(100);
+            Sync::unique_lock<Sync::mutex> lock(this->directories_mtx);
+            this->wakeup_cv.wait_for(lock, stoken, std::chrono::milliseconds(100),
+                                     [this] { return this->directories_changed; });
         }
     }
 #endif

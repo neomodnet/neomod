@@ -32,6 +32,9 @@ class AsyncIOHandler final {
     Mc::Registration write(std::string_view path, std::vector<u8> data, WriteCallback callback);
     Mc::Registration write(std::string_view path, std::string data, WriteCallback callback);
 
+    // whether an operation is still under way, or its callback still due
+    [[nodiscard]] bool isBusy() const;
+
    private:
     friend class Engine;  // only to be used by engine
 

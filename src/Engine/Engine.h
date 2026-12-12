@@ -123,6 +123,8 @@ class Engine final : public KeyboardListener {
 
     // debugging/console
     [[nodiscard]] constexpr CBaseUIContainer *getGUI() const { return this->guiContainer; }
+    // the stdin script reader (headless and -console only)
+    [[nodiscard]] Mc::ConsoleReader *getConsoleReader() const { return this->consoleReader.get(); }
 
     [[nodiscard]] constexpr McFont *getDefaultFont() const { return this->defaultFont; }
     [[nodiscard]] constexpr McFont *getConsoleFont() const { return this->consoleFont; }

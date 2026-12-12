@@ -1,6 +1,6 @@
 # replay scrubbing goes through the ui hit test: a press on the playfield seeks (hud_seekarea holds it), a press on
 # the options overlay in front of it does not. watches the instant replay (F2 from the pause menu) of the playable
-# fixture, as in mods_replay_speed. assertion-only; the first 'exit' only stops the replay.
+# fixture, as in mods_replay_speed. assertion-only.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_scale_to_dpi 0
@@ -13,11 +13,10 @@ mouse_to 10 10
 osu_folder uitest_osu_folder_play
 set_active_ui_screen songbrowser
 @wait 300
+ui_wait map file play.osu
 sendkey Return
-@wait_secs 5
+ui_wait play state playing
 ui_assert visible songbrowser 0
-@sleep 4000
-@wait 12
 sendkey Escape
 @wait 12
 ui_assert visible pauseoverlay 1
@@ -47,8 +46,4 @@ mouse_down
 ui_assert active hud_seekarea 0
 mouse_up
 @wait 3
-exit
-@sleep 1000
-@wait 60
-mod_nofail 0
 exit

@@ -7,6 +7,7 @@
 #include "Engine.h"
 #include "Timing.h"
 #include "Algorithms.h"
+#include "Logging.h"
 
 #include <array>
 #include <cstdio>
@@ -141,6 +142,16 @@ void ConsoleReader::processStdin(double current_time) {
         return;
     }
 
+    if(this->holdDone) {
+        const bool expired = Timing::getTimeReal() >= this->holdDeadline;
+        if(!this->holdDone(expired) && !expired) {
+            // avoid wasting CPU time waiting for async work
+            if constexpr(!Env::cfg(OS::WASM)) Timing::sleepMS(2);
+            return;
+        }
+        this->holdDone = nullptr;
+    }
+
 #ifdef MCENGINE_PLATFORM_WASM
     // poll the JS-side line buffer (filled by process.stdin in wasm-node-polyfill.js)
     while(true) {
@@ -168,7 +179,7 @@ void ConsoleReader::processStdin(double current_time) {
         }
 
         Console::processCommand(cmd);
-        if(engine->isShuttingDown()) break;
+        if(engine->isShuttingDown() || this->holdDone) break;
     }
 #else
     int sleepMillis = 0;
@@ -188,8 +199,12 @@ void ConsoleReader::processStdin(double current_time) {
             } else if(cmd.starts_with("@sleep")) {
                 sleepMillis = Mc::clamp(Parsing::strto<int>(cmd.substr("@sleep"sv.size())), 0, 60000);
                 break;
+            } else if(cmd == "@flush_log"sv) {
+                Logger::flush(true);
+                continue;
             }
             Console::processCommand(cmd);
+            if(this->holdDone) break;
         }
     }
     if(sleepMillis > 0) {
@@ -203,6 +218,16 @@ void ConsoleReader::processStdin(double current_time) {
         }
     }
 #endif
+}
+
+Mc::Registration ConsoleReader::holdUntil(std::function<bool(bool expired)> done, double timeoutSecs) {
+    this->holdDone = std::move(done);
+    this->holdDeadline = Timing::getTimeReal() + timeoutSecs;
+    return {[](void *self, u64 id, Mc::Registration::End how) {
+                auto *reader = static_cast<ConsoleReader *>(self);
+                if(how == Mc::Registration::End::REVOKE && reader->holdId == id) reader->holdDone = nullptr;
+            },
+            this, ++this->holdId};
 }
 
 }  // namespace Mc

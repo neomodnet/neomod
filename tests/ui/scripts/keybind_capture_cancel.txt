@@ -1,7 +1,9 @@
 # the cancel half of keybind capture (the apply half is keybind_capture): clicking a
 # KeyBindButton arms capture, then Escape CANCELS it instead of binding - the convar is
-# unchanged, the notification is dismissed, and options stays OPEN (the Escape is consumed
-# by the capture, consumed_by=OptionsOverlay, and does not bubble to ScreenBackable's close).
+# unchanged, the notification is dismissed, and options stays OPEN with its search (the Escape
+# is consumed by the capture, consumed_by=OptionsOverlay, and reaches neither the search nor
+# ScreenBackable's close). the search leaves the bind as the only row, at the same place on
+# every platform.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1
@@ -23,14 +25,10 @@ mouse_down
 @wait 3
 mouse_up
 @wait 30
-mouse_to 40 365
-@wait 3
-mouse_down
-@wait 3
-mouse_up
-@wait 20
+sendtext (k1)
+@wait 30
 ui_assert convar key_left_click 29
-mouse_to 346 330
+mouse_to 346 378
 @wait 3
 mouse_down
 @wait 3
@@ -41,6 +39,10 @@ sendkey Escape
 ui_assert convar key_left_click 29
 ui_assert visible optionsoverlay 1
 ui_assert visible notificationoverlay 0
+ui_assert text options_search (k1)
+sendkey Escape
+@wait 5
+ui_assert visible optionsoverlay 1
 sendkey Escape
 @wait 5
 ui_assert visible optionsoverlay 0

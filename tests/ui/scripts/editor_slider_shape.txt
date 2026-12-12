@@ -2,7 +2,6 @@
 # ticks), Ctrl+click on the slider puts a point on the nearest control polygon edge (the type the points get), Curve
 # Type in the Compose menu makes it a catmull curve, Ctrl+click on an inner point makes it a red anchor and a
 # right-click on a point takes it out (a catmull slider stays one). saved, the slider is as it was shaped.
-# uitest-datadir: fresh
 # uitest-file: maps/uitest slider/slider.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:UITest slider|Artist:UITest|Creator:uitest|Version:slider|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|0,500,4,2,0,100,1,0||[HitObjects]|64,64,1000,5,0,0:0:0:0:|100,100,3000,2,0,L\x7c300:100,1,140|256,192,6000,1,0,0:0:0:0:
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -110,6 +109,5 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
-ui_assert map md5 db50fa6abf553c3595da16da950da590
+ui_wait map md5 db50fa6abf553c3595da16da950da590
 exit

@@ -1,7 +1,6 @@
 # File, New Difficulty makes a difficulty in the open map set from it: a copy (with its unsaved changes, which stay with
 # the open map) named "<name> (copy)", or an empty one named "New Difficulty", each opened on the Setup tab with its
 # name selected to type another. a name typed and saved renames its file; the set has all four then
-# uitest-datadir: fresh
 # uitest-maps: uitest newdiff set|-1|2
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -63,7 +62,7 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait installs pending 0
 ui_assert text editor_title UITest - UITest uitest newdiff set [Insane]
 mouse_to 30 22
 @wait 3

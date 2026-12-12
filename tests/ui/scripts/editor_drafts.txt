@@ -1,6 +1,5 @@
 # unsaved changes are kept when another difficulty opens (File, Open Difficulty) and are back when the map opens again,
 # while its file stays as it was.
-# uitest-datadir: fresh
 # uitest-maps: uitest editor set|-1|2
 # uitest-log: 1 editor: diff02.osu continues its unsaved changes
 options_save_on_back 0

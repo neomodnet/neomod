@@ -1,6 +1,5 @@
 # an export goes on when the song browser is left: Export Beatmapset from a difficulty's context menu, then the main
 # menu right away; the toast for the written .osz shows there
-# uitest-datadir: fresh
 # uitest-maps: uitest export set|-1|2
 # uitest-log: 1 Exported
 options_save_on_back 0
@@ -33,6 +32,6 @@ mouse_up
 @wait 2
 set_active_ui_screen mainmenu
 @wait 10
-@wait_secs 3
+ui_wait exports pending 0
 @wait 10
 exit

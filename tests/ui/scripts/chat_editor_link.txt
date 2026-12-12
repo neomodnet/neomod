@@ -2,7 +2,6 @@
 # selected map in the editor there, with the objects for its combo numbers selected (here the circle with a whistle);
 # with the editor shown, it goes to the time in the open map. chat geometry at 1280x720: the message row is at y=523,
 # its timestamps span x 170..287 and 467..553
-# uitest-datadir: fresh
 # uitest-file: maps/uitest compose/compose.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:UITest compose|Artist:UITest|Creator:uitest|Version:compose|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|0,500,4,2,0,100,1,0||[HitObjects]|64,64,1000,5,0,0:0:0:0:|448,64,1500,1,2,0:0:0:0:|448,320,2000,1,0,0:0:0:0:|64,320,2500,1,0,0:0:0:0:|100,192,3000,6,0,L\x7c400:192,1,280|256,192,5000,12,0,6000,0:0:0:0:|256,100,7000,1,0,0:0:0:0:
 options_save_on_back 0
 debug_fixed_frametime 0.0166667

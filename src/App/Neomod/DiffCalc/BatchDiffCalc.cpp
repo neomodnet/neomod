@@ -819,6 +819,8 @@ u32 get_scores_processed() { return scores_processed.load(std::memory_order_acqu
 
 bool running() { return workqueue_ready.load(std::memory_order_acquire) && coordinator_thread.joinable(); }
 
+bool active() { return coordinator_thread.joinable(); }
+
 bool scores_finished() {
     const u32 score_total = get_scores_total();
     return get_scores_processed() >= score_total;

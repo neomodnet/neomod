@@ -1,6 +1,5 @@
 # Edit in the difficulty context menu opens it in the editor (the selected map, at 0, the os cursor over the editor),
 # and Back goes back to the song browser it came from.
-# uitest-datadir: fresh
 # uitest-maps: uitest editor set|-1|2
 options_save_on_back 0
 debug_fixed_frametime 0.0166667

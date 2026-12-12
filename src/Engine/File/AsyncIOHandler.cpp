@@ -102,6 +102,8 @@ class AsyncIOHandler::InternalIOContext final {
 
     void update() { this->callbacks.deliverEarly(); }
 
+    [[nodiscard]] bool busy() const { return !this->callbacks.early.empty(); }
+
     u64 read(std::string_view path, ReadCallback callback) {
         const u64 id = this->callbacks.add(std::move(callback), {});
         std::string pathStr(path);
@@ -183,26 +185,29 @@ class AsyncIOHandler::InternalIOContext final {
     void cleanup() {
         if(m_queue) {
             const auto startTime = Timing::getTicksMS();
-            bool sdlIOResult = false;
 
-            while(((Timing::getTicksMS() - startTime) < 10000) &&
-                  (sdlIOResult == true || m_activeCallbacks.load(std::memory_order_acquire) > 0 ||
-                   m_activeFiles.size() > 0 || !this->callbacks.early.empty())) {
+            // a callback can start more I/O, which is tracked again before it returns
+            while(((Timing::getTicksMS() - startTime) < 10000) && this->busy()) {
                 this->callbacks.deliverEarly();
                 SDL_AsyncIOOutcome outcome{};
-                if((sdlIOResult = SDL_WaitAsyncIOResult(m_queue, &outcome, 50))) {
+                if(SDL_WaitAsyncIOResult(m_queue, &outcome, 50)) {
                     // take care of any pending async operations (callbacks etc.)
                     drainIoResults(outcome);
                 }
             }
 
-            logIfCV(debug_file,
-                    "destroying async I/O queue, sdlIOResult: {} activeFiles.size(): {} activeCallbacks: {}",
-                    sdlIOResult, m_activeFiles.size(), m_activeCallbacks.load(std::memory_order_acquire));
+            logIfCV(debug_file, "destroying async I/O queue, activeFiles.size(): {} activeCallbacks: {}",
+                    m_activeFiles.size(), m_activeCallbacks.load(std::memory_order_acquire));
 
+            // (this waits for the untracked closes, those without a context)
             SDL_DestroyAsyncIOQueue(m_queue);
         }
         m_queue = nullptr;
+    }
+
+    [[nodiscard]] bool busy() const {
+        return m_activeCallbacks.load(std::memory_order_acquire) > 0 || !m_activeFiles.empty() ||
+               !this->callbacks.early.empty();
     }
 
     struct OperationContext {
@@ -488,6 +493,7 @@ bool AsyncIOHandler::succeeded() const { return true; }
 bool AsyncIOHandler::succeeded() const { return m_impl->m_queue != nullptr; }
 #endif
 void AsyncIOHandler::update() { m_impl->update(); }
+bool AsyncIOHandler::isBusy() const { return m_impl->busy(); }
 
 Mc::Registration AsyncIOHandler::read(std::string_view path, ReadCallback callback) {
     return {[](void *self, u64 id, Mc::Registration::End how) {

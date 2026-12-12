@@ -5,7 +5,6 @@
 # - the back button still takes clicks where no button is
 # at 1280x720: back button x 0-534 from y 625, MODE x 210-491, MODS 296-368, RANDOM 368-440, OPTIONS 440-512 from
 # y 636, carousel from x 366
-# uitest-datadir: fresh
 # uitest-file: skins/bartest/skin.ini|[General]|Name: bartest|Author: uitest
 # uitest-png: skins/bartest/menu-back.png|570x101|202020
 # uitest-png: skins/bartest/selection-mode-over.png|300x90|404040
@@ -18,11 +17,9 @@ ui_scale_to_dpi 0
 windowed_resolution 1280x720
 mouse_to 10 10
 @wait 30
+ui_wait skin loading 0
 skin bartest
-@sleep 500
-@wait 30
-@sleep 500
-@wait 30
+ui_wait skin loading 0
 osu_folder uitest_osu_folder
 set_active_ui_screen songbrowser
 @wait 300

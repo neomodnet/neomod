@@ -1,7 +1,6 @@
 # grouping by date added: Today, Past week, Past month, Past 6 months and Over 6 months ago (local midnights), by when
 # the set was last modified like the date added sort, each group without the ones before it. a search and Down select
 # a set of each age, and Escape shows every group again, with the one of the selection open.
-# uitest-datadir: fresh
 # uitest-file: cfg/engine.cfg|language en
 # uitest-maps: date today|-1|1
 # uitest-maps: date week|-1|1|3

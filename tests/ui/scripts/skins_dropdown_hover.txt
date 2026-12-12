@@ -2,7 +2,7 @@
 # element; options_skin_select sits directly beneath the menu and must not be hovered.
 # needs the UITestSkin fixture (run.py creates it; the dropdown only opens when at least
 # one skin folder exists).
-# the skin list loads on a worker thread: the @sleep lets the dropdown open before the cursor leaves the button.
+# the skin list loads on a worker thread: the dropdown has to be open (and settled) before the cursor leaves the button.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1
@@ -36,8 +36,8 @@ mouse_down
 @wait 3
 mouse_up
 @wait 1
-@sleep 200
-@wait 1
+ui_wait visible options_contextmenu 1
+@wait 20
 mouse_to 10 10
 @wait 300
 ui_assert visible options_contextmenu 1

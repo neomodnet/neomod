@@ -1,7 +1,6 @@
 # the ways in and out of the editor: the main menu Edit button and its E key open it, the editor exit button and Escape
 # both go back to the main menu. the editor root is shown and hidden with its screen; the first visit loads the beatmap
 # database.
-# uitest-datadir: fresh
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1

@@ -1,7 +1,6 @@
 # a background dropped on an osu!stable map and New Difficulty on it write into the set copy in maps/: the set is copied
 # first and the map goes on in the copy (one set, the game selection on it), the background is a step on the copy, the
 # new difficulty joins the copied set; the osu!stable folder stays as it was
-# uitest-datadir: fresh
 # uitest-unchanged: uitest_osu_folder_stable
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -15,7 +14,7 @@ language en
 osu_folder uitest_osu_folder_stable
 set_active_ui_screen songbrowser
 @wait 300
-@wait_secs 2
+ui_wait sets 1
 sendtext uitest stable
 @wait 60
 sendkey Down
@@ -35,7 +34,7 @@ mouse_up
 @wait 30
 debug_drop uitest_import/background.png
 @wait 3
-@wait_secs 2
+ui_wait installs pending 0
 ui_assert sets 1
 ui_assert map root maps
 ui_assert map file diff02.osu

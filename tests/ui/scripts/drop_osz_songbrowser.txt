@@ -1,6 +1,5 @@
 # an .osz dropped on the window while the song browser is open (debug_drop: the path where a drop goes) is imported
 # and selected, as uitest_import/idless.osz on the command line is (import_idless_osz). run.py removes maps/idless/
-# uitest-cleanup: idless
 # uitest-log: 1 Finished installing idless.osz into maps/idless/: created (+2 -0)
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -17,6 +16,5 @@ set_active_ui_screen songbrowser
 ui_assert screen_active songbrowser 1
 debug_drop uitest_import/idless.osz
 @wait 60
-@wait_secs 3
-ui_assert map file diff02.osu
+ui_wait map file diff02.osu
 exit

@@ -5,8 +5,7 @@
 # picks a set, not a row, and takes its last row: always a8 from Beta, whatever Alpha is split into. the
 # same inside a group: "2 stars" has a4 and a5 (the mouse stays off the left edge there, which would scroll back to
 # the selected difficulty and open its group again). the database load selects a random difficulty: the search
-# for Beta and Down end on b6 from any of them. the sleeps give the star ratings time to be worked out.
-# uitest-datadir: fresh
+# for Beta and Down end on b6 from any of them.
 # uitest-file: cfg/engine.cfg|language en
 # uitest-diffs: carousel alpha|Alpha|a1:1 a4:4 a5:5 a8:8
 # uitest-diffs: carousel beta|Beta|b2:2 b6:6
@@ -22,11 +21,9 @@ osu_folder uitest_osu_folder
 songbrowser_sortingtype 4
 set_active_ui_screen songbrowser
 @wait 300
-@sleep 1500
+ui_wait sets 2
+ui_wait stars calculating 0
 @wait 20
-@sleep 500
-@wait 20
-ui_assert sets 2
 sendtext Beta
 @wait 60
 sendkey Down

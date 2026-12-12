@@ -3,6 +3,7 @@
 #include "noinclude.h"
 #include "Registration.h"
 
+#include <string>
 #include <string_view>
 
 class UIScreen;
@@ -22,6 +23,7 @@ class UIDebug final {
     void debugDumpScreens();
     void debugDumpElements(std::string_view screenName);
     void debugAssert(std::string_view args);
+    void debugWait(std::string_view args);
     void debugPrompt(std::string_view msg);
     void debugFakeOnline(std::string_view arg);
     void debugFakeRoom(std::string_view arg);
@@ -31,6 +33,14 @@ class UIDebug final {
     void debugTestPlay(std::string_view startMS);
 
    private:
+    // a ui_assert check: whether it holds, and what it compared
+    struct Check {
+        bool ok;
+        std::string what;
+    };
+    [[nodiscard]] Check check(std::string_view args) const;
+
     UI* m_ui;
     Mc::Registration m_prompt;
+    Mc::Registration m_wait;
 };

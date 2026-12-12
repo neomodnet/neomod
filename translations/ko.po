@@ -1699,6 +1699,10 @@ msgstr "마지막 에디터 세션을 복원하다가 게임이 충돌해서 에
 msgid "{} spectators"
 msgstr "관전자 {}명"
 
+#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Local"
+msgstr "로컬"
+
 #. TRANSLATORS: multiplayer scoreboard tag for a player who left the match
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -1710,10 +1714,6 @@ msgstr "{} [나감]"
 #, c++-format
 msgid "{} [skip]"
 msgstr "{} [건너뜀]"
-
-#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Local"
-msgstr "로컬"
 
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -4588,45 +4588,6 @@ msgid "Local beatmap offset set to {:d} ms"
 msgstr "로컬 비트맵 오프셋을 {:d} ms로 설정했습니다"
 
 #: src/App/Neomod/Osu.cpp
-msgid "Error: Couldn't grab a screenshot :("
-msgstr "오류: 스크린샷을 찍을 수 없습니다 :("
-
-#: src/App/Neomod/Osu.cpp
-msgid "Can't upload screenshot: not logged in."
-msgstr "스크린샷을 업로드할 수 없습니다: 로그인되지 않았습니다."
-
-#: src/App/Neomod/Osu.cpp
-msgid "Uploading screenshot"
-msgstr "스크린샷 업로드 중"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot upload failed: {}"
-msgstr "스크린샷 업로드 실패: {}"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot uploaded, link copied to clipboard (click to open)"
-msgstr "스크린샷이 업로드되었고 링크가 클립보드에 복사되었습니다 (클릭하여 열기)"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot copied to clipboard (click to open in a new tab)"
-msgstr "스크린샷을 클립보드에 복사했습니다 (클릭하면 새 탭에서 열기)"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot taken (click to open in a new tab)"
-msgstr "스크린샷을 찍었습니다 (클릭하면 새 탭에서 열기)"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot copied to clipboard and saved to {:s}"
-msgstr "스크린샷을 클립보드에 복사하고 {:s}에 저장했습니다"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot saved to {:s}"
-msgstr "스크린샷을 {:s}에 저장했습니다"
-
-#: src/App/Neomod/Osu.cpp
 #, c++-format
 msgid "Skin exported to {:s}"
 msgstr "스킨을 {:s}(으)로 내보냈습니다"
@@ -5027,6 +4988,45 @@ msgstr "새 비밀번호:"
 #: src/App/Neomod/RoomScreen.cpp
 msgid "Score V1"
 msgstr "Score V1"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Error: Couldn't grab a screenshot :("
+msgstr "오류: 스크린샷을 찍을 수 없습니다 :("
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Can't upload screenshot: not logged in."
+msgstr "스크린샷을 업로드할 수 없습니다: 로그인되지 않았습니다."
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Uploading screenshot"
+msgstr "스크린샷 업로드 중"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot upload failed: {}"
+msgstr "스크린샷 업로드 실패: {}"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot uploaded, link copied to clipboard (click to open)"
+msgstr "스크린샷이 업로드되었고 링크가 클립보드에 복사되었습니다 (클릭하여 열기)"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot copied to clipboard (click to open in a new tab)"
+msgstr "스크린샷을 클립보드에 복사했습니다 (클릭하면 새 탭에서 열기)"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot taken (click to open in a new tab)"
+msgstr "스크린샷을 찍었습니다 (클릭하면 새 탭에서 열기)"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot copied to clipboard and saved to {:s}"
+msgstr "스크린샷을 클립보드에 복사하고 {:s}에 저장했습니다"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot saved to {:s}"
+msgstr "스크린샷을 {:s}에 저장했습니다"
 
 #: src/App/Neomod/SongBrowser/BottomBar.cpp
 #, c++-format

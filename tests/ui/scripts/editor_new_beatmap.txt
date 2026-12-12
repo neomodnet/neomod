@@ -2,8 +2,6 @@
 # the file, with the audio and a first difficulty titled after it by the player (unsubmitted: no set id), shown on the
 # Timing tab at 1/4; it's in the song browser with its audio. Escape goes back to Compose before it leaves the editor,
 # and a drop on the shown map starts no other beatmap (which would show its Timing tab)
-# uitest-datadir: fresh
-# uitest-cleanup: silence
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 mouse_raw_input 0

@@ -29,14 +29,10 @@ sendkey Left Ctrl up
 @wait 30
 ui_assert visible optionsoverlay 1
 ui_assert text_target options_search
-mouse_to 40 365
-@wait 3
-mouse_down
-@wait 3
-mouse_up
-@wait 20
+sendtext (k1)
+@wait 30
 ui_assert convar key_left_click 29
-mouse_to 346 330
+mouse_to 346 378
 @wait 3
 mouse_down
 @wait 3
@@ -51,7 +47,7 @@ ui_assert convar key_left_click 4
 ui_assert text_target options_search
 sendtext bc
 @wait 3
-ui_assert text options_search bc
+ui_assert text options_search (k1)bc
 sendkey Escape
 @wait 3
 sendkey Escape

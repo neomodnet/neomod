@@ -60,6 +60,8 @@ class Queue {
     void start(ExportContext ctx);
     // starts the next batch once the running one is done, and shows the results that came in
     void update();
+    // whether a batch is being exported or waiting for its turn
+    [[nodiscard]] bool busy() const { return this->running.valid() || !this->pending.empty(); }
 
    private:
     std::set<ExportContext> pending;

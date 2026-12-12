@@ -1,7 +1,6 @@
 # a save whose metadata changed renames the file after it ("Artist - Title (Creator) [Version].osu") and keeps the map
 # record: the game selection follows it with the map settings (its background turned off before), and the editor goes on
 # with the renamed file, saving the next change into it under that name
-# uitest-datadir: fresh
 # uitest-maps: uitest rename set|-1|2
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -59,7 +58,7 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait installs pending 0
 ui_assert map file UITest - UITest uitest rename set (uitest) [Renamed].osu
 ui_assert map background 0
 ui_assert text editor_title UITest - UITest uitest rename set [Renamed]
@@ -72,7 +71,7 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait installs pending 0
 ui_assert map file UITest - UITest uitest rename set (uitest) [Renamed].osu
 ui_assert map background 0
 ui_assert text editor_title UITest - UITest uitest rename set [Renamed]

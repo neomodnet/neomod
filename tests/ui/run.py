@@ -6,18 +6,20 @@ usage:
   run.py [script-name ...]        run the named scripts (no args = run all)
   run.py --record [...]           (re)record golden traces instead of checking
   run.py --bin /path/to/neomod    use a specific binary
+  run.py -j N                     run N scripts at a time (default: half the cpus)
 
-the binary is autodiscovered as the most recently built <repo>/*/dist/bin-*/neomod;
---bin or the NEOMOD_BIN env var override it. --record or RECORD_GOLDEN=1 records goldens.
+the binary is autodiscovered as the most recently built <repo>/*/dist/bin-*/neomod (neomod.exe on
+windows); --bin or the NEOMOD_BIN env var override it, and a neomod.exe given there runs under wine
+elsewhere. --record or RECORD_GOLDEN=1 records goldens.
 
 read-only fixtures (uitest_osu_folder*, uitest_import) live next to the binary, since the scripts
-reference them relative to it; everything the runs write (cfg, dbs, the maps/ drop-zone, skins,
-screenshots, logs) goes to out/data via -datadir, so no run touches the install dir's state.
-scripts that save a config or bring their own skin get a data dir of their own instead
-('# uitest-datadir: fresh').
+reference them relative to it; everything a run writes (cfg, dbs, the maps/ drop-zone, skins,
+screenshots, logs) goes to a data dir of its own, out/data/<script>, made anew for each run, so
+no run touches the install dir's state or sees another run's.
 """
 
 import argparse
+import concurrent.futures
 import difflib
 import hashlib
 import os
@@ -42,23 +44,26 @@ GOLDEN_DIR = TESTS_DIR / "golden"
 PROBES_DIR = TESTS_DIR / "probes"
 OUT_DIR = TESTS_DIR / "out"
 DATA_DIR = OUT_DIR / "data"
+# a script that runs longer than this hangs
+TIMEOUT_SECS = 300
 
 
 def find_binary(explicit):
     """resolve the neomod binary: explicit override, else most recently built one."""
     if explicit:
-        p = Path(explicit).expanduser()
+        p = Path(explicit).expanduser().resolve()
         if not (p.is_file() and os.access(p, os.X_OK)):
             sys.exit(f"error: binary not found or not executable: {p}")
         return p
+    name = "neomod.exe" if os.name == "nt" else "neomod"
     candidates = sorted(
-        (p for p in REPO_ROOT.glob("*/dist/bin-*/neomod") if os.access(p, os.X_OK)),
+        (p for p in REPO_ROOT.glob(f"*/dist/bin-*/{name}") if os.access(p, os.X_OK)),
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )
     if not candidates:
         sys.exit(
-            f"error: no neomod binary under {REPO_ROOT}/*/dist/bin-*/ "
+            f"error: no {name} under {REPO_ROOT}/*/dist/bin-*/ "
             "(build one, set NEOMOD_BIN, or pass --bin)"
         )
     chosen = candidates[0]
@@ -119,24 +124,24 @@ def png(path, width, height, rgb):
 
 def maps_set(datadir, folder, set_id, n_diffs, age_days=0):
     """a raw beatmapset folder in the data dir's maps/ drop-zone (metadata-only diffs, last modified age_days ago),
-    for the '# uitest-maps:' directive; run_one removes it again after the script."""
+    for the '# uitest-maps:' directive."""
     d = datadir / "maps" / folder
     d.mkdir(parents=True, exist_ok=True)
     mtime = time.time() - age_days * 86400
     for i in range(1, n_diffs + 1):
         f = d / f"diff{i:02d}.osu"
-        f.write_text(beatmap(f"UITest {folder}", f"diff {i:02d}", "none.mp3", i, set_id))
+        f.write_bytes(beatmap(f"UITest {folder}", f"diff {i:02d}", "none.mp3", i, set_id).encode())
         os.utime(f, (mtime, mtime))
     return d
 
 
 def maps_diffs(datadir, folder, title, diffs):
     """a raw beatmapset folder in the data dir's maps/ drop-zone with one difficulty per (version, level), see
-    beatmap(), for the '# uitest-diffs:' directive; run_one removes it again after the script."""
+    beatmap(), for the '# uitest-diffs:' directive."""
     d = datadir / "maps" / folder
     d.mkdir(parents=True, exist_ok=True)
     for version, level in diffs:
-        (d / f"{version}.osu").write_text(beatmap(title, version, "none.mp3", 40, level=level))
+        (d / f"{version}.osu").write_bytes(beatmap(title, version, "none.mp3", 40, level=level).encode())
     return d
 
 
@@ -161,7 +166,7 @@ def stable_install(osu_dir, folder, set_id, n_diffs, offsets):
     entries = b""
     for i in range(1, n_diffs + 1):
         name, version = f"diff{i:02d}.osu", f"diff {i:02d}"
-        (songs / name).write_text(beatmap(f"UITest {folder}", version, "none.mp3", i, set_id))
+        (songs / name).write_bytes(beatmap(f"UITest {folder}", version, "none.mp3", i, set_id).encode())
         md5 = hashlib.md5((songs / name).read_bytes()).hexdigest()
         length = 1000 + 500 * (i - 1)
         # artist, title (each with its unicode one), creator, version, audio, md5, file
@@ -183,14 +188,12 @@ def stable_install(osu_dir, folder, set_id, n_diffs, offsets):
 
 def script_directives(text):
     """'# uitest-<key>: <value>' lines in a script's leading comment block:
-    maps: '<folder>|<set_id>|<n_diffs>[|<age in days>]' provisions maps/<folder>/ before the run (removed after), its
-          files last modified that long ago (default now)
+    maps: '<folder>|<set_id>|<n_diffs>[|<age in days>]' provisions maps/<folder>/ before the run, its files last
+          modified that long ago (default now)
     diffs: '<folder>|<title>|<version>:<level> ...' provisions maps/<folder>/ with difficulties of a level from 1 to
-           9 each, which orders them by stars (removed after)
+           9 each, which orders them by stars
     args: extra binary argv (e.g. an .osz path relative to the bin dir, imported like a drag/drop)
-    cleanup: a maps/<folder> the script is expected to create, removed after the run
-    datadir: 'fresh' runs the script on an empty data dir of its own (out/data_<script>) instead of the
-             shared one, for scripts that write state the other scripts would boot into (e.g. osu.cfg)
+    datadir: 'empty' starts the script on an empty data dir, without what seed_datadir() puts there
     copy: '<source>|<path>' copies a fixture file (relative to the bin dir) into the data dir before the run
     file: '<path>|<line>|<line>...' writes a fixture file (relative to the data dir) before the run; backslash
           escapes (\\x01) write raw bytes
@@ -230,7 +233,7 @@ def cfg_checks(datadir, specs):
             saved[name] = {}
             cfg = datadir / "cfg" / name
             if cfg.is_file():
-                for ln in cfg.read_text().splitlines():
+                for ln in cfg.read_text(encoding="utf-8").splitlines():
                     key, _, value = ln.strip().partition(" ")
                     if key and not key.startswith(("#", "//")):
                         saved[name][key] = value.strip()
@@ -243,20 +246,21 @@ def cfg_checks(datadir, specs):
     return lines
 
 
-def provision_fixtures(bindir, datadir):
-    """create the test fixtures: read-only ones next to the binary (the scripts reference them
-    relative to it), writable state in the data dir."""
+def seed_datadir(datadir):
+    """what every script's data dir starts with, unless the script asks for an empty one."""
     # the skins dropdown only opens if at least one skin folder exists
-    # (skins_dropdown_hover relies on the deterministic "default" + "UITestSkin" item pair);
-    # the empty osu folder keeps songbrowser db loads empty and machine-independent
-    (datadir / "skins" / "UITestSkin").mkdir(parents=True, exist_ok=True)
-    (bindir / "uitest_osu_folder").mkdir(parents=True, exist_ok=True)
+    # (skins_dropdown_hover relies on the deterministic "default" + "UITestSkin" item pair)
+    (datadir / "skins" / "UITestSkin").mkdir(parents=True)
+    # element names and texts are translated: without a language the game follows the host one.
+    # the engine gui (console) follows the host display scale unless high dpi is off
+    (datadir / "cfg").mkdir()
+    (datadir / "cfg" / "engine.cfg").write_bytes(b"language en\nwin_highdpi 0\n")
 
-    # element names and texts are translated: without a language the game follows the host one
-    engine_cfg = datadir / "cfg" / "engine.cfg"
-    if not engine_cfg.exists():
-        engine_cfg.parent.mkdir(parents=True, exist_ok=True)
-        engine_cfg.write_text("language en\n")
+
+def provision_fixtures(bindir):
+    """create the read-only test fixtures next to the binary (the scripts reference them relative to it)."""
+    # the empty osu folder keeps songbrowser db loads empty and machine-independent
+    (bindir / "uitest_osu_folder").mkdir(parents=True, exist_ok=True)
 
     # carousel fixture: ONE beatmapset with 20 diffs makes the carousel scrollable AND
     # keeps the boot selection deterministic (selectRandomBeatmap skips prand() for a single
@@ -266,8 +270,8 @@ def provision_fixtures(bindir, datadir):
     if not full_songs.is_dir():
         full_songs.mkdir(parents=True)
         for i in range(1, 21):
-            (full_songs / f"diff{i:02d}.osu").write_text(
-                beatmap("UITest Map", f"diff {i:02d}", "none.mp3", i)
+            (full_songs / f"diff{i:02d}.osu").write_bytes(
+                beatmap("UITest Map", f"diff {i:02d}", "none.mp3", i).encode()
             )
 
     # play-mode fixture: ONE set with ONE PLAYABLE map. unlike the carousel fixture above, this
@@ -284,7 +288,7 @@ def provision_fixtures(bindir, datadir):
             w.setsampwidth(2)
             w.setframerate(8000)
             w.writeframes(b"\x00\x00" * (8000 * 35))
-        (play_songs / "play.osu").write_text(beatmap("UITest Play", "play", "silence.wav", 60))
+        (play_songs / "play.osu").write_bytes(beatmap("UITest Play", "play", "silence.wav", 60).encode())
 
     # an osu!stable install with an osu!.db: ONE set of two diffs ("uitest stable", set 456; diff 02 with a local
     # offset of 7 ms), made like '# uitest-maps: uitest stable|456|<n>' makes its folder in maps/
@@ -314,8 +318,8 @@ def provision_fixtures(bindir, datadir):
         png(imports / "background.png", 64, 48, (40, 120, 200))
 
 
-def run_one(name, binary, bindir, datadir, record):
-    """run one script; print its result line(s); return True if it passed/recorded."""
+def run_one(name, binary, bindir, record):
+    """run one script; return whether it passed/recorded and its result line(s)."""
     script = SCRIPTS_DIR / f"{name}.txt"
     log_path = OUT_DIR / f"{name}.log"
     out_trace = OUT_DIR / f"{name}.trace"
@@ -323,14 +327,15 @@ def run_one(name, binary, bindir, datadir, record):
     golden = GOLDEN_DIR / f"{name}.trace"
 
     # binary runs from its install dir (the read-only fixtures are relative to it), writes go to
-    # the data dir. ui_validate_ticks is injected into the script's frame-0 batch (same frame as
-    # the preamble, so traces don't shift): every screen must be ticked every frame (debug builds)
-    text = script.read_text()
+    # the data dir. ui_validate_ticks: every screen must be ticked every frame (debug builds). the
+    # script starts once the startup skin is loaded, which otherwise lands at any frame (and lays out again)
+    text = script.read_text(encoding="utf-8")
     directives = script_directives(text)
-    if "fresh" in directives.get("datadir", []):
-        datadir = OUT_DIR / f"data_{name}"
-        shutil.rmtree(datadir, ignore_errors=True)
-        datadir.mkdir()
+    datadir = DATA_DIR / name
+    shutil.rmtree(datadir, ignore_errors=True)
+    datadir.mkdir(parents=True)
+    if "empty" not in directives.get("datadir", []):
+        seed_datadir(datadir)
     for spec in directives.get("copy", []):
         source, path = (s.strip() for s in spec.split("|"))
         (datadir / path).parent.mkdir(parents=True, exist_ok=True)
@@ -345,52 +350,52 @@ def run_one(name, binary, bindir, datadir, record):
         (datadir / path).parent.mkdir(parents=True, exist_ok=True)
         png(datadir / path, *(int(n) for n in size.split("x")), bytes.fromhex(color))
     shot = datadir / "screenshots" / f"uitest_{name}.png"
-    shot.unlink(missing_ok=True)
-    fixture_dirs = []
     for spec in directives.get("maps", []):
         folder, set_id, n_diffs, *age = (s.strip() for s in spec.split("|"))
-        fixture_dirs.append(maps_set(datadir, folder, int(set_id), int(n_diffs), float(age[0]) if age else 0))
+        maps_set(datadir, folder, int(set_id), int(n_diffs), float(age[0]) if age else 0)
     for spec in directives.get("diffs", []):
         folder, title, diffs = (s.strip() for s in spec.split("|"))
         diffs = [(version, int(level)) for version, level in (d.split(":") for d in diffs.split())]
-        fixture_dirs.append(maps_diffs(datadir, folder, title, diffs))
+        maps_diffs(datadir, folder, title, diffs)
     extra_args = [a for spec in directives.get("args", []) for a in shlex.split(spec)]
     unchanged = {d: tree_digest(bindir / d) for d in directives.get("unchanged", [])}
 
     # -multi: without it, an already running instance takes the run (this one forwards its argv and exits).
-    # XDG_RUNTIME_DIR is where rich presence looks for Discord first: an empty one keeps runs off the real client
-    ipc_dir = OUT_DIR / "ipc"
-    ipc_dir.mkdir(exist_ok=True)
-    proc = subprocess.run(
-        [f"./{binary.name}", "-headless", "-multi", "-datadir", str(datadir), *extra_args],
-        cwd=bindir,
-        env={**os.environ, "XDG_RUNTIME_DIR": str(ipc_dir)},
-        input="ui_validate_ticks 1\n" + text,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    )
-    log = proc.stdout
-
-    # maps/ fixtures and imports must not leak into the next script's carousel (the db's startup
-    # pass drops their records on the next boot)
-    for d in fixture_dirs:
-        shutil.rmtree(d, ignore_errors=True)
-    for folder in directives.get("cleanup", []):
-        shutil.rmtree(datadir / "maps" / folder, ignore_errors=True)
+    # rich_presence 0 comes before the first frame that could reach the real Discord client.
+    # a windows build runs under wine elsewhere, which maps / to Z:
+    cmd = [str(binary), "-headless", "-multi", "-datadir", str(datadir), *extra_args]
+    if binary.suffix == ".exe" and os.name != "nt":
+        cmd[0:1] = ["wine", str(binary)]
+        cmd[cmd.index("-datadir") + 1] = f"Z:{datadir}"
+    script_input = "rich_presence 0\nui_validate_ticks 1\nui_wait skin loading 0\n" + text
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=bindir,
+            input=script_input.encode(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=TIMEOUT_SECS,
+        )
+        output, returncode = proc.stdout, proc.returncode
+    except subprocess.TimeoutExpired as e:
+        output, returncode = e.output or b"", None
+    log = output.decode(errors="replace").replace("\r\n", "\n")
+    game_lines = log.splitlines()
 
     log += "".join(ln + "\n" for ln in cfg_checks(datadir, directives.get("cfg", [])))
     for d, before in unchanged.items():
         log += f"UNCHANGED {'OK' if tree_digest(bindir / d) == before else 'FAIL'} {d}\n"
-    game_lines = proc.stdout.splitlines()
     for spec in directives.get("log", []):
         count, text = spec.split(None, 1)
         actual = sum(text in ln for ln in game_lines)
         log += f"LOG {'OK' if actual == int(count) else 'FAIL'} '{text}' expected={count} actual={actual}\n"
 
     reasons = []
-    if proc.returncode != 0:
-        reasons.append(f"crash(rc={proc.returncode})")
+    if returncode is None:
+        reasons.append(f"timeout({TIMEOUT_SECS}s)")
+    elif returncode != 0:
+        reasons.append(f"crash(rc={returncode})")
     if "UITEST FAIL" in log:
         reasons.append("assert")
     if "CFG FAIL" in log:
@@ -405,30 +410,26 @@ def run_one(name, binary, bindir, datadir, record):
     failed_asserts = [ln for ln in log.splitlines() if "UITEST FAIL" in ln or "CFG FAIL" in ln]
     if xfail and reasons and all(r in ("assert", "cfg") for r in reasons):
         if all(any(x in ln for x in xfail) for ln in failed_asserts):
-            log_path.write_text(log)
-            print(f"XFAIL {name} ({len(failed_asserts)} known failing assert(s))")
-            return True
+            log_path.write_bytes(log.encode())
+            return True, [f"XFAIL {name} ({len(failed_asserts)} known failing assert(s))"]
     elif xfail and not reasons:
         reasons.append("xpass: remove the uitest-xfail directive")
 
     trace = "".join(ln + "\n" for ln in log.splitlines() if ln.startswith("uitrace "))
-    out_trace.write_text(trace)
+    out_trace.write_bytes(trace.encode())
 
     if record:
+        log_path.write_bytes(log.encode())
         if reasons:
-            log_path.write_text(log)
-            print(f"RECORD FAILED {name} ({' '.join(reasons)}) -- golden NOT updated, see {log_path}")
-            return False
+            return False, [f"RECORD FAILED {name} ({' '.join(reasons)}) -- golden NOT updated, see {log_path}"]
         GOLDEN_DIR.mkdir(exist_ok=True)
-        golden.write_text(trace)
-        log_path.write_text(log)
-        print(f"RECORDED {name} ({trace.count(chr(10))} trace lines)")
-        return True
+        golden.write_bytes(trace.encode())
+        return True, [f"RECORDED {name} ({trace.count(chr(10))} trace lines)"]
 
     if golden.is_file():
         diff = list(
             difflib.unified_diff(
-                golden.read_text().splitlines(keepends=True),
+                golden.read_text(encoding="utf-8").splitlines(keepends=True),
                 trace.splitlines(keepends=True),
                 fromfile=str(golden),
                 tofile=str(out_trace),
@@ -436,7 +437,7 @@ def run_one(name, binary, bindir, datadir, record):
         )
         if diff:
             reasons.append("trace-diff")
-            diff_path.write_text("".join(diff))
+            diff_path.write_bytes("".join(diff).encode())
         else:
             diff_path.unlink(missing_ok=True)
 
@@ -448,7 +449,7 @@ def run_one(name, binary, bindir, datadir, record):
         if not shot.is_file():
             reasons.append("no-screenshot")
         else:
-            for line in probes.read_text().splitlines():
+            for line in probes.read_text(encoding="utf-8").splitlines():
                 parts = line.split()
                 if not parts or parts[0].startswith("#"):
                     continue
@@ -458,20 +459,18 @@ def run_one(name, binary, bindir, datadir, record):
                 if not ok and "probe" not in reasons:
                     reasons.append("probe")
 
-    log_path.write_text(log)
+    log_path.write_bytes(log.encode())
 
     if not reasons:
-        print(f"PASS {name}")
-        return True
+        return True, [f"PASS {name}"]
 
-    print(f"FAIL {name} ({' '.join(reasons)}) -- see {log_path}")
+    lines = [f"FAIL {name} ({' '.join(reasons)}) -- see {log_path}"]
     for ln in log.splitlines():
         if "UITEST FAIL" in ln or "PROBE FAIL" in ln or "CFG FAIL" in ln or "LOG FAIL" in ln:
-            print(f"    {ln}")
+            lines.append(f"    {ln}")
     if diff_path.is_file():
-        for ln in diff_path.read_text().splitlines()[:15]:
-            print(f"    {ln}")
-    return False
+        lines += [f"    {ln}" for ln in diff_path.read_text(encoding="utf-8").splitlines()[:15]]
+    return False, lines
 
 
 def main():
@@ -481,6 +480,9 @@ def main():
         "-r", "--record", action="store_true", help="record golden traces instead of checking"
     )
     ap.add_argument("--bin", help="neomod binary path (default: autodiscover; or set NEOMOD_BIN)")
+    ap.add_argument(
+        "-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2), help="scripts run at a time (default: half the cpus)"
+    )
     args = ap.parse_args()
 
     record = args.record or os.environ.get("RECORD_GOLDEN") == "1"
@@ -488,8 +490,7 @@ def main():
     bindir = binary.parent
 
     OUT_DIR.mkdir(exist_ok=True)
-    DATA_DIR.mkdir(exist_ok=True)
-    provision_fixtures(bindir, DATA_DIR)
+    provision_fixtures(bindir)
 
     if args.scripts:
         names = args.scripts
@@ -499,11 +500,19 @@ def main():
     else:
         names = sorted(p.stem for p in SCRIPTS_DIR.glob("*.txt"))
 
-    passed = sum(run_one(name, binary, bindir, DATA_DIR, record) for name in names)
-    failed = len(names) - passed
+    failed = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        runs = {pool.submit(run_one, name, binary, bindir, record): name for name in names}
+        for run in concurrent.futures.as_completed(runs):
+            ok, lines = run.result()
+            print("\n".join(lines), flush=True)
+            if not ok:
+                failed.append(runs[run])
 
     print("----")
-    print(f"{passed} passed, {failed} failed")
+    print(f"{len(names) - len(failed)} passed, {len(failed)} failed")
+    if failed:
+        print(f"failed: {' '.join(sorted(failed))}")
     return 1 if failed else 0
 
 

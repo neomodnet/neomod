@@ -33,11 +33,16 @@
 #include "GameplayJudge.h"
 #include "HitObjects.h"
 #include "Database.h"
+#include "BeatmapInstaller.h"
+#include "MapExporter.h"
+#include "AsyncIOHandler.h"
+#include "BatchDiffCalc.h"
 #include "DatabaseBeatmap.h"
 #include "Graphics.h"
 #include "Keyboard.h"
 #include "TextInput.h"
 #include "NeomodEnvInterop.h"
+#include "ConsoleReader.h"
 
 #include <array>
 #include <cmath>
@@ -52,6 +57,7 @@ static ConVar set_active_ui_screen("set_active_ui_screen", CLIENT | NOLOAD | NOS
 static ConVar ui_screens_cmd("ui_screens", CLIENT | NOLOAD | NOSAVE);
 static ConVar ui_dump_cmd("ui_dump", CLIENT | NOLOAD | NOSAVE);
 static ConVar ui_assert_cmd("ui_assert", CLIENT | NOLOAD | NOSAVE);
+static ConVar ui_wait_cmd("ui_wait", CLIENT | NOLOAD | NOSAVE);
 static ConVar ui_prompt_cmd("ui_prompt", CLIENT | NOLOAD | NOSAVE);
 static ConVar debug_fake_online_cmd("debug_fake_online", CLIENT | NOLOAD | NOSAVE);
 static ConVar debug_fake_room_cmd("debug_fake_room", CLIENT | NOLOAD | NOSAVE);
@@ -145,7 +151,7 @@ void UIDebug::debugDumpElements(std::string_view screenName) {
     logRaw("==== END UI DUMP ====");
 }
 
-void UIDebug::debugAssert(std::string_view args) {
+UIDebug::Check UIDebug::check(std::string_view args) const {
     // ui_assert <exists|visible|hovered|active|screen_active> <name> <0|1>
     // ui_assert text <name> <expected>
     // ui_assert convar <name> <expected>
@@ -156,8 +162,10 @@ void UIDebug::debugAssert(std::string_view args) {
     // ui_assert sets <count>
     // ui_assert carousel <rows>
     // ui_assert play finished <count>
+    // ui_assert play state <none|waiting|paused|playing>
     // ui_assert skin samples <count>
     // ui_assert text_target <name|none>
+    // ui_assert <io busy|skin loading|stars calculating|installs pending|exports pending> <0|1>
     auto parts = SString::split(args, ' ');
     std::erase_if(parts, [](std::string_view p) { return p.empty(); });
 
@@ -170,8 +178,29 @@ void UIDebug::debugAssert(std::string_view args) {
         for(size_t pos = 0; (pos = expected.find("\\s", pos)) != std::string::npos; pos++)
             expected.replace(pos, 2, " ");
         const std::string_view actual = env->getClipBoardText();
-        logRaw("UITEST {} clipboard expected='{}' actual='{}'", actual == expected ? "OK" : "FAIL", expected, actual);
-        return;
+        return {actual == expected, fmt::format("clipboard expected='{}' actual='{}'", expected, actual)};
+    }
+
+    // background work, under way or not: ui_assert <what> <0|1>, mostly for ui_wait
+    static constexpr std::array<std::pair<std::string_view, bool (*)()>, 5> BUSY{{
+        // a file read or write (e.g. a config save)
+        {"io busy", [] { return io->isBusy(); }},
+        // a skin change (a change during the load of another one waits for it)
+        {"skin loading", [] { return osu->isSkinLoading(); }},
+        // star ratings, for the database or what imports left to do
+        {"stars calculating", [] { return BatchDiffCalc::active() || db->batch_diffcalc_pending; }},
+        // an import, a copy or a maps/ folder sync (e.g. after an editor save)
+        {"installs pending", [] { return osu->getBeatmapInstaller()->has_pending(); }},
+        {"exports pending", [] { return osu->getMapExports()->busy(); }},
+    }};
+    if(parts.size() >= 3) {
+        const std::string what = fmt::format("{} {}", SString::to_lower(parts[0]), parts[1]);
+        if(const auto it = Mc::ranges::find(BUSY, std::string_view{what}, &decltype(BUSY)::value_type::first);
+           it != BUSY.end()) {
+            const bool expected = Parsing::strto<int>(parts[2]) != 0;
+            const bool actual = it->second();
+            return {actual == expected, fmt::format("{} expected={:d} actual={:d}", what, expected, actual)};
+        }
     }
 
     if(parts.size() >= 3 && SString::to_lower(parts[0]) == "map"sv) {
@@ -193,28 +222,24 @@ void UIDebug::debugAssert(std::string_view args) {
         } else if(map && parts[1] == "setid"sv) {
             actual = fmt::to_string(map->getSetID());
         } else if(map) {
-            logRaw("UITEST FAIL map {} (unknown field, expected file|root|md5|offset|background|setid)", parts[1]);
-            return;
+            return {false,
+                    fmt::format("map {} (unknown field, expected file|root|md5|offset|background|setid)", parts[1])};
         }
-        logRaw("UITEST {} map {} expected='{}' actual='{}'", actual == expected ? "OK" : "FAIL", parts[1], expected,
-               actual);
-        return;
+        return {actual == expected, fmt::format("map {} expected='{}' actual='{}'", parts[1], expected, actual)};
     }
 
     if(parts.size() >= 2 && SString::to_lower(parts[0]) == "text_target"sv) {
         // what typed text goes to (the element the os text input is on for), none without one
         const auto *target = dynamic_cast<const CBaseUIElement *>(keyboard->getTextTarget());
         const std::string_view actual = target ? target->getName() : "none"sv;
-        logRaw("UITEST {} text_target expected={} actual={}", actual == parts[1] ? "OK" : "FAIL", parts[1], actual);
-        return;
+        return {actual == parts[1], fmt::format("text_target expected={} actual={}", parts[1], actual)};
     }
 
     if(parts.size() >= 2 && SString::to_lower(parts[0]) == "sets"sv) {
         // how many beatmapsets the database lists
         const auto expected = Parsing::strto<i32>(parts[1]);
         const auto actual = db->isFinished() ? (i32)db->getBeatmapSets().size() : -1;
-        logRaw("UITEST {} sets expected={} actual={}", actual == expected ? "OK" : "FAIL", expected, actual);
-        return;
+        return {actual == expected, fmt::format("sets expected={} actual={}", expected, actual)};
     }
 
     if(!parts.empty() && SString::to_lower(parts[0]) == "carousel"sv) {
@@ -242,8 +267,7 @@ void UIDebug::debugAssert(std::string_view args) {
                 }
             }
         }
-        logRaw("UITEST {} carousel expected='{}' actual='{}'", actual == expected ? "OK" : "FAIL", expected, actual);
-        return;
+        return {actual == expected, fmt::format("carousel expected='{}' actual='{}'", expected, actual)};
     }
 
     if(parts.size() >= 3 && SString::to_lower(parts[0]) == "play"sv && parts[1] == "finished"sv) {
@@ -251,8 +275,7 @@ void UIDebug::debugAssert(std::string_view args) {
         const GameplayJudge *judge = osu->getMapInterface()->getJudge();
         const auto expected = Parsing::strto<i32>(parts[2]);
         const auto actual = judge ? (i32)Mc::ranges::count(judge->getHitObjects().finished, u8{1}) : -1;
-        logRaw("UITEST {} play finished expected={} actual={}", actual == expected ? "OK" : "FAIL", expected, actual);
-        return;
+        return {actual == expected, fmt::format("play finished expected={} actual={}", expected, actual)};
     }
 
     if(parts.size() >= 4 && SString::to_lower(parts[0]) == "play"sv && parts[1] == "test_end"sv) {
@@ -261,9 +284,18 @@ void UIDebug::debugAssert(std::string_view args) {
         const auto min = Parsing::strto<i32>(parts[2]);
         const auto max = Parsing::strto<i32>(parts[3]);
         const i32 actual = osu->getMapInterface()->getTestEnd();
-        logRaw("UITEST {} play test_end expected={}..{} actual={}", actual >= min && actual <= max ? "OK" : "FAIL", min,
-               max, actual);
-        return;
+        return {actual >= min && actual <= max,
+                fmt::format("play test_end expected={}..{} actual={}", min, max, actual)};
+    }
+
+    if(parts.size() >= 3 && SString::to_lower(parts[0]) == "play"sv && parts[1] == "state"sv) {
+        // waiting: for the load or the lead-in (Escape quits instead of pausing then)
+        const BeatmapInterface *map = osu->getMapInterface();
+        const std::string_view actual = !osu->isInPlayMode() ? "none"sv
+                                        : map->isPaused()    ? "paused"sv
+                                        : map->isWaiting()   ? "waiting"sv
+                                                             : "playing"sv;
+        return {actual == parts[2], fmt::format("play state expected={} actual={}", parts[2], actual)};
     }
 
     if(parts.size() >= 3 && SString::to_lower(parts[0]) == "skin"sv && parts[1] == "samples"sv) {
@@ -271,32 +303,29 @@ void UIDebug::debugAssert(std::string_view args) {
         const Skin *skin = osu->getSkin();
         const auto expected = Parsing::strto<i32>(parts[2]);
         const auto actual = skin ? (i32)skin->getBeatmapSamples().size() : -1;
-        logRaw("UITEST {} skin samples expected={} actual={}", actual == expected ? "OK" : "FAIL", expected, actual);
-        return;
+        return {actual == expected, fmt::format("skin samples expected={} actual={}", expected, actual)};
     }
 
     if(parts.size() < 3) {
-        logRaw("UITEST FAIL ui_assert '{}' (usage: ui_assert <pred> <name> <0|1> | ui_assert mouse_at <x> <y> <tol>)",
-               args);
-        return;
+        return {false,
+                fmt::format("ui_assert '{}' (usage: ui_assert <pred> <name> <0|1> | ui_assert mouse_at <x> <y> <tol>)",
+                            args)};
     }
 
     const std::string pred = SString::to_lower(parts[0]);
 
     if(pred == "mouse_at"sv) {
         if(parts.size() < 4) {
-            logRaw("UITEST FAIL mouse_at '{}' (usage: ui_assert mouse_at <x> <y> <tol>)", args);
-            return;
+            return {false, fmt::format("mouse_at '{}' (usage: ui_assert mouse_at <x> <y> <tol>)", args)};
         }
         const auto x = Parsing::strto<float>(parts[1]);
         const auto y = Parsing::strto<float>(parts[2]);
         const auto tol = Parsing::strto<float>(parts[3]);
         const vec2 mp = mouse->getPos();
-        if(std::abs(mp.x - x) <= tol && std::abs(mp.y - y) <= tol)
-            logRaw("UITEST OK mouse_at ({}, {}) actual={}", x, y, mp);
-        else
-            logRaw("UITEST FAIL mouse_at expected=({}, {}) tol={} actual={}", x, y, tol, mp);
-        return;
+        if(std::abs(mp.x - x) <= tol && std::abs(mp.y - y) <= tol) {
+            return {true, fmt::format("mouse_at ({}, {}) actual={}", x, y, mp)};
+        }
+        return {false, fmt::format("mouse_at expected=({}, {}) tol={} actual={}", x, y, tol, mp)};
     }
 
     if(pred == "os_cursor"sv && parts[1] == "shape"sv) {
@@ -304,8 +333,7 @@ void UIDebug::debugAssert(std::string_view args) {
         static constexpr std::array<std::string_view, (uSz)CURSORTYPE::CURSORTYPE_MAX> SHAPES{
             "normal", "wait", "size_h", "size_v", "size_hv", "size_vh", "text"};
         const std::string_view actual = SHAPES[(uSz)env->getCursor()];
-        logRaw("UITEST {} os_cursor shape expected={} actual={}", actual == parts[2] ? "OK" : "FAIL", parts[2], actual);
-        return;
+        return {actual == parts[2], fmt::format("os_cursor shape expected={} actual={}", parts[2], actual)};
     }
 
     if(pred == "os_cursor"sv) {
@@ -317,24 +345,19 @@ void UIDebug::debugAssert(std::string_view args) {
         else if(parts[1] == "clipped"sv)
             actual = env->isCursorClipped();
         else {
-            logRaw("UITEST FAIL os_cursor {} (unknown state, expected visible|clipped|shape)", parts[1]);
-            return;
+            return {false, fmt::format("os_cursor {} (unknown state, expected visible|clipped|shape)", parts[1])};
         }
-        logRaw("UITEST {} os_cursor {} expected={:d} actual={:d}", actual == expected ? "OK" : "FAIL", parts[1],
-               expected, actual);
-        return;
+        return {actual == expected, fmt::format("os_cursor {} expected={:d} actual={:d}", parts[1], expected, actual)};
     }
 
     if(pred == "convar"sv) {
         ConVar *var = cvars().getConVarByName(parts[1]);
         if(!var) {
-            logRaw("UITEST FAIL convar {} (not found)", parts[1]);
-            return;
+            return {false, fmt::format("convar {} (not found)", parts[1])};
         }
         const auto &actualVal = var->getString();
-        logRaw("UITEST {} convar {} expected='{}' actual='{}'", actualVal == parts[2] ? "OK" : "FAIL", parts[1],
-               parts[2], actualVal);
-        return;
+        return {actualVal == parts[2],
+                fmt::format("convar {} expected='{}' actual='{}'", parts[1], parts[2], actualVal)};
     }
 
     const std::string lowerName = SString::to_lower(parts[1]);
@@ -343,13 +366,11 @@ void UIDebug::debugAssert(std::string_view args) {
     if(pred == "screen_active"sv) {
         UIScreen *screen = this->findScreenByName(lowerName);
         if(!screen) {
-            logRaw("UITEST FAIL screen_active {} (unknown screen)", parts[1]);
-            return;
+            return {false, fmt::format("screen_active {} (unknown screen)", parts[1])};
         }
         const bool actual = (screen == m_ui->active_screen);
-        logRaw("UITEST {} screen_active {} expected={:d} actual={:d}", actual == expected ? "OK" : "FAIL", parts[1],
-               expected, actual);
-        return;
+        return {actual == expected,
+                fmt::format("screen_active {} expected={:d} actual={:d}", parts[1], expected, actual)};
     }
 
     // screens can be addressed by table name, everything else by element name (case-sensitive)
@@ -368,14 +389,11 @@ void UIDebug::debugAssert(std::string_view args) {
 
     if(pred == "exists"sv) {
         const bool actual = (elem != nullptr);
-        logRaw("UITEST {} exists {} expected={:d} actual={:d}", actual == expected ? "OK" : "FAIL", parts[1], expected,
-               actual);
-        return;
+        return {actual == expected, fmt::format("exists {} expected={:d} actual={:d}", parts[1], expected, actual)};
     }
 
     if(!elem) {
-        logRaw("UITEST FAIL {} {} (element not found)", pred, parts[1]);
-        return;
+        return {false, fmt::format("{} {} (element not found)", pred, parts[1])};
     }
 
     if(pred == "text"sv) {
@@ -394,20 +412,17 @@ void UIDebug::debugAssert(std::string_view args) {
         } else if(auto *button = dynamic_cast<CBaseUIButton *>(elem)) {
             actualText = button->getText();
         } else {
-            logRaw("UITEST FAIL text {} (not a textbox, a label, a button or a search)", parts[1]);
-            return;
+            return {false, fmt::format("text {} (not a textbox, a label, a button or a search)", parts[1])};
         }
-        logRaw("UITEST {} text {} expected='{}' actual='{}'", actualText == expected ? "OK" : "FAIL", parts[1],
-               expected, actualText);
-        return;
+        return {actualText == expected,
+                fmt::format("text {} expected='{}' actual='{}'", parts[1], expected, actualText)};
     }
 
     if(pred == "rows"sv || pred == "selected"sv || pred == "cell"sv) {
         // ui_assert rows|selected <name> <count>, ui_assert cell <name> <row> <column> <expected>
         const auto *list = dynamic_cast<CBaseUIList *>(elem);
         if(!list) {
-            logRaw("UITEST FAIL {} {} (not a list)", pred, parts[1]);
-            return;
+            return {false, fmt::format("{} {} (not a list)", pred, parts[1])};
         }
         if(pred == "cell"sv) {
             const uSz row = Parsing::strto<uSz>(parts[2]);
@@ -417,15 +432,12 @@ void UIDebug::debugAssert(std::string_view args) {
                 parts.size() > 4 ? args.substr(parts[4].data() - args.data()) : std::string_view{};
             const std::string actualText =
                 row < list->getModel().getRowCount() ? list->getModel().getCellText(row, column) : "(no such row)";
-            logRaw("UITEST {} cell {} {} {} expected='{}' actual='{}'", actualText == wanted ? "OK" : "FAIL", parts[1],
-                   row, column, wanted, actualText);
-            return;
+            return {actualText == wanted,
+                    fmt::format("cell {} {} {} expected='{}' actual='{}'", parts[1], row, column, wanted, actualText)};
         }
         const uSz wanted = Parsing::strto<uSz>(parts[2]);
         const uSz actualCount = pred == "rows"sv ? list->getModel().getRowCount() : list->getSelection().size();
-        logRaw("UITEST {} {} {} expected={} actual={}", actualCount == wanted ? "OK" : "FAIL", pred, parts[1], wanted,
-               actualCount);
-        return;
+        return {actualCount == wanted, fmt::format("{} {} expected={} actual={}", pred, parts[1], wanted, actualCount)};
     }
 
     bool actual{};
@@ -442,12 +454,34 @@ void UIDebug::debugAssert(std::string_view args) {
     else if(const auto *button = dynamic_cast<CBaseUIStyledButton *>(elem); pred == "checked"sv && button)
         actual = button->isChecked();
     else {
-        logRaw("UITEST FAIL {} {} (unknown predicate)", pred, parts[1]);
-        return;
+        return {false, fmt::format("{} {} (unknown predicate)", pred, parts[1])};
     }
 
-    logRaw("UITEST {} {} {} expected={:d} actual={:d}", actual == expected ? "OK" : "FAIL", pred, parts[1], expected,
-           actual);
+    return {actual == expected, fmt::format("{} {} expected={:d} actual={:d}", pred, parts[1], expected, actual)};
+}
+
+void UIDebug::debugAssert(std::string_view args) {
+    const auto [ok, what] = this->check(args);
+    logRaw("UITEST {} {}", ok ? "OK" : "FAIL", what);
+}
+
+void UIDebug::debugWait(std::string_view args) {
+    // ui_wait <what ui_assert takes>: the script goes on once it holds, for what happens at a time the script can't
+    // know (async loads, the music clock). it fails after 30 s of wall-clock time
+    const auto [ok, what] = this->check(args);
+    Mc::ConsoleReader *reader = engine->getConsoleReader();
+    if(ok || !reader) {
+        logRaw("UITEST {} wait {}", ok ? "OK" : "FAIL", what);
+        return;
+    }
+    m_wait = reader->holdUntil(
+        [this, args = std::string{args}](bool expired) {
+            const Check now = this->check(args);
+            if(now.ok || expired)
+                logRaw("UITEST {} wait {}{}", now.ok ? "OK" : "FAIL", now.what, now.ok ? "" : " (timed out)");
+            return now.ok;
+        },
+        30.);
 }
 
 void UIDebug::debugPrompt(std::string_view msg) {
@@ -518,6 +552,7 @@ UIDebug::UIDebug(UI *ui_parent) : m_ui(ui_parent) {
     cv::ui_screens_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugDumpScreens>(this));
     cv::ui_dump_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugDumpElements>(this));
     cv::ui_assert_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugAssert>(this));
+    cv::ui_wait_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugWait>(this));
     cv::ui_prompt_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugPrompt>(this));
     cv::debug_fake_online_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugFakeOnline>(this));
     cv::debug_fake_room_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugFakeRoom>(this));
@@ -532,6 +567,7 @@ UIDebug::~UIDebug() {
     cv::ui_screens_cmd.removeAllCallbacks();
     cv::ui_dump_cmd.removeAllCallbacks();
     cv::ui_assert_cmd.removeAllCallbacks();
+    cv::ui_wait_cmd.removeAllCallbacks();
     cv::ui_prompt_cmd.removeAllCallbacks();
     cv::debug_fake_online_cmd.removeAllCallbacks();
     cv::debug_fake_room_cmd.removeAllCallbacks();

@@ -4008,7 +4008,8 @@ void OptionsOverlayImpl::onSliderChangeLetterboxingOffset(CBaseUISlider *slider)
 }
 
 void OptionsOverlayImpl::onSliderChangeUIScale(CBaseUISlider *slider) {
-    this->bUIScaleChangeScheduled = true;
+    // a forced value only shows on the (locked) slider: written later, it would become the client's own
+    if(cv::ui_scale.getMaster() == CvarEditor::CLIENT) this->bUIScaleChangeScheduled = true;
 
     OptionsElement *element = nullptr;
     if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {

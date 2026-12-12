@@ -838,6 +838,7 @@ std::string Environment::encodeStringToURI(std::string_view unencodedString) noe
 }
 
 std::string_view Environment::getClipBoardText() {
+    if(m_bHeadless) return m_sCurrClipboardText;
     if(std::unique_ptr<char[], decltype(&SDL_free)> newClip{SDL_GetClipboardText(), &SDL_free};
        newClip && newClip[0] != '\0') {
         m_sCurrClipboardText = newClip.get();
@@ -847,7 +848,7 @@ std::string_view Environment::getClipBoardText() {
 
 void Environment::setClipBoardText(std::string text) {
     m_sCurrClipboardText = std::move(text);
-    SDL_SetClipboardText(m_sCurrClipboardText.c_str());
+    if(!m_bHeadless) SDL_SetClipboardText(m_sCurrClipboardText.c_str());
 }
 
 std::string Environment::getPrimarySelectionText() {
@@ -902,6 +903,7 @@ struct ClipboardImageState final {
 }  // namespace
 
 bool Environment::setClipBoardImage(std::vector<u8> pngData) {
+    if(m_bHeadless) return true;
     // cleanup is handled by SDL internally
     return ClipboardImageState::setClipboardData(std::move(pngData));
 }

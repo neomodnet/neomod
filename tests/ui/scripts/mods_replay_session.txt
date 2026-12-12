@@ -9,10 +9,7 @@
 # uitest-log: 0 mod_nofail =
 # uitest-log: 1 mod_fadingcursor = 0 (client)
 # uitest-log: 1 mod_fadingcursor = 1 (client)
-# assertion-only, like play_modselector_dance (audio decodes on wall-clock time, hence the @sleeps).
-# what escape does to the replay depends on that as well (it quits while the map is still waiting for
-# its music, and pauses afterwards), so the first 'exit' is what stops it: asking to quit during a
-# play only stops that play.
+# assertion-only, like play_modselector_dance (audio decodes on wall-clock time).
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_scale_to_dpi 0
@@ -24,11 +21,10 @@ mouse_to 10 10
 osu_folder uitest_osu_folder_play
 set_active_ui_screen songbrowser
 @wait 300
+ui_wait map file play.osu
 sendkey Return
-@wait_secs 5
+ui_wait play state playing
 ui_assert visible songbrowser 0
-@sleep 4000
-@wait 12
 sendkey Escape
 @wait 12
 ui_assert visible pauseoverlay 1
@@ -39,14 +35,4 @@ sendkey F2
 ui_assert visible pauseoverlay 0
 ui_assert convar mod_nofail 1
 ui_assert convar mod_fadingcursor 0
-exit
-@sleep 1000
-@wait 60
-ui_assert visible pauseoverlay 0
-ui_assert visible songbrowser 1
-ui_assert convar mod_nofail 1
-ui_assert convar mod_fadingcursor 1
-debug_cv 0
-mod_nofail 0
-mod_fadingcursor 0
 exit

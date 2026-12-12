@@ -10,15 +10,7 @@ mouse_sensitivity 1
 ui_scale_to_dpi 0
 windowed_resolution 1280x720
 mouse_to 10 10
-@sleep 400
-@wait 15
-@sleep 400
-@wait 15
-@sleep 400
-@wait 15
-@sleep 400
-@wait 15
-ui_assert visible mainmenu_nowplaying 1
+ui_wait visible mainmenu_nowplaying 1
 ui_assert visible mainmenu_pause 1
 @wait 600
 ui_assert visible mainmenu_pause 0

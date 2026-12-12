@@ -1,6 +1,5 @@
 # a save while a step can be redone keeps it: two bookmarks, the second undone, Ctrl+S writes the first (with the editor
 # settings, which are no step), Ctrl+Y brings the second back
-# uitest-datadir: fresh
 # uitest-maps: uitest editor set|-1|2
 # uitest-log: 1 [BeatmapInstaller] maps/uitest editor set: updated (+1 -1)
 options_save_on_back 0
@@ -54,7 +53,7 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait installs pending 0
 ui_assert text editor_title UITest - UITest uitest editor set [diff 02]
 sendkey 224 down
 sendkey Y

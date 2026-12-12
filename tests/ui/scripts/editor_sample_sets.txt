@@ -3,7 +3,6 @@
 # steps, a cell picked says what it has and is heard (without a file the skin sample, a looping one for a while), a
 # sound file dropped on the game becomes the sample for the picked cell, under its name, and Delete File deletes it; the
 # skin has them at once. with the sample chooser open, a dropped file is added to it and picked
-# uitest-datadir: fresh
 # uitest-copy: uitest_osu_folder_play/Songs/play set/silence.wav|maps/uitest samples/silence.wav
 # uitest-copy: uitest_osu_folder_play/Songs/play set/silence.wav|maps/uitest samples/kick.wav
 # uitest-copy: uitest_osu_folder_play/Songs/play set/silence.wav|maps/uitest samples/Snare.ogg

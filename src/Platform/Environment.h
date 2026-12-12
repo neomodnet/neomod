@@ -201,7 +201,7 @@ class Environment {
     // URL-encodes a string, but keeps slashes intact (for file:/// URIs)
     [[nodiscard]] static std::string encodeStringToURI(std::string_view unencodedString) noexcept;
 
-    // clipboard
+    // clipboard. a headless run keeps it to itself: it never reads or overwrites the system clipboard
     [[nodiscard]] std::string_view getClipBoardText();
     void setClipBoardText(std::string text);
     // the text selected last, which a middle click pastes (X11/Wayland; other systems only keep it within the app)

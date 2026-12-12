@@ -1,7 +1,6 @@
 # Ctrl+Z and Ctrl+Y take a step back and do it again exactly: a save after undoing writes nothing, after redoing it writes
 # what was done. Revert to Saved (from the File menu) is a step too: saved right after, nothing is written; undone,
 # the change is back and a save writes it.
-# uitest-datadir: fresh
 # uitest-maps: uitest editor set|-1|2
 # uitest-log: 2 [BeatmapInstaller] maps/uitest editor set: updated (+1 -1)
 options_save_on_back 0
@@ -40,15 +39,13 @@ sendkey Z
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
-ui_assert map md5 7dacd9315e9b7357df9e6d0d39be3acd
+ui_wait map md5 7dacd9315e9b7357df9e6d0d39be3acd
 sendkey 224 down
 sendkey Y
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
-ui_assert map md5 c1216e95014aa8ab5b9492a3832213b6
+ui_wait map md5 c1216e95014aa8ab5b9492a3832213b6
 sendkey Right
 @wait 3
 sendkey 224 down
@@ -72,12 +69,11 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
-ui_assert map md5 c1216e95014aa8ab5b9492a3832213b6
+ui_wait map md5 c1216e95014aa8ab5b9492a3832213b6
 sendkey 224 down
 sendkey Z
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait installs pending 0
 exit

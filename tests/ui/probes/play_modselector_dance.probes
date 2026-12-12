@@ -1,5 +1,3 @@
-# phase-3 draw-restructure pin (1280x720, active gameplay): the gameplay composite + HUD must
-# draw under the P3.1 drawLayerRange segmentation. probes the K1 key-counter green bar (right
-# edge, away from the time-dependent playfield circles, so it is stable regardless of the
-# async-audio-load frame timing the rest of the play state depends on).
-0.968 0.46 48c848 8
+# 1280x720, active gameplay: the gameplay composite and the HUD draw. probes the green segment of the hit error bar
+# (bottom center), away from the playfield circles, whose positions depend on when the music started.
+0.4617 0.9847 57e313 8

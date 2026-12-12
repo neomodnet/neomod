@@ -1701,6 +1701,10 @@ msgstr "Восстановление последней сессии редак�
 msgid "{} spectators"
 msgstr "Зрителей: {}"
 
+#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Local"
+msgstr "Локальный"
+
 #. TRANSLATORS: multiplayer scoreboard tag for a player who left the match
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -1712,10 +1716,6 @@ msgstr "{} [вышел]"
 #, c++-format
 msgid "{} [skip]"
 msgstr "{} [пропуск]"
-
-#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Local"
-msgstr "Локальный"
 
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -4590,45 +4590,6 @@ msgid "Local beatmap offset set to {:d} ms"
 msgstr "Локальное смещение карты: {:d} мс"
 
 #: src/App/Neomod/Osu.cpp
-msgid "Error: Couldn't grab a screenshot :("
-msgstr "Ошибка: Не удалось сделать скриншот :("
-
-#: src/App/Neomod/Osu.cpp
-msgid "Can't upload screenshot: not logged in."
-msgstr "Не удалось загрузить скриншот: вы не вошли в систему."
-
-#: src/App/Neomod/Osu.cpp
-msgid "Uploading screenshot"
-msgstr "Загрузка скриншота"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot upload failed: {}"
-msgstr "Не удалось загрузить скриншот: {}"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot uploaded, link copied to clipboard (click to open)"
-msgstr "Скриншот загружен, ссылка скопирована в буфер обмена (нажмите, чтобы открыть)"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot copied to clipboard (click to open in a new tab)"
-msgstr "Скриншот скопирован в буфер обмена (нажмите, чтобы открыть в новой вкладке)"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot taken (click to open in a new tab)"
-msgstr "Скриншот сделан (нажмите, чтобы открыть в новой вкладке)"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot copied to clipboard and saved to {:s}"
-msgstr "Скриншот скопирован в буфер обмена и сохранён в {:s}"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot saved to {:s}"
-msgstr "Скриншот сохранён в {:s}"
-
-#: src/App/Neomod/Osu.cpp
 #, c++-format
 msgid "Skin exported to {:s}"
 msgstr "Скин экспортирован в {:s}"
@@ -5029,6 +4990,45 @@ msgstr "Новый пароль:"
 #: src/App/Neomod/RoomScreen.cpp
 msgid "Score V1"
 msgstr "Score V1"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Error: Couldn't grab a screenshot :("
+msgstr "Ошибка: Не удалось сделать скриншот :("
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Can't upload screenshot: not logged in."
+msgstr "Не удалось загрузить скриншот: вы не вошли в систему."
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Uploading screenshot"
+msgstr "Загрузка скриншота"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot upload failed: {}"
+msgstr "Не удалось загрузить скриншот: {}"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot uploaded, link copied to clipboard (click to open)"
+msgstr "Скриншот загружен, ссылка скопирована в буфер обмена (нажмите, чтобы открыть)"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot copied to clipboard (click to open in a new tab)"
+msgstr "Скриншот скопирован в буфер обмена (нажмите, чтобы открыть в новой вкладке)"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot taken (click to open in a new tab)"
+msgstr "Скриншот сделан (нажмите, чтобы открыть в новой вкладке)"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot copied to clipboard and saved to {:s}"
+msgstr "Скриншот скопирован в буфер обмена и сохранён в {:s}"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot saved to {:s}"
+msgstr "Скриншот сохранён в {:s}"
 
 #: src/App/Neomod/SongBrowser/BottomBar.cpp
 #, c++-format

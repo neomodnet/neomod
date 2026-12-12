@@ -1,4 +1,3 @@
-# uitest-datadir: fresh
 # the played map's settings panel (MapSettingsOverlay), on the playable fixture (see play_modselector_dance):
 #  - a fresh play shows it while loading and its lead-in waits while the cursor is over it, at the start of the lead-in
 #    (the screenshot's probe: the first circle isn't out yet)
@@ -7,7 +6,7 @@
 #  - while a continue waits for its click nothing of it is out, but the bottom edge opens it: a click on the panel
 #    doesn't continue, and a click on the continue point always does (here the point is on the panel's bottom row,
 #    which steps aside once the cursor is on the point)
-# assertion-only: play-start timing is wall-clock (the lead-in too, hence the @sleep before pausing)
+# assertion-only: play-start timing is wall-clock (the @sleep gives the load the time to finish under the cursor)
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_scale_to_dpi 0
@@ -22,6 +21,7 @@ debug_chat_message #osu 0 hello
 osu_folder uitest_osu_folder_play
 set_active_ui_screen songbrowser
 @wait 300
+ui_wait map file play.osu
 ui_assert convar draw_storyboard 1
 sendkey Return
 @wait 3
@@ -43,7 +43,7 @@ ui_assert convar draw_storyboard 0
 ui_assert visible mapsettings_draw_storyboard_reset 1
 mouse_to 640 300
 @wait 120
-@sleep 2500
+ui_wait play state playing
 @wait 30
 ui_assert visible mapsettingsoverlay 0
 ui_assert visible songbrowser 0

@@ -1,7 +1,6 @@
 # Ctrl+B adds a bookmark (an unsaved change, the title says), Ctrl+S writes the file (the bookmark and the editor
 # settings in a new [Editor] section) and the song browser takes the new version (its md5), which the game selection
 # follows; a second Ctrl+S has nothing to write.
-# uitest-datadir: fresh
 # uitest-maps: uitest editor set|-1|2
 # uitest-log: 1 [BeatmapInstaller] maps/uitest editor set: updated (+1 -1)
 options_save_on_back 0
@@ -47,14 +46,12 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait map md5 c1216e95014aa8ab5b9492a3832213b6
 ui_assert text editor_title UITest - UITest uitest editor set [diff 02]
 ui_assert map file diff02.osu
-ui_assert map md5 c1216e95014aa8ab5b9492a3832213b6
 sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
-ui_assert map md5 c1216e95014aa8ab5b9492a3832213b6
+ui_wait map md5 c1216e95014aa8ab5b9492a3832213b6
 exit

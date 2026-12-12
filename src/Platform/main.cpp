@@ -38,6 +38,9 @@
 #ifndef MCENGINE_PLATFORM_WINDOWS
 #include <langinfo.h>
 #endif
+#ifdef MCENGINE_PLATFORM_MACOS
+#include "MacOS.h"
+#endif
 
 #ifdef MCENGINE_PLATFORM_WASM
 #include <emscripten/emscripten.h>
@@ -250,7 +253,7 @@ MAIN_FUNC /* int argc, char *argv[] */
         CrashHandler::init();
     }
 
-#if defined(_WIN32)
+#if defined(MCENGINE_PLATFORM_WINDOWS)
     {
         constexpr int CS_BYTEALIGNCLIENT_ = 0x1000;
         constexpr int CS_BYTEALIGNWINDOW_ = 0x2000;
@@ -278,7 +281,7 @@ MAIN_FUNC /* int argc, char *argv[] */
     SDL_SetHintWithPriority(SDL_HINT_VIDEO_DOUBLE_BUFFER, "1", SDL_HINT_NORMAL);
     SDL_SetHintWithPriority(SDL_HINT_INVALID_PARAM_CHECKS, Env::cfg(BUILD::DEBUG) ? "2" : "1", SDL_HINT_NORMAL);
 
-#if defined(_WIN32)
+#if defined(MCENGINE_PLATFORM_WINDOWS)
     // this hint needs to be set before SDL_Init
     if(!Mc::Startup::get().highDPI) {
         // it's not even defined anywhere...
@@ -286,8 +289,8 @@ MAIN_FUNC /* int argc, char *argv[] */
     }
 #endif
 
-    // use IOHID mouse input on macOS
-    SDL_SetHintWithPriority("SDL_MAC_MOUSE_RAW_HID", "1", SDL_HINT_NORMAL);
+    // use IOHID mouse input on macOS (not headless: its input is injected, and opening the HID devices is slow)
+    if(!headless) SDL_SetHintWithPriority("SDL_MAC_MOUSE_RAW_HID", "1", SDL_HINT_NORMAL);
 
     // text fields draw the IME composition themselves, the os draws the candidate list (read at window creation on x11)
     SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_NORMAL);
@@ -310,6 +313,11 @@ MAIN_FUNC /* int argc, char *argv[] */
         // nothing could show a file dialog: one asked for answers at once with nothing chosen (no driver of that name),
         // instead of a panel nobody sees that never answers (macOS)
         SDL_SetHintWithPriority(SDL_HINT_FILE_DIALOG_DRIVER, "none", SDL_HINT_NORMAL);
+#ifdef MCENGINE_PLATFORM_MACOS
+        // no dock icon (the bundle would make it a regular app), which SDL then leaves as it is
+        Mc::MacOS::startAsUIElement();
+        SDL_SetHintWithPriority(SDL_HINT_MAC_BACKGROUND_APP, "1", SDL_HINT_NORMAL);
+#endif
         if(Env::cfg(OS::WASM) || !has_arg(REND_HEADLESS_AUDIO)) {
             // silence audio output in headless unless -headless-audio is passed
             // (or we are running in headless WASM, since node.js doesn't have audio)

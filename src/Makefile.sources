@@ -373,6 +373,7 @@ neomod_SOURCES = \
 	src/Platform/Environment.cpp \
 	src/Platform/GPUDriverConfigurator.cpp \
 	src/Platform/LaunchArgs.cpp \
+	src/Platform/MacOS/MacOS.cpp \
 	src/Platform/Paths.cpp \
 	src/Platform/RuntimePlatform.cpp \
 	src/Platform/SingleInstance.cpp \

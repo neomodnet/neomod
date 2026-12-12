@@ -13,14 +13,12 @@ mouse_to 10 10
 osu_folder uitest_osu_folder_play
 set_active_ui_screen songbrowser
 @wait 300
+ui_wait map file play.osu
 ui_assert text_target songbrowser_search
 sendkey Return
-@wait_secs 5
+ui_wait play state playing
 ui_assert visible songbrowser 0
 ui_assert text_target none
-# past the lead-in, where Escape pauses instead of quitting
-@sleep 4000
-@wait 30
 sendkey Escape
 @wait 10
 ui_assert visible pauseoverlay 1

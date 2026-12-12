@@ -1,7 +1,6 @@
 # breaks follow the objects: J moves a circle a beat earlier and opens a gap of 5 s, which gets a break (and the
 # object after it a new combo); saved. undone, the break goes with it; a right-click on the timeline inside the break in
 # a smaller gap removes it; saved.
-# uitest-datadir: fresh
 # uitest-file: maps/uitest breaks/breaks.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:UITest breaks|Artist:UITest|Creator:uitest|Version:breaks|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[Events]|//Break Periods|2,8200,9800||[TimingPoints]|0,500,4,2,0,100,1,0||[HitObjects]|64,64,1000,5,0,0:0:0:0:|448,64,2000,1,0,0:0:0:0:|448,320,3000,1,0,0:0:0:0:|64,320,3500,1,0,0:0:0:0:|256,192,8000,1,0,0:0:0:0:|256,100,11000,5,0,0:0:0:0:
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -39,8 +38,7 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
-ui_assert map md5 69736fa5ce83eaf1b31de4585a0a89d2
+ui_wait map md5 69736fa5ce83eaf1b31de4585a0a89d2
 sendkey 224 down
 sendkey Z
 sendkey 224 up
@@ -68,6 +66,5 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
-ui_assert map md5 d3dc3e12ef4421cb8d184565ca9e952b
+ui_wait map md5 d3dc3e12ef4421cb8d184565ca9e952b
 exit

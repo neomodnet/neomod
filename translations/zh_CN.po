@@ -1699,6 +1699,10 @@ msgstr "恢复上次的编辑器会话导致游戏崩溃，因此编辑器已开
 msgid "{} spectators"
 msgstr "{} 名观众"
 
+#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Local"
+msgstr "本地"
+
 #. TRANSLATORS: multiplayer scoreboard tag for a player who left the match
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -1710,10 +1714,6 @@ msgstr "{} [已退出]"
 #, c++-format
 msgid "{} [skip]"
 msgstr "{} [跳过]"
-
-#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Local"
-msgstr "本地"
 
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -4588,45 +4588,6 @@ msgid "Local beatmap offset set to {:d} ms"
 msgstr "本地谱面偏移已设为 {:d} ms"
 
 #: src/App/Neomod/Osu.cpp
-msgid "Error: Couldn't grab a screenshot :("
-msgstr "错误：无法截图 :("
-
-#: src/App/Neomod/Osu.cpp
-msgid "Can't upload screenshot: not logged in."
-msgstr "无法上传截图：未登录。"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Uploading screenshot"
-msgstr "正在上传截图"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot upload failed: {}"
-msgstr "截图上传失败：{}"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot uploaded, link copied to clipboard (click to open)"
-msgstr "截图已上传，链接已复制到剪贴板（点击打开）"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot copied to clipboard (click to open in a new tab)"
-msgstr "截图已复制到剪贴板（点击在新标签页中打开）"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot taken (click to open in a new tab)"
-msgstr "已截图（点击在新标签页中打开）"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot copied to clipboard and saved to {:s}"
-msgstr "截图已复制到剪贴板并保存到 {:s}"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot saved to {:s}"
-msgstr "截图已保存到 {:s}"
-
-#: src/App/Neomod/Osu.cpp
 #, c++-format
 msgid "Skin exported to {:s}"
 msgstr "皮肤已导出到 {:s}"
@@ -5027,6 +4988,45 @@ msgstr "新密码："
 #: src/App/Neomod/RoomScreen.cpp
 msgid "Score V1"
 msgstr "Score V1"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Error: Couldn't grab a screenshot :("
+msgstr "错误：无法截图 :("
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Can't upload screenshot: not logged in."
+msgstr "无法上传截图：未登录。"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Uploading screenshot"
+msgstr "正在上传截图"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot upload failed: {}"
+msgstr "截图上传失败：{}"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot uploaded, link copied to clipboard (click to open)"
+msgstr "截图已上传，链接已复制到剪贴板（点击打开）"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot copied to clipboard (click to open in a new tab)"
+msgstr "截图已复制到剪贴板（点击在新标签页中打开）"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot taken (click to open in a new tab)"
+msgstr "已截图（点击在新标签页中打开）"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot copied to clipboard and saved to {:s}"
+msgstr "截图已复制到剪贴板并保存到 {:s}"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot saved to {:s}"
+msgstr "截图已保存到 {:s}"
 
 #: src/App/Neomod/SongBrowser/BottomBar.cpp
 #, c++-format

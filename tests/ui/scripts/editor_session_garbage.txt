@@ -1,6 +1,5 @@
 # a session the editor can't read (garbage, which also stands for one from a newer version: its first
 # byte isn't the version this build writes) starts a fresh one.
-# uitest-datadir: fresh
 # uitest-file: editor/session|garbage
 # uitest-log: 1 editor session: 0 map(s), none open
 options_save_on_back 0

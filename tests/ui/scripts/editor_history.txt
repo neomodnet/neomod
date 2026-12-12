@@ -1,7 +1,6 @@
 # every save is kept as a version: after two saves (one circle deleted, then the rest) the History tab lists three,
 # the latest first: the two saves and the map as it was before the first. the oldest one selected is compared with
 # the map now, Restore This Version makes the map that again (all seven objects, unsaved), and undo takes it back.
-# uitest-datadir: fresh
 # uitest-file: maps/uitest compose/compose.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:UITest compose|Artist:UITest|Creator:uitest|Version:compose|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|0,500,4,2,0,100,1,0||[HitObjects]|64,64,1000,5,0,0:0:0:0:|448,64,1500,1,2,0:0:0:0:|448,320,2000,1,0,0:0:0:0:|64,320,2500,1,0,0:0:0:0:|100,192,3000,6,0,L\x7c400:192,1,280|256,192,5000,12,0,6000,0:0:0:0:|256,100,7000,1,0,0:0:0:0:
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -33,7 +32,7 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait installs pending 0
 ui_assert text editor_title UITest - UITest compose [compose]
 sendkey 224 down
 sendkey A
@@ -45,7 +44,7 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait installs pending 0
 ui_assert text editor_title UITest - UITest compose [compose]
 mouse_to 334 22
 @wait 3

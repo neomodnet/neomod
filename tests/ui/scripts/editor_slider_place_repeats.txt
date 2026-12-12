@@ -1,6 +1,5 @@
 # repeats while placing a slider: the wheel taken four ticks on (half a beat, at 1/4) gives the slider being placed, two
 # ticks long, the two spans that end there. saved, the slider is in the file with them.
-# uitest-datadir: fresh
 # uitest-file: maps/uitest slider/slider.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:UITest slider|Artist:UITest|Creator:uitest|Version:slider|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|0,500,4,2,0,100,1,0||[HitObjects]|64,64,1000,5,0,0:0:0:0:|448,320,2000,1,0,0:0:0:0:|256,192,6000,1,0,0:0:0:0:
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -78,6 +77,5 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
-ui_assert map md5 83d1ca1923b906f8dd6dcb9c9f173eaa
+ui_wait map md5 83d1ca1923b906f8dd6dcb9c9f173eaa
 exit

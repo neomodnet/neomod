@@ -2,7 +2,6 @@
 # while the field has the focus, Tab goes on to the next field that can be typed in, Escape takes back what was typed
 # there), a difficulty value dragged and one typed, a toggle. undone they're as they were; saved, the file has them. a
 # map without combo colours gets the skin colours to change, a row each, which its x takes away
-# uitest-datadir: fresh
 # uitest-maps: uitest editor set|-1|2
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -53,9 +52,8 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait map md5 c89ffdcd45ad00d736c8bb62453b2d9d
 ui_assert focused editor_setup_title 1
-ui_assert map md5 c89ffdcd45ad00d736c8bb62453b2d9d
 ui_assert text editor_setup_title_romanised New Title
 ui_assert enabled editor_setup_title_romanised 0
 ui_assert text editor_title UITest - New Title [diff 02]
@@ -116,9 +114,8 @@ sendkey Y
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
+ui_wait map md5 caf38420c5cd51db48714c399f1aadf8
 ui_assert checked editor_setup_widescreen 1
-ui_assert map md5 caf38420c5cd51db48714c399f1aadf8
 ui_assert visible editor_setup_colour_row_1 0
 mouse_to 1120 182
 @wait 2

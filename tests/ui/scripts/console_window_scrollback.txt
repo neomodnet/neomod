@@ -115,7 +115,7 @@ echo scrollback_line_97
 echo scrollback_line_98
 echo scrollback_line_99
 echo scrollback_line_100
-@sleep 700
+@flush_log
 @wait 5
 take_screenshot screenshots/uitest_console_window_scrollback_bottom.png
 @wait 3

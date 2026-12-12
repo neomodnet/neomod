@@ -2,7 +2,6 @@
 # opens the map at the first object from the time with the objects for the combo numbers selected (here the circle with
 # a whistle). Edit, Copy Link to This Time (the last menu row) copies the link for the selection; a link given while the
 # editor shows the map only goes to its time
-# uitest-datadir: fresh
 # uitest-args: neomod://edit/0e4b05479a56e3fe8274faa754984cc3/00:00:900/2
 # uitest-file: cfg/osu.cfg|osu_folder uitest_osu_folder
 # uitest-file: maps/uitest compose/compose.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:UITest compose|Artist:UITest|Creator:uitest|Version:compose|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|0,500,4,2,0,100,1,0||[HitObjects]|64,64,1000,5,0,0:0:0:0:|448,64,1500,1,2,0:0:0:0:|448,320,2000,1,0,0:0:0:0:|64,320,2500,1,0,0:0:0:0:|100,192,3000,6,0,L\x7c400:192,1,280|256,192,5000,12,0,6000,0:0:0:0:|256,100,7000,1,0,0:0:0:0:

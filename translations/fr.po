@@ -1697,6 +1697,10 @@ msgstr "La restauration de la dernière session de l'éditeur a fait planter le 
 msgid "{} spectators"
 msgstr "{} spectateurs"
 
+#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Local"
+msgstr "Local"
+
 #. TRANSLATORS: multiplayer scoreboard tag for a player who left the match
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -1708,10 +1712,6 @@ msgstr "{} [parti]"
 #, c++-format
 msgid "{} [skip]"
 msgstr "{} [passé]"
-
-#: src/App/Neomod/HUD.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Local"
-msgstr "Local"
 
 #: src/App/Neomod/HUD.cpp
 #, c++-format
@@ -4586,45 +4586,6 @@ msgid "Local beatmap offset set to {:d} ms"
 msgstr "Décalage local de la beatmap réglé à {:d} ms"
 
 #: src/App/Neomod/Osu.cpp
-msgid "Error: Couldn't grab a screenshot :("
-msgstr "Erreur : Impossible de prendre une capture d'écran :("
-
-#: src/App/Neomod/Osu.cpp
-msgid "Can't upload screenshot: not logged in."
-msgstr "Impossible d'envoyer la capture d'écran : non connecté."
-
-#: src/App/Neomod/Osu.cpp
-msgid "Uploading screenshot"
-msgstr "Envoi de la capture d'écran"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot upload failed: {}"
-msgstr "Échec de l'envoi de la capture d'écran : {}"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot uploaded, link copied to clipboard (click to open)"
-msgstr "Capture d'écran envoyée, lien copié dans le presse-papiers (cliquez pour l'ouvrir)"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot copied to clipboard (click to open in a new tab)"
-msgstr "Capture d'écran copiée dans le presse-papiers (cliquez pour l'ouvrir dans un nouvel onglet)"
-
-#: src/App/Neomod/Osu.cpp
-msgid "Screenshot taken (click to open in a new tab)"
-msgstr "Capture d'écran prise (cliquez pour l'ouvrir dans un nouvel onglet)"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot copied to clipboard and saved to {:s}"
-msgstr "Capture d'écran copiée dans le presse-papiers et enregistrée dans {:s}"
-
-#: src/App/Neomod/Osu.cpp
-#, c++-format
-msgid "Screenshot saved to {:s}"
-msgstr "Capture d'écran enregistrée dans {:s}"
-
-#: src/App/Neomod/Osu.cpp
 #, c++-format
 msgid "Skin exported to {:s}"
 msgstr "Skin exporté vers {:s}"
@@ -5025,6 +4986,45 @@ msgstr "Nouveau mot de passe :"
 #: src/App/Neomod/RoomScreen.cpp
 msgid "Score V1"
 msgstr "Score V1"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Error: Couldn't grab a screenshot :("
+msgstr "Erreur : Impossible de prendre une capture d'écran :("
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Can't upload screenshot: not logged in."
+msgstr "Impossible d'envoyer la capture d'écran : non connecté."
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Uploading screenshot"
+msgstr "Envoi de la capture d'écran"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot upload failed: {}"
+msgstr "Échec de l'envoi de la capture d'écran : {}"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot uploaded, link copied to clipboard (click to open)"
+msgstr "Capture d'écran envoyée, lien copié dans le presse-papiers (cliquez pour l'ouvrir)"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot copied to clipboard (click to open in a new tab)"
+msgstr "Capture d'écran copiée dans le presse-papiers (cliquez pour l'ouvrir dans un nouvel onglet)"
+
+#: src/App/Neomod/Screenshot.cpp
+msgid "Screenshot taken (click to open in a new tab)"
+msgstr "Capture d'écran prise (cliquez pour l'ouvrir dans un nouvel onglet)"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot copied to clipboard and saved to {:s}"
+msgstr "Capture d'écran copiée dans le presse-papiers et enregistrée dans {:s}"
+
+#: src/App/Neomod/Screenshot.cpp
+#, c++-format
+msgid "Screenshot saved to {:s}"
+msgstr "Capture d'écran enregistrée dans {:s}"
 
 #: src/App/Neomod/SongBrowser/BottomBar.cpp
 #, c++-format

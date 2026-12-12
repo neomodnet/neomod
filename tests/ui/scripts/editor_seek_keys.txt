@@ -1,7 +1,6 @@
 # the osu!stable keys and wheel move the editor time (paused, a 500 ms beat, no audio: the time follows seeks only): a
 # tick per arrow (Shift: four), timing points on Up/Down, the first and last object on Z and V, Shift+number for the
 # divisor, the wheel by ticks and Ctrl+wheel for the divisor.
-# uitest-datadir: fresh
 # uitest-maps: uitest editor set|-1|2
 options_save_on_back 0
 debug_fixed_frametime 0.0166667

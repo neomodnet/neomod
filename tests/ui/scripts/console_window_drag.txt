@@ -1,5 +1,5 @@
 # moving and resizing the console window with the mouse. at 1280x720 the window opens at
-# (256,162,768,396) with a 52px title bar; a title-bar drag by (+100,+75) puts it at (356,237),
+# (256,162,768,396) with a 26px title bar; a title-bar drag by (+100,+75) puts it at (356,237),
 # a bottom-right corner drag by (+60,+60) grows it to 828x456. pinned via hover probes at points
 # that are inside exactly one of the before/after rects. the main menu cube (396,117,486,486)
 # lies under the drag path and must never gain hover while the window holds the pointer.

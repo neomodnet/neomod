@@ -1,8 +1,7 @@
 # once engine.cfg exists, startup settings (cv::STARTUP) only come from there: a line in osu.cfg changes nothing, and
 # an options save drops it from osu.cfg without touching engine.cfg.
-# the save is async (read old cfg -> write), hence the @sleep/@wait pairs around it; the final
+# the save is async (read old cfg -> write), hence the waits for the file i/o around it; the final
 # options_save_on_back 0 keeps the exit path from saving again.
-# uitest-datadir: fresh
 # uitest-file: cfg/engine.cfg|// engine settings|win_processpriority 0
 # uitest-file: cfg/osu.cfg|win_processpriority 1
 # uitest-log: 1 win_processpriority is a startup setting
@@ -21,9 +20,6 @@ set_active_ui_screen optionsoverlay
 ui_assert visible optionsoverlay 1
 sendkey Escape
 @wait 5
-@sleep 200
-@wait 5
-@sleep 200
-@wait 5
+ui_wait io busy 0
 options_save_on_back 0
 exit

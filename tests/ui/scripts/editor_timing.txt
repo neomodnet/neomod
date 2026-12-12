@@ -3,7 +3,6 @@
 # one to undo; a click, and Ctrl with it, select; Ctrl+P and Ctrl+Shift+P add points at the playhead with what's in
 # force there (the inherited one shows the tab with its velocity to type); Delete takes out the selected points, Ctrl+I
 # the one in force, never the last uninherited one; T taps
-# uitest-datadir: fresh
 # uitest-file: maps/uitest timing/timing.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:UITest timing|Artist:UITest|Creator:uitest|Version:timing|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|1000,500,4,2,0,100,1,0|2999,-50,4,2,0,100,0,0|5000,400,4,2,0,100,1,0||[HitObjects]|256,192,1000,5,0,0:0:0:0:|100,100,1125,1,0,0:0:0:0:|64,192,3000,2,0,L\x7c204:192,1,140|256,192,5400,5,0,0:0:0:0:
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -51,8 +50,7 @@ sendkey 224 down
 sendkey S
 sendkey 224 up
 @wait 3
-@wait_secs 2
-ui_assert map md5 d325b87d65a7d2c3b172ecad2c5d90c3
+ui_wait map md5 d325b87d65a7d2c3b172ecad2c5d90c3
 sendkey 224 down
 sendkey Z
 sendkey 224 up
