@@ -402,6 +402,8 @@ std::wstring adjust_path_(std::string_view filepathNarrow, bool forceLongPath) n
     static constexpr const std::wstring_view devicePrefix{LR"(\\.\)"sv};
     static constexpr const std::wstring_view extUncPrefix{LR"(\\?\UNC\)"sv};
     static constexpr const std::wstring_view uncStart{LR"(\\)"sv};
+    // the NT form of \\?\, which wine APIs return
+    static constexpr const std::wstring_view ntPrefix{LR"(\??\)"sv};
 
     if(filepathNarrow.empty()) return {};
 
@@ -453,6 +455,9 @@ std::wstring adjust_path_(std::string_view filepathNarrow, bool forceLongPath) n
     } else if(filepath.starts_with(extPrefix)) {
         outputPrefix = extPrefix;
         stripLen = extPrefix.size();
+    } else if(filepath.starts_with(ntPrefix)) {
+        outputPrefix = extPrefix;
+        stripLen = ntPrefix.size();
     } else if(filepath.starts_with(devicePrefix)) {
         outputPrefix = devicePrefix;
         stripLen = devicePrefix.size();

@@ -1541,8 +1541,6 @@ std::vector<std::string> findSystemFallbacks() {
         for(IUnknown *obj : std::initializer_list<IUnknown *>{localLoader, loader, file, face}) {
             if(obj) obj->Release();
         }
-        // wine returns NT paths
-        if(path.starts_with(L"\\??\\")) path.erase(0, 4);
         return UniString::to_utf8(path);
     };
 
