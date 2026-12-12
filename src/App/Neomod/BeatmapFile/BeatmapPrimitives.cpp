@@ -3,6 +3,7 @@
 #include "BeatmapFile.h"
 
 #include "ContainerRanges.h"
+#include "GameRules.h"
 #include "Parsing.h"
 #include "SString.h"
 #include "SliderCurves.h"
@@ -320,8 +321,9 @@ LoadError makeObject(const BeatmapFile::HitObject &ho, u32 line, Container &c, c
         }
 
         case HO::Kind::SPINNER: {
-            SPINNER s{.x = (f32)(i32)ho.x,  // NOTE: lazer beatmaps do not truncate here
-                      .y = (f32)(i32)ho.y,
+            // always at the playfield center, whatever position the file has (like osu!stable and lazer)
+            SPINNER s{.x = GameRules::OSU_COORD_WIDTH / 2.f,
+                      .y = GameRules::OSU_COORD_HEIGHT / 2.f,
                       .time = ho.time,
                       .endTime = ho.endTime,
                       .samples = {},
