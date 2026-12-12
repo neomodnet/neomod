@@ -341,9 +341,16 @@ void Skin::load() {
     }
 
     // print some debug info
-    debugLog("Skin: Version {:.2f}", this->version);
-    debugLog("Skin: HitCircleOverlap = {:d}", this->hitcircle_overlap_amt);
-
+    debugLog("Skin: Folder: {}, Version {:.2f}, HitCircleOverlap = {:d}", this->search_dirs[0], this->version,
+             this->hitcircle_overlap_amt);
+    if(!this->load_missing_images.empty()) {
+        debugLog("Skin missing images: {}", SString::join(this->load_missing_images, ' '));
+        this->load_missing_images.clear();
+    }
+    if(!this->load_missing_sounds.empty()) {
+        debugLog("Skin missing sounds: {}", SString::join(this->load_missing_sounds, ' '));
+        this->load_missing_sounds.clear();
+    }
     // delayed error notifications due to resource loading potentially blocking engine time
     if(auto *notifOverlay = ui && ui->getNotificationOverlay() ? ui->getNotificationOverlay() : nullptr) {
         if(!parseSkinIni1Status && parseSkinIni2Status && cv::skin.getString() != "default")
@@ -1269,6 +1276,9 @@ void Skin::createSkinImage(SkinImage &ref, const std::string &skinElementName, v
 
     this->skin_images.push_back(&ref);
     ref.init(this, skinElementName, baseSizeForScaling2x, osuSize, animationSeparator, ignoreDefaultSkin);
+    if(ref.isMissingTexture()) {
+        this->load_missing_images.push_back(skinElementName);
+    }
 }
 
 void Skin::loadUnsizedImage(BasicSkinImage &ref, const std::string &skinElementName, const std::string &resourceName,
@@ -1364,6 +1374,8 @@ void Skin::loadUnsizedImage(BasicSkinImage &ref, const std::string &skinElementN
 
     if(ref.img != MISSING_TEXTURE) {
         this->basic_images.push_back(&ref);
+    } else {
+        this->load_missing_images.push_back(skinElementName);
     }
 }
 
@@ -1436,7 +1448,7 @@ void Skin::loadSound(Sound *&ref, const std::string &skinElementName, const std:
     }
 
     if(ref == nullptr) {
-        debugLog("Skin Warning: NULL sound {:s}!", skinElementName.c_str());
+        this->load_missing_sounds.push_back(skinElementName);
     } else {
         this->sounds.push_back(ref);
     }

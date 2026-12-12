@@ -107,6 +107,10 @@ struct Skin final {
     };
     std::vector<OnDemandImage> on_demand_images;
 
+    // only used for logging after load()ing
+    std::vector<std::string> load_missing_sounds;
+    std::vector<std::string> load_missing_images;
+
    public:
     // the audio formats a sound element can come in, in the order they're looked for
     static constexpr std::array<std::string_view, 4> SOUND_EXTENSIONS{".wav", ".mp3", ".ogg", ".flac"};
