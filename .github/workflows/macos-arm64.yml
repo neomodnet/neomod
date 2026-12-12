@@ -68,6 +68,29 @@ jobs:
           name: macos-arm64
           compiler-caches: ${{ env.COMPILER_CACHES }}
 
+      # TODO: self-signed until we have a Developer ID: it can't pass Gatekeeper (users still need right-click > Open).
+      # `gmake install` signs with the "neomod" identity from a keychain on the search list, ad-hoc without the
+      # secrets (forks, act). with a Developer ID: import it the same way, pass CODESIGN_IDENTITY=<its name> and add
+      # "--options runtime --timestamp" to the codesign calls in Makefile.am (the hardened runtime's library
+      # validation rejects code without a team ID, so it can't be enabled before that)
+      - name: Import signing certificate
+        env:
+          SIGNING_CERT_P12: ${{ secrets.MACOS_SIGNING_CERT_P12 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.MACOS_SIGNING_CERT_PASSWORD }}
+        run: |
+          test -n "$SIGNING_CERT_P12" || exit 0
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          security create-keychain -p "" "$kc"
+          security set-keychain-settings "$kc"
+          security unlock-keychain -p "" "$kc"
+          echo "$SIGNING_CERT_P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -k "$kc" -P "$SIGNING_CERT_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/signing.p12"
+          # lets codesign use the key without a confirmation dialog
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" "$kc" >/dev/null
+          # codesign only finds identities in keychains on the search list
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | xargs)
+
       - name: Building neomod
         run: |
           ./autogen.sh
@@ -78,18 +101,10 @@ jobs:
             ${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev') && '--disable-strip' || '' }} && \
           gmake install
 
-      # TODO: ad-hoc until we have a Developer ID: it can't pass Gatekeeper (users still need right-click > Open),
-      # but it seals the bundle (proving the layout is signable) and gives the app a stable code identity.
-      # signed inside-out (nested dylibs first, then the app), which a real identity needs as well.
-      # with a Developer ID: import the certificate into a keychain, set IDENTITY to its name and add
-      # "--options runtime --timestamp" to both codesign calls (the hardened runtime's library validation
-      # rejects ad-hoc signed dylibs, so it can't be enabled before that)
-      - name: Sign app bundle
+      # make install only warns when signing fails
+      - name: Verify signature
         run: |
           cd build-out
-          IDENTITY=-
-          find dist/neomod.app/Contents/Frameworks -name '*.dylib' -exec codesign --force --sign "$IDENTITY" {} +
-          codesign --force --sign "$IDENTITY" dist/neomod.app
           codesign --verify --deep --strict --verbose=2 dist/neomod.app
           codesign -dv --verbose=2 dist/neomod.app
 

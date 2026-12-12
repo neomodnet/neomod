@@ -79,6 +79,7 @@
 #endif
 #ifdef __APPLE__
 #include <CoreFoundation/CoreFoundation.h>  // getDefaultLocale
+#include <IOKit/hidsystem/IOHIDLib.h>       // Input Monitoring
 #endif
 #elif defined(__EMSCRIPTEN__)
 // TODO (?)
@@ -1555,6 +1556,25 @@ bool Environment::isCursorVisible() const { return SDL_CursorVisible(); }
 bool Environment::isOSMouseInputRaw() const { return m_window && SDL_GetWindowRelativeMouseMode(m_window); }
 
 bool Environment::isMouseInputGrabbed() const { return m_window && SDL_GetWindowMouseGrab(m_window); }
+
+bool Environment::isHIDMouseAccessMissing() const {
+#ifdef MCENGINE_PLATFORM_MACOS
+    // main() only asks sdl for it outside headless runs
+    return SDL_GetHintBoolean("SDL_MAC_MOUSE_RAW_HID", false) &&
+           IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) != kIOHIDAccessTypeGranted;
+#else
+    return false;
+#endif
+}
+
+void Environment::requestHIDMouseAccess() {
+#ifdef MCENGINE_PLATFORM_MACOS
+    // the first request adds the app to the list, switched off. the system also puts up an alert for it, but that one
+    // opens behind the active window, so open the page ourselves
+    IOHIDRequestAccess(kIOHIDRequestTypeListenEvent);
+    openURLInDefaultBrowser("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent");
+#endif
+}
 
 void Environment::applyCursorState(const CursorState &wanted) {
     m_cursorWanted = wanted;

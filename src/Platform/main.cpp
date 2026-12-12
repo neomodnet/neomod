@@ -289,8 +289,12 @@ MAIN_FUNC /* int argc, char *argv[] */
     }
 #endif
 
-    // use IOHID mouse input on macOS (not headless: its input is injected, and opening the HID devices is slow)
-    if(!headless) SDL_SetHintWithPriority("SDL_MAC_MOUSE_RAW_HID", "1", SDL_HINT_NORMAL);
+    // use IOHID mouse input on macOS (not headless: its input is injected, and opening the HID devices is slow).
+    // it needs Input Monitoring (see Environment::requestHIDMouseAccess), GCMouse gives raw motion without it
+    if(!headless) {
+        SDL_SetHintWithPriority(SDL_HINT_MAC_USE_GCMOUSE, "1", SDL_HINT_NORMAL);
+        SDL_SetHintWithPriority("SDL_MAC_MOUSE_RAW_HID", "1", SDL_HINT_NORMAL);
+    }
 
     // text fields draw the IME composition themselves, the os draws the candidate list (read at window creation on x11)
     SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_NORMAL);

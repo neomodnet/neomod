@@ -1704,8 +1704,12 @@ DISTCLEANFILES = $(INSTALL_STAMPS) .install-state
 # after the variables it appends to (INSTALL_STAMPS, COMPDB_OBJECTS)
 include $(top_srcdir)/mk/editor.am
 
+# the certificate the macOS bundle is signed with when a keychain has it, ad-hoc otherwise.
+# a certificate keeps privacy permissions (Input Monitoring) across updates, an ad-hoc signature only fits one build
+CODESIGN_IDENTITY = neomod
+
 # install hooks
-# copy pdb (windows), create app bundle (macos)
+# copy pdb (windows), create and sign app bundle (macos)
 install-exec-hook: install-libs
 if WIN_PLATFORM
 	@cp -P neomod.pdb "$(DESTDIR)$(bindir)" &>/dev/null || true # don't fail install if we had no pdb
@@ -1719,6 +1723,19 @@ if MACOS_PLATFORM
 	@cp "$(srcdir)/assets/neomod.icns" \
 		"$(DESTDIR)$(prefix)/neomod.app/Contents/Resources/neomod.icns"
 	@ln -sfn "neomod.app/Contents/MacOS" "$(DESTDIR)$(prefix)/bin-$(host_cpu)"
+# inside-out: the nested dylibs first, then the bundle. it fails if anything but the executable is in Contents/MacOS
+	@identity=-; \
+	if security find-identity -p codesigning 2>/dev/null | grep -qF '"$(CODESIGN_IDENTITY)"'; then \
+		identity='$(CODESIGN_IDENTITY)'; echo "  SIGN   neomod.app ($$identity)"; \
+	else \
+		echo "  SIGN   neomod.app (ad-hoc, no \"$(CODESIGN_IDENTITY)\" signing identity)"; \
+	fi; \
+	if ! out=$$( { find "$(DESTDIR)$(bindir)/$(LIBDEST)" -name '*.dylib' -type f \
+			-exec codesign --force --sign "$$identity" '{''}' '+' && \
+		codesign --force --sign "$$identity" "$(DESTDIR)$(prefix)/neomod.app"; } 2>&1 ); then \
+		printf '%s\n' "$$out" | grep -v 'replacing existing signature'; \
+		echo "WARNING: signing neomod.app failed, it keeps the linker's ad-hoc signature"; \
+	fi
 endif
 
 uninstall-local:

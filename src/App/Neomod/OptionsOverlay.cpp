@@ -1596,6 +1596,16 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     }
 
     this->addCheckbox(_("Raw mouse input"), _("Not recommended if you're using a tablet."), &cv::mouse_raw_input);
+    if(env->isHIDMouseAccessMissing()) {
+        UIButton *allowButton = this->addButton(_("Read mouse input directly"));
+        allowButton->setTooltipText(tformat(
+            "Avoids dropping inputs at high polling rates.\nSwitch {} on under Input Monitoring, then restart the game",
+            PACKAGE_NAME));
+        allowButton->setClickCallback(SA::MakeDelegate<&Environment::requestHIDMouseAccess>(env));
+        static const RenderCondition rawInputCondition{[]() -> bool { return cv::mouse_raw_input.getBool(); }};
+        this->elemContainers.back()->render_condition = rawInputCondition;
+        this->elemContainers.back()->searchTags = "raw input input monitoring";
+    }
     this->addCheckbox(_("Hardware cursor"),
                       _("This can increase cursor responsiveness, but support depends on your OS.\nOnly works with raw "
                         "input disabled."),

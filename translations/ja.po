@@ -3500,6 +3500,19 @@ msgid "Raw mouse input"
 msgstr "マウスの直接入力 (Raw Input)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
+msgid "Read mouse input directly"
+msgstr "マウス入力を直接読み取る"
+
+#: src/App/Neomod/OptionsOverlay.cpp
+#, c++-format
+msgid ""
+"Avoids dropping inputs at high polling rates.\n"
+"Switch {} on under Input Monitoring, then restart the game"
+msgstr ""
+"高いポーリングレートで入力が失われるのを防ぎます。\n"
+"「入力監視」で{}をオンにしてから、ゲームを再起動してください"
+
+#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Hardware cursor"
 msgstr "ハードウェアカーソル"
 

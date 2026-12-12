@@ -885,7 +885,8 @@ __EOF__
 
     # fixup linker runtime paths (the app bundle keeps its dylibs in Contents/Frameworks)
     # CoreGraphics: the modifier keys at startup
-    NATIVE_LDFLAGS="-Wl,-rpath,@executable_path/../Frameworks -Wl,-framework,CoreGraphics"
+    # IOKit: the Input Monitoring permission
+    NATIVE_LDFLAGS="-Wl,-rpath,@executable_path/../Frameworks -Wl,-framework,CoreGraphics -Wl,-framework,IOKit"
     AC_SUBST([NATIVE_LDFLAGS])
 
     AC_DEFINE([MCENGINE_PLATFORM_MACOS], [1], [Define if compiling for macOS.])

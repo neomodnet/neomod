@@ -2633,6 +2633,12 @@ EDITOR_FLAGS := $(EDITOR_INCLUDE_FLAGS) $(EDITOR_CXXFLAGS) -DMC_RELOADABLE_CODE 
 # uses, so the library link checks its objects against this (see $(EDITOR_MODULE))
 @HOT_RELOAD_TRUE@@WIN_PLATFORM_TRUE@HOST_EXPORTS_DEF = $(builddir)/gen/host_exports.def
 
+# after the variables it appends to (INSTALL_STAMPS, COMPDB_OBJECTS)
+
+# the certificate the macOS bundle is signed with when a keychain has it, ad-hoc otherwise.
+# a certificate keeps privacy permissions (Input Monitoring) across updates, an ad-hoc signature only fits one build
+CODESIGN_IDENTITY = neomod
+
 # TODO: distribution package files
 EXTRA_DIST := \
 	src/pch.h \
@@ -12061,10 +12067,8 @@ compile-commands:
 
 .PHONY: editor-module
 
-# after the variables it appends to (INSTALL_STAMPS, COMPDB_OBJECTS)
-
 # install hooks
-# copy pdb (windows), create app bundle (macos)
+# copy pdb (windows), create and sign app bundle (macos)
 install-exec-hook: install-libs
 @WIN_PLATFORM_TRUE@	@cp -P neomod.pdb "$(DESTDIR)$(bindir)" &>/dev/null || true # don't fail install if we had no pdb
 @MACOS_PLATFORM_TRUE@	@echo "  BUNDLE neomod.app"
@@ -12075,6 +12079,19 @@ install-exec-hook: install-libs
 @MACOS_PLATFORM_TRUE@	@cp "$(srcdir)/assets/neomod.icns" \
 @MACOS_PLATFORM_TRUE@		"$(DESTDIR)$(prefix)/neomod.app/Contents/Resources/neomod.icns"
 @MACOS_PLATFORM_TRUE@	@ln -sfn "neomod.app/Contents/MacOS" "$(DESTDIR)$(prefix)/bin-$(host_cpu)"
+# inside-out: the nested dylibs first, then the bundle. it fails if anything but the executable is in Contents/MacOS
+@MACOS_PLATFORM_TRUE@	@identity=-; \
+@MACOS_PLATFORM_TRUE@	if security find-identity -p codesigning 2>/dev/null | grep -qF '"$(CODESIGN_IDENTITY)"'; then \
+@MACOS_PLATFORM_TRUE@		identity='$(CODESIGN_IDENTITY)'; echo "  SIGN   neomod.app ($$identity)"; \
+@MACOS_PLATFORM_TRUE@	else \
+@MACOS_PLATFORM_TRUE@		echo "  SIGN   neomod.app (ad-hoc, no \"$(CODESIGN_IDENTITY)\" signing identity)"; \
+@MACOS_PLATFORM_TRUE@	fi; \
+@MACOS_PLATFORM_TRUE@	if ! out=$$( { find "$(DESTDIR)$(bindir)/$(LIBDEST)" -name '*.dylib' -type f \
+@MACOS_PLATFORM_TRUE@			-exec codesign --force --sign "$$identity" '{''}' '+' && \
+@MACOS_PLATFORM_TRUE@		codesign --force --sign "$$identity" "$(DESTDIR)$(prefix)/neomod.app"; } 2>&1 ); then \
+@MACOS_PLATFORM_TRUE@		printf '%s\n' "$$out" | grep -v 'replacing existing signature'; \
+@MACOS_PLATFORM_TRUE@		echo "WARNING: signing neomod.app failed, it keeps the linker's ad-hoc signature"; \
+@MACOS_PLATFORM_TRUE@	fi
 
 uninstall-local:
 @MACOS_PLATFORM_TRUE@	rm -rf "$(DESTDIR)$(prefix)/neomod.app/" "$(DESTDIR)$(prefix)/bin-$(host_cpu)"

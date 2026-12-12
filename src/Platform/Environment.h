@@ -303,6 +303,12 @@ class Environment {
     [[nodiscard]] bool isOSMouseInputRaw() const;
     [[nodiscard]] bool isMouseInputGrabbed() const;
 
+    // whether raw input could read the mice directly (macOS) but lacks the Input Monitoring permission.
+    // the permission is read once per process, so a change in System Settings applies at the next start
+    [[nodiscard]] bool isHIDMouseAccessMissing() const;
+    // lists the app under Input Monitoring and opens that page of System Settings
+    void requestHIDMouseAccess();
+
     void setCursor(CURSORTYPE cur);
 
     // an image file drawn into a custom cursor, rect in window pixels relative to the hotspot

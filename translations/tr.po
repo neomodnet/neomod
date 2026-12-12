@@ -3498,6 +3498,19 @@ msgid "Raw mouse input"
 msgstr "Ham Fare Girdisi"
 
 #: src/App/Neomod/OptionsOverlay.cpp
+msgid "Read mouse input directly"
+msgstr "Fare girdisini doğrudan oku"
+
+#: src/App/Neomod/OptionsOverlay.cpp
+#, c++-format
+msgid ""
+"Avoids dropping inputs at high polling rates.\n"
+"Switch {} on under Input Monitoring, then restart the game"
+msgstr ""
+"Yüksek yoklama hızlarında girdilerin kaybolmasını önler.\n"
+"Girdi İzleme'de {} uygulamasını açın, ardından oyunu yeniden başlatın"
+
+#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Hardware cursor"
 msgstr "Donanım İmleci"
 

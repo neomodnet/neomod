@@ -398,6 +398,7 @@ void AboutScreen::buildChangelog() {
     CHANGELOG v45_04;
     v45_04.title = "45.04 (" CHANGELOG_TIMESTAMP ")";
     v45_04.changes = {
+        R"(- Added direct mouse reading for raw input on macOS (Input Monitoring), so high polling rate mice don't lose motion)",
         R"(- Fixed skins with new-style spinners drawing as old-style)",
     };
     changelogs.push_back(std::move(v45_04));
