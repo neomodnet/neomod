@@ -183,7 +183,3 @@ CACERT_SHA256 := e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f1
 DXC_VERSION := 1.8.2505.1
 DXC_URL := https://github.com/microsoft/DirectXShaderCompiler/releases/download/v$(DXC_VERSION)/linux_dxc_2025_07_14.x86_64.tar.gz
 DXC_SHA256 := f2213da1fc99dc8778c8823078e16ba97c7f80f86a1d4520ab1adf4b462bc48c
-
-# beatmaps bundled with the WASM demo
-WASM_BEATMAP_PACK_URL := https://packs.ppy.sh/S1757%20-%20osu%21%20Beatmap%20Pack%20%231757.zip
-WASM_BEATMAP_PACK_SHA256 := df49ce366a33454a1ac86db3c83fac56aab10a2bc087491e093abef83eaf09c3

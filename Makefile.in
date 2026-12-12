@@ -109,112 +109,110 @@ build_triplet = @build@
 host_triplet = @host@
 target_triplet = @target@
 bin_PROGRAMS = neomod$(EXEEXT)
-@BUNDLE_BEATMAPS_TRUE@@WASM_PLATFORM_TRUE@am__append_1 = $(builddir)/wasm-maps/.extracted
-@BUILD_CURL_TRUE@am__append_2 = -DWITH_GZFILEOP -DCURL_STATICLIB -DNGHTTP2_STATICLIB $(shell $(PKG_CONFIG) --cflags libcurl)
+@BUILD_CURL_TRUE@am__append_1 = -DWITH_GZFILEOP -DCURL_STATICLIB -DNGHTTP2_STATICLIB $(shell $(PKG_CONFIG) --cflags libcurl)
 # explicit --static because libcurl/openssl are always built static here, even when the
 # other deps are shared (the wrapper only adds --static for fully static builds)
-@BUILD_CURL_TRUE@am__append_3 = $(shell $(PKG_CONFIG) --static --libs libcurl)
-@BUILD_CURL_TRUE@am__append_4 = -I$(DEPS_PREFIX)/include $(shell $(PKG_CONFIG) --cflags openssl)
-@BUILD_CURL_TRUE@am__append_5 = -L$(DEPS_PREFIX)/lib $(shell $(PKG_CONFIG) --static --libs openssl)
-@BUILD_CURL_FALSE@am__append_6 = $(OPENSSL_CFLAGS)
-@BUILD_CURL_FALSE@am__append_7 = $(OPENSSL_LIBS)
-@BUILD_MIMALLOC_TRUE@am__append_8 = $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built
+@BUILD_CURL_TRUE@am__append_2 = $(shell $(PKG_CONFIG) --static --libs libcurl)
+@BUILD_CURL_TRUE@am__append_3 = -I$(DEPS_PREFIX)/include $(shell $(PKG_CONFIG) --cflags openssl)
+@BUILD_CURL_TRUE@am__append_4 = -L$(DEPS_PREFIX)/lib $(shell $(PKG_CONFIG) --static --libs openssl)
+@BUILD_CURL_FALSE@am__append_5 = $(OPENSSL_CFLAGS)
+@BUILD_CURL_FALSE@am__append_6 = $(OPENSSL_LIBS)
+@BUILD_MIMALLOC_TRUE@am__append_7 = $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built
 # workaround: SDL3 uses GCMouse from GameController.framework in its video subsystem
 # but only reports it in pkg-config when the joystick subsystem is enabled
 # (will upstream a fix soon)
-@BUILD_SDL3_TRUE@@MACOS_PLATFORM_TRUE@am__append_9 = -Wl,-framework,GameController -Wl,-framework,CoreHaptics
-@BUILD_SDL3_TRUE@am__append_10 = $(shell $(PKG_CONFIG) --cflags sdl3)
-@BUILD_SDL3_TRUE@am__append_11 = $(shell $(PKG_CONFIG) --libs sdl3) $(SDL3_EXTRALIBS)
-@BUILD_SDL3_TRUE@am__append_12 = $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built
-@BUILD_MPG123_TRUE@am__append_13 = $(shell $(PKG_CONFIG) --cflags libmpg123)
-@BUILD_MPG123_TRUE@am__append_14 = $(shell $(PKG_CONFIG) --libs libmpg123)
-@BUILD_MPG123_TRUE@am__append_15 = $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built
-@USE_SOLOUD_TRUE@am__append_16 = $(shell $(PKG_CONFIG) --cflags soloud) $(MPG123_CFLAGS)
-@USE_SOLOUD_TRUE@am__append_17 = $(shell $(PKG_CONFIG) --libs soloud) $(MPG123_LIBS)
-@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@am__append_18 = $(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
-@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@am__append_19 = $(FFMPEG_INCFLAG)  # so we find our build of ffmpeg's headers for FFmpegLoader
-@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@am__append_20 = $(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
-@USE_SOLOUD_TRUE@am__append_21 = $(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built
-@USE_BASS_TRUE@am__append_22 = -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bass/include -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassfx/include -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassmix/include \
+@BUILD_SDL3_TRUE@@MACOS_PLATFORM_TRUE@am__append_8 = -Wl,-framework,GameController -Wl,-framework,CoreHaptics
+@BUILD_SDL3_TRUE@am__append_9 = $(shell $(PKG_CONFIG) --cflags sdl3)
+@BUILD_SDL3_TRUE@am__append_10 = $(shell $(PKG_CONFIG) --libs sdl3) $(SDL3_EXTRALIBS)
+@BUILD_SDL3_TRUE@am__append_11 = $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built
+@BUILD_MPG123_TRUE@am__append_12 = $(shell $(PKG_CONFIG) --cflags libmpg123)
+@BUILD_MPG123_TRUE@am__append_13 = $(shell $(PKG_CONFIG) --libs libmpg123)
+@BUILD_MPG123_TRUE@am__append_14 = $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built
+@USE_SOLOUD_TRUE@am__append_15 = $(shell $(PKG_CONFIG) --cflags soloud) $(MPG123_CFLAGS)
+@USE_SOLOUD_TRUE@am__append_16 = $(shell $(PKG_CONFIG) --libs soloud) $(MPG123_LIBS)
+@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@am__append_17 = $(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
+@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@am__append_18 = $(FFMPEG_INCFLAG)  # so we find our build of ffmpeg's headers for FFmpegLoader
+@USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@am__append_19 = $(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
+@USE_SOLOUD_TRUE@am__append_20 = $(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built
+@USE_BASS_TRUE@am__append_21 = -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bass/include -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassfx/include -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassmix/include \
 @USE_BASS_TRUE@				-I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassloud/include
 
-@USE_BASS_TRUE@@WIN_PLATFORM_TRUE@am__append_23 = -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassasio/include -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/basswasapi/include
-@USE_BASS_TRUE@@WIN_PLATFORM_TRUE@am__append_24 = $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassasio/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bassasio$(DLLEXT) \
+@USE_BASS_TRUE@@WIN_PLATFORM_TRUE@am__append_22 = -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassasio/include -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/basswasapi/include
+@USE_BASS_TRUE@@WIN_PLATFORM_TRUE@am__append_23 = $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassasio/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bassasio$(DLLEXT) \
 @USE_BASS_TRUE@@WIN_PLATFORM_TRUE@					$(DEPS_CACHE)/bass-$(BASS_VERSION)/basswasapi/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)basswasapi$(DLLEXT)
 
-@USE_BASS_TRUE@am__append_25 = $(DEPS_PREFIX)/bass-$(BASS_VERSION).built
-@BUILD_LIBJPEG_TRUE@am__append_26 = $(shell $(PKG_CONFIG) --cflags libturbojpeg)
-@BUILD_LIBJPEG_TRUE@am__append_27 = $(shell $(PKG_CONFIG) --libs libturbojpeg)
-@BUILD_LIBJPEG_TRUE@am__append_28 = $(DEPS_PREFIX)/libjpeg-$(LIBJPEG_VERSION).built
-@BUILD_LIBPNG_TRUE@am__append_29 = $(shell $(PKG_CONFIG) --cflags libpng)
-@BUILD_LIBPNG_TRUE@am__append_30 = $(shell $(PKG_CONFIG) --libs libpng)
-@BUILD_LIBPNG_TRUE@am__append_31 = $(DEPS_PREFIX)/libpng-$(LIBPNG_VERSION).built
-@BUILD_BZIP2_TRUE@am__append_32 = $(shell $(PKG_CONFIG) --cflags bzip2)
-@BUILD_BZIP2_TRUE@am__append_33 = $(shell $(PKG_CONFIG) --libs bzip2)
-@BUILD_BZIP2_TRUE@am__append_34 = $(DEPS_PREFIX)/bzip2-$(BZIP2_VERSION).built
-@BUILD_ZLIB_TRUE@am__append_35 = $(shell $(PKG_CONFIG) --cflags zlib)
-@BUILD_ZLIB_TRUE@am__append_36 = $(shell $(PKG_CONFIG) --libs zlib)
-@BUILD_ZLIB_TRUE@am__append_37 = $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built
+@USE_BASS_TRUE@am__append_24 = $(DEPS_PREFIX)/bass-$(BASS_VERSION).built
+@BUILD_LIBJPEG_TRUE@am__append_25 = $(shell $(PKG_CONFIG) --cflags libturbojpeg)
+@BUILD_LIBJPEG_TRUE@am__append_26 = $(shell $(PKG_CONFIG) --libs libturbojpeg)
+@BUILD_LIBJPEG_TRUE@am__append_27 = $(DEPS_PREFIX)/libjpeg-$(LIBJPEG_VERSION).built
+@BUILD_LIBPNG_TRUE@am__append_28 = $(shell $(PKG_CONFIG) --cflags libpng)
+@BUILD_LIBPNG_TRUE@am__append_29 = $(shell $(PKG_CONFIG) --libs libpng)
+@BUILD_LIBPNG_TRUE@am__append_30 = $(DEPS_PREFIX)/libpng-$(LIBPNG_VERSION).built
+@BUILD_BZIP2_TRUE@am__append_31 = $(shell $(PKG_CONFIG) --cflags bzip2)
+@BUILD_BZIP2_TRUE@am__append_32 = $(shell $(PKG_CONFIG) --libs bzip2)
+@BUILD_BZIP2_TRUE@am__append_33 = $(DEPS_PREFIX)/bzip2-$(BZIP2_VERSION).built
+@BUILD_ZLIB_TRUE@am__append_34 = $(shell $(PKG_CONFIG) --cflags zlib)
+@BUILD_ZLIB_TRUE@am__append_35 = $(shell $(PKG_CONFIG) --libs zlib)
+@BUILD_ZLIB_TRUE@am__append_36 = $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built
 # "multiple definition of std::system_error::system_error"... ?
-@CLANG_BUILD_FALSE@@WIN32_PLATFORM_TRUE@am__append_38 = -fno-lto
-@BUILD_FMT_TRUE@am__append_39 = $(shell $(PKG_CONFIG) --cflags fmt)
-@BUILD_FMT_TRUE@am__append_40 = $(shell $(PKG_CONFIG) --libs fmt)
-@BUILD_FMT_TRUE@am__append_41 = $(DEPS_PREFIX)/fmt-$(FMT_VERSION).built
-@WIN_PLATFORM_TRUE@am__append_42 = -DSPDLOG_WCHAR_TO_UTF8_SUPPORT -DSPDLOG_UTF8_TO_WCHAR_CONSOLE
-@BUILD_NSYNC_TRUE@am__append_43 = -I$(DEPS_PREFIX)/include
-@BUILD_NSYNC_TRUE@am__append_44 = -L$(DEPS_PREFIX)/lib -lnsync_cpp
-@BUILD_NSYNC_TRUE@am__append_45 = $(DEPS_PREFIX)/nsync-$(NSYNC_VERSION).built
-@BUILD_BROTLI_TRUE@@BUILD_FREETYPE2_TRUE@am__append_46 = $(shell $(PKG_CONFIG) --cflags libbrotlidec libbrotlicommon)
-@BUILD_BROTLI_TRUE@@BUILD_FREETYPE2_TRUE@am__append_47 = $(shell $(PKG_CONFIG) --libs libbrotlidec libbrotlicommon)
-@BUILD_BROTLI_TRUE@@BUILD_FREETYPE2_TRUE@am__append_48 = $(DEPS_PREFIX)/brotli-$(BROTLI_VERSION).built
-@BUILD_FREETYPE2_TRUE@am__append_49 = $(shell $(PKG_CONFIG) --cflags freetype2)
-@BUILD_FREETYPE2_TRUE@am__append_50 = $(shell $(PKG_CONFIG) --libs freetype2)
-@BUILD_FREETYPE2_TRUE@am__append_51 = $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built
+@CLANG_BUILD_FALSE@@WIN32_PLATFORM_TRUE@am__append_37 = -fno-lto
+@BUILD_FMT_TRUE@am__append_38 = $(shell $(PKG_CONFIG) --cflags fmt)
+@BUILD_FMT_TRUE@am__append_39 = $(shell $(PKG_CONFIG) --libs fmt)
+@BUILD_FMT_TRUE@am__append_40 = $(DEPS_PREFIX)/fmt-$(FMT_VERSION).built
+@WIN_PLATFORM_TRUE@am__append_41 = -DSPDLOG_WCHAR_TO_UTF8_SUPPORT -DSPDLOG_UTF8_TO_WCHAR_CONSOLE
+@BUILD_NSYNC_TRUE@am__append_42 = -I$(DEPS_PREFIX)/include
+@BUILD_NSYNC_TRUE@am__append_43 = -L$(DEPS_PREFIX)/lib -lnsync_cpp
+@BUILD_NSYNC_TRUE@am__append_44 = $(DEPS_PREFIX)/nsync-$(NSYNC_VERSION).built
+@BUILD_BROTLI_TRUE@@BUILD_FREETYPE2_TRUE@am__append_45 = $(shell $(PKG_CONFIG) --cflags libbrotlidec libbrotlicommon)
+@BUILD_BROTLI_TRUE@@BUILD_FREETYPE2_TRUE@am__append_46 = $(shell $(PKG_CONFIG) --libs libbrotlidec libbrotlicommon)
+@BUILD_BROTLI_TRUE@@BUILD_FREETYPE2_TRUE@am__append_47 = $(DEPS_PREFIX)/brotli-$(BROTLI_VERSION).built
+@BUILD_FREETYPE2_TRUE@am__append_48 = $(shell $(PKG_CONFIG) --cflags freetype2)
+@BUILD_FREETYPE2_TRUE@am__append_49 = $(shell $(PKG_CONFIG) --libs freetype2)
+@BUILD_FREETYPE2_TRUE@am__append_50 = $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built
 # idk
-@BUILD_SIMDUTF_TRUE@@CLANG_BUILD_FALSE@@WIN_PLATFORM_TRUE@am__append_52 = $(if $(ENABLE_DEBUG),-DSIMDUTF_IMPLEMENTATION_ICELAKE=0 -DSIMDUTF_IMPLEMENTATION_HASWELL=0,)
+@BUILD_SIMDUTF_TRUE@@CLANG_BUILD_FALSE@@WIN_PLATFORM_TRUE@am__append_51 = $(if $(ENABLE_DEBUG),-DSIMDUTF_IMPLEMENTATION_ICELAKE=0 -DSIMDUTF_IMPLEMENTATION_HASWELL=0,)
 # idk
-@BUILD_SIMDUTF_TRUE@@CLANG_BUILD_FALSE@@WIN32_PLATFORM_TRUE@@WIN_PLATFORM_TRUE@am__append_53 = -fno-lto
-@BUILD_SIMDUTF_TRUE@am__append_54 = $(shell $(PKG_CONFIG) --cflags simdutf)
-@BUILD_SIMDUTF_TRUE@am__append_55 = $(shell $(PKG_CONFIG) --libs simdutf)
-@BUILD_SIMDUTF_TRUE@am__append_56 = $(DEPS_PREFIX)/simdutf-$(SIMDUTF_VERSION).built
-@BUILD_LZMA_TRUE@am__append_57 = $(shell $(PKG_CONFIG) --cflags liblzma)
-@BUILD_LZMA_TRUE@am__append_58 = $(shell $(PKG_CONFIG) --libs liblzma)
-@BUILD_LZMA_TRUE@am__append_59 = $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built
-@BUILD_CTRE_TRUE@am__append_60 = $(shell $(PKG_CONFIG) --cflags ctre)
-@BUILD_LIBICONV_TRUE@am__append_61 = -L$(DEPS_PREFIX)/lib
-@BUILD_LIBICONV_TRUE@am__append_62 = $(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built
+@BUILD_SIMDUTF_TRUE@@CLANG_BUILD_FALSE@@WIN32_PLATFORM_TRUE@@WIN_PLATFORM_TRUE@am__append_52 = -fno-lto
+@BUILD_SIMDUTF_TRUE@am__append_53 = $(shell $(PKG_CONFIG) --cflags simdutf)
+@BUILD_SIMDUTF_TRUE@am__append_54 = $(shell $(PKG_CONFIG) --libs simdutf)
+@BUILD_SIMDUTF_TRUE@am__append_55 = $(DEPS_PREFIX)/simdutf-$(SIMDUTF_VERSION).built
+@BUILD_LZMA_TRUE@am__append_56 = $(shell $(PKG_CONFIG) --cflags liblzma)
+@BUILD_LZMA_TRUE@am__append_57 = $(shell $(PKG_CONFIG) --libs liblzma)
+@BUILD_LZMA_TRUE@am__append_58 = $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built
+@BUILD_CTRE_TRUE@am__append_59 = $(shell $(PKG_CONFIG) --cflags ctre)
+@BUILD_LIBICONV_TRUE@am__append_60 = -L$(DEPS_PREFIX)/lib
+@BUILD_LIBICONV_TRUE@am__append_61 = $(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built
 
 # NOTE: if we build openssl, then this assumes we also have zstd libs (both are built alongside curl)
-@BUILD_LIBARCHIVE_TRUE@am__append_63 = $(shell $(PKG_CONFIG) --cflags libarchive) $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)
-@BUILD_LIBARCHIVE_TRUE@am__append_64 = $(shell $(PKG_CONFIG) --libs libarchive)
-@BUILD_LIBARCHIVE_TRUE@am__append_65 = $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built
-@DOWNLOAD_DXC_TRUE@@USE_SDLGPU_TRUE@am__append_66 = --dxc $(DEPS_CACHE)/dxc-$(DXC_VERSION)/bin/dxc
-@BUILD_PCH_TRUE@@CLANG_BUILD_FALSE@am__append_67 = -fpch-preprocess
-@BUILD_PCH_TRUE@am__append_68 = $(PCH_OUTPUT) $(PCH_DEPS)
-@WASM_PLATFORM_TRUE@am__append_69 = $(NEOMODJS_DIR)/*
+@BUILD_LIBARCHIVE_TRUE@am__append_62 = $(shell $(PKG_CONFIG) --cflags libarchive) $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)
+@BUILD_LIBARCHIVE_TRUE@am__append_63 = $(shell $(PKG_CONFIG) --libs libarchive)
+@BUILD_LIBARCHIVE_TRUE@am__append_64 = $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built
+@DOWNLOAD_DXC_TRUE@@USE_SDLGPU_TRUE@am__append_65 = --dxc $(DEPS_CACHE)/dxc-$(DXC_VERSION)/bin/dxc
+@BUILD_PCH_TRUE@am__append_66 = $(PCH_OUTPUT) $(PCH_DEPS)
+@WASM_PLATFORM_TRUE@am__append_67 = $(NEOMODJS_DIR)/*
 
 # mimalloc new/delete override for windows
-@WIN_PLATFORM_TRUE@am__append_70 = $(MIMALLOC_OVERRIDE_DEP)
-@WASM_PLATFORM_FALSE@am__append_71 = stamp-install-assets \
+@WIN_PLATFORM_TRUE@am__append_68 = $(MIMALLOC_OVERRIDE_DEP)
+@WASM_PLATFORM_FALSE@am__append_69 = stamp-install-assets \
 @WASM_PLATFORM_FALSE@	stamp-install-sharedlibs
-@LINUX_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_72 = stamp-install-rpath
-@LINUX_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_73 = stamp-install-rpath
-@MACOS_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_74 = stamp-install-librpath stamp-install-exerpath
-@MACOS_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_75 = stamp-install-librpath stamp-install-exerpath
-@RUN_DSYMUTIL_TRUE@@WASM_PLATFORM_FALSE@am__append_76 = stamp-install-dsym
-@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@am__append_77 = stamp-install-strip
-@AUDIO_SHORTCUTS_TRUE@@WASM_PLATFORM_FALSE@am__append_78 = stamp-install-wine-shortcuts
+@LINUX_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_70 = stamp-install-rpath
+@LINUX_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_71 = stamp-install-rpath
+@MACOS_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_72 = stamp-install-librpath stamp-install-exerpath
+@MACOS_PLATFORM_TRUE@@WASM_PLATFORM_FALSE@am__append_73 = stamp-install-librpath stamp-install-exerpath
+@RUN_DSYMUTIL_TRUE@@WASM_PLATFORM_FALSE@am__append_74 = stamp-install-dsym
+@STRIPBINS_TRUE@@WASM_PLATFORM_FALSE@am__append_75 = stamp-install-strip
+@AUDIO_SHORTCUTS_TRUE@@WASM_PLATFORM_FALSE@am__append_76 = stamp-install-wine-shortcuts
 # the path is spelled out: automake folds these into the := definitions in Makefile.am, which come before this file
-@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_79 = @$(builddir)/gen/host_exports.rsp
-@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_80 = $(builddir)/gen/host_exports.rsp
-@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_81 = $(builddir)/gen/host_exports.rsp
+@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_77 = @$(builddir)/gen/host_exports.rsp
+@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_78 = $(builddir)/gen/host_exports.rsp
+@HOT_RELOAD_TRUE@@NARROW_HOST_EXPORTS_TRUE@am__append_79 = $(builddir)/gen/host_exports.rsp
 # spelled out, like the response file
-@HOT_RELOAD_TRUE@@WIN_PLATFORM_TRUE@am__append_82 = -Wl,--output-def,$(builddir)/gen/host_exports.def
-@HOT_RELOAD_TRUE@@WIN_PLATFORM_TRUE@am__append_83 = $(MODULE_LIBS) $(EDITOR_PDB) $(HOST_EXPORTS_DEF)
-@HOT_RELOAD_TRUE@am__append_84 = stamp-install-editor-module
-@HOT_RELOAD_TRUE@am__append_85 = $(libneomod_editor_a_OBJECTS)
-@HOT_RELOAD_TRUE@am__append_86 = $(EDITOR_MODULE) $(HOST_STAMP_HEADER)
-@HOT_RELOAD_FALSE@am__append_87 = $(EDITOR_SOURCES)
+@HOT_RELOAD_TRUE@@WIN_PLATFORM_TRUE@am__append_80 = -Wl,--output-def,$(builddir)/gen/host_exports.def
+@HOT_RELOAD_TRUE@@WIN_PLATFORM_TRUE@am__append_81 = $(MODULE_LIBS) $(EDITOR_PDB) $(HOST_EXPORTS_DEF)
+@HOT_RELOAD_TRUE@am__append_82 = stamp-install-editor-module
+@HOT_RELOAD_TRUE@am__append_83 = $(libneomod_editor_a_OBJECTS)
+@HOT_RELOAD_TRUE@am__append_84 = $(EDITOR_MODULE) $(HOST_STAMP_HEADER)
+@HOT_RELOAD_FALSE@am__append_85 = $(EDITOR_SOURCES)
 subdir = .
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
 am__aclocal_m4_deps = $(top_srcdir)/m4/ax_check_compile_flag.m4 \
@@ -1404,9 +1402,9 @@ AM_JOBSERVER = @AM_JOBSERVER@
 AR = @AR@
 ASSETS_DIR = @ASSETS_DIR@
 AUDBACKENDLIST = @AUDBACKENDLIST@
-AUDIO_CFLAGS = @AUDIO_CFLAGS@ $(am__append_16) $(am__append_19) \
-	$(am__append_22) $(am__append_23)
-AUDIO_LIBS = @AUDIO_LIBS@ $(am__append_17)
+AUDIO_CFLAGS = @AUDIO_CFLAGS@ $(am__append_15) $(am__append_18) \
+	$(am__append_21) $(am__append_22)
+AUDIO_LIBS = @AUDIO_LIBS@ $(am__append_16)
 AUTOCONF = @AUTOCONF@
 AUTOHEADER = @AUTOHEADER@
 AUTOMAKE = @AUTOMAKE@
@@ -1415,16 +1413,16 @@ BROTLICOMMON_CFLAGS = @BROTLICOMMON_CFLAGS@
 BROTLICOMMON_LIBS = @BROTLICOMMON_LIBS@
 BROTLIDEC_CFLAGS = @BROTLIDEC_CFLAGS@
 BROTLIDEC_LIBS = @BROTLIDEC_LIBS@
-BROTLI_CFLAGS = @BROTLI_CFLAGS@ $(am__append_46)
-BROTLI_LIBS = @BROTLI_LIBS@ $(am__append_47)
+BROTLI_CFLAGS = @BROTLI_CFLAGS@ $(am__append_45)
+BROTLI_LIBS = @BROTLI_LIBS@ $(am__append_46)
 BROTLI_PREFIX = @BROTLI_PREFIX@
 BUILD_COMMIT = @BUILD_COMMIT@
 BUILD_EMBED_MANIFESTS = @BUILD_EMBED_MANIFESTS@
 BUILD_MISCDIR = @BUILD_MISCDIR@
 BUILD_TIMESTAMP = @BUILD_TIMESTAMP@
 BUNDLED_INCLUDES = @BUNDLED_INCLUDES@
-BZIP2_CFLAGS = @BZIP2_CFLAGS@ $(am__append_32)
-BZIP2_LIBS = @BZIP2_LIBS@ $(am__append_33)
+BZIP2_CFLAGS = @BZIP2_CFLAGS@ $(am__append_31)
+BZIP2_LIBS = @BZIP2_LIBS@ $(am__append_32)
 BZIP2_PREFIX = @BZIP2_PREFIX@
 CC = @CC@
 CCACHE = @CCACHE@
@@ -1449,12 +1447,12 @@ CPU_COUNT = @CPU_COUNT@
 CP_INSTALL = @CP_INSTALL@
 CSCOPE = @CSCOPE@
 CTAGS = @CTAGS@
-CTRE_CFLAGS = @CTRE_CFLAGS@ $(am__append_60)
+CTRE_CFLAGS = @CTRE_CFLAGS@ $(am__append_59)
 CTRE_LIBS = @CTRE_LIBS@
 CTRE_PREFIX = @CTRE_PREFIX@
 CURLBIN = @CURLBIN@
-CURL_CFLAGS = @CURL_CFLAGS@ $(am__append_2) $(am__append_6)
-CURL_LIBS = @CURL_LIBS@ $(am__append_3) $(am__append_7)
+CURL_CFLAGS = @CURL_CFLAGS@ $(am__append_1) $(am__append_5)
+CURL_LIBS = @CURL_LIBS@ $(am__append_2) $(am__append_6)
 CURL_PREFIX = @CURL_PREFIX@
 CXX = @CXX@
 CXXDEPMODE = @CXXDEPMODE@
@@ -1489,11 +1487,11 @@ ENABLE_DEBUG = @ENABLE_DEBUG@
 ETAGS = @ETAGS@
 EXEEXT = @EXEEXT@
 EXTRA_WIN_LDFLAGS = @EXTRA_WIN_LDFLAGS@
-FMT_CFLAGS = @FMT_CFLAGS@ $(am__append_39)
-FMT_LIBS = @FMT_LIBS@ $(am__append_40)
+FMT_CFLAGS = @FMT_CFLAGS@ $(am__append_38)
+FMT_LIBS = @FMT_LIBS@ $(am__append_39)
 FMT_PREFIX = @FMT_PREFIX@
-FREETYPE2_CFLAGS = @FREETYPE2_CFLAGS@ $(am__append_49)
-FREETYPE2_LIBS = @FREETYPE2_LIBS@ $(am__append_50)
+FREETYPE2_CFLAGS = @FREETYPE2_CFLAGS@ $(am__append_48)
+FREETYPE2_LIBS = @FREETYPE2_LIBS@ $(am__append_49)
 FREETYPE2_PREFIX = @FREETYPE2_PREFIX@
 GETCONF = @GETCONF@
 GLSLANG_VALIDATOR = @GLSLANG_VALIDATOR@
@@ -1513,16 +1511,16 @@ INSTALL_SCRIPT = @INSTALL_SCRIPT@
 INSTALL_STRIP_PROGRAM = @INSTALL_STRIP_PROGRAM@
 LD = @LD@
 LDFLAGS = @LDFLAGS@
-LIBARCHIVE_CFLAGS = @LIBARCHIVE_CFLAGS@ $(am__append_63)
-LIBARCHIVE_LIBS = @LIBARCHIVE_LIBS@ $(am__append_64)
+LIBARCHIVE_CFLAGS = @LIBARCHIVE_CFLAGS@ $(am__append_62)
+LIBARCHIVE_LIBS = @LIBARCHIVE_LIBS@ $(am__append_63)
 LIBARCHIVE_PREFIX = @LIBARCHIVE_PREFIX@
 LIBICONV_PREFIX = @LIBICONV_PREFIX@
-LIBJPEG_CFLAGS = @LIBJPEG_CFLAGS@ $(am__append_26)
-LIBJPEG_LIBS = @LIBJPEG_LIBS@ $(am__append_27)
+LIBJPEG_CFLAGS = @LIBJPEG_CFLAGS@ $(am__append_25)
+LIBJPEG_LIBS = @LIBJPEG_LIBS@ $(am__append_26)
 LIBJPEG_PREFIX = @LIBJPEG_PREFIX@
 LIBOBJS = @LIBOBJS@
-LIBPNG_CFLAGS = @LIBPNG_CFLAGS@ $(am__append_29)
-LIBPNG_LIBS = @LIBPNG_LIBS@ $(am__append_30)
+LIBPNG_CFLAGS = @LIBPNG_CFLAGS@ $(am__append_28)
+LIBPNG_LIBS = @LIBPNG_LIBS@ $(am__append_29)
 LIBPNG_PREFIX = @LIBPNG_PREFIX@
 LIBPREFIX = @LIBPREFIX@
 LIBS = @LIBS@
@@ -1531,8 +1529,8 @@ LLD = @LLD@
 LLVMMINGW = @LLVMMINGW@
 LN_S = @LN_S@
 LTLIBOBJS = @LTLIBOBJS@
-LZMA_CFLAGS = @LZMA_CFLAGS@ $(am__append_57)
-LZMA_LIBS = @LZMA_LIBS@ $(am__append_58)
+LZMA_CFLAGS = @LZMA_CFLAGS@ $(am__append_56)
+LZMA_LIBS = @LZMA_LIBS@ $(am__append_57)
 LZMA_PREFIX = @LZMA_PREFIX@
 MAKEFLAGS = @MAKEFLAGS@
 MAKEINFO = @MAKEINFO@
@@ -1544,8 +1542,8 @@ MKDIR_P = @MKDIR_P@
 MODULE_LDFLAGS = @MODULE_LDFLAGS@
 MODULE_LIBS = @MODULE_LIBS@
 MOLD = @MOLD@
-MPG123_CFLAGS = @MPG123_CFLAGS@ $(am__append_13)
-MPG123_LIBS = @MPG123_LIBS@ $(am__append_14)
+MPG123_CFLAGS = @MPG123_CFLAGS@ $(am__append_12)
+MPG123_LIBS = @MPG123_LIBS@ $(am__append_13)
 MPG123_PREFIX = @MPG123_PREFIX@
 MSGATTRIB = @MSGATTRIB@
 MSGFMT = @MSGFMT@
@@ -1564,8 +1562,8 @@ NSYNC_PREFIX = @NSYNC_PREFIX@
 OBJCFLAGS = @OBJCFLAGS@
 OBJEXT = @OBJEXT@
 OPENMP = @OPENMP@
-OPENSSL_CFLAGS = @OPENSSL_CFLAGS@ $(am__append_4)
-OPENSSL_LIBS = @OPENSSL_LIBS@ $(am__append_5)
+OPENSSL_CFLAGS = @OPENSSL_CFLAGS@ $(am__append_3)
+OPENSSL_LIBS = @OPENSSL_LIBS@ $(am__append_4)
 PACKAGE = @PACKAGE@
 PACKAGE_BUGREPORT = @PACKAGE_BUGREPORT@
 PACKAGE_NAME = @PACKAGE_NAME@
@@ -1576,6 +1574,8 @@ PACKAGE_VERSION = @PACKAGE_VERSION@
 PACKAGE_VERSION_UNCACHED = @PACKAGE_VERSION_UNCACHED@
 PATCHELF = @PATCHELF@
 PATH_SEPARATOR = @PATH_SEPARATOR@
+PCH_BUILD_CXXFLAGS = @PCH_BUILD_CXXFLAGS@
+PCH_CXXFLAGS = @PCH_CXXFLAGS@
 PKGCONF = @PKGCONF@
 PKG_CONFIG = @PKG_CONFIG@
 PKG_CONFIG_LIBDIR = @PKG_CONFIG_LIBDIR@
@@ -1586,21 +1586,21 @@ PKG_CONFIG_SYSTEM_LIBRARY_PATH = @PKG_CONFIG_SYSTEM_LIBRARY_PATH@
 PYTHON = @PYTHON@
 RANLIB = @RANLIB@
 REALPATH = @REALPATH@
-SDL3_CFLAGS = @SDL3_CFLAGS@ $(am__append_10)
-SDL3_LIBS = @SDL3_LIBS@ $(am__append_11)
+SDL3_CFLAGS = @SDL3_CFLAGS@ $(am__append_9)
+SDL3_LIBS = @SDL3_LIBS@ $(am__append_10)
 SDL3_PREFIX = @SDL3_PREFIX@
 SDL3_STATIC = @SDL3_STATIC@
 SED = @SED@
 SET_MAKE = @SET_MAKE@
 SHELL = @SHELL@
 SIMDUTF_CFLAGS = @SIMDUTF_CFLAGS@ $(if $(ENABLE_DEBUG),,-DNDEBUG) \
-	$(am__append_54)
-SIMDUTF_LIBS = @SIMDUTF_LIBS@ $(am__append_55)
+	$(am__append_53)
+SIMDUTF_LIBS = @SIMDUTF_LIBS@ $(am__append_54)
 SIMDUTF_PREFIX = @SIMDUTF_PREFIX@
 SOLOUD_PREFIX = @SOLOUD_PREFIX@
 SPDLOG_CFLAGS = @SPDLOG_CFLAGS@ -USPDLOG_SHARED_LIB \
 	-USPDLOG_COMPILED_LIB -DSPDLOG_NO_EXCEPTIONS \
-	-DSPDLOG_FMT_EXTERNAL $(am__append_42)
+	-DSPDLOG_FMT_EXTERNAL $(am__append_41)
 SPDLOG_LIBS = @SPDLOG_LIBS@
 SPDLOG_PREFIX = @SPDLOG_PREFIX@
 SPIRV_CROSS = @SPIRV_CROSS@
@@ -1632,8 +1632,8 @@ XI_CFLAGS = @XI_CFLAGS@
 XI_LIBS = @XI_LIBS@
 XRANDR_CFLAGS = @XRANDR_CFLAGS@
 XRANDR_LIBS = @XRANDR_LIBS@
-ZLIB_CFLAGS = @ZLIB_CFLAGS@ $(am__append_35)
-ZLIB_LIBS = @ZLIB_LIBS@ $(am__append_36)
+ZLIB_CFLAGS = @ZLIB_CFLAGS@ $(am__append_34)
+ZLIB_LIBS = @ZLIB_LIBS@ $(am__append_35)
 ZLIB_PREFIX = @ZLIB_PREFIX@
 _GSED = @_GSED@
 _GTAR = @_GTAR@
@@ -2001,8 +2001,8 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	$(GL_CORE_SOURCES) $(GLES_SOURCES) $(DX11_SOURCES) \
 	$(SDLGPU_SOURCES) $(GLAD_SOURCES) $(SOLOUD_SOURCES) \
 	$(BASS_SOURCES) $(WIN_SOURCES) $(TEST_SOURCES) \
-	$(HOT_RELOAD_SOURCES) $(NULL) $(EMBED_OUTPUT) $(am__append_70) \
-	$(am__append_87)
+	$(HOT_RELOAD_SOURCES) $(NULL) $(EMBED_OUTPUT) $(am__append_68) \
+	$(am__append_85)
 
 # generated by ./autogen.sh (includes conditional source blocks)
 CLEANFILES = $(EMBED_OUTPUT) $(EMBED_HEADER) $(EMBED_DEPFILE) \
@@ -2016,8 +2016,8 @@ CLEANFILES = $(EMBED_OUTPUT) $(EMBED_HEADER) $(EMBED_DEPFILE) \
 	$(SHADER_GEN_STAMP) $(SHADER_INPUTS_STAMP) \
 	$(builddir)/gen/shaders/.stamp $(GEN_TRANSLATIONS_STAMP) \
 	$(TRANSLATIONS_HEADER) $(TRANSLATIONS_LOCALE_MANIFEST) \
-	$(MO_FILES) $(am__append_68) $(am__append_69) $(am__append_81) \
-	$(am__append_83) $(am__append_86)
+	$(MO_FILES) $(am__append_66) $(am__append_67) $(am__append_79) \
+	$(am__append_81) $(am__append_84)
 SDL3_VERSION := b08d543fe2fc7995e51dceb481cbc71fc7ad609c
 SDL3_MIN_VERSION := 3.4.0
 SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
@@ -2177,10 +2177,6 @@ DXC_VERSION := 1.8.2505.1
 DXC_URL := https://github.com/microsoft/DirectXShaderCompiler/releases/download/v$(DXC_VERSION)/linux_dxc_2025_07_14.x86_64.tar.gz
 DXC_SHA256 := f2213da1fc99dc8778c8823078e16ba97c7f80f86a1d4520ab1adf4b462bc48c
 
-# beatmaps bundled with the WASM demo
-WASM_BEATMAP_PACK_URL := https://packs.ppy.sh/S1757%20-%20osu%21%20Beatmap%20Pack%20%231757.zip
-WASM_BEATMAP_PACK_SHA256 := df49ce366a33454a1ac86db3c83fac56aab10a2bc087491e093abef83eaf09c3
-
 #####################################################################################################################################################
 #####################################################################################################################################################
 
@@ -2197,7 +2193,6 @@ fetch = $(PYTHON) $(srcdir)/build-aux/fetch_dep.py --curl "$(CURLBIN)" $(1) $@ "
 # if changing build params, to invalidate .built stamps (without updating version)
 FFMPEG_EPOCH := 3
 FFMPEG_TARBALL := ffmpeg-$(FFMPEG_VERSION).tar.xz
-EXTRACTED_MAPS_DEP := $(am__append_1)
 
 # macos/darwin isn't gnu-ld
 # TODO: support/compatibility for this should be checked in configure!
@@ -2205,12 +2200,12 @@ LT_GNU_LD_CACHE := $(if $(filter darwin%,$(host_os)),,lt_cv_prog_gnu_ld=yes)
 LT_WITH_GNU_LD := $(if $(filter darwin%,$(host_os)),,--with-gnu-ld)
 
 # accumulated by each dependency's build block below, used by stamp-install-sharedlibs
-INSTALL_LIB_DEPS = $(am__append_8) $(am__append_12) $(am__append_15) \
-	$(am__append_20) $(am__append_21) $(am__append_25) \
-	$(am__append_28) $(am__append_31) $(am__append_34) \
-	$(am__append_37) $(am__append_41) $(am__append_45) \
-	$(am__append_48) $(am__append_51) $(am__append_56) \
-	$(am__append_59) $(am__append_62) $(am__append_65)
+INSTALL_LIB_DEPS = $(am__append_7) $(am__append_11) $(am__append_14) \
+	$(am__append_19) $(am__append_20) $(am__append_24) \
+	$(am__append_27) $(am__append_30) $(am__append_33) \
+	$(am__append_36) $(am__append_40) $(am__append_44) \
+	$(am__append_47) $(am__append_50) $(am__append_55) \
+	$(am__append_58) $(am__append_61) $(am__append_64)
 CACERT_INCDIR := $(DEPS_CACHE)/cacert-$(CACERT_VERSION)
 
 # openssl has its own configuration system with explicit target names
@@ -2241,8 +2236,8 @@ CACERT_INCDIR := $(DEPS_CACHE)/cacert-$(CACERT_VERSION)
 @BUILD_MIMALLOC_FALSE@MIMALLOC_OVERRIDE_DEP := 
 @BUILD_MIMALLOC_TRUE@@WIN_PLATFORM_FALSE@MIMALLOC_OVERRIDE_DEP := 
 @BUILD_MIMALLOC_TRUE@@WIN_PLATFORM_TRUE@MIMALLOC_OVERRIDE_DEP := $(DEPS_PREFIX)/mimalloc/mimalloc_new_delete.cpp
-@BUILD_SDL3_TRUE@SDL3_EXTRALIBS := $(am__append_9)
-@USE_SOLOUD_TRUE@SOLOUD_FFMPEG_DEP = $(am__append_18)
+@BUILD_SDL3_TRUE@SDL3_EXTRALIBS := $(am__append_8)
+@USE_SOLOUD_TRUE@SOLOUD_FFMPEG_DEP = $(am__append_17)
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@FFMPEG_INCFLAG := -I$(DEPS_PREFIX)/include
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@FFMPEG_LIBDIR := $(DEPS_PREFIX)/lib
 @USE_FFMPEG_TRUE@@USE_SOLOUD_TRUE@FFMPEG_CONFIGURE_FLAGS :=  \
@@ -2299,19 +2294,19 @@ CACERT_INCDIR := $(DEPS_CACHE)/cacert-$(CACERT_VERSION)
 @USE_BASS_TRUE@	$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassfx/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bass_fx$(DLLEXT) \
 @USE_BASS_TRUE@	$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassmix/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bassmix$(DLLEXT) \
 @USE_BASS_TRUE@	$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassloud/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bassloud$(DLLEXT) \
-@USE_BASS_TRUE@	$(am__append_24)
-FMT_EXTRA_BUILDFLAGS := $(am__append_38)
+@USE_BASS_TRUE@	$(am__append_23)
+FMT_EXTRA_BUILDFLAGS := $(am__append_37)
 # fmt hides its symbols unless told otherwise, and the program exports it to the editor library (mk/editor.am)
 @HOT_RELOAD_TRUE@FMT_EXTRA_CMAKEFLAGS := -DCMAKE_CXX_VISIBILITY_PRESET=default -DCMAKE_VISIBILITY_INLINES_HIDDEN=OFF
 NSYNC_CFLAGS = -DNSYNC_ATOMIC_CPP11 -DNSYNC_USE_CPP11_TIMEPOINT \
-	$(am__append_43)
-NSYNC_LIBS = $(am__append_44)
-@BUILD_SIMDUTF_TRUE@SIMDUTF_EXTRA_BUILDFLAGS := $(am__append_52) \
-@BUILD_SIMDUTF_TRUE@	$(am__append_53)
-@WASM_PLATFORM_FALSE@LIBICONV_LIBS := -liconv $(am__append_61)
+	$(am__append_42)
+NSYNC_LIBS = $(am__append_43)
+@BUILD_SIMDUTF_TRUE@SIMDUTF_EXTRA_BUILDFLAGS := $(am__append_51) \
+@BUILD_SIMDUTF_TRUE@	$(am__append_52)
+@WASM_PLATFORM_FALSE@LIBICONV_LIBS := -liconv $(am__append_60)
 
 # iconv is part of the emscripten libc
-@WASM_PLATFORM_TRUE@LIBICONV_LIBS := $(am__append_61)
+@WASM_PLATFORM_TRUE@LIBICONV_LIBS := $(am__append_60)
 # libarchive takes its hashes from CommonCrypto on macOS and from CNG on windows, and only waits for OpenSSL on linux.
 @BUILD_LIBARCHIVE_TRUE@LIBARCHIVE_SYSTEM_CRYPTO := $(filter macos windows,$(SYSNAME))
 @BUILD_LIBARCHIVE_TRUE@LIBARCHIVE_OPENSSL_DEP := $(if $(filter linux,$(SYSNAME)),$(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built)
@@ -2387,7 +2382,7 @@ SHADER_SPIRV_CROSS_FLAG := $(if $(SPIRV_CROSS),--spirv-cross $(SPIRV_CROSS),)
 @USE_SDLGPU_TRUE@SDLGPU_EMBED_MANIFEST_FLAG := -F $(SDLGPU_SHADER_MANIFEST)
 @USE_SDLGPU_FALSE@SDLGPU_DXC_FLAG := 
 @USE_SDLGPU_TRUE@SDLGPU_DXC_FLAG := $(if $(DXC),--dxc $(DXC),) \
-@USE_SDLGPU_TRUE@	$(am__append_66)
+@USE_SDLGPU_TRUE@	$(am__append_65)
 @DOWNLOAD_DXC_FALSE@@USE_SDLGPU_TRUE@SDLGPU_DXC_DEP := 
 @DOWNLOAD_DXC_TRUE@@USE_SDLGPU_TRUE@SDLGPU_DXC_DEP := $(DEPS_CACHE)/dxc-$(DXC_VERSION).source
 @USE_SDLGPU_FALSE@SDLGPU_DXC_DEP := 
@@ -2458,7 +2453,7 @@ BUILT_SOURCES := \
 	$(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
 
 
-# --- pch setup section (TODO: move flags to configure to check for support instead of hardcoding here) ---
+# --- pch setup section (compiler-specific flags come from configure) ---
 
 # build precompiled headers
 @BUILD_PCH_TRUE@PCH_SOURCE := $(srcdir)/src/pch.h
@@ -2468,10 +2463,7 @@ BUILT_SOURCES := \
 @BUILD_PCH_TRUE@PCH_OUTPUT := $(builddir)/pch.h.gch
 @BUILD_PCH_TRUE@PCH_DEPS := $(builddir)/pch.h.d
 @BUILD_PCH_FALSE@PCH_FLAGS := 
-@BUILD_PCH_TRUE@PCH_FLAGS := -Winvalid-pch -Wno-error=invalid-pch \
-@BUILD_PCH_TRUE@	-include $(builddir)/pch.h $(am__append_67)
-@BUILD_PCH_TRUE@@CLANG_BUILD_FALSE@PCH_BUILD_FLAGS := 
-@BUILD_PCH_TRUE@@CLANG_BUILD_TRUE@PCH_BUILD_FLAGS := -Xclang -fno-pch-timestamp -Xclang -fpch-instantiate-templates
+@BUILD_PCH_TRUE@PCH_FLAGS := -Winvalid-pch -Wno-error=invalid-pch -include $(builddir)/pch.h $(PCH_CXXFLAGS)
 
 # the .Po files that make reads only keep the project headers, since every (recursive) make run parses all of them.
 # objects already depend on the deps through their .built stamps. the compiles keep -MD (not -MMD) because ccache in
@@ -2544,12 +2536,9 @@ neomod_LDFLAGS := $(WASM_PRELOAD_FLAGS) $(MIMALLOC_OBJ) \
 	$(LIBARCHIVE_LIBS) $(LIBICONV_LIBS) $(BZIP2_LIBS) \
 	$(LIBJPEG_LIBS) $(ZLIB_LIBS) $(LZMA_LIBS) $(NSYNC_LIBS) \
 	$(SIMDUTF_LIBS) $(END_GROUP_FLAGS) $(NEOMOD_LDFLAGS) \
-	$(EXTRA_WIN_LDFLAGS) $(LDFLAGS_EXTRA) $(am__append_79) \
-	$(am__append_82)
-
-# extracted maps dependency (only applicable for wasm but avoids += (slow))
-EXTRA_neomod_DEPENDENCIES := $(EXTRACTED_MAPS_DEP) \
-	$(WASM_POLYFILL_DEP) $(am__append_80)
+	$(EXTRA_WIN_LDFLAGS) $(LDFLAGS_EXTRA) $(am__append_77) \
+	$(am__append_80)
+EXTRA_neomod_DEPENDENCIES := $(WASM_POLYFILL_DEP) $(am__append_78)
 
 # `make neomodjs`: the neomod.js library (see tools/neomod.js), built from the game objects plus embind bindings.
 # the module never runs the game, so the game-only link flags (preloaded assets, node polyfill, emrun) are left out.
@@ -2567,7 +2556,7 @@ EXTRA_neomod_DEPENDENCIES := $(EXTRACTED_MAPS_DEP) \
 # combine the fragments into compile_commands.json and point $(top_srcdir)/.clangd at it. normal builds are unaffected.
 # run `make clean` first for a from-scratch database (e.g. after reconfiguring with different flags).
 # BUILT_SOURCES are built separately first (with the real CC/CXX), due to weird interactions with sub-makes and parallel jobs
-COMPDB_OBJECTS = $(PCH_OUTPUT) $(neomod_OBJECTS) $(am__append_85)
+COMPDB_OBJECTS = $(PCH_OUTPUT) $(neomod_OBJECTS) $(am__append_83)
 COMPDB_FRAGMENTS = $(addsuffix .compdb,$(COMPDB_OBJECTS))
 COMPDB_RECORD = $(PYTHON) $(srcdir)/build-aux/gen_compdb.py record
 @MACOS_PLATFORM_FALSE@@WIN_PLATFORM_FALSE@LIBDEST = lib/
@@ -2586,10 +2575,10 @@ COMPDB_RECORD = $(PYTHON) $(srcdir)/build-aux/gen_compdb.py record
 # more conditionals for each individual dependency depending on whether they were built locally, and also if they were built shared
 # if they're external or built statically we don't need to do anything
 # use stamp files for incremental installs so that we only re-run the necessary steps
-INSTALL_STAMPS = $(am__append_71) $(am__append_73) $(am__append_75) \
-	$(am__append_76) $(am__append_77) $(am__append_78) \
-	$(am__append_84)
-INSTALL_RPATH_STAMP = $(am__append_72) $(am__append_74)
+INSTALL_STAMPS = $(am__append_69) $(am__append_71) $(am__append_73) \
+	$(am__append_74) $(am__append_75) $(am__append_76) \
+	$(am__append_82)
+INSTALL_RPATH_STAMP = $(am__append_70) $(am__append_72)
 
 # WASM: assets are preloaded into the .wasm via --preload-file, just install the web files
 @WASM_PLATFORM_TRUE@WASM_INSTALL_FILES = neomod.js neomod.wasm
@@ -11021,26 +11010,6 @@ $(DEPS_CACHE)/$(FFMPEG_TARBALL):
 $(DEPS_CACHE)/dxc-$(DXC_VERSION).tar.gz:
 	$(call fetch,DXC)
 
-# TEMPTEMP: beatmap pack for WASM demo (pre-extracted)
-# this is going through the "osu! stable raw load" path for database loading,
-# for some reason we still only have raw loading of .osz files for neomod_maps (TODO)
-$(DEPS_CACHE)/wasm-beatmap-pack.zip:
-	$(call fetch,WASM_BEATMAP_PACK)
-
-# extract the 10 smallest .osz files into subfolders
-$(builddir)/wasm-maps/.extracted: $(DEPS_CACHE)/wasm-beatmap-pack.zip
-	rm -rf $(builddir)/wasm-maps $(builddir)/wasm-osztemp
-	$(MKDIR_P) $(builddir)/wasm-maps $(builddir)/wasm-osztemp
-	@($(UNZIP) -j -o $(DEPS_CACHE)/wasm-beatmap-pack.zip -d $(builddir)/wasm-osztemp &>/dev/null && \
-	cd $(builddir)/wasm-osztemp && \
-	ls -S *.osz | tail -10 | while read osz; do { \
-		name="$${osz%.osz}"; \
-		$(MKDIR_P) "$(abs_builddir)/wasm-maps/$$name"; \
-		$(UNZIP) -o "$$osz" -d "$(abs_builddir)/wasm-maps/$$name" &>/dev/null; \
-	}; done) && \
-	rm -rf $(builddir)/wasm-osztemp && \
-	touch $@
-
 # --with-audio=bass
 # windows zips contain headers needed for all platforms
 $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass.zip:
@@ -11873,10 +11842,10 @@ $(EMBED_HEADER): $(EMBED_OUTPUT) ;
 @BUILD_PCH_TRUE@$(PCH_OUTPUT): $(PCH_SOURCE) $(BUILT_SOURCES) $(builddir)/build/cxx
 @BUILD_PCH_TRUE@	@rm -f $(PCH_OUTPUT) # remove possibly existing-but-outdated pch to avoid recursively including it (sanity)
 @BUILD_PCH_TRUE@	@$(MKDIR_P) $(dir $@)
-@BUILD_PCH_TRUE@	$(CXX) -c -x c++-header -MD -MP -MF $(PCH_DEPS).tmp $(PCH_BUILD_FLAGS) \
+@BUILD_PCH_TRUE@	$(AM_V_CXX)$(CXX) -c -x c++-header -MD -MP -MF $(PCH_DEPS).tmp $(PCH_BUILD_CXXFLAGS) \
 @BUILD_PCH_TRUE@		$(CPPFLAGS) $(neomod_CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) \
 @BUILD_PCH_TRUE@		-o $@ $(PCH_SOURCE)
-@BUILD_PCH_TRUE@	$(am__mv) $(PCH_DEPS).tmp $(PCH_DEPS)
+@BUILD_PCH_TRUE@	$(AM_V_at)$(am__mv) $(PCH_DEPS).tmp $(PCH_DEPS)
 
 @BUILD_PCH_TRUE@-include $(PCH_DEPS)
 
@@ -11890,13 +11859,13 @@ $(neomod_OBJECTS): $(BUILT_SOURCES) $(PCH_OUTPUT) | $(EMBED_HEADER) $(TRANSLATIO
 
 @WASM_PLATFORM_TRUE@$(NEOMODJS_OBJ): $(srcdir)/tools/neomod.js/NeomodJs.cpp $(BUILT_SOURCES) $(PCH_OUTPUT) | $(EMBED_HEADER) $(TRANSLATIONS_HEADER)
 @WASM_PLATFORM_TRUE@	$(MKDIR_P) $(NEOMODJS_DIR)
-@WASM_PLATFORM_TRUE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) \
+@WASM_PLATFORM_TRUE@	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) \
 @WASM_PLATFORM_TRUE@		-MT $@ -MD -MP -MF $(NEOMODJS_DIR)/NeomodJs.d -c -o $@ $<
 
 @WASM_PLATFORM_TRUE@-include $(NEOMODJS_DIR)/NeomodJs.d
 
 @WASM_PLATFORM_TRUE@$(NEOMODJS_DIR)/neomod.js: $(NEOMODJS_OBJ) $(neomod_OBJECTS)
-@WASM_PLATFORM_TRUE@	$(CXXLD) $(neomod_CXXFLAGS) $(CXXFLAGS) \
+@WASM_PLATFORM_TRUE@	$(AM_V_CXXLD)$(CXXLD) $(neomod_CXXFLAGS) $(CXXFLAGS) \
 @WASM_PLATFORM_TRUE@		$(filter-out $(WASM_PRELOAD_FLAGS) --pre-js $(WASM_POLYFILL_DEP) --emrun,$(neomod_LDFLAGS)) $(LDFLAGS) \
 @WASM_PLATFORM_TRUE@		$(NEOMODJS_LINK_FLAGS) -o $@ $^ $(LIBS)
 

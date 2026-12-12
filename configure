@@ -628,8 +628,6 @@ ac_subst_vars='am__EXEEXT_FALSE
 am__EXEEXT_TRUE
 LTLIBOBJS
 LIBOBJS
-BUNDLE_BEATMAPS_FALSE
-BUNDLE_BEATMAPS_TRUE
 AUDIO_SHORTCUTS_FALSE
 AUDIO_SHORTCUTS_TRUE
 NARROW_HOST_EXPORTS_FALSE
@@ -812,6 +810,8 @@ NEOMOD_LDFLAGS
 NEOMOD_CXXFLAGS
 NEOMOD_CFLAGS
 NEOMOD_CPPFLAGS
+PCH_CXXFLAGS
+PCH_BUILD_CXXFLAGS
 EDITOR_CXXFLAGS
 OPENMP
 ffmpeg_strip
@@ -1042,7 +1042,6 @@ enable_system_deps
 enable_static
 enable_werror
 enable_pch
-enable_redistributable
 enable_hot_reload
 with_renderer
 with_audio
@@ -1786,10 +1785,6 @@ Optional Features:
   --enable-werror         Build with -Werror (default: yes)
   --enable-pch            Build and use a pre-compiled header to speed up
                           rebuild time (default: yes)
-  --enable-redistributable
-                          Don't bundle any non-redistributable content
-                          (currently only relevant for WASM, skips bundling
-                          beatmaps, default: yes)
   --enable-hot-reload     Build the editor as a library that the running game
                           reloads in place, for local development (macOS,
                           Linux and mingw) (default: no)
@@ -6977,12 +6972,6 @@ then :
   enableval=$enable_pch;
 fi
 
-# Check whether --enable-redistributable was given.
-if test ${enable_redistributable+y}
-then :
-  enableval=$enable_redistributable;
-fi
-
 # Check whether --enable-hot-reload was given.
 if test ${enable_hot_reload+y}
 then :
@@ -7189,20 +7178,6 @@ fi
   *) :
      ;;
 esac
-
-if test "x$enable_redistributable" != "xno"
-then :
-
-    enable_redistributable=yes
-    disable_redistributable=no
-
-else case e in #(
-  e)
-    enable_redistributable=no
-    disable_redistributable=yes
- ;;
-esac
-fi
 
 if test "x$enable_static" != "xno"
 then :
@@ -8423,14 +8398,6 @@ fi
     NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS $emscripten_flags -lwebsocket.js -lidbfs.js -lnodefs.js --pre-js $WASM_POLYFILL_DEP --emrun"
 
     WASM_PRELOAD_FLAGS="--preload-file \$(srcdir)/\$(ASSETS_DIR)/fonts@fonts --preload-file \$(srcdir)/\$(ASSETS_DIR)/materials@materials"
-    if test "x$enable_redistributable" = "xno"
-then :
-
-        # bundle some copyrighted beatmaps for non-redistributable builds
-        # useful for testing purposes to have something to immediately play
-        WASM_PRELOAD_FLAGS="$WASM_PRELOAD_FLAGS --preload-file \$(builddir)/wasm-maps@/libsdl/Songs"
-
-fi
 
 
 
@@ -14158,6 +14125,173 @@ esac
 fi
 
 
+# compiler-specific pch flags: PCH_BUILD_CXXFLAGS for building it, PCH_CXXFLAGS for the sources using it
+PCH_BUILD_CXXFLAGS=
+PCH_CXXFLAGS=
+if test "x$enable_pch" != "xno"
+then :
+
+    using_pch=yes
+    if test "$CLANG" = "yes"
+then :
+
+        # ccache needs the clang pch built without timestamps
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the C++ compiler accepts -Xclang -fno-pch-timestamp" >&5
+printf %s "checking whether the C++ compiler accepts -Xclang -fno-pch-timestamp... " >&6; }
+if test ${ax_cv_check_cxxflags___Xclang__fno_pch_timestamp+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+  ax_check_save_flags=$CXXFLAGS
+  if test x"$GXX" = xyes ; then
+    add_gnu_werror="-Werror"
+  fi
+  CXXFLAGS="$CXXFLAGS  -Xclang -fno-pch-timestamp $add_gnu_werror"
+  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_cxx_try_compile "$LINENO"
+then :
+  ax_cv_check_cxxflags___Xclang__fno_pch_timestamp=yes
+else case e in #(
+  e) ax_cv_check_cxxflags___Xclang__fno_pch_timestamp=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
+  CXXFLAGS=$ax_check_save_flags ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_cxxflags___Xclang__fno_pch_timestamp" >&5
+printf '%s\n' "$ax_cv_check_cxxflags___Xclang__fno_pch_timestamp" >&6; }
+if test "x$ax_cv_check_cxxflags___Xclang__fno_pch_timestamp" = xyes
+then :
+
+            PCH_BUILD_CXXFLAGS="-Xclang -fno-pch-timestamp"
+
+else case e in #(
+  e) : ;;
+esac
+fi
+
+        # instantiate templates once in the pch instead of in every source
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the C++ compiler accepts -Xclang -fpch-instantiate-templates" >&5
+printf %s "checking whether the C++ compiler accepts -Xclang -fpch-instantiate-templates... " >&6; }
+if test ${ax_cv_check_cxxflags___Xclang__fpch_instantiate_templates+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+  ax_check_save_flags=$CXXFLAGS
+  if test x"$GXX" = xyes ; then
+    add_gnu_werror="-Werror"
+  fi
+  CXXFLAGS="$CXXFLAGS  -Xclang -fpch-instantiate-templates $add_gnu_werror"
+  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_cxx_try_compile "$LINENO"
+then :
+  ax_cv_check_cxxflags___Xclang__fpch_instantiate_templates=yes
+else case e in #(
+  e) ax_cv_check_cxxflags___Xclang__fpch_instantiate_templates=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
+  CXXFLAGS=$ax_check_save_flags ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_cxxflags___Xclang__fpch_instantiate_templates" >&5
+printf '%s\n' "$ax_cv_check_cxxflags___Xclang__fpch_instantiate_templates" >&6; }
+if test "x$ax_cv_check_cxxflags___Xclang__fpch_instantiate_templates" = xyes
+then :
+
+            PCH_BUILD_CXXFLAGS="$PCH_BUILD_CXXFLAGS -Xclang -fpch-instantiate-templates"
+
+else case e in #(
+  e) : ;;
+esac
+fi
+
+
+else case e in #(
+  e)
+        # lets ccache preprocess sources that use a gcc pch (clang accepts the flag but ignores it)
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the C++ compiler accepts -fpch-preprocess" >&5
+printf %s "checking whether the C++ compiler accepts -fpch-preprocess... " >&6; }
+if test ${ax_cv_check_cxxflags___fpch_preprocess+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+  ax_check_save_flags=$CXXFLAGS
+  if test x"$GXX" = xyes ; then
+    add_gnu_werror="-Werror"
+  fi
+  CXXFLAGS="$CXXFLAGS  -fpch-preprocess $add_gnu_werror"
+  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_cxx_try_compile "$LINENO"
+then :
+  ax_cv_check_cxxflags___fpch_preprocess=yes
+else case e in #(
+  e) ax_cv_check_cxxflags___fpch_preprocess=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
+  CXXFLAGS=$ax_check_save_flags ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_cxxflags___fpch_preprocess" >&5
+printf '%s\n' "$ax_cv_check_cxxflags___fpch_preprocess" >&6; }
+if test "x$ax_cv_check_cxxflags___fpch_preprocess" = xyes
+then :
+
+            PCH_CXXFLAGS="-fpch-preprocess"
+
+else case e in #(
+  e) : ;;
+esac
+fi
+
+     ;;
+esac
+fi
+
+else case e in #(
+  e)
+    using_pch=no
+ ;;
+esac
+fi
+
+
+
 # common flags
 NEOMOD_COMPFLAGS="$NEOMOD_COMPFLAGS -Wall -Wextra -Wno-sign-compare -Wunused-parameter -Wdeprecated-declarations -Wno-error=deprecated-declarations"
 
@@ -19482,13 +19616,6 @@ else
 fi
 
 
-if test x"$enable_pch" = "xno"
-then :
-  using_pch=no
-else case e in #(
-  e) using_pch=yes ;;
-esac
-fi
  if test "$CI" = "true"; then
   BUILDING_IN_CI_TRUE=
   BUILDING_IN_CI_FALSE='#'
@@ -19598,14 +19725,6 @@ fi
 else
   AUDIO_SHORTCUTS_TRUE='#'
   AUDIO_SHORTCUTS_FALSE=
-fi
-
- if test -n "$WASM_CC" && test "x$enable_redistributable" = "xno"; then
-  BUNDLE_BEATMAPS_TRUE=
-  BUNDLE_BEATMAPS_FALSE='#'
-else
-  BUNDLE_BEATMAPS_TRUE='#'
-  BUNDLE_BEATMAPS_FALSE=
 fi
 
 
@@ -19907,10 +20026,6 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${AUDIO_SHORTCUTS_TRUE}" && test -z "${AUDIO_SHORTCUTS_FALSE}"; then
   as_fn_error $? "conditional \"AUDIO_SHORTCUTS\" was never defined.
-Usually this means the macro was only invoked conditionally." "$LINENO" 5
-fi
-if test -z "${BUNDLE_BEATMAPS_TRUE}" && test -z "${BUNDLE_BEATMAPS_FALSE}"; then
-  as_fn_error $? "conditional \"BUNDLE_BEATMAPS\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 
@@ -21262,7 +21377,6 @@ neomod build configuration:
     i18n:               ${with_i18n-yes}
     Networking:         ${with_networking-yes}
     Hardened build:     ${hardened_build-no}
-    Redistrib. build:   ${enable_redistributable-yes}
     LTO:                ${enable_lto-auto}
     OpenMP:             ${enable_omp-no}
     Debug build:        ${enable_debug-no}
@@ -21324,7 +21438,6 @@ neomod build configuration:
     i18n:               ${with_i18n-yes}
     Networking:         ${with_networking-yes}
     Hardened build:     ${hardened_build-no}
-    Redistrib. build:   ${enable_redistributable-yes}
     LTO:                ${enable_lto-auto}
     OpenMP:             ${enable_omp-no}
     Debug build:        ${enable_debug-no}

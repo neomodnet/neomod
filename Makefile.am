@@ -113,33 +113,6 @@ $(DEPS_CACHE)/$(FFMPEG_TARBALL):
 $(DEPS_CACHE)/dxc-$(DXC_VERSION).tar.gz:
 	$(call fetch,DXC)
 
-# TEMPTEMP: beatmap pack for WASM demo (pre-extracted)
-# this is going through the "osu! stable raw load" path for database loading,
-# for some reason we still only have raw loading of .osz files for neomod_maps (TODO)
-$(DEPS_CACHE)/wasm-beatmap-pack.zip:
-	$(call fetch,WASM_BEATMAP_PACK)
-
-# extract the 10 smallest .osz files into subfolders
-$(builddir)/wasm-maps/.extracted: $(DEPS_CACHE)/wasm-beatmap-pack.zip
-	rm -rf $(builddir)/wasm-maps $(builddir)/wasm-osztemp
-	$(MKDIR_P) $(builddir)/wasm-maps $(builddir)/wasm-osztemp
-	@($(UNZIP) -j -o $(DEPS_CACHE)/wasm-beatmap-pack.zip -d $(builddir)/wasm-osztemp &>/dev/null && \
-	cd $(builddir)/wasm-osztemp && \
-	ls -S *.osz | tail -10 | while read osz; do { \
-		name="$${osz%.osz}"; \
-		$(MKDIR_P) "$(abs_builddir)/wasm-maps/$$name"; \
-		$(UNZIP) -o "$$osz" -d "$(abs_builddir)/wasm-maps/$$name" &>/dev/null; \
-	}; done) && \
-	rm -rf $(builddir)/wasm-osztemp && \
-	touch $@
-
-EXTRACTED_MAPS_DEP :=
-if WASM_PLATFORM
-if BUNDLE_BEATMAPS
-EXTRACTED_MAPS_DEP += $(builddir)/wasm-maps/.extracted
-endif
-endif
-
 ## BINARY (pre-built) dependencies (conditional depending on build configuration)
 
 # --with-audio=bass
@@ -1280,29 +1253,22 @@ BUILT_SOURCES := \
 	$(CACERT_DOWNLOAD_DEP) \
 	$(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
 
-# --- pch setup section (TODO: move flags to configure to check for support instead of hardcoding here) ---
+# --- pch setup section (compiler-specific flags come from configure) ---
 if BUILD_PCH
 
 # build precompiled headers
 PCH_SOURCE := $(srcdir)/src/pch.h
 PCH_OUTPUT := $(builddir)/pch.h.gch
 PCH_DEPS := $(builddir)/pch.h.d
-PCH_FLAGS := -Winvalid-pch -Wno-error=invalid-pch -include $(builddir)/pch.h
-
-if CLANG_BUILD
-PCH_BUILD_FLAGS := -Xclang -fno-pch-timestamp -Xclang -fpch-instantiate-templates
-else
-PCH_BUILD_FLAGS :=
-PCH_FLAGS += -fpch-preprocess
-endif # CLANG_BUILD
+PCH_FLAGS := -Winvalid-pch -Wno-error=invalid-pch -include $(builddir)/pch.h $(PCH_CXXFLAGS)
 
 $(PCH_OUTPUT): $(PCH_SOURCE) $(BUILT_SOURCES) $(builddir)/build/cxx
 	@rm -f $(PCH_OUTPUT) # remove possibly existing-but-outdated pch to avoid recursively including it (sanity)
 	@$(MKDIR_P) $(dir $@)
-	$(CXX) -c -x c++-header -MD -MP -MF $(PCH_DEPS).tmp $(PCH_BUILD_FLAGS) \
+	$(AM_V_CXX)$(CXX) -c -x c++-header -MD -MP -MF $(PCH_DEPS).tmp $(PCH_BUILD_CXXFLAGS) \
 		$(CPPFLAGS) $(neomod_CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) \
 		-o $@ $(PCH_SOURCE)
-	$(am__mv) $(PCH_DEPS).tmp $(PCH_DEPS)
+	$(AM_V_at)$(am__mv) $(PCH_DEPS).tmp $(PCH_DEPS)
 
 -include $(PCH_DEPS)
 
@@ -1415,8 +1381,7 @@ neomod_LDFLAGS := \
 	$(EXTRA_WIN_LDFLAGS) \
 	$(LDFLAGS_EXTRA)
 
-# extracted maps dependency (only applicable for wasm but avoids += (slow))
-EXTRA_neomod_DEPENDENCIES := $(EXTRACTED_MAPS_DEP) $(WASM_POLYFILL_DEP)
+EXTRA_neomod_DEPENDENCIES := $(WASM_POLYFILL_DEP)
 
 if WASM_PLATFORM
 # `make neomodjs`: the neomod.js library (see tools/neomod.js), built from the game objects plus embind bindings.
@@ -1430,13 +1395,13 @@ NEOMODJS_LINK_FLAGS := \
 
 $(NEOMODJS_OBJ): $(srcdir)/tools/neomod.js/NeomodJs.cpp $(BUILT_SOURCES) $(PCH_OUTPUT) | $(EMBED_HEADER) $(TRANSLATIONS_HEADER)
 	$(MKDIR_P) $(NEOMODJS_DIR)
-	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) \
+	$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) \
 		-MT $@ -MD -MP -MF $(NEOMODJS_DIR)/NeomodJs.d -c -o $@ $<
 
 -include $(NEOMODJS_DIR)/NeomodJs.d
 
 $(NEOMODJS_DIR)/neomod.js: $(NEOMODJS_OBJ) $(neomod_OBJECTS)
-	$(CXXLD) $(neomod_CXXFLAGS) $(CXXFLAGS) \
+	$(AM_V_CXXLD)$(CXXLD) $(neomod_CXXFLAGS) $(CXXFLAGS) \
 		$(filter-out $(WASM_PRELOAD_FLAGS) --pre-js $(WASM_POLYFILL_DEP) --emrun,$(neomod_LDFLAGS)) $(LDFLAGS) \
 		$(NEOMODJS_LINK_FLAGS) -o $@ $^ $(LIBS)
 
