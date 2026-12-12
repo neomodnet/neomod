@@ -42,6 +42,14 @@ bool s_haveEngineConfig{false};
 std::string s_engineConfigValues;
 
 std::string engineConfigPath() { return Mc::Paths::cfg() + "/engine.cfg"; }
+
+// how commands and configs write an empty value: nothing after a convar's name only asks about it
+constexpr std::string_view EMPTY_VALUE = R"("")";
+
+// what the text after a convar's name sets it to (a command gets its text as it is)
+std::string_view valueOf(const ConVar &var, std::string_view text) {
+    return var.canHaveValue() && text == EMPTY_VALUE ? std::string_view{} : text;
+}
 }  // namespace
 
 bool processCommand(std::string_view command, Source source) {
@@ -107,12 +115,13 @@ bool processCommand(std::string_view command, Source source) {
         return false;
     }
 
-    if(fromFile) commandValue = std::string{configValue(*var, commandValue)};
+    // (a command's name by itself runs it without arguments, a convar's just asks about it: see below)
+    const bool query = commandValue.empty() && var->canHaveValue();
+    commandValue = std::string{fromFile ? configValue(*var, commandValue) : valueOf(*var, commandValue)};
 
     // set new value (this handles all callbacks internally)
-    // (a command's name by itself runs it without arguments, a convar's just asks about it: see below)
     auto result = CvarSetResult::APPLIED;
-    if(commandValue.length() > 0 || !var->canHaveValue()) {
+    if(!query) {
         result = var->setValue(commandValue);
         if(result == CvarSetResult::INVALID) {
             debugLog("{:s}: \"{:s}\" is not a valid {:s} value", commandName, commandValue,
@@ -131,18 +140,15 @@ bool processCommand(std::string_view command, Source source) {
         std::string logMessage;
 
         bool doLog = false;
-        if(commandValue.length() < 1) {
-            doLog = var->canHaveValue();  // assume ConCommands never have helpstrings
+        if(query) {
+            doLog = true;
 
             logMessage = commandName;
-
-            if(var->canHaveValue()) {
-                logMessage.append(fmt::format(" = {:s} ( def. \"{:s}\" , ", var->getString(), var->getDefaultString()));
-                logMessage.append(ConVar::typeToString(var->getType()));
-                logMessage.append(", ");
-                logMessage.append(ConVar::flagsToString(var->getFlags()));
-                logMessage.append(" )");
-            }
+            logMessage.append(fmt::format(" = \"{:s}\" ( def. \"{:s}\" , ", var->getString(), var->getDefaultString()));
+            logMessage.append(ConVar::typeToString(var->getType()));
+            logMessage.append(", ");
+            logMessage.append(ConVar::flagsToString(var->getFlags()));
+            logMessage.append(" )");
 
             std::string_view helpstring = var->getHelpstring();
             if(helpstring.length() > 0) {
@@ -241,12 +247,13 @@ void execConfigFile(std::string_view filename_view, Source source) {
 }
 
 std::string_view configValue(const ConVar &var, std::string_view text) {
-    if(var.getType() == ConVar::CONVAR_TYPE::STRING) return text;
-    if(const size_t comment = text.starts_with("//") ? 0 : text.find(" //"); comment != std::string_view::npos) {
-        text = text.substr(0, comment);
-        SString::trim_inplace(text);
+    if(var.getType() != ConVar::CONVAR_TYPE::STRING) {
+        if(const size_t comment = text.starts_with("//") ? 0 : text.find(" //"); comment != std::string_view::npos) {
+            text = text.substr(0, comment);
+            SString::trim_inplace(text);
+        }
     }
-    return text;
+    return valueOf(var, text);
 }
 
 std::string makeConfig(std::string_view previous, Source source) {
@@ -271,17 +278,21 @@ std::string makeConfig(std::string_view previous, Source source) {
 
     if(!config.empty()) config.append("\n\n");
 
+    const auto addValue = [&](std::string_view name, std::string_view value) {
+        config.append(fmt::format("{} {}\n", name, value.empty() ? EMPTY_VALUE : value));
+    };
+
     // (the client's own values: what a skin/the server/a multiplayer room is forcing right now isn't ours to keep)
     for(const auto *var : cvars().getConVarArray()) {
         if(!var->canHaveValue() || var->isFlagSet(cv::NOSAVE) || var->isFlagSet(cv::STARTUP) != startup ||
            var->isClientDefault()) {
             continue;
         }
-        config.append(fmt::format("{} {}\n", var->getName(), var->getClientString()));
+        addValue(var->getName(), var->getClientString());
     }
     if(!startup) {
         for(const auto &[name, kept] : cvars().getKeptValues()) {
-            if(kept.save && kept.text) config.append(fmt::format("{} {}\n", name, *kept.text));
+            if(kept.save && kept.text) addValue(name, *kept.text);
         }
     }
     return config;

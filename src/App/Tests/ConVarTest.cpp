@@ -860,6 +860,18 @@ void ConVarTest::testConsole() {
     Console::processCommand("cvtest_loadable_string http://localhost // not a comment", Console::Source::CONFIG);
     TEST_ASSERT_EQ(t_loadableString.getString(), "http://localhost // not a comment",
                    "text in a config stays what it is");
+
+    // nothing after a convar's name asks about it, so "" is how the empty value is written
+    TEST_ASSERT(Console::processCommand(R"(cvtest_loadable_string "")") && t_loadableString.getString().empty(),
+                "\"\" sets a convar to the empty value");
+    Console::processCommand(R"(cvtest_loadable_string "quoted")");
+    TEST_ASSERT_EQ(t_loadableString.getString(), R"("quoted")", "...other quotes are part of the text");
+    Console::processCommand(R"(cvtest_loadable_string "")", Console::Source::CONFIG);
+    TEST_ASSERT(t_loadableString.getString().empty(), "...in a config as well");
+    TEST_ASSERT(!Console::processCommand(R"(cvtest_loadable "")") && t_loadable.getFloat() == 2.5f,
+                "...which a number can't be");
+    Console::processCommand(R"(cvtest_cmd "")");
+    TEST_ASSERT_EQ(s_cmdArgs, R"("")", "a command gets \"\" as it is");
     t_loadable.setValue(1.0f);
     t_loadableString.setValue("abc");
 
@@ -1425,6 +1437,13 @@ void ConVarTest::testLifetime() {
         later.setValue(0.0f);
     }
 
+    Console::processCommand(R"(cvtest_later_empty "")", Console::Source::CONFIG);
+    {
+        ConVar later("cvtest_later_empty", "abc"sv, cv::CLIENT | cv::HIDDEN);
+        TEST_ASSERT(later.getString().empty(), "...where \"\" is the empty value");
+        later.setValue("abc");
+    }
+
     Console::processCommand("cvtest_later_noload 3", Console::Source::CONFIG);
     {
         ConVar later("cvtest_later_noload", 0, cv::CLIENT | cv::HIDDEN | cv::NOLOAD);
@@ -1476,6 +1495,23 @@ void ConVarTest::testLifetime() {
         ConVar nosave("cvtest_kept_nosave", 0, cv::CLIENT | cv::HIDDEN | cv::NOSAVE);
         TEST_ASSERT_EQ(nosave.getInt(), 9, "a NOSAVE convar's kept value is still taken over");
         nosave.setValue(0);
+    }
+
+    {
+        ConVar emptied("cvtest_emptied", "abc"sv, cv::CLIENT | cv::HIDDEN);
+        emptied.setValue("");
+        TEST_ASSERT_EQ(countLines(Console::makeConfig(""), R"(cvtest_emptied "")"), 1,
+                       "an empty value is written as \"\"");
+        emptied.setValue("x");
+        Console::processCommand(R"(cvtest_emptied "")", Console::Source::CONFIG);
+        TEST_ASSERT(emptied.getString().empty(), "...which reads back as the empty value");
+    }
+    TEST_ASSERT_EQ(countLines(Console::makeConfig(""), R"(cvtest_emptied "")"), 1,
+                   "...as does the kept empty value of a convar that is gone");
+    {
+        ConVar emptied("cvtest_emptied", "abc"sv, cv::CLIENT | cv::HIDDEN);
+        TEST_ASSERT(emptied.getString().empty(), "(which the next one takes over)");
+        emptied.setValue("abc");
     }
     TEST_ASSERT(
         Mc::ranges::none_of(cvars().getKeptValues(),

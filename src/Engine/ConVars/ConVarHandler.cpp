@@ -343,7 +343,7 @@ void ConVarHandler::ConVarBuiltins::help(std::string_view args) {
         if(match->canHaveValue()) {
             const auto &cv_str = match->getString();
             const auto &default_str = match->getDefaultString();
-            thelog.append(fmt::format(" = {:s} ( def. \"{:s}\" , ", cv_str, default_str));
+            thelog.append(fmt::format(" = \"{:s}\" ( def. \"{:s}\" , ", cv_str, default_str));
             thelog.append(ConVar::typeToString(match->getType()));
             thelog.append(", ");
             thelog.append(ConVar::flagsToString(match->getFlags()));
@@ -372,7 +372,7 @@ void ConVarHandler::ConVarBuiltins::listcommands(void) {
                 if(var->canHaveValue()) {
                     const auto &var_str = var->getString();
                     const auto &default_str = var->getDefaultString();
-                    tstring.append(fmt::format(" = {:s} ( def. \"{:s}\" , ", var_str, default_str));
+                    tstring.append(fmt::format(" = \"{:s}\" ( def. \"{:s}\" , ", var_str, default_str));
                     tstring.append(ConVar::typeToString(var->getType()));
                     tstring.append(", ");
                     tstring.append(ConVar::flagsToString(var->getFlags()));

@@ -26,7 +26,8 @@ enum class Source : u8 {
 bool processCommand(std::string_view command, Source source = Source::USER);
 void execConfigFile(std::string_view filename_view, Source source = Source::CONFIG);
 
-// what a config's text sets a convar to: a number may have a comment after it, text may be anything (urls...)
+// what a config's text sets a convar to: "" is the empty value, a number may have a comment after it, and other text
+// may be anything (urls...)
 [[nodiscard]] std::string_view configValue(const ConVar &var, std::string_view text);
 
 // a config of the client's values for `source` to read: the startup convars for engine.cfg, every other convar
