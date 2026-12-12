@@ -4421,6 +4421,14 @@ msgid "Use bleeding edge release stream"
 msgstr "Bleeding Edge リリースストリームを使用する"
 
 #: src/App/Neomod/OptionsOverlay.cpp
+msgid "Performance tester"
+msgstr "パフォーマンステスター"
+
+#: src/App/Neomod/OptionsOverlay.cpp
+msgid "Test tearing, frame pacing and input latency"
+msgstr "ティアリング、フレームペーシング、入力遅延をテストします"
+
+#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Screenshots"
 msgstr "スクリーンショット"
 

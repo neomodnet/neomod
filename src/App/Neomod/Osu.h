@@ -98,7 +98,8 @@ class Osu final : public App, public MouseListener, public TouchListener {
     void draw() override;
     void update() override;
 
-    [[nodiscard]] forceinline bool isInGameplay() const override { return isInPlayMode(); }
+    // playing, or in the present test (which paces frames like gameplay)
+    [[nodiscard]] bool isInGameplay() const override;
     [[nodiscard]] forceinline bool isInUnpausedGameplay() const override { return isInPlayModeAndNotPaused(); }
 
     void onKeyDown(KeyboardEvent &e) override;

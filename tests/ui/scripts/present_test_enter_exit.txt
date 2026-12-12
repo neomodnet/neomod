@@ -1,0 +1,97 @@
+# the performance tester opens from the options button (Miscellaneous > Testing, found by searching) and Escape goes
+# back to the main menu it was opened over. while it's shown it has the os cursor unless pt_game_cursor asks for the
+# game one, and Tab hides and shows its panel. its Reset settings resets the pt_* settings and the ones only the panel
+# sets, but leaves fps_max to the options, whose Reset all settings also resets what the panel's reset does.
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+language en
+@wait 30
+ui_assert screen_active mainmenu 1
+ui_assert os_cursor visible 0
+sendkey 224 down
+@wait 2
+sendkey O
+@wait 2
+sendkey 224 up
+@wait 10
+sendtext frame pacing
+@wait 30
+mouse_to 415 378
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 10
+ui_assert screen_active presenttestscreen 1
+ui_assert visible optionsoverlay 0
+ui_assert os_cursor visible 1
+ui_assert visible pt_panel 1
+sendkey Tab
+@wait 3
+ui_assert visible pt_panel 0
+sendkey Tab
+@wait 3
+ui_assert visible pt_panel 1
+pt_game_cursor 1
+@wait 3
+ui_assert os_cursor visible 0
+pt_game_cursor 0
+@wait 3
+ui_assert os_cursor visible 1
+pt_bars 10
+fps_max_background 5
+fps_max 100
+@wait 3
+mouse_to 1198 158
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+ui_assert convar pt_bars 3
+ui_assert convar fps_max_background 30
+ui_assert convar fps_max 100
+sendkey Escape
+@wait 10
+ui_assert screen_active mainmenu 1
+ui_assert visible mainmenu 1
+ui_assert visible presenttestscreen 0
+ui_assert os_cursor visible 0
+pt_bars 10
+fps_limiter_nobusywait 1
+mouse_to 10 10
+@wait 3
+sendkey 224 down
+@wait 2
+sendkey O
+@wait 2
+sendkey 224 up
+@wait 10
+sendtext reset all
+@wait 30
+mouse_to 415 715
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 10
+ui_assert convar pt_bars 3
+ui_assert convar fps_limiter_nobusywait 0
+exit

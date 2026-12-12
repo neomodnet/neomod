@@ -370,6 +370,7 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/App/Neomod/OsuDirectScreen.cpp \
 	src/App/Neomod/OsuKeyBinds.cpp src/App/Neomod/PauseOverlay.cpp \
 	src/App/Neomod/PlayfieldView.cpp \
+	src/App/Neomod/PresentTestScreen.cpp \
 	src/App/Neomod/PreviewTrackManager.cpp \
 	src/App/Neomod/PromptOverlay.cpp \
 	src/App/Neomod/RankingScreen.cpp src/App/Neomod/Replay.cpp \
@@ -528,9 +529,8 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/App/Tests/Neomod/SkinLoadTest.cpp \
 	src/App/Tests/Neomod/SliderRenderTest.cpp \
 	src/App/Tests/Neomod/StoryboardTest.cpp \
-	src/App/Tests/NetworkTest.cpp \
-	src/App/Tests/PresentTest/PresentTest.cpp \
-	src/App/Tests/TestMacros.cpp src/App/Tests/ToolUITest.cpp \
+	src/App/Tests/NetworkTest.cpp src/App/Tests/TestMacros.cpp \
+	src/App/Tests/ToolUITest.cpp \
 	src/Engine/HotReload/HostStamp.cpp \
 	src/Engine/HotReload/ReloadableLibrary.cpp \
 	$(builddir)/gen/binary_embed.cpp \
@@ -621,7 +621,6 @@ am__objects_10 =
 @BUILD_TESTS_TRUE@	src/App/Tests/Neomod/neomod-SliderRenderTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/Neomod/neomod-StoryboardTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-NetworkTest.$(OBJEXT) \
-@BUILD_TESTS_TRUE@	src/App/Tests/PresentTest/neomod-PresentTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-TestMacros.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-ToolUITest.$(OBJEXT)
 @HOT_RELOAD_TRUE@am__objects_12 = src/Engine/HotReload/neomod-HostStamp.$(OBJEXT) \
@@ -736,6 +735,7 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	src/App/Neomod/neomod-OsuKeyBinds.$(OBJEXT) \
 	src/App/Neomod/neomod-PauseOverlay.$(OBJEXT) \
 	src/App/Neomod/neomod-PlayfieldView.$(OBJEXT) \
+	src/App/Neomod/neomod-PresentTestScreen.$(OBJEXT) \
 	src/App/Neomod/neomod-PreviewTrackManager.$(OBJEXT) \
 	src/App/Neomod/neomod-PromptOverlay.$(OBJEXT) \
 	src/App/Neomod/neomod-RankingScreen.$(OBJEXT) \
@@ -995,6 +995,7 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/App/Neomod/$(DEPDIR)/neomod-OsuKeyBinds.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-PauseOverlay.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-PlayfieldView.Po \
+	src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-PreviewTrackManager.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-PromptOverlay.Po \
 	src/App/Neomod/$(DEPDIR)/neomod-RankingScreen.Po \
@@ -1161,7 +1162,6 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/App/Tests/Neomod/$(DEPDIR)/neomod-SkinLoadTest.Po \
 	src/App/Tests/Neomod/$(DEPDIR)/neomod-SliderRenderTest.Po \
 	src/App/Tests/Neomod/$(DEPDIR)/neomod-StoryboardTest.Po \
-	src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Po \
 	src/Engine/$(DEPDIR)/neomod-AnimationHandler.Po \
 	src/Engine/$(DEPDIR)/neomod-ConsoleReader.Po \
 	src/Engine/$(DEPDIR)/neomod-DiscordInterface.Po \
@@ -1776,7 +1776,6 @@ PATH := $(DEPS_PREFIX):$(shell echo $$PATH)
 @BUILD_TESTS_TRUE@	src/App/Tests/Neomod/SliderRenderTest.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/Neomod/StoryboardTest.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/NetworkTest.cpp \
-@BUILD_TESTS_TRUE@	src/App/Tests/PresentTest/PresentTest.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/TestMacros.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/ToolUITest.cpp \
 @BUILD_TESTS_TRUE@	$(NULL)
@@ -1887,6 +1886,7 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/App/Neomod/OsuDirectScreen.cpp \
 	src/App/Neomod/OsuKeyBinds.cpp src/App/Neomod/PauseOverlay.cpp \
 	src/App/Neomod/PlayfieldView.cpp \
+	src/App/Neomod/PresentTestScreen.cpp \
 	src/App/Neomod/PreviewTrackManager.cpp \
 	src/App/Neomod/PromptOverlay.cpp \
 	src/App/Neomod/RankingScreen.cpp src/App/Neomod/Replay.cpp \
@@ -3157,6 +3157,9 @@ src/App/Neomod/neomod-PauseOverlay.$(OBJEXT):  \
 src/App/Neomod/neomod-PlayfieldView.$(OBJEXT):  \
 	src/App/Neomod/$(am__dirstamp) \
 	src/App/Neomod/$(DEPDIR)/$(am__dirstamp)
+src/App/Neomod/neomod-PresentTestScreen.$(OBJEXT):  \
+	src/App/Neomod/$(am__dirstamp) \
+	src/App/Neomod/$(DEPDIR)/$(am__dirstamp)
 src/App/Neomod/neomod-PreviewTrackManager.$(OBJEXT):  \
 	src/App/Neomod/$(am__dirstamp) \
 	src/App/Neomod/$(DEPDIR)/$(am__dirstamp)
@@ -3935,15 +3938,6 @@ src/App/Tests/Neomod/neomod-StoryboardTest.$(OBJEXT):  \
 src/App/Tests/neomod-NetworkTest.$(OBJEXT):  \
 	src/App/Tests/$(am__dirstamp) \
 	src/App/Tests/$(DEPDIR)/$(am__dirstamp)
-src/App/Tests/PresentTest/$(am__dirstamp):
-	@$(MKDIR_P) src/App/Tests/PresentTest
-	@: >>src/App/Tests/PresentTest/$(am__dirstamp)
-src/App/Tests/PresentTest/$(DEPDIR)/$(am__dirstamp):
-	@$(MKDIR_P) src/App/Tests/PresentTest/$(DEPDIR)
-	@: >>src/App/Tests/PresentTest/$(DEPDIR)/$(am__dirstamp)
-src/App/Tests/PresentTest/neomod-PresentTest.$(OBJEXT):  \
-	src/App/Tests/PresentTest/$(am__dirstamp) \
-	src/App/Tests/PresentTest/$(DEPDIR)/$(am__dirstamp)
 src/App/Tests/neomod-TestMacros.$(OBJEXT):  \
 	src/App/Tests/$(am__dirstamp) \
 	src/App/Tests/$(DEPDIR)/$(am__dirstamp)
@@ -4116,7 +4110,6 @@ mostlyclean-compile:
 	-rm -f src/App/Tests/BaseFrameworkTest/*.$(OBJEXT)
 	-rm -f src/App/Tests/EmojiRenderTest/*.$(OBJEXT)
 	-rm -f src/App/Tests/Neomod/*.$(OBJEXT)
-	-rm -f src/App/Tests/PresentTest/*.$(OBJEXT)
 	-rm -f src/Engine/*.$(OBJEXT)
 	-rm -f src/Engine/Async/*.$(OBJEXT)
 	-rm -f src/Engine/ConVars/*.$(OBJEXT)
@@ -4211,6 +4204,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-OsuKeyBinds.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-PauseOverlay.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-PlayfieldView.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-PreviewTrackManager.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-PromptOverlay.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/$(DEPDIR)/neomod-RankingScreen.Po@am__quote@ # am--include-marker
@@ -4377,7 +4371,6 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/Neomod/$(DEPDIR)/neomod-SkinLoadTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/Neomod/$(DEPDIR)/neomod-SliderRenderTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/Neomod/$(DEPDIR)/neomod-StoryboardTest.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-AnimationHandler.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-ConsoleReader.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/$(DEPDIR)/neomod-DiscordInterface.Po@am__quote@ # am--include-marker
@@ -6047,6 +6040,20 @@ src/App/Neomod/neomod-PlayfieldView.obj: src/App/Neomod/PlayfieldView.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/PlayfieldView.cpp' object='src/App/Neomod/neomod-PlayfieldView.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/neomod-PlayfieldView.obj `if test -f 'src/App/Neomod/PlayfieldView.cpp'; then $(CYGPATH_W) 'src/App/Neomod/PlayfieldView.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/PlayfieldView.cpp'; fi`
+
+src/App/Neomod/neomod-PresentTestScreen.o: src/App/Neomod/PresentTestScreen.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/neomod-PresentTestScreen.o -MD -MP -MF src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Tpo -c -o src/App/Neomod/neomod-PresentTestScreen.o `test -f 'src/App/Neomod/PresentTestScreen.cpp' || echo '$(srcdir)/'`src/App/Neomod/PresentTestScreen.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Tpo src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/PresentTestScreen.cpp' object='src/App/Neomod/neomod-PresentTestScreen.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/neomod-PresentTestScreen.o `test -f 'src/App/Neomod/PresentTestScreen.cpp' || echo '$(srcdir)/'`src/App/Neomod/PresentTestScreen.cpp
+
+src/App/Neomod/neomod-PresentTestScreen.obj: src/App/Neomod/PresentTestScreen.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/neomod-PresentTestScreen.obj -MD -MP -MF src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Tpo -c -o src/App/Neomod/neomod-PresentTestScreen.obj `if test -f 'src/App/Neomod/PresentTestScreen.cpp'; then $(CYGPATH_W) 'src/App/Neomod/PresentTestScreen.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/PresentTestScreen.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Tpo src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/PresentTestScreen.cpp' object='src/App/Neomod/neomod-PresentTestScreen.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/neomod-PresentTestScreen.obj `if test -f 'src/App/Neomod/PresentTestScreen.cpp'; then $(CYGPATH_W) 'src/App/Neomod/PresentTestScreen.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/PresentTestScreen.cpp'; fi`
 
 src/App/Neomod/neomod-PreviewTrackManager.o: src/App/Neomod/PreviewTrackManager.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/neomod-PreviewTrackManager.o -MD -MP -MF src/App/Neomod/$(DEPDIR)/neomod-PreviewTrackManager.Tpo -c -o src/App/Neomod/neomod-PreviewTrackManager.o `test -f 'src/App/Neomod/PreviewTrackManager.cpp' || echo '$(srcdir)/'`src/App/Neomod/PreviewTrackManager.cpp
@@ -9044,20 +9051,6 @@ src/App/Tests/neomod-NetworkTest.obj: src/App/Tests/NetworkTest.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Tests/neomod-NetworkTest.obj `if test -f 'src/App/Tests/NetworkTest.cpp'; then $(CYGPATH_W) 'src/App/Tests/NetworkTest.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Tests/NetworkTest.cpp'; fi`
 
-src/App/Tests/PresentTest/neomod-PresentTest.o: src/App/Tests/PresentTest/PresentTest.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/PresentTest/neomod-PresentTest.o -MD -MP -MF src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Tpo -c -o src/App/Tests/PresentTest/neomod-PresentTest.o `test -f 'src/App/Tests/PresentTest/PresentTest.cpp' || echo '$(srcdir)/'`src/App/Tests/PresentTest/PresentTest.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Tpo src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Tests/PresentTest/PresentTest.cpp' object='src/App/Tests/PresentTest/neomod-PresentTest.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Tests/PresentTest/neomod-PresentTest.o `test -f 'src/App/Tests/PresentTest/PresentTest.cpp' || echo '$(srcdir)/'`src/App/Tests/PresentTest/PresentTest.cpp
-
-src/App/Tests/PresentTest/neomod-PresentTest.obj: src/App/Tests/PresentTest/PresentTest.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/PresentTest/neomod-PresentTest.obj -MD -MP -MF src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Tpo -c -o src/App/Tests/PresentTest/neomod-PresentTest.obj `if test -f 'src/App/Tests/PresentTest/PresentTest.cpp'; then $(CYGPATH_W) 'src/App/Tests/PresentTest/PresentTest.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Tests/PresentTest/PresentTest.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Tpo src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Tests/PresentTest/PresentTest.cpp' object='src/App/Tests/PresentTest/neomod-PresentTest.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Tests/PresentTest/neomod-PresentTest.obj `if test -f 'src/App/Tests/PresentTest/PresentTest.cpp'; then $(CYGPATH_W) 'src/App/Tests/PresentTest/PresentTest.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Tests/PresentTest/PresentTest.cpp'; fi`
-
 src/App/Tests/neomod-TestMacros.o: src/App/Tests/TestMacros.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/neomod-TestMacros.o -MD -MP -MF src/App/Tests/$(DEPDIR)/neomod-TestMacros.Tpo -c -o src/App/Tests/neomod-TestMacros.o `test -f 'src/App/Tests/TestMacros.cpp' || echo '$(srcdir)/'`src/App/Tests/TestMacros.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Tests/$(DEPDIR)/neomod-TestMacros.Tpo src/App/Tests/$(DEPDIR)/neomod-TestMacros.Po
@@ -10076,8 +10069,6 @@ distclean-generic:
 	-$(am__rm_f) src/App/Tests/EmojiRenderTest/$(am__dirstamp)
 	-$(am__rm_f) src/App/Tests/Neomod/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/App/Tests/Neomod/$(am__dirstamp)
-	-$(am__rm_f) src/App/Tests/PresentTest/$(DEPDIR)/$(am__dirstamp)
-	-$(am__rm_f) src/App/Tests/PresentTest/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Async/$(DEPDIR)/$(am__dirstamp)
@@ -10205,6 +10196,7 @@ distclean: distclean-am
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-OsuKeyBinds.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PauseOverlay.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PlayfieldView.Po
+	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PreviewTrackManager.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PromptOverlay.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-RankingScreen.Po
@@ -10371,7 +10363,6 @@ distclean: distclean-am
 	-rm -f src/App/Tests/Neomod/$(DEPDIR)/neomod-SkinLoadTest.Po
 	-rm -f src/App/Tests/Neomod/$(DEPDIR)/neomod-SliderRenderTest.Po
 	-rm -f src/App/Tests/Neomod/$(DEPDIR)/neomod-StoryboardTest.Po
-	-rm -f src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-AnimationHandler.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-ConsoleReader.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-DiscordInterface.Po
@@ -10618,6 +10609,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-OsuKeyBinds.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PauseOverlay.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PlayfieldView.Po
+	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PresentTestScreen.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PreviewTrackManager.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-PromptOverlay.Po
 	-rm -f src/App/Neomod/$(DEPDIR)/neomod-RankingScreen.Po
@@ -10784,7 +10776,6 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/App/Tests/Neomod/$(DEPDIR)/neomod-SkinLoadTest.Po
 	-rm -f src/App/Tests/Neomod/$(DEPDIR)/neomod-SliderRenderTest.Po
 	-rm -f src/App/Tests/Neomod/$(DEPDIR)/neomod-StoryboardTest.Po
-	-rm -f src/App/Tests/PresentTest/$(DEPDIR)/neomod-PresentTest.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-AnimationHandler.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-ConsoleReader.Po
 	-rm -f src/Engine/$(DEPDIR)/neomod-DiscordInterface.Po

@@ -818,6 +818,8 @@ void Osu::update() {
     }
 }
 
+bool Osu::isInGameplay() const { return this->isInPlayMode() || ui->getPresentTestScreenBase()->isVisible(); }
+
 bool Osu::isInPlayModeAndNotPaused() const {
     // very elegant
     return this->isInPlayMode() && !(this->map_iface->isPaused() ||   //
@@ -1984,11 +1986,10 @@ void Osu::updateCursorVisibility() {
 
     const bool playing = this->isInPlayMode();
 
-    // the editor is a tool, with the os cursor
     const bool forced_visible =
         (playing && !this->map_iface->isPaused() &&
          (cv::mod_autoplay.getBool() || cv::mod_autopilot.getBool() || this->map_iface->isWatching())) ||
-        ui->getEditorScreenBase()->isVisible();
+        ui->showsOSCursor();
 
     // the os cursor can show the game cursor instead, as long as it can stay visible and in absolute mode
     const bool hardware_wanted = cv::cursor_hardware.getBool() && !forced_visible && !mouse->isRawInputWanted() &&

@@ -1,5 +1,5 @@
 // Copyright (c) 2026, WH, All rights reserved.
-#include "PresentTest.h"
+#include "PresentTestScreen.h"
 
 #include "Algorithms.h"
 #include "CBaseUIBox.h"
@@ -7,18 +7,15 @@
 #include "CBaseUIContainer.h"
 #include "CBaseUIDispatch.h"
 #include "CBaseUIDropdown.h"
-#include "CBaseUIEventCtx.h"
 #include "CBaseUINumberField.h"
 #include "CBaseUIPopupLayer.h"
 #include "CBaseUIStyledButton.h"
 #include "CBaseUIStyledLabel.h"
 #include "ConVar.h"
 #include "ConVarHandler.h"
-#include "Console.h"
 #include "ContainerRanges.h"
 #include "Engine.h"
 #include "Environment.h"
-#include "File.h"
 #include "Font.h"
 #include "Graphics.h"
 #include "Image.h"
@@ -27,11 +24,16 @@
 #include "Logging.h"
 #include "MakeDelegateWrapper.h"
 #include "Mouse.h"
-#include "Paths.h"
+#include "MusicTrack.h"
+#include "Osu.h"
+#include "OsuConVars.h"
+#include "OsuKeyBinds.h"
 #include "Profiler.h"
 #include "ResourceManager.h"
-#include "SString.h"
+#include "Skin.h"
+#include "SoundEngine.h"
 #include "Timing.h"
+#include "UI.h"
 #include "UIStyle.h"
 #include "VertexArrayObject.h"
 
@@ -49,41 +51,36 @@
 #include <utility>
 #include <vector>
 
-namespace Mc::Tests {
-
 using std::string_view_literals::operator""sv;
 
 namespace {
-// keeps the scene convars out of the game config and console suggestions (presenttest.cfg has them)
-constexpr u8 TESTONLY = cv::HIDDEN | cv::NOSAVE;
-
 enum class Scene : u8 { TEARING, MOTION, LATENCY, PIXELS, COUNT };
 constexpr std::array<std::string_view, (uSz)Scene::COUNT> SCENE_NAMES{"Tearing", "Motion", "Latency", "Pixel grid"};
+}  // namespace
+namespace cv {
+namespace {
+ConVar pt_scene("pt_scene", 0, CLIENT, "0 = tearing, 1 = motion, 2 = input latency, 3 = pixel grid",
+                Range{0., (f64)Scene::COUNT - 1.});
+ConVar pt_speed("pt_speed", 1200.f, CLIENT, "how fast the tearing bars and the motion scene move (px/s)",
+                Range{0., 20000.});
+ConVar pt_step("pt_step", 0.f, CLIENT, "move this many px every frame instead of by time (0 = by time, at pt_speed)",
+               Range{0., 1000.});
+ConVar pt_bars("pt_bars", 3, CLIENT, "how many bars the tearing scene scrolls", Range{1., 64.});
+ConVar pt_bar_width("pt_bar_width", 24.f, CLIENT, "the width of the tearing bars (px)", Range{1., 2000.});
+ConVar pt_cpu_load("pt_cpu_load", 0.f, CLIENT, "busy-wait this many ms in every update", Range{0., 100.});
+ConVar pt_gpu_load("pt_gpu_load", 0, CLIENT, "draw this many invisible quads over the whole screen every frame",
+                   Range{0., 10000.});
+ConVar pt_game_cursor("pt_game_cursor", false, CLIENT,
+                      "show the game cursor instead of the os cursor (drawn in the frame, unless cursor_hardware)");
+ConVar pt_hud("pt_hud", true, CLIENT, "show the frame time readout and graph");
+ConVar pt_panel("pt_panel", true, CLIENT | NOSAVE, "show the settings panel");
+ConVar pt_graph_ms("pt_graph_ms", 0.f, CLIENT,
+                   "the frame time graph shows up to this many ms (0 = two refresh periods)", Range{0., 1000.});
+ConVar pt_report("pt_report", CLIENT | NOLOAD | NOSAVE);  // logs the readout
+}  // namespace
+}  // namespace cv
 
-ConVar pt_scene("pt_scene", 0, cv::CLIENT | TESTONLY, "0 = tearing, 1 = motion, 2 = input latency, 3 = pixel grid",
-                cv::Range{0., (f64)Scene::COUNT - 1.});
-ConVar pt_speed("pt_speed", 1200.f, cv::CLIENT | TESTONLY, "how fast the tearing bars and the motion scene move (px/s)",
-                cv::Range{0., 20000.});
-ConVar pt_step("pt_step", 0.f, cv::CLIENT | TESTONLY,
-               "move this many px every frame instead of by time (0 = by time, at pt_speed)", cv::Range{0., 1000.});
-ConVar pt_bars("pt_bars", 3, cv::CLIENT | TESTONLY, "how many bars the tearing scene scrolls", cv::Range{1., 64.});
-ConVar pt_bar_width("pt_bar_width", 24.f, cv::CLIENT | TESTONLY, "the width of the tearing bars (px)",
-                    cv::Range{1., 2000.});
-ConVar pt_cpu_load("pt_cpu_load", 0.f, cv::CLIENT | TESTONLY, "busy-wait this many ms in every update",
-                   cv::Range{0., 100.});
-ConVar pt_gpu_load("pt_gpu_load", 0, cv::CLIENT | TESTONLY,
-                   "draw this many invisible quads over the whole screen every frame", cv::Range{0., 10000.});
-ConVar pt_soft_cursor("pt_soft_cursor", false, cv::CLIENT | TESTONLY,
-                      "hide the os cursor over the window and draw one in the frame instead");
-ConVar pt_hud("pt_hud", true, cv::CLIENT | TESTONLY, "show the frame time readout and graph");
-ConVar pt_panel("pt_panel", true, cv::CLIENT | TESTONLY, "show the settings panel");
-ConVar pt_graph_ms("pt_graph_ms", 0.f, cv::CLIENT | TESTONLY,
-                   "the frame time graph shows up to this many ms (0 = two refresh periods)", cv::Range{0., 1000.});
-ConVar pt_report("pt_report", cv::CLIENT | TESTONLY);  // logs the readout
-
-// cfg/presenttest.cfg: loaded when it starts, what the panel sets is written back when it closes
-constexpr std::string_view CONFIG{"presenttest"};
-
+namespace {
 // units
 constexpr f32 LABEL_WIDTH{155.f};
 constexpr f32 HUD_WIDTH{660.f};
@@ -97,7 +94,7 @@ ConVar *blockImmediateConVar() {
 }
 
 // the frame limiter setting SDLMain::iterate() paces by right now (always the gameplay one while focused, see
-// isInGameplay()), and when it applies
+// Osu::isInGameplay()), and when it applies
 struct Limiter {
     const ConVar *fps;
     std::string_view when;
@@ -109,8 +106,8 @@ Limiter currentLimiter() {
 
 // how far moving things have gone (px), at `multiplier` times pt_speed
 f64 travel(f64 multiplier) {
-    if(const f64 step = pt_step.getDouble(); step > 0.) return (f64)engine->getFrameCount() * step * multiplier;
-    return engine->getTime() * pt_speed.getDouble() * multiplier;
+    if(const f64 step = cv::pt_step.getDouble(); step > 0.) return (f64)engine->getFrameCount() * step * multiplier;
+    return engine->getTime() * cv::pt_speed.getDouble() * multiplier;
 }
 
 void addRect(VertexArrayObject &vao, f32 x, f32 y, f32 w, f32 h, Color color) {
@@ -151,7 +148,7 @@ UIStyle::ControlState controlState(CBaseUIElement &element) {
                                                            : NORMAL;
 }
 
-// red, since it undoes every change to the settings, from any session before too
+// red, since it undoes every change to its settings, from any session before too
 class ResetButton final : public CBaseUIStyledButton {
     NOCOPY_NOMOVE(ResetButton)
    public:
@@ -304,7 +301,7 @@ class ConVarForm final : public CBaseUIBox {
 }  // namespace
 
 // the recent frames, and the readout made from them
-struct PresentTest::Stats {
+struct PresentTestScreen::Stats {
     static constexpr uSz HISTORY{1024};
     static constexpr uSz GROUPS{8};  // profiler groups past these aren't shown (there are 6)
     static constexpr u64 READOUT_INTERVAL_NS{250 * Timing::NS_PER_MS};
@@ -375,14 +372,16 @@ struct PresentTest::Stats {
         row("display", fmt::format("{:.2f} Hz ({:.2f} ms){}", env->getDisplayRefreshRate(), refresh * 1000.,
                                    env->winFullscreened() ? ", fullscreen" : ""));
 
-        // the engine resolution is what the app lays out for, the renderer has to draw at exactly that size
+        // the engine resolution is what the app lays out for, the renderer has to draw at exactly that size. a game
+        // resolution other than the renderer one (letterboxing) is drawn into a buffer that gets scaled to it
         const vec2 screen = engine->getScreenSize();
         const vec2 backbuffer = g->getResolution();
         const vec2 window = env->getWindowSize();
-        row("size",
-            fmt::format("{:g}x{:g}, renderer {:g}x{:g}, window {:g}x{:g}", screen.x, screen.y, backbuffer.x,
-                        backbuffer.y, window.x, window.y),
-            screen != backbuffer || screen != window);
+        const vec2 game = osu->getVirtScreenSize();
+        std::string size = fmt::format("{:g}x{:g}, renderer {:g}x{:g}, window {:g}x{:g}", screen.x, screen.y,
+                                       backbuffer.x, backbuffer.y, window.x, window.y);
+        if(game != backbuffer) fmt::format_to(std::back_inserter(size), ", game {:g}x{:g} (scaled)", game.x, game.y);
+        row("size", std::move(size), screen != backbuffer || screen != window || game != backbuffer);
         row("dpi", fmt::format("{} ({:.2f}x), pixel density {:.2f}", env->getDPI(), env->getDPIScale(),
                                env->getPixelDensity()));
 
@@ -428,43 +427,39 @@ struct PresentTest::Stats {
     }
 };
 
-PresentTest::PresentTest() : m_stats(std::make_unique<Stats>()) {
-    Console::execConfigFile(CONFIG);
-    g_profCurrentProfile.start();
-    pt_report.setCallback(SA::MakeDelegate<&PresentTest::report>(this));
+PresentTestScreen::PresentTestScreen() {
+    cv::pt_report.setCallback(SA::MakeDelegate<&PresentTestScreen::report>(this));
 
-    UIStyle &style = uiStyle();
-    style.setScale(env->getDPIScale());
+    const UIStyle &style = uiStyle();
 
     // the panel: scene settings and load on the left, presentation and pacing on the right
-    m_ui = std::make_unique<CBaseUIContainer>(0.f, 0.f, 0.f, 0.f, "pt_ui");
     auto *popups = new CBaseUIPopupLayer("pt_popups");
     m_popups = popups;
 
     auto *scene = new ConVarForm(*popups);
     scene->addSection("Scene");
-    scene->addChoice(pt_scene, "Show", {SCENE_NAMES.begin(), SCENE_NAMES.end()});
+    scene->addChoice(cv::pt_scene, "Show", {SCENE_NAMES.begin(), SCENE_NAMES.end()});
     const auto moving = [] {
-        return (Scene)pt_scene.getInt() == Scene::TEARING || (Scene)pt_scene.getInt() == Scene::MOTION;
+        return (Scene)cv::pt_scene.getInt() == Scene::TEARING || (Scene)cv::pt_scene.getInt() == Scene::MOTION;
     };
-    const auto tearing = [] { return (Scene)pt_scene.getInt() == Scene::TEARING; };
-    scene->showWhen(scene->addNumber(pt_speed, "Speed (px/s)", 60.), moving);
-    scene->showWhen(scene->addNumber(pt_step, "Step (px/frame)", 1., 1, "by time"), moving);
-    scene->showWhen(scene->addNumber(pt_bars, "Bars", 1.), tearing);
-    scene->showWhen(scene->addNumber(pt_bar_width, "Bar width (px)", 1.), tearing);
+    const auto tearing = [] { return (Scene)cv::pt_scene.getInt() == Scene::TEARING; };
+    scene->showWhen(scene->addNumber(cv::pt_speed, "Speed (px/s)", 60.), moving);
+    scene->showWhen(scene->addNumber(cv::pt_step, "Step (px/frame)", 1., 1, "by time"), moving);
+    scene->showWhen(scene->addNumber(cv::pt_bars, "Bars", 1.), tearing);
+    scene->showWhen(scene->addNumber(cv::pt_bar_width, "Bar width (px)", 1.), tearing);
     scene->addSection("Load");
-    scene->addNumber(pt_cpu_load, "CPU (ms/frame)", 0.5, 2, "none");
-    scene->addNumber(pt_gpu_load, "GPU (quads)", 10., 0, "none");
+    scene->addNumber(cv::pt_cpu_load, "CPU (ms/frame)", 0.5, 2, "none");
+    scene->addNumber(cv::pt_gpu_load, "GPU (quads)", 10., 0, "none");
     scene->addSection("Readout");
-    scene->addToggle(pt_hud, "Show readout");
-    scene->addNumber(pt_graph_ms, "Graph top (ms)", 1., 1, "auto");
+    scene->addToggle(cv::pt_hud, "Show readout");
+    scene->addNumber(cv::pt_graph_ms, "Graph top (ms)", 1., 1, "auto");
     // in the units the os sizes windows in (points on macOS), the readout has the pixels
     scene->addSection("Window size");
     const auto resize = [](f32 width, f32 height) {
         return [width, height] {
             if(env->winFullscreened()) return;
-            env->setWindowSize((int)(width * env->getPixelDensity()), (int)(height * env->getPixelDensity()));
-            env->centerWindow();
+            cv::windowed_resolution.setValue(
+                fmt::format("{}x{}", (int)(width * env->getPixelDensity()), (int)(height * env->getPixelDensity())));
         };
     };
     scene->addButtons({{"960x540", resize(960, 540)}, {"1280x720", resize(1280, 720)}});
@@ -480,7 +475,7 @@ PresentTest::PresentTest() : m_stats(std::make_unique<Stats>()) {
     if(env->usingGL() || env->usingDX11()) present->addToggle(cv::r_sync_enabled, "Limit frames in flight");
     present->addToggle(cv::fullscreen, "Fullscreen");
     present->addToggle(cv::fullscreen_windowed_borderless, "Borderless fullscreen");
-    present->addToggle(pt_soft_cursor, "Software cursor");
+    present->addToggle(cv::pt_game_cursor, "Game cursor");
     present->addSection("Frame limiter");
     constexpr cv::Range FPS{0., std::numeric_limits<f64>::infinity()};
     present->addNumber(cv::fps_max, "FPS limit", 10., 0, "unlimited", FPS);
@@ -490,8 +485,12 @@ PresentTest::PresentTest() : m_stats(std::make_unique<Stats>()) {
     present->addToggle(cv::fps_unlimited_yield, "Yield while unlimited");
     if constexpr(Env::cfg(OS::WINDOWS)) present->addToggle(cv::alt_sleep, "NtDelayExecution sleeps (alt_sleep)");
 
+    // the options have these, with their own reset
+    const std::array<const ConVar *, 4> inOptions{&cv::vsync, &cv::r_sync_max_frames, &cv::fps_max, &cv::fullscreen};
     for(const ConVarForm *form : {scene, present}) {
-        m_saved.insert(m_saved.end(), form->getConVars().begin(), form->getConVars().end());
+        for(ConVar *cvar : form->getConVars()) {
+            if(!Mc::ranges::contains(inOptions, cvar)) m_settings.push_back(cvar);
+        }
     }
 
     auto *columns = new CBaseUIBox(CBaseUIBox::Axis::ROW);
@@ -499,9 +498,7 @@ PresentTest::PresentTest() : m_stats(std::make_unique<Stats>()) {
     columns->add(scene, BoxItem::fixed(COLUMN_WIDTH, BoxItem::Align::START))
         ->add(present, BoxItem::fixed(COLUMN_WIDTH, BoxItem::Align::START));
     auto *reset = new ResetButton("Reset settings", "pt_reset");
-    reset->setClickCallback([this] {
-        for(ConVar *var : m_saved) var->clearValue(CvarEditor::CLIENT);
-    });
+    reset->setClickCallback([this] { this->resetSettings(); });
 
     auto *panel = new CBaseUIBox(CBaseUIBox::Axis::COLUMN, "pt_panel");
     panel->setPadding(style.metrics.padding)->setGap(style.metrics.gap);
@@ -513,76 +510,113 @@ PresentTest::PresentTest() : m_stats(std::make_unique<Stats>()) {
     dock->add(panel, BoxItem::fit(BoxItem::Align::END));
     m_dock = dock;
 
-    m_ui->addBaseUIElement(dock);
-    m_ui->addBaseUIElement(popups);  // last, over the panel
-    this->layoutUI();
+    this->addBaseUIElement(dock);
+    this->addBaseUIElement(popups);  // last, over the panel
+    this->onResolutionChange(osu->getVirtScreenSize());
+}
 
-    m_cursor = resourceManager->loadImage("default/cursor@2x.png", "PT_CURSOR", true);
+PresentTestScreen::~PresentTestScreen() {
+    cv::pt_report.removeAllCallbacks();
+    // shown until the game closed
+    if(m_stats) {
+        g_profCurrentProfile.stop();
+        resourceManager->destroyResource(m_patterns);
+    }
+}
 
-    // 1:1 patterns (64x64 each): 1px checkerboard, 2px checkerboard, 1px columns, 1px rows
-    m_patterns = resourceManager->createImage(256, 64);
-    for(i32 y = 0; y < 64; y++) {
-        for(i32 x = 0; x < 256; x++) {
-            const i32 tx = x % 64;
-            bool on = false;
-            switch(x / 64) {
-                case 0:
-                    on = (tx + y) % 2 == 0;
-                    break;
-                case 1:
-                    on = (tx / 2 + y / 2) % 2 == 0;
-                    break;
-                case 2:
-                    on = tx % 2 == 0;
-                    break;
-                default:
-                    on = y % 2 == 0;
-                    break;
+CBaseUIContainer *PresentTestScreen::setVisible(bool visible) {
+    MusicTrack *music = osu->getMusicTrack();
+    if(visible && !this->isVisible()) {
+        osu->setShouldPauseBGThreads(true);
+
+        // the game music waits while it's shown, and nothing starts it or changes its selection
+        m_music = music->hold();
+        m_resumeMusic = music->isPlaying() || music->isLoading();
+        music->pause();
+
+        m_stats = std::make_unique<Stats>();
+        g_profCurrentProfile.start();
+
+        // 1:1 patterns (64x64 each): 1px checkerboard, 2px checkerboard, 1px columns, 1px rows
+        m_patterns = resourceManager->createImage(256, 64);
+        for(i32 y = 0; y < 64; y++) {
+            for(i32 x = 0; x < 256; x++) {
+                const i32 tx = x % 64;
+                bool on = false;
+                switch(x / 64) {
+                    case 0:
+                        on = (tx + y) % 2 == 0;
+                        break;
+                    case 1:
+                        on = (tx / 2 + y / 2) % 2 == 0;
+                        break;
+                    case 2:
+                        on = tx % 2 == 0;
+                        break;
+                    default:
+                        on = y % 2 == 0;
+                        break;
+                }
+                m_patterns->setPixel(x, y, on ? Colors::WHITE : Colors::BLACK);
             }
-            m_patterns->setPixel(x, y, on ? Colors::WHITE : Colors::BLACK);
         }
+        m_patterns->loadAsync();
+        m_patterns->load();
+        m_patterns->setFilterMode(TextureFilterMode::NONE);
+
+        debugLog("{} at {:g}x{:g}, {:.2f} Hz", g->getName(), this->getSize().x, this->getSize().y,
+                 env->getDisplayRefreshRate());
+    } else if(!visible && this->isVisible()) {
+        g_profCurrentProfile.stop();
+        m_stats.reset();
+        resourceManager->destroyResource(m_patterns);
+        m_patterns = nullptr;
+        m_flash = false;
+
+        // and plays on once it's left if it played, unless for a play
+        m_music.reset();
+        if(std::exchange(m_resumeMusic, false) && !osu->isInPlayMode()) music->play();
+        if(!osu->isInPlayMode()) osu->setShouldPauseBGThreads(false);
     }
-    m_patterns->loadAsync();
-    m_patterns->load();
-    m_patterns->setFilterMode(TextureFilterMode::NONE);
-
-    debugLog("PresentTest: {} at {:g}x{:g}, {:.2f} Hz", g->getName(), engine->getScreenSize().x,
-             engine->getScreenSize().y, env->getDisplayRefreshRate());
+    UIScreen::setVisible(visible);
+    return this;
 }
 
-PresentTest::~PresentTest() {
-    this->saveConfig();
-    pt_report.removeAllCallbacks();
-    g_profCurrentProfile.stop();
-    mouse->setAppCursorHidden(false);
-    resourceManager->destroyResource(m_cursor);
-    resourceManager->destroyResource(m_patterns);
-    uiStyle().setScale(1.f);
+bool PresentTestScreen::usesOSCursor() const { return !cv::pt_game_cursor.getBool(); }
+
+void PresentTestScreen::enter() {
+    if(UIScreen *active = ui->getActiveScreen(); active != this) m_returnTo = active;
+    ui->setScreen(this);
 }
 
-bool PresentTest::isInGameplay() const { return true; }
+void PresentTestScreen::resetSettings() {
+    for(ConVar *cvar : m_settings) cvar->clearValue(CvarEditor::CLIENT);
+}
 
-void PresentTest::update() {
-    m_stats->record(Timing::getTicksNS());
+void PresentTestScreen::onBack() {
+    soundEngine->play(osu->getSkin()->s_menu_back);
+    ui->setScreen(m_returnTo ? m_returnTo : ui->getMainMenuBase());
+}
 
-    if(const f64 ms = pt_cpu_load.getDouble(); ms > 0.) {
-        const u64 until = Timing::getTicksNS() + (u64)(ms * (f64)Timing::NS_PER_MS);
-        while(Timing::getTicksNS() < until) {
+void PresentTestScreen::tick() {
+    if(this->isVisible()) {
+        m_stats->record(Timing::getTicksNS());
+
+        if(const f64 ms = cv::pt_cpu_load.getDouble(); ms > 0.) {
+            const u64 until = Timing::getTicksNS() + (u64)(ms * (f64)Timing::NS_PER_MS);
+            while(Timing::getTicksNS() < until) {
+            }
         }
-    }
 
-    mouse->setAppCursorHidden(pt_soft_cursor.getBool());
-    m_panel->setVisible(pt_panel.getBool());
-    m_ui->tick();
-    CBaseUIEventCtx c;
-    c.beginHitGroup();
-    m_ui->updateInput(c);
-    CBaseUIDispatch::dispatchEvents(c, CBaseUIDispatch::Root::APP);
-    CBaseUIDispatch::offerTextTarget(CBaseUIDispatch::locateFocus(m_ui.get()));
+        m_panel->setVisible(cv::pt_panel.getBool());
+    }
+    UIScreen::tick();
 }
 
-void PresentTest::draw() {
-    switch((Scene)pt_scene.getInt()) {
+void PresentTestScreen::draw() {
+    if(!this->isVisible()) return;
+
+    switch((Scene)cv::pt_scene.getInt()) {
         case Scene::TEARING:
             this->drawTearing();
             break;
@@ -599,48 +633,35 @@ void PresentTest::draw() {
     }
     this->drawGPULoad();
 
-    if(pt_hud.getBool()) this->drawHUD();
+    if(cv::pt_hud.getBool()) this->drawHUD();
     if(m_panel->isVisible()) uiStyle().drawPanel(m_panel->getRect());
-    m_ui->draw();
-
-    // the os cursor still shows where it's needed (the console, outside the window)
-    if(pt_soft_cursor.getBool() && !env->isCursorVisible() && m_cursor->isReady()) {
-        const f32 scale = 48.f * env->getDPIScale() / (f32)m_cursor->getWidth();
-        g->setColor(Colors::WHITE);
-        g->pushTransform();
-        {
-            g->scale(scale, scale);
-            g->translate(mouse->getPos());
-            g->drawImage(m_cursor);
-        }
-        g->popTransform();
-    }
+    UIScreen::draw();
 }
 
-void PresentTest::drawTearing() {
-    const vec2 screen = engine->getScreenSize();
+void PresentTestScreen::drawTearing() {
+    const vec2 screen = this->getSize();
     g->setColor(Colors::BLACK);
     g->fillRectf(0.f, 0.f, screen.x, screen.y);
 
     // bars a tear cuts show a sideways step
-    const int bars = pt_bars.getInt();
+    const int bars = cv::pt_bars.getInt();
     const f32 spacing = screen.x / (f32)bars;
     const f32 offset = (f32)std::fmod(travel(1.), (f64)spacing);
     g->setColor(Colors::WHITE);
     for(int i = -1; i < bars; i++) {
-        g->fillRectf(offset + (f32)i * spacing, 0.f, pt_bar_width.getFloat(), screen.y);
+        g->fillRectf(offset + (f32)i * spacing, 0.f, cv::pt_bar_width.getFloat(), screen.y);
     }
 
     // a strip that changes colour every frame: every colour boundary in it is a tear
     constexpr std::array STRIP{rgb(0xff3030), rgb(0x30ff30), rgb(0x3060ff),
                                rgb(0xffff30), rgb(0x30ffff), rgb(0xff30ff)};
     g->setColor(STRIP[engine->getFrameCount() % STRIP.size()]);
-    g->fillRectf(0.f, 0.f, std::round(48.f * env->getDPIScale()), screen.y);
+    g->fillRectf(0.f, 0.f, std::round(48.f * Osu::getUIScale()), screen.y);
 }
 
-void PresentTest::drawMotion() {
-    const vec2 screen = engine->getScreenSize();
-    const f32 scale = env->getDPIScale();
+void PresentTestScreen::drawMotion() {
+    const vec2 screen = this->getSize();
+    const f32 scale = Osu::getUIScale();
     McFont *font = engine->getDefaultFont();
     g->setColor(rgb(0x181818));
     g->fillRectf(0.f, 0.f, screen.x, screen.y);
@@ -669,10 +690,10 @@ void PresentTest::drawMotion() {
     for(uSz lane = 0; lane < MULTIPLIERS.size(); lane++) {
         const f32 top = std::round(laneHeight * (0.5f + (f32)lane));
         std::string label;
-        if(const f64 step = pt_step.getDouble() * MULTIPLIERS[lane]; step > 0.) {
+        if(const f64 step = cv::pt_step.getDouble() * MULTIPLIERS[lane]; step > 0.) {
             label = fmt::format("{:.2f} px/frame", step);
         } else {
-            const f64 speed = pt_speed.getDouble() * MULTIPLIERS[lane];
+            const f64 speed = cv::pt_speed.getDouble() * MULTIPLIERS[lane];
             label = fmt::format("{:.0f} px/s, {:.2f} px per refresh", speed, speed / hz);
         }
         drawText(font, label, (screen.x - font->getStringWidth(label)) / 2.f, top - font->getHeight() * 1.6f,
@@ -680,9 +701,9 @@ void PresentTest::drawMotion() {
     }
 }
 
-void PresentTest::drawLatency() {
-    const vec2 screen = engine->getScreenSize();
-    const f32 scale = env->getDPIScale();
+void PresentTestScreen::drawLatency() {
+    const vec2 screen = this->getSize();
+    const f32 scale = Osu::getUIScale();
     McFont *font = engine->getDefaultFont();
     g->setColor(rgb(0x101418));
     g->fillRectf(0.f, 0.f, screen.x, screen.y);
@@ -724,9 +745,9 @@ void PresentTest::drawLatency() {
              flash.getY() - font->getHeight() * 1.8f, rgb(0xa0a0a0));
 }
 
-void PresentTest::drawPixels() {
-    const vec2 screen = engine->getScreenSize();
-    const f32 scale = env->getDPIScale();
+void PresentTestScreen::drawPixels() {
+    const vec2 screen = this->getSize();
+    const f32 scale = Osu::getUIScale();
     McFont *font = engine->getDefaultFont();
     const f32 w = screen.x, h = screen.y;
     g->setColor(rgb(0x202020));
@@ -767,7 +788,7 @@ void PresentTest::drawPixels() {
     addRect(*vao, left + side - 1.f, top, 1.f, side, rgb(0x707070));
 
     // 96 px at the dpi scale, an inch at the dpi the os reports
-    const f32 inch = std::round(96.f * scale);
+    const f32 inch = std::round(96.f * env->getDPIScale());
     addRect(*vao, 24.f * scale, h - inch - 24.f * scale, inch, inch, rgb(0x406040));
 
     // the outermost pixels on every side: a missing or doubled line means the viewport isn't the drawable
@@ -807,12 +828,12 @@ void PresentTest::drawPixels() {
              h - inch - 24.f * scale - font->getHeight() * 1.8f, rgb(0xa0a0a0));
 }
 
-void PresentTest::drawGPULoad() {
-    const int quads = pt_gpu_load.getInt();
+void PresentTestScreen::drawGPULoad() {
+    const int quads = cv::pt_gpu_load.getInt();
     if(quads <= 0) return;
 
     // black added to the screen changes nothing but still has to be blended over every pixel
-    const vec2 screen = engine->getScreenSize();
+    const vec2 screen = this->getSize();
     auto vao = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
     vao->reserve((uSz)quads * 6);
     for(int i = 0; i < quads; i++) addRect(*vao, 0.f, 0.f, screen.x, screen.y, Colors::BLACK);
@@ -822,8 +843,8 @@ void PresentTest::drawGPULoad() {
     g->setBlendMode(DrawBlendMode::ALPHA);
 }
 
-void PresentTest::drawHUD() {
-    const f32 scale = env->getDPIScale();
+void PresentTestScreen::drawHUD() {
+    const f32 scale = Osu::getUIScale();
     McFont *font = engine->getDefaultFont();
     const f32 lineHeight = std::round(font->getHeight() * 1.6f);
     const f32 margin = std::round(12.f * scale);
@@ -833,7 +854,7 @@ void PresentTest::drawHUD() {
     // live, unlike the readout below them (the frame counter is for cameras)
     const Stats &stats = *m_stats;
     const std::array<Stats::Row, 2> live{{
-        {.label = "scene", .value = std::string{SCENE_NAMES[pt_scene.getInt()]}, .swatch = {}, .warn = false},
+        {.label = "scene", .value = std::string{SCENE_NAMES[cv::pt_scene.getInt()]}, .swatch = {}, .warn = false},
         {.label = "frame", .value = fmt::format("{}", engine->getFrameCount()), .swatch = {}, .warn = false},
     }};
     f32 labelWidth = 0.f;
@@ -852,7 +873,7 @@ void PresentTest::drawHUD() {
     const f32 graphX = margin;
     const f32 graphY = margin + lineHeight * (f32)(1 + live.size() + stats.rows.size()) + margin;
     const f64 refresh = env->getDisplayRefreshTime();
-    const f64 range = pt_graph_ms.getDouble() > 0. ? pt_graph_ms.getDouble() / 1000. : 2. * refresh;
+    const f64 range = cv::pt_graph_ms.getDouble() > 0. ? cv::pt_graph_ms.getDouble() / 1000. : 2. * refresh;
 
     g->setColor(argb(0xc0, 0, 0, 0));
     g->fillRectf(0.f, 0.f, width, graphY + graphHeight + lineHeight + margin);
@@ -892,7 +913,7 @@ void PresentTest::drawHUD() {
     g->setColor(Colors::WHITE);
     g->drawVAO(vao.get());
 
-    drawText(font, "[1-4] scene   [Tab] settings   [H] readout   [P] log", margin, margin, rgb(0x9090a0));
+    drawText(font, "[1-4] scene   [Tab] settings   [H] readout   [P] log   [Esc] back", margin, margin, rgb(0x9090a0));
     f32 y = margin + lineHeight;
     for(const auto &rows : {std::span<const Stats::Row>{live}, std::span<const Stats::Row>{stats.rows}}) {
         for(const Stats::Row &row : rows) {
@@ -912,61 +933,40 @@ void PresentTest::drawHUD() {
              graphX, graphY + graphHeight + std::round(4.f * scale), rgb(0x9090a0));
 }
 
-void PresentTest::layoutUI() {
-    const vec2 screen = engine->getScreenSize();
-    m_ui->setSize(screen);
-    m_dock->setSize(screen);
-    m_popups->setSize(screen);
-}
-
-void PresentTest::saveConfig() const {
-    const std::string path = fmt::format("{}/{}.cfg", Mc::Paths::cfg(), CONFIG);
-
-    // what the panel doesn't set this time stays (another renderer's convars, comments, other commands)
-    std::string config;
-    std::string previous;
-    if(File file(path); file.canRead()) previous = file.readToString();
-    for(std::string_view line : SString::split(previous, '\n')) {
-        SString::trim_inplace(line);
-        const std::string_view name = line.substr(0, line.find(' '));
-        if(line.empty() || Mc::ranges::any_of(m_saved, [&](const ConVar *var) { return var->getName() == name; })) {
-            continue;
-        }
-        config.append(line).push_back('\n');
+void PresentTestScreen::report() {
+    if(!m_stats) {
+        logRaw("[PresentTest] not shown");
+        return;
     }
-    for(const ConVar *var : m_saved) {
-        if(!var->isClientDefault()) config.append(fmt::format("{} {}\n", var->getName(), var->getClientString()));
-    }
-
-    File::createDirectoryRecursive(Mc::Paths::cfg());
-    if(File file(path, File::MODE::WRITE); !file.canWrite() || !file.writeLine(config, false) || !file.commit()) {
-        debugLog("PresentTest: couldn't write {}", path);
-    }
-}
-
-void PresentTest::report() {
     m_stats->describe();
-    logRaw("[PresentTest] {:<12} {}", "scene", SCENE_NAMES[pt_scene.getInt()]);
+    logRaw("[PresentTest] {:<12} {}", "scene", SCENE_NAMES[cv::pt_scene.getInt()]);
     for(const Stats::Row &row : m_stats->rows) logRaw("[PresentTest] {:<12} {}", row.label, row.value);
 }
 
-void PresentTest::onKeyDown(KeyboardEvent &e) {
-    m_ui->onKeyDown(e);
+void PresentTestScreen::onKeyDown(KeyboardEvent &e) {
+    if(!this->isVisible()) return;
+    UIScreen::onKeyDown(e);
     // something is typed into
-    if(e.isConsumed() || CBaseUIDispatch::getFocus() != nullptr) return;
+    if(e.isConsumed() || CBaseUIDispatch::locateFocus(this) != nullptr) return;
+
+    if(e == KEY_ESCAPE || e == binds::GAME_PAUSE) {
+        this->onBack();
+        e.consume();
+        return;
+    }
 
     switch(e.getScanCode()) {
         case KEY_1:
         case KEY_2:
         case KEY_3:
         case KEY_4:
-            pt_scene.setValue(e.getScanCode() - KEY_1);
+            cv::pt_scene.setValue(e.getScanCode() - KEY_1);
             break;
         case KEY_TAB:
-            pt_panel.setValue(!pt_panel.getBool());
+            cv::pt_panel.setValue(!cv::pt_panel.getBool());
             break;
         case KEY_H:
-            pt_hud.setValue(!pt_hud.getBool());
+            cv::pt_hud.setValue(!cv::pt_hud.getBool());
             break;
         case KEY_P:
             this->report();
@@ -980,27 +980,17 @@ void PresentTest::onKeyDown(KeyboardEvent &e) {
     e.consume();
 }
 
-void PresentTest::onKeyUp(KeyboardEvent &e) {
-    m_ui->onKeyUp(e);
+void PresentTestScreen::onKeyUp(KeyboardEvent &e) {
+    UIScreen::onKeyUp(e);
     if(e.getScanCode() == KEY_SPACE) m_flash = false;
 }
 
-void PresentTest::onResolutionChanged(vec2 newResolution) {
-    debugLog("PresentTest: resolution {:g}x{:g}, renderer {:g}x{:g}, window {:g}x{:g}", newResolution.x,
-             newResolution.y, g->getResolution().x, g->getResolution().y, env->getWindowSize().x,
-             env->getWindowSize().y);
-    this->layoutUI();
-}
-
-void PresentTest::onDPIChanged() {
-    debugLog("PresentTest: dpi {} ({:.2f}x), pixel density {:.2f}", env->getDPI(), env->getDPIScale(),
-             env->getPixelDensity());
-    uiStyle().setScale(env->getDPIScale());
-    // the default font is the panel and readout font, at the dpi it had when the engine started
-    if(McFont *font = engine->getDefaultFont(); font->getDPI() != env->getDPI()) {
-        font->setDPI(env->getDPI());
-        resourceManager->reloadResource(font);
+void PresentTestScreen::onResolutionChange(vec2 newResolution) {
+    this->setSize(newResolution);
+    m_dock->setSize(newResolution);
+    m_popups->setSize(newResolution);
+    if(this->isVisible()) {
+        debugLog("resolution {:g}x{:g}, renderer {:g}x{:g}, window {:g}x{:g}", newResolution.x, newResolution.y,
+                 g->getResolution().x, g->getResolution().y, env->getWindowSize().x, env->getWindowSize().y);
     }
 }
-
-}  // namespace Mc::Tests

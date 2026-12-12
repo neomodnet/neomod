@@ -30,6 +30,7 @@
 #include "OptionsOverlay.h"
 #include "OsuDirectScreen.h"
 #include "PauseOverlay.h"
+#include "PresentTestScreen.h"
 #include "PromptOverlay.h"
 #include "RankingScreen.h"
 #include "RoomScreen.h"
@@ -318,8 +319,8 @@ void UI::draw() {
             !paused && (cv::mod_autoplay.getBool() || cv::mod_autopilot.getBool() || osu->map_iface->isWatching());
         const bool updateAndDrawTrail = !isFPoSu;
         this->hud->drawCursor(cursorPos, cursorAlpha, drawSecondTrail, updateAndDrawTrail);
-    } else if(!this->editorscreen->isVisible()) {
-        // draw cursor (menus; the editor has the os cursor)
+    } else if(!this->showsOSCursor()) {
+        // draw cursor (menus; tools have the os cursor)
         this->hud->drawCursor(mouse->getPos(), cursorAlpha);
     }
 
@@ -438,6 +439,8 @@ void UI::onResolutionChange(vec2 newResolution) {
         screen->onResolutionChange(newResolution);
     }
 }
+
+bool UI::showsOSCursor() const { return this->active_screen->isVisible() && this->active_screen->usesOSCursor(); }
 
 void UI::hide() {
     this->active_screen->setVisible(false);

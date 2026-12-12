@@ -35,6 +35,7 @@ class EditorScreen final : public UIScreen {
     void tick() override;
     void onKeyDown(KeyboardEvent &e) override;
     void onResolutionChange(vec2 newResolution) override;
+    [[nodiscard]] bool usesOSCursor() const override { return true; }
 
     // shows the editor (with `map` open), which goes back to the screen shown before when it's left. `timestamp` is
     // where it goes in the map then (see EditorModule::jump)

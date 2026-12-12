@@ -4419,6 +4419,14 @@ msgid "Use bleeding edge release stream"
 msgstr "En yeni deneysel sürüm kanalını kullan"
 
 #: src/App/Neomod/OptionsOverlay.cpp
+msgid "Performance tester"
+msgstr "Performans test aracı"
+
+#: src/App/Neomod/OptionsOverlay.cpp
+msgid "Test tearing, frame pacing and input latency"
+msgstr "Tearing, frame pacing ve giriş gecikmesini test eder"
+
+#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Screenshots"
 msgstr "Ekran Görüntüleri"
 

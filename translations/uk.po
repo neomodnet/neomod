@@ -4419,6 +4419,14 @@ msgid "Use bleeding edge release stream"
 msgstr "Використовувати експериментальний канал випусків"
 
 #: src/App/Neomod/OptionsOverlay.cpp
+msgid "Performance tester"
+msgstr "Тест продуктивності"
+
+#: src/App/Neomod/OptionsOverlay.cpp
+msgid "Test tearing, frame pacing and input latency"
+msgstr "Перевіряє тиринг, рівномірність кадрів і затримку вводу"
+
+#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Screenshots"
 msgstr "Знімки екрана"
 

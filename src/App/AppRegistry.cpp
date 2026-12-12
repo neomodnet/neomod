@@ -24,7 +24,6 @@
 #include "NetworkTest.h"
 #include "PacketTest.h"
 #include "PlayfieldTest.h"
-#include "PresentTest.h"
 #include "SliderRenderTest.h"
 #include "StoryboardTest.h"
 #include "ToolUITest.h"
@@ -51,7 +50,6 @@ static constexpr std::array sDescriptors{
     AppDescriptor{"NetworkTest", [] -> App * { return new Mc::Tests::NetworkTest(); }},
     AppDescriptor{"PacketTest", [] -> App * { return new Mc::Tests::PacketTest(); }},
     AppDescriptor{"PlayfieldTest", [] -> App * { return new Mc::Tests::PlayfieldTest(); }},
-    AppDescriptor{"PresentTest", [] -> App * { return new Mc::Tests::PresentTest(); }},
     AppDescriptor{"SliderRenderTest", [] -> App * { return new Mc::Tests::SliderRenderTest(); }},
     AppDescriptor{"StoryboardTest", [] -> App * { return new Mc::Tests::StoryboardTest(); }},
     AppDescriptor{"ToolUITest", [] -> App * { return new Mc::Tests::ToolUITest(); }},

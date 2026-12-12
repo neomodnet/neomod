@@ -33,6 +33,9 @@ class UIScreen : public CBaseUIContainer {
     // element if it's in this layer. by default the focus of a visible layer gets the text, and a modal one keeps it
     [[nodiscard]] virtual CBaseUIElement *getTextTarget(CBaseUIElement *focus);
 
+    // whether it has the os cursor instead of the game cursor while it's shown, as tools do
+    [[nodiscard]] virtual bool usesOSCursor() const { return false; }
+
    protected:
     bool bModal{false};
     bool bCloseOnScreenSwitch{false};

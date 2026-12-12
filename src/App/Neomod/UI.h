@@ -33,6 +33,7 @@ class NotificationOverlay;
 class OptionsOverlay;
 class OsuDirectScreen;
 class PauseOverlay;
+class PresentTestScreen;
 class PromptOverlay;
 class RankingScreen;
 class RoomScreen;
@@ -66,14 +67,14 @@ class UIDebug;
 // comment is the only place the stack reads in order. The active base screen draws at the frame
 // bottom, the overlay band draws over it; input + key routing walk the whole stack top-down.
 //
-//   BASE band (ranks 1-11): at most one visible at a time, so order WITHIN the band does not
-//     matter; the 10 setScreen-swapped base screens (room, rankingscreen, userstatsscreen,
-//     spectatorscreen, songbrowser, osudirectscreen, lobby, aboutscreen, mainmenu, editorscreen),
-//     then hud (rank 11, drawn by the gameplay composite).
-//   OVERLAY band (ranks 12-22): occlusion matters here, so this order is important:
-//     12 pauseoverlay  13 mapsettingsoverlay  14 chat  15 modselector  16 useractions
-//     17 optionsoverlay  18 promptoverlay  19 transferoverlay  20 volumeoverlay
-//     21 notificationoverlay  22 tooltipoverlay
+//   BASE band (ranks 1-12): at most one visible at a time, so order WITHIN the band does not
+//     matter; the 11 setScreen-swapped base screens (room, rankingscreen, userstatsscreen,
+//     spectatorscreen, songbrowser, osudirectscreen, lobby, aboutscreen, mainmenu, editorscreen,
+//     presenttestscreen), then hud (rank 12, drawn by the gameplay composite).
+//   OVERLAY band (ranks 13-23): occlusion matters here, so this order is important:
+//     13 pauseoverlay  14 mapsettingsoverlay  15 chat  16 modselector  17 useractions
+//     18 optionsoverlay  19 promptoverlay  20 transferoverlay  21 volumeoverlay
+//     22 notificationoverlay  23 tooltipoverlay
 //   mapsettingsoverlay > pauseoverlay: it's reachable while paused (the pause menu is modal).
 //   chat < modselector/options: they cover the chat (the menu modselector leaves it up underneath, dimmed).
 //   notification > volume is deliberate: VolumeOverlay::onKeyDown is ungated (KEY_MUTE, volume
@@ -82,28 +83,29 @@ class UIDebug;
 
 // clang-format off
 #define UI_SCREEN_REGISTRY(X) \
-    X(21, UIF_DEFAULT,           NotificationOverlay,     notificationoverlay) \
-    X(20, UIF_DEFAULT,           VolumeOverlay,           volumeoverlay) \
-    X(18, UIF_MODAL | UIF_CLOSE, PromptOverlay,           promptoverlay) \
-    X(15, UIF_MODAL | UIF_CLOSE, ModSelector,             modselector) \
-    X(16, UIF_DEFAULT,           UIUserContextMenuScreen, useractions) \
+    X(22, UIF_DEFAULT,           NotificationOverlay,     notificationoverlay) \
+    X(21, UIF_DEFAULT,           VolumeOverlay,           volumeoverlay) \
+    X(19, UIF_MODAL | UIF_CLOSE, PromptOverlay,           promptoverlay) \
+    X(16, UIF_MODAL | UIF_CLOSE, ModSelector,             modselector) \
+    X(17, UIF_DEFAULT,           UIUserContextMenuScreen, useractions) \
     X( 1, UIF_DEFAULT,           RoomScreen,              room) \
-    X(14, UIF_DEFAULT,           Chat,                    chat) \
-    X(17, UIF_CLOSE,             OptionsOverlay,          optionsoverlay) \
+    X(15, UIF_DEFAULT,           Chat,                    chat) \
+    X(18, UIF_CLOSE,             OptionsOverlay,          optionsoverlay) \
     X( 2, UIF_DEFAULT,           RankingScreen,           rankingscreen) \
     X( 3, UIF_DEFAULT,           UserStatsScreen,         userstatsscreen) \
     X( 4, UIF_DEFAULT,           SpectatorScreen,         spectatorscreen) \
-    X(12, UIF_MODAL | UIF_CLOSE, PauseOverlay,            pauseoverlay) \
-    X(13, UIF_DEFAULT,           MapSettingsOverlay,      mapsettingsoverlay) \
-    X(11, UIF_DEFAULT,           HUD,                     hud) \
+    X(13, UIF_MODAL | UIF_CLOSE, PauseOverlay,            pauseoverlay) \
+    X(14, UIF_DEFAULT,           MapSettingsOverlay,      mapsettingsoverlay) \
+    X(12, UIF_DEFAULT,           HUD,                     hud) \
     X( 5, UIF_DEFAULT,           SongBrowser,             songbrowser) \
     X( 6, UIF_DEFAULT,           OsuDirectScreen,         osudirectscreen) \
     X( 7, UIF_DEFAULT,           Lobby,                   lobby) \
     X( 8, UIF_DEFAULT,           AboutScreen,             aboutscreen) \
     X( 9, UIF_DEFAULT,           MainMenu,                mainmenu) \
-    X(22, UIF_DEFAULT,           TooltipOverlay,          tooltipoverlay) \
-    X(19, UIF_DEFAULT,           TransferOverlay,         transferoverlay) \
-    X(10, UIF_DEFAULT,           EditorScreen,            editorscreen)
+    X(23, UIF_DEFAULT,           TooltipOverlay,          tooltipoverlay) \
+    X(20, UIF_DEFAULT,           TransferOverlay,         transferoverlay) \
+    X(10, UIF_DEFAULT,           EditorScreen,            editorscreen) \
+    X(11, UIF_DEFAULT,           PresentTestScreen,       presenttestscreen)
 // clang-format on
 
 struct UI final {
@@ -124,6 +126,8 @@ struct UI final {
     void onResolutionChange(vec2 newResolution);
 
     [[nodiscard]] inline UIScreen* getActiveScreen() const { return this->active_screen; }
+    // the shown screen has the os cursor instead of the game cursor (see UIScreen::usesOSCursor())
+    [[nodiscard]] bool showsOSCursor() const;
     inline void setScreen(std::nullptr_t) { this->hide(); }
     void setScreen(UIScreen* screen);
 

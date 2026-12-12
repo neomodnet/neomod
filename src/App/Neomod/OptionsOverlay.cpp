@@ -34,6 +34,7 @@
 #include "ModSelector.h"
 #include "MusicTrack.h"
 #include "Osu.h"
+#include "PresentTestScreen.h"
 #include "Skin.h"
 #include "SongBrowser/SongBrowser.h"
 #include "UI.h"
@@ -2051,10 +2052,14 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addCheckbox(_("Draw 300s"), &cv::hitresult_draw_300s);
 
     auto *sectionMisc = this->addSection(_("Miscellaneous"));
+    this->addSubSection(_("Testing"));
     if constexpr(!Env::cfg(OS::WASM)) {
-        this->addSubSection(_("Testing"));
         this->addCheckbox(_("Use bleeding edge release stream"), &cv::bleedingedge);
     }
+    UIButton *presentTestButton = this->addButton(_("Performance tester"));
+    presentTestButton->setTooltipText(_("Test tearing, frame pacing and input latency"));
+    presentTestButton->setClickCallback([] { ui->getPresentTestScreen()->enter(); });
+    this->elemContainers.back()->searchTags = "tearing frame pacing input latency vsync fps stutter display";
 
     this->addSubSection(_("Screenshots"));
     this->addCheckbox(_("Crop screenshots"),
@@ -4278,6 +4283,7 @@ void OptionsOverlayImpl::onResetEverythingClicked(CBaseUIButton * /*button*/) {
             ResetButton *resetButton = element->resetButton.get();
             if(resetButton != nullptr && resetButton->isEnabled()) resetButton->click();
         }
+        ui->getPresentTestScreen()->resetSettings();
 
         ui->getNotificationOverlay()->addNotification(_("All settings have been reset."), Colors::GREEN);
     } else {

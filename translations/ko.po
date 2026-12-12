@@ -4419,6 +4419,14 @@ msgid "Use bleeding edge release stream"
 msgstr "최신 개발 버전 채널 사용"
 
 #: src/App/Neomod/OptionsOverlay.cpp
+msgid "Performance tester"
+msgstr "성능 테스터"
+
+#: src/App/Neomod/OptionsOverlay.cpp
+msgid "Test tearing, frame pacing and input latency"
+msgstr "티어링, 프레임 페이싱, 입력 지연을 테스트합니다"
+
+#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Screenshots"
 msgstr "스크린샷"
 

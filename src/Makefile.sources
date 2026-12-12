@@ -86,7 +86,6 @@ TEST_SOURCES := \
 	src/App/Tests/Neomod/SliderRenderTest.cpp \
 	src/App/Tests/Neomod/StoryboardTest.cpp \
 	src/App/Tests/NetworkTest.cpp \
-	src/App/Tests/PresentTest/PresentTest.cpp \
 	src/App/Tests/TestMacros.cpp \
 	src/App/Tests/ToolUITest.cpp \
 	$(NULL)
@@ -224,6 +223,7 @@ neomod_SOURCES = \
 	src/App/Neomod/OsuKeyBinds.cpp \
 	src/App/Neomod/PauseOverlay.cpp \
 	src/App/Neomod/PlayfieldView.cpp \
+	src/App/Neomod/PresentTestScreen.cpp \
 	src/App/Neomod/PreviewTrackManager.cpp \
 	src/App/Neomod/PromptOverlay.cpp \
 	src/App/Neomod/RankingScreen.cpp \

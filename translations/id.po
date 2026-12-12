@@ -4419,6 +4419,14 @@ msgid "Use bleeding edge release stream"
 msgstr "Gunakan rilis bleeding edge"
 
 #: src/App/Neomod/OptionsOverlay.cpp
+msgid "Performance tester"
+msgstr "Penguji performa"
+
+#: src/App/Neomod/OptionsOverlay.cpp
+msgid "Test tearing, frame pacing and input latency"
+msgstr "Menguji tearing, frame pacing, dan latensi input"
+
+#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Screenshots"
 msgstr "Tangkapan Layar"
 
