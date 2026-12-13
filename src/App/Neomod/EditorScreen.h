@@ -3,7 +3,7 @@
 #include "config.h"
 
 #include "AsyncScope.h"
-#include "Database.h"
+#include "MapLocation.h"
 #include "UIScreen.h"
 #include "noinclude.h"
 #include "types.h"
@@ -39,7 +39,7 @@ class EditorScreen final : public UIScreen {
 
     // shows the editor (with `map` open), which goes back to the screen shown before when it's left. `timestamp` is
     // where it goes in the map then (see EditorModule::jump)
-    void enter(std::optional<Database::MapLocation> map = std::nullopt, std::string timestamp = {});
+    void enter(std::optional<MapLocation> map = std::nullopt, std::string timestamp = {});
     // files dropped on the window while it's shown, which the game has no use for
     void onDrop(std::span<const std::string> paths);
     // the game window has the focus again
@@ -81,7 +81,7 @@ class EditorScreen final : public UIScreen {
 #endif
     const EditorModule *module{nullptr};
     CBaseUIElement *root{nullptr};  // our only child, but destroyed through the module
-    std::optional<Database::MapLocation> pendingMap;
+    std::optional<MapLocation> pendingMap;
     std::string pendingTimestamp;
     UIScreen *returnTo{nullptr};  // where Back goes (the main menu without one)
     std::vector<u8> session;

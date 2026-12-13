@@ -21,7 +21,7 @@
 using Kind = neomod::BeatmapFile::SectionKind;
 
 namespace MapFiles {
-std::string folderOf(const Database::MapLocation &location) {
+std::string folderOf(const MapLocation &location) {
     std::string path = db->pathOf(location);
     path.resize(path.size() - location.file.size());
     return path;

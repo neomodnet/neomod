@@ -300,9 +300,8 @@ void SliderCurve::constructBezier(std::span<const vec2> controlPoints, f32 curve
     if(line) {
         for(u32 i = 1; i < numControlPoints; i++) g_curveBuilder.addBezierSegment(&controlPoints[i - 1], 2);
     } else {
-        forEachBezierPiece(controlPoints, [](std::span<const vec2> piece) {
-            g_curveBuilder.addBezierSegment(piece.data(), (u32)piece.size());
-        });
+        forEachBezierPiece(controlPoints,
+                           [](const vec2 *piece, uSz count) { g_curveBuilder.addBezierSegment(piece, (u32)count); });
     }
 
     if(m_pixelLength == 0.0f) m_pixelLength = g_curveBuilder.getLength();

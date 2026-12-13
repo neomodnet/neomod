@@ -3,6 +3,7 @@
 
 #include "ByteBufferedFile.h"
 #include "ConVar.h"
+#include "Database.h"
 #include "EditorModule.h"
 #include "Engine.h"
 #include "Environment.h"
@@ -105,7 +106,7 @@ CBaseUIContainer *EditorScreen::setVisible(bool visible) {
     return this;
 }
 
-void EditorScreen::enter(std::optional<Database::MapLocation> map, std::string timestamp) {
+void EditorScreen::enter(std::optional<MapLocation> map, std::string timestamp) {
     if(UIScreen *active = ui->getActiveScreen(); active != this) this->returnTo = active;
     if(map) this->pendingMap = std::move(map);
     this->pendingTimestamp = std::move(timestamp);

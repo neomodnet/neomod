@@ -23,10 +23,11 @@ struct Packet {
     template <typename T>
     void write(T t) {
         static_assert(std::is_trivially_copyable_v<T>);
-        this->write_bytes({reinterpret_cast<const u8 *>(&t), sizeof(T)});
+        this->write_bytes(reinterpret_cast<const u8 *>(&t), sizeof(T));
     }
 
-    void write_bytes(std::span<const u8> bytes) { this->data.insert(this->data.end(), bytes.begin(), bytes.end()); }
+    void write_bytes(const u8 *bytes, uSz n);
+    void write_bytes(std::span<const u8> bytes) { this->write_bytes(bytes.data(), bytes.size()); }
     void write_uleb128(u32 num);
     void write_string(std::string_view str);
     void write_hash_chars(const MD5String &hash_str);
@@ -60,11 +61,7 @@ class PacketReader {
     }
 
     // the next n bytes (empty unless they are all there), advancing past them
-    [[nodiscard]] std::span<const u8> read_span(uSz n) {
-        const uSz start = this->pos;
-        this->skip_bytes(n);
-        return this->good() ? this->data.subspan(start, n) : std::span<const u8>{};
-    }
+    [[nodiscard]] std::span<const u8> read_span(uSz n);
 
     [[nodiscard]] u32 read_uleb128();
     [[nodiscard]] std::string read_string();

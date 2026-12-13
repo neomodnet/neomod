@@ -82,8 +82,6 @@ class VertexArrayObject : public Resource {
     static void writeBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks, u32 *out) noexcept;
 
     void setDrawRange(int fromIndex, int toIndex) noexcept;
-    void setDrawPercent(float fromPercent = 0.0f, float toPercent = 1.0f,
-                        int nearestMultiple = 0) noexcept;  // DEPRECATED
 
     // optimization: pre-allocate space to avoid reallocations during batch operations
     void reserve(size_t vertexCount) noexcept;
@@ -91,18 +89,10 @@ class VertexArrayObject : public Resource {
     [[nodiscard]] inline DrawPrimitive getPrimitive() const noexcept { return this->primitive; }
     [[nodiscard]] inline DrawUsageType getUsage() const noexcept { return this->usage; }
 
-    [[nodiscard]] std::span<const vec3> getVertices() const noexcept {
-        return {this->vertices.data(), this->vertices.size()};
-    }
-    [[nodiscard]] std::span<const vec2> getTexcoords() const noexcept {
-        return {this->texcoords.data(), this->texcoords.size()};
-    }
-    [[nodiscard]] std::span<const vec3> getNormals() const noexcept {
-        return {this->normals.data(), this->normals.size()};
-    }
-    [[nodiscard]] std::span<const Color> getColors() const noexcept {
-        return {this->colors.data(), this->colors.size()};
-    }
+    [[nodiscard]] std::span<const vec3> getVertices() const noexcept;
+    [[nodiscard]] std::span<const vec2> getTexcoords() const noexcept;
+    [[nodiscard]] std::span<const vec3> getNormals() const noexcept;
+    [[nodiscard]] std::span<const Color> getColors() const noexcept;
 
     [[nodiscard]] inline unsigned int getNumVertices() const noexcept { return this->iNumVertices; }
     [[nodiscard]] inline bool hasTexcoords() const noexcept {
@@ -116,7 +106,7 @@ class VertexArrayObject : public Resource {
     [[nodiscard]] const VertexArrayObject *asVAO() const final { return this; }
 
    protected:
-    // the [start, end) range to draw, from setDrawRange() or setDrawPercent(), of the vertices or the block indices
+    // the [start, end) range to draw, from setDrawRange(), of the vertices or the block indices
     [[nodiscard]] std::pair<int, int> getDrawRange() const noexcept;
 
     void init() override;
@@ -138,9 +128,6 @@ class VertexArrayObject : public Resource {
     unsigned int iNumVertices{0};
     int iDrawRangeFromIndex{-1};
     int iDrawRangeToIndex{-1};
-    int iDrawPercentNearestMultiple{0};
-    float fDrawPercentFromPercent{0.f};
-    float fDrawPercentToPercent{1.f};
 
     DrawPrimitive primitive;
     DrawUsageType usage;

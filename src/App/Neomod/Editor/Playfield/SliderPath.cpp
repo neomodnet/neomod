@@ -148,7 +148,7 @@ f32 bezierParameterAt(std::span<const vec2> points, f64 fraction, f64 length) {
 // the visible part of a bezier slider, backwards (see SliderPath::reversed())
 std::vector<vec2> reversedBezier(std::span<const vec2> points, f32 length, vec2 visualEnd) {
     std::vector<std::vector<vec2>> pieces;
-    forEachBezierPiece(points, [&](std::span<const vec2> piece) { pieces.emplace_back(piece.begin(), piece.end()); });
+    forEachBezierPiece(points, [&](const vec2 *piece, uSz count) { pieces.emplace_back(piece, piece + count); });
     if(pieces.empty()) return {vec::round(visualEnd), points.front()};
 
     // the pieces up to where the length ends, the last one cut there (unless that's within half an osu!px from its end;

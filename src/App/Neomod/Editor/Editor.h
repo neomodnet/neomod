@@ -3,10 +3,10 @@
 #include "CBaseUIContainer.h"
 #include "CBaseUIMenu.h"
 #include "Commands.h"
-#include "Database.h"
 #include "EditorSession.h"
 #include "EditorState.h"
 #include "MD5Hash.h"
+#include "MapLocation.h"
 #include "Registration.h"
 #include "noinclude.h"
 #include "types.h"
@@ -33,6 +33,7 @@ class HistoryPanel;
 class Sidebar;
 class Toolbox;
 class ConVar;
+class DatabaseBeatmap;
 
 // the editor root element; everything else in the editor hangs off it: the open map (shown with its music while the
 // editor is), the panels, the menus and the commands that keys and menus run
@@ -49,7 +50,7 @@ class Editor final : public CBaseUIContainer {
     // opens the map at `location`: shown now if the editor is visible, else when it next is. unsaved changes to the map
     // that was open go to its draft file, and the draft the new one has is continued. false if the old map stays open
     // (its draft couldn't be written)
-    bool open(const Database::MapLocation &location);
+    bool open(const MapLocation &location);
     // goes to an osu! timestamp in the open map (see jumpTo()) on the Compose tab, once the map is shown. nothing
     // happens for one that doesn't parse
     void jump(std::string_view timestamp);
@@ -111,7 +112,7 @@ class Editor final : public CBaseUIContainer {
     // the open map view, with what the editor shows now
     [[nodiscard]] EditorSession::View currentView() const;
     // another difficulty in the open map set, at the time the editor is at, playing on if it plays
-    void openDifficulty(const Database::MapLocation &location);
+    void openDifficulty(const MapLocation &location);
 
     // goes where FIRST_OBJECT, LAST_OBJECT, NEXT_POINT, PREVIOUS_POINT, NEXT_BOOKMARK or PREVIOUS_BOOKMARK says (see
     // Commands)

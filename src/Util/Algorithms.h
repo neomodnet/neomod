@@ -101,7 +101,7 @@ constexpr std::ptrdiff_t first_where(std::ptrdiff_t n, Test test) {
     static_assert(sizeof(T) <= 16, "for built-in types only");
     using mask = typename lane<sizeof(T)>::type;
     constexpr std::ptrdiff_t big = big_block_bytes / static_cast<std::ptrdiff_t>(sizeof(T));
-    constexpr std::ptrdiff_t small = sizeof(T) >= 8 ? 2 : 16 / static_cast<std::ptrdiff_t>(sizeof(T));
+    constexpr std::ptrdiff_t small_ = sizeof(T) >= 8 ? 2 : 16 / static_cast<std::ptrdiff_t>(sizeof(T));
     std::ptrdiff_t i = 0;
     for(; n - i >= big; i += big) {
         mask any = 0;
@@ -109,9 +109,9 @@ constexpr std::ptrdiff_t first_where(std::ptrdiff_t n, Test test) {
         if(any) break;
     }
     // the finer blocks narrow down a big one that holds a match, or cover the rest
-    for(; n - i >= small; i += small) {
+    for(; n - i >= small_; i += small_) {
         mask any = 0;
-        for(std::ptrdiff_t k = 0; k < small; ++k) any |= mask(test(i + k));
+        for(std::ptrdiff_t k = 0; k < small_; ++k) any |= mask(test(i + k));
         if(any) break;
     }
     while(i < n && !test(i)) ++i;

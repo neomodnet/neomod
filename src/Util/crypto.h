@@ -35,14 +35,14 @@ inline constexpr const i64 PRAND_MAX{9223372036854775807 /* INT64_MAX */};
 
 namespace rng {
 // fill with cryptographically secure random bytes
-void get_bytes(std::span<u8> out);
+void get_bytes(void* dest, uSz size);
 
 // generate a random integral value
 template <std::integral T = u64>
     requires(!std::same_as<T, bool>)
 [[nodiscard]] T get_rand() {
     T result;
-    get_bytes(std::span{reinterpret_cast<u8*>(&result), sizeof(T)});
+    get_bytes(&result, sizeof(T));
     return result;
 }
 
@@ -50,7 +50,7 @@ template <std::integral T = u64>
 template <typename R, typename T = std::remove_pointer_t<decltype(std::data(std::declval<R&>()))>>
     requires std::is_trivially_copyable_v<T> && (!std::is_const_v<T>)
 void get_rand(R& out) {
-    get_bytes(std::span{reinterpret_cast<u8*>(std::data(out)), std::size(out) * sizeof(T)});
+    get_bytes(std::data(out), std::size(out) * sizeof(T));
 }
 }  // namespace rng
 

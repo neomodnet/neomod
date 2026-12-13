@@ -5,6 +5,7 @@
 #include "BeatSnap.h"
 #include "ByteBufferedFile.h"
 #include "ContainerRanges.h"
+#include "Database.h"
 #include "Environment.h"
 #include "File.h"
 #include "Logging.h"
@@ -42,25 +43,25 @@ bool readDraft(PacketReader &in, EditorSession::Draft &draft) {
 
 // <editor>/drafts/<md5 for the location in maps/>: a map in the songs folder uses the one its copy has
 // (Database::standIn), so that its draft belongs to the copy once its set was copied
-std::string draftFile(const Database::MapLocation &location) {
-    const Database::MapLocation in_maps = Database::standIn(location);
+std::string draftFile(const MapLocation &location) {
+    const MapLocation in_maps = Database::standIn(location);
     return fmt::format("{}/drafts/{}", Mc::Paths::editor(),
                        crypto::hash::md5(fmt::format("{}/{}/{}", (int)in_maps.root, in_maps.folder, in_maps.file)));
 }
 
 template <typename W>
-void writeLocation(W &out, const Database::MapLocation &location) {
+void writeLocation(W &out, const MapLocation &location) {
     out.write((u8)location.root);
     out.write_string(location.folder);
     out.write_string(location.file);
 }
 
-bool readLocation(PacketReader &in, Database::MapLocation &location) {
+bool readLocation(PacketReader &in, MapLocation &location) {
     const u8 root = in.read<u8>();
     location.folder = in.read_string();
     location.file = in.read_string();
-    location.root = (Database::MapRoot)root;
-    return in.good() && root <= (u8)Database::MapRoot::Peppy && !location.file.empty();
+    location.root = (MapRoot)root;
+    return in.good() && root <= (u8)MapRoot::Peppy && !location.file.empty();
 }
 }  // namespace
 
@@ -98,7 +99,7 @@ EditorSession EditorSession::read(std::span<const u8> bytes) {
     if(!good || !in.good()) return {};
 
     if(session.open) {
-        const Database::MapLocation open = std::move(*session.open);
+        const MapLocation open = std::move(*session.open);
         session.opened(open);
     }
     return session;
@@ -131,7 +132,7 @@ std::vector<u8> EditorSession::write() const {
     return std::move(out.data);
 }
 
-void EditorSession::opened(const Database::MapLocation &location) {
+void EditorSession::opened(const MapLocation &location) {
     this->open = location;
     View view;
     // a map in the songs folder also has the view its copy has, see Database::standIn
@@ -146,7 +147,7 @@ void EditorSession::opened(const Database::MapLocation &location) {
     if(this->views.size() > MAX_VIEWS) this->views.resize(MAX_VIEWS);
 }
 
-void EditorSession::moved(const Database::MapLocation &location) {
+void EditorSession::moved(const MapLocation &location) {
     if(!this->open) return;
     std::erase_if(this->views, [&](const View &view) { return view.location == location; });
     if(auto it = Mc::ranges::find(this->views, *this->open, &View::location); it != this->views.end()) {
@@ -156,7 +157,7 @@ void EditorSession::moved(const Database::MapLocation &location) {
     dropDraft(location);
 }
 
-bool EditorSession::putDraft(const Database::MapLocation &location, const Draft &draft) {
+bool EditorSession::putDraft(const MapLocation &location, const Draft &draft) {
     ByteBufferedFile::Writer file(draftFile(location));
     file.write<u8>(DRAFT_VERSION);
     writeLocation(file, location);
@@ -166,13 +167,13 @@ bool EditorSession::putDraft(const Database::MapLocation &location, const Draft 
     return false;
 }
 
-std::optional<EditorSession::Draft> EditorSession::draftOf(const Database::MapLocation &location) {
+std::optional<EditorSession::Draft> EditorSession::draftOf(const MapLocation &location) {
     std::vector<u8> bytes;
     if(File file(draftFile(location)); file.canRead()) file.readToVector(bytes);
     if(bytes.empty()) return std::nullopt;
 
     PacketReader in(bytes);
-    Database::MapLocation of;
+    MapLocation of;
     Draft draft;
     // the file is named by a hash for its location, which it says too
     if(in.read<u8>() != DRAFT_VERSION || !readLocation(in, of) ||
@@ -182,4 +183,4 @@ std::optional<EditorSession::Draft> EditorSession::draftOf(const Database::MapLo
     return draft;
 }
 
-void EditorSession::dropDraft(const Database::MapLocation &location) { Environment::deleteFile(draftFile(location)); }
+void EditorSession::dropDraft(const MapLocation &location) { Environment::deleteFile(draftFile(location)); }

@@ -195,11 +195,13 @@ void VertexArrayObject::setDrawRange(int fromIndex, int toIndex) noexcept {
     this->iDrawRangeToIndex = toIndex;
 }
 
-void VertexArrayObject::setDrawPercent(float fromPercent, float toPercent, int nearestMultiple) noexcept {
-    this->fDrawPercentFromPercent = Mc::clamp<float>(fromPercent, 0.0f, 1.0f);
-    this->fDrawPercentToPercent = Mc::clamp<float>(toPercent, 0.0f, 1.0f);
-    this->iDrawPercentNearestMultiple = nearestMultiple;
-}
+std::span<const vec3> VertexArrayObject::getVertices() const noexcept { return this->vertices; }
+
+std::span<const vec2> VertexArrayObject::getTexcoords() const noexcept { return this->texcoords; }
+
+std::span<const vec3> VertexArrayObject::getNormals() const noexcept { return this->normals; }
+
+std::span<const Color> VertexArrayObject::getColors() const noexcept { return this->colors; }
 
 void VertexArrayObject::reserve(size_t vertexCount) noexcept {
     this->vertices.reserve(vertexCount);
@@ -207,22 +209,12 @@ void VertexArrayObject::reserve(size_t vertexCount) noexcept {
 }
 
 std::pair<int, int> VertexArrayObject::getDrawRange() const noexcept {
-    const int multiple = this->iDrawPercentNearestMultiple;
     const auto count = this->blockIndices.empty()
                            ? this->iNumVertices
                            : this->iNumVertices / this->blockSize * (unsigned int)this->blockIndices.size();
 
-    int start = this->iDrawRangeFromIndex;
-    if(start < 0) {
-        start = (int)((float)count * this->fDrawPercentFromPercent);
-        if(multiple != 0 && start % multiple != 0) start += multiple - start % multiple;
-    }
-
-    int end = this->iDrawRangeToIndex;
-    if(end < 0) {
-        end = (int)((float)count * this->fDrawPercentToPercent);
-        if(multiple != 0) end -= end % multiple;
-    }
+    const int start = this->iDrawRangeFromIndex < 0 ? 0 : this->iDrawRangeFromIndex;
+    const int end = this->iDrawRangeToIndex < 0 ? (int)count : this->iDrawRangeToIndex;
 
     return {Mc::clamp<int>(start, 0, (int)count), Mc::clamp<int>(end, 0, (int)count)};
 }

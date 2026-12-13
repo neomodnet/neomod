@@ -14,6 +14,7 @@
 #include "CBaseUIStyledTextbox.h"
 #include "Compose.h"
 #include "ContainerRanges.h"
+#include "Database.h"
 #include "DatabaseBeatmap.h"
 #include "DatabaseBeatmapTypes.h"
 #include "Document.h"
@@ -73,8 +74,8 @@ TimingPoint uninherited(f64 time, f64 beatLength) {
     return point;
 }
 
-Database::MapLocation location(std::string file) {
-    Database::MapLocation where;
+MapLocation location(std::string file) {
+    MapLocation where;
     where.folder = "set";
     where.file = std::move(file);
     return where;
@@ -276,9 +277,9 @@ class EditorTests {
                     "a renamed map stays open with its view, in place of what another map left there");
         TEST_ASSERT(!EditorSession::draftOf(location("new.osu")), "...and of its draft");
 
-        const Database::MapLocation stable{.root = Database::MapRoot::Peppy, .folder = "Pack/1 A - T", .file = "x.osu"};
-        const Database::MapLocation copy = Database::standIn(stable);
-        TEST_ASSERT(copy.root == Database::MapRoot::Neomod && copy.folder == "Pack_1 A - T" && copy.file == "x.osu",
+        const MapLocation stable{.root = MapRoot::Peppy, .folder = "Pack/1 A - T", .file = "x.osu"};
+        const MapLocation copy = Database::standIn(stable);
+        TEST_ASSERT(copy.root == MapRoot::Neomod && copy.folder == "Pack_1 A - T" && copy.file == "x.osu",
                     "a map of the songs folder is in maps/, in the folder named after its folder");
         TEST_ASSERT(EditorSession::putDraft(stable, draft) && EditorSession::draftOf(stable) == draft,
                     "...its draft is its own");
@@ -2426,8 +2427,7 @@ class EditorTests {
         std::error_code ec;
         fs::remove_all(Mc::getFsPath(Mc::Paths::editor() + "/history/editor-history-tests"), ec);
         const auto at = [](std::string file) {
-            return Database::MapLocation{
-                .root = Database::MapRoot::Neomod, .folder = "editor-history-tests", .file = std::move(file)};
+            return MapLocation{.root = MapRoot::Neomod, .folder = "editor-history-tests", .file = std::move(file)};
         };
         // a first save of a.osu
         EditorHistory::record("a.osu", md5(a), bytes(a), at("a.osu"), bytes(b), 1000);

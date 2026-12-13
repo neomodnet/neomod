@@ -127,7 +127,7 @@ struct PendingScores {
 
 // the selection a database load selects again once it's done
 struct PendingReselect {
-    Database::MapLocation where;
+    MapLocation where;
     MD5Hash md5;
 };
 

@@ -19,6 +19,7 @@
 #include "CBaseUITabBar.h"
 #include "ConVar.h"
 #include "ContainerRanges.h"
+#include "Database.h"
 #include "DatabaseBeatmap.h"
 #include "EditorHistory.h"
 #include "EditorScreen.h"
@@ -456,7 +457,7 @@ EditorSession::View Editor::currentView() const {
             .gridSize = this->state.gridSize};
 }
 
-bool Editor::open(const Database::MapLocation &location) {
+bool Editor::open(const MapLocation &location) {
     if(this->session.open && *this->session.open == location) {
         if(this->isVisible()) this->showMap();
         return true;
@@ -508,7 +509,7 @@ void Editor::jump(std::string_view timestamp) {
     }
 }
 
-void Editor::openDifficulty(const Database::MapLocation &location) {
+void Editor::openDifficulty(const MapLocation &location) {
     const i32 time = this->state.clock.getTime();
     const bool playing = this->state.clock.isPlaying();
     const f32 rate = this->state.clock.getRate();
@@ -553,7 +554,7 @@ void Editor::showMap() {
         return;
     }
     this->followCopy();
-    const Database::MapLocation &location = *this->session.open;
+    const MapLocation &location = *this->session.open;
     DatabaseBeatmap *map = db->getBeatmapDifficulty(location);
     if(!map) {
         // unsaved changes stay with the session
@@ -621,11 +622,11 @@ void Editor::showMap() {
 }
 
 void Editor::followCopy() {
-    if(!this->session.open || this->session.open->root != Database::MapRoot::Peppy ||
+    if(!this->session.open || this->session.open->root != MapRoot::Peppy ||
        db->getBeatmapDifficulty(*this->session.open)) {
         return;
     }
-    const Database::MapLocation copy = Database::standIn(*this->session.open);
+    const MapLocation copy = Database::standIn(*this->session.open);
     DatabaseBeatmap *map = db->getBeatmapDifficulty(copy);
     if(!map) return;
     debugLog("editor: {} goes on in maps/{}", copy.file, copy.folder);
@@ -717,7 +718,7 @@ void Editor::showPanels() {
 
 void Editor::openSelected() {
     if(const DatabaseBeatmap *selected = osu->getMapInterface()->getBeatmap()) {
-        if(Database::MapLocation location = db->locate(*selected); !location.file.empty()) this->open(location);
+        if(MapLocation location = db->locate(*selected); !location.file.empty()) this->open(location);
     }
 }
 
@@ -732,8 +733,8 @@ void Editor::tick() {
         const auto writes = std::exchange(this->state.afterCopy, {});
         this->followCopy();
         if(const Document *document = this->state.document.get();
-           document && document->getLocation().root == Database::MapRoot::Neomod) {
-            const Database::MapLocation location = document->getLocation();
+           document && document->getLocation().root == MapRoot::Neomod) {
+            const MapLocation location = document->getLocation();
             for(const auto &write : writes) {
                 if(this->testing || !this->state.document || this->state.document->getLocation() != location) break;
                 write();
@@ -763,7 +764,7 @@ void Editor::tick() {
         // map record from now on, also for the game selection if that was the old one (held, the game doesn't follow
         // it). it's looked for by place only when the content record isn't the one shown; never for osu!stable maps,
         // which aren't written or watched
-        if(this->state.clock.isAttached() && document->getLocation().root == Database::MapRoot::Neomod) {
+        if(this->state.clock.isAttached() && document->getLocation().root == MapRoot::Neomod) {
             const DatabaseBeatmap *shown = this->state.clock.getMap();
             if(const DatabaseBeatmap *same = db->getBeatmapDifficulty(document->getMD5()); same && same != shown) {
                 if(DatabaseBeatmap *map = db->getBeatmapDifficulty(document->getLocation());
@@ -1227,14 +1228,14 @@ std::vector<MenuItem> Editor::fileMenu() {
                  .submenu =
                      [this] {
                          std::vector<MenuItem> items;
-                         const Database::MapLocation &open = this->state.document->getLocation();
+                         const MapLocation &open = this->state.document->getLocation();
                          const DatabaseBeatmap *map = db->getBeatmapDifficulty(open);
                          if(!map || !map->getParentSet()) return items;
                          std::vector<const DatabaseBeatmap *> diffs;
                          for(const auto &diff : map->getParentSet()->getDifficulties()) diffs.push_back(diff.get());
                          Mc::ranges::stable_sort(diffs, {}, &DatabaseBeatmap::getStarsNomod);
                          for(const DatabaseBeatmap *diff : diffs) {
-                             const Database::MapLocation location = db->locate(*diff);
+                             const MapLocation location = db->locate(*diff);
                              items.push_back({.name = fmt::format("editor_menu_difficulty_{}", items.size()),
                                               .label = std::string{diff->getDifficultyName()},
                                               .action = [this, location] { this->openDifficulty(location); },
@@ -1713,7 +1714,7 @@ void Editor::save(const std::function<void()> &then) {
     if(const std::string name = MapFiles::nameFor(document.getFile());
        name != document.getLocation().file &&
        name != MapFiles::nameFor(neomod::BeatmapFile{document.getSavedBytes()})) {
-        Database::MapLocation renamed = document.getLocation();
+        MapLocation renamed = document.getLocation();
         renamed.file = name;
         const std::string from = db->pathOf(document.getLocation()), to = db->pathOf(renamed);
         std::error_code ec;
@@ -1760,10 +1761,10 @@ void Editor::save(const std::function<void()> &then) {
 
 void Editor::startTest() {
     const Document &document = *this->state.document;
-    const Database::MapLocation &location = document.getLocation();
+    const MapLocation &location = document.getLocation();
     // the record for what's saved, which a save pass may still be making
     DatabaseBeatmap *map = db->getBeatmapDifficulty(location);
-    if(map && map->getMD5() != document.getMD5() && location.root == Database::MapRoot::Neomod &&
+    if(map && map->getMD5() != document.getMD5() && location.root == MapRoot::Neomod &&
        osu->getBeatmapInstaller()->register_folder(location.folder, /*reread=*/true)) {
         map = db->getBeatmapDifficulty(location);
     }
@@ -1816,8 +1817,8 @@ void Editor::newBeatmap(const std::string &audio) {
         return;
     }
     const std::string text = MapFiles::newSet(name, BanchoState::get_username());
-    const Database::MapLocation location{
-        .root = Database::MapRoot::Neomod, .folder = folder, .file = MapFiles::nameFor(neomod::BeatmapFile{text})};
+    const MapLocation location{
+        .root = MapRoot::Neomod, .folder = folder, .file = MapFiles::nameFor(neomod::BeatmapFile{text})};
 
     // the audio first: a .osu in the folder makes it a set
     const std::string dir = fmt::format("{}/{}", Mc::Paths::maps(), folder);
@@ -1862,7 +1863,7 @@ void Editor::newDifficulty(bool empty) {
             notify(_("The difficulty couldn't be made: the game couldn't read it."));
             return;
         }
-        Database::MapLocation location = document.getLocation();
+        MapLocation location = document.getLocation();
         location.file = MapFiles::nameFor(neomod::BeatmapFile{text});
         if(Environment::fileExists(db->pathOf(location))) continue;
 

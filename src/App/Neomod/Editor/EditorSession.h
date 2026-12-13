@@ -1,7 +1,7 @@
 #pragma once
 // Copyright (c) 2026, WH, All rights reserved.
-#include "Database.h"
 #include "MD5Hash.h"
+#include "MapLocation.h"
 #include "types.h"
 
 #include <optional>
@@ -15,7 +15,7 @@ struct EditorSession {
     // where a map was left (the zoom, the divisor, the spacing and the grid size come from its [Editor] section until
     // the editor showed it)
     struct View {
-        Database::MapLocation location;
+        MapLocation location;
         i32 time{0};
         std::optional<f32> zoom;
         std::optional<i32> divisor;
@@ -32,7 +32,7 @@ struct EditorSession {
         bool operator==(const Draft &) const = default;
     };
 
-    std::optional<Database::MapLocation> open;
+    std::optional<MapLocation> open;
     std::optional<Draft> draft;  // for the open map, until its document has it
     std::vector<View> views;     // most recent first, the open map first
     std::optional<u8> tool;      // the compose tool (Compose::Tool), until the editor shows a map
@@ -43,16 +43,16 @@ struct EditorSession {
     [[nodiscard]] std::vector<u8> write() const;
     // `location` is the open map now: its view goes first (for a map in the songs folder, the one for its copy in
     // maps/), a new one if it has none
-    void opened(const Database::MapLocation &location);
+    void opened(const MapLocation &location);
     // the open map file is at `location` now (renamed): it stays open there with its view (a draft file left there by a
     // map that was there before goes)
-    void moved(const Database::MapLocation &location);
+    void moved(const MapLocation &location);
 
     // a draft for another map, in its file under the editor directory until the map is opened again (or its copy in
     // maps/, for a map in the songs folder); whether it was written
-    [[nodiscard]] static bool putDraft(const Database::MapLocation &location, const Draft &draft);
+    [[nodiscard]] static bool putDraft(const MapLocation &location, const Draft &draft);
     // the map draft from its file, which stays until dropDraft() (a draft is in one place: the session that took it is
     // written first)
-    [[nodiscard]] static std::optional<Draft> draftOf(const Database::MapLocation &location);
-    static void dropDraft(const Database::MapLocation &location);
+    [[nodiscard]] static std::optional<Draft> draftOf(const MapLocation &location);
+    static void dropDraft(const MapLocation &location);
 };

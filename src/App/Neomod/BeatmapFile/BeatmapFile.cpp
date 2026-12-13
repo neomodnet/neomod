@@ -228,6 +228,13 @@ BeatmapFile::BeatmapFile(std::string_view bytes) : bytes(bytes), bom(bytes.start
     this->sections.push_back(current);
 }
 
+BeatmapFile::BeatmapFile(std::span<const u8> bytes)
+    : BeatmapFile(std::string_view{reinterpret_cast<const char *>(bytes.data()), bytes.size()}) {}
+
+std::span<const BeatmapFile::Section> BeatmapFile::getSections() const { return this->sections; }
+
+BeatmapFile::Entries BeatmapFile::getEntries(SectionKind kind) const { return {this->sections, kind}; }
+
 BeatmapFile::Entries::Iterator::Iterator(std::span<const Section> sections, SectionKind kind)
     : sections(sections), kind(kind), done(false) {
     ++*this;

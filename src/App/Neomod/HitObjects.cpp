@@ -1155,7 +1155,7 @@ void addSliderBody(const PlayfieldView &view, const HitObjects &objects, uSz ind
         if(cv::slider_shrink.getBool() && s.sliderSnakePercent > 0.999f) {
             alwaysPoints.push_back(view.osuCoords2Pixels(s.pointAt(s.slidePct)));  // curpoint
             alwaysPoints.push_back(view.osuCoords2Pixels(objects.rawPosAt(
-                index, objects.endTimes[index] + 1)));  // endpoint (because setDrawPercent() causes the last
+                index, objects.endTimes[index] + 1)));  // endpoint (because setDrawRange() causes the last
                                                         // circle mesh to become invisible too quickly)
         }
         if(cv::snaking_sliders.getBool() && s.sliderSnakePercent < 1.0f)

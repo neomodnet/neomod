@@ -2,6 +2,7 @@
 // Copyright (c) 2016, PG, All rights reserved.
 
 #include "AsyncCancellable.h"
+#include "MapLocation.h"
 #include "ReplayFile.h"
 #include "Overrides.h"
 #include "SyncMutex.h"
@@ -127,18 +128,6 @@ class Database final {
     void cancel();
     void save();
 
-    // where set folders live: the maps/ drop-zone, or the osu!stable songs folder (loaded raw when osu!.db isn't
-    // its source)
-    enum class MapRoot : u8 { Neomod, Peppy };
-
-    // a difficulty by its place on disk, which names it across database loads (unlike a pointer) and changes of its
-    // content (unlike its md5)
-    struct MapLocation {
-        MapRoot root{MapRoot::Neomod};
-        std::string folder{};  // relative to the root, without a trailing separator
-        std::string file{};    // the .osu's name
-        bool operator==(const MapLocation &) const = default;
-    };
     // (empty folder and file for a map outside of the roots)
     [[nodiscard]] MapLocation locate(const BeatmapDifficulty &diff) const;
     // the file a location names

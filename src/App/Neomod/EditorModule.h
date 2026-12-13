@@ -1,6 +1,6 @@
 #pragma once
 // Copyright (c) 2026, WH, All rights reserved.
-#include "Database.h"
+#include "MapLocation.h"
 #include "types.h"
 
 #include <span>
@@ -27,7 +27,7 @@ struct EditorModule {
     // tears everything down
     void (*destroy)(CBaseUIElement *root);
     // the map to show, by its place on disk, given before the editor is shown with it. whether it's the open one now
-    bool (*open)(CBaseUIElement *root, const Database::MapLocation &map);
+    bool (*open)(CBaseUIElement *root, const MapLocation &map);
     // where to go in the open map: an osu! timestamp, mm:ss:mmm with the combo numbers for the objects to select in
     // parentheses or without any. given before or while the editor is shown, nothing happens for one that doesn't parse
     void (*jump)(CBaseUIElement *root, std::string_view timestamp);

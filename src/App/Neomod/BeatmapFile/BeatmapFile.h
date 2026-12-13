@@ -85,8 +85,7 @@ class BeatmapFile {
     };
 
     explicit BeatmapFile(std::string_view bytes);
-    explicit BeatmapFile(std::span<const u8> bytes)
-        : BeatmapFile(std::string_view{reinterpret_cast<const char *>(bytes.data()), bytes.size()}) {}
+    explicit BeatmapFile(std::span<const u8> bytes);
 
     // the name a known section has between the brackets in its header (empty for NONE and UNKNOWN)
     [[nodiscard]] static std::string_view sectionName(SectionKind kind);
@@ -100,8 +99,8 @@ class BeatmapFile {
     [[nodiscard]] bool hasBom() const { return this->bom; }
     // in file order, starting with the lines before the first section (possibly none); they cover every byte after the
     // byte order mark
-    [[nodiscard]] std::span<const Section> getSections() const { return this->sections; }
-    [[nodiscard]] Entries getEntries(SectionKind kind) const { return {this->sections, kind}; }
+    [[nodiscard]] std::span<const Section> getSections() const;
+    [[nodiscard]] Entries getEntries(SectionKind kind) const;
 
     // N from the "osu file format vN" line before the first section
     [[nodiscard]] std::optional<i32> getVersion() const;

@@ -7,6 +7,8 @@
 
 #include <string>
 
+void Packet::write_bytes(const u8 *bytes, uSz n) { this->data.insert(this->data.end(), bytes, bytes + n); }
+
 void Packet::write_uleb128(u32 num) {
     do {
         u8 next = num & 0x7F;
@@ -26,19 +28,25 @@ void Packet::write_string(std::string_view str) {
 
     this->write<u8>(0x0B);
     this->write_uleb128(str.length());
-    this->write_bytes({reinterpret_cast<const u8 *>(str.data()), str.length()});
+    this->write_bytes(reinterpret_cast<const u8 *>(str.data()), str.length());
 }
 
 void Packet::write_hash_chars(const MD5String &hash_str) {
     this->write<u8>(0x0B);
     this->write<u8>(hash_str.length());
-    this->write_bytes({reinterpret_cast<const u8 *>(hash_str.data()), hash_str.length()});
+    this->write_bytes(reinterpret_cast<const u8 *>(hash_str.data()), hash_str.length());
 }
 
 void Packet::write_hash_digest(const MD5Hash &hash_digest) {
     this->write<u8>(0x0B);
     this->write<u8>(hash_digest.length());
     this->write_bytes(hash_digest);
+}
+
+std::span<const u8> PacketReader::read_span(uSz n) {
+    const uSz start = this->pos;
+    this->skip_bytes(n);
+    return this->good() ? this->data.subspan(start, n) : std::span<const u8>{};
 }
 
 u32 PacketReader::read_uleb128() {

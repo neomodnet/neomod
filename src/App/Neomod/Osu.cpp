@@ -660,7 +660,7 @@ void Osu::update() {
             if(const MapFetcher::State &fetch = fetcher.tick(); fetch.status == MapFetcher::Status::Found) {
                 const auto link = std::move(this->pendingEditorLink);
                 // the screen may be another one since
-                if(Database::MapLocation location = db->locate(*link->fetcher.result());
+                if(MapLocation location = db->locate(*link->fetcher.result());
                    !location.file.empty() && canOpenEditorLink()) {
                     ui->getEditorScreen()->enter(std::move(location), std::move(link->timestamp));
                 }
@@ -1378,7 +1378,7 @@ void Osu::openEditorLink(const MD5Hash &md5, std::string timestamp) {
     if(editor->isVisible()) {
         editor->enter(std::nullopt, std::move(timestamp));
     } else if(const DatabaseBeatmap *selected = this->map_iface->getBeatmap()) {
-        if(Database::MapLocation location = db->locate(*selected); !location.file.empty()) {
+        if(MapLocation location = db->locate(*selected); !location.file.empty()) {
             editor->enter(std::move(location), std::move(timestamp));
         }
     }

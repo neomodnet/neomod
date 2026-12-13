@@ -3,6 +3,7 @@
 
 #include "BeatmapInstaller.h"
 #include "ConVar.h"
+#include "Database.h"
 #include "Engine.h"
 #include "Keyboard.h"
 #include "NotificationOverlay.h"
@@ -14,8 +15,8 @@
 #include <utility>
 
 bool EditorState::copyFirst(std::function<void()> then) {
-    const Database::MapLocation &location = this->document->getLocation();
-    if(location.root != Database::MapRoot::Peppy) return false;
+    const MapLocation &location = this->document->getLocation();
+    if(location.root != MapRoot::Peppy) return false;
     if(Database::standIn(location).folder != this->copying) {
         this->copying = osu->getBeatmapInstaller()->enqueue_copy(location.folder);
         if(this->copying.empty()) {

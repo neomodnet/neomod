@@ -899,7 +899,7 @@ BeatmapDifficulty *Database::getBeatmapDifficulty(i32 map_id) const {
     return nullptr;
 }
 
-Database::MapLocation Database::locate(const BeatmapDifficulty &diff) const {
+MapLocation Database::locate(const BeatmapDifficulty &diff) const {
     const MapRoot root = diff.type == DatabaseBeatmap::BeatmapType::PEPPY_DIFFICULTY ? MapRoot::Peppy : MapRoot::Neomod;
     const std::string root_path = this->rootPath(root);
     std::string_view folder = diff.getFolder();
@@ -915,7 +915,7 @@ std::string Database::pathOf(const MapLocation &location) const {
     return this->rootPath(location.root) + location.folder + "/" + location.file;
 }
 
-Database::MapLocation Database::standIn(const MapLocation &location) {
+MapLocation Database::standIn(const MapLocation &location) {
     MapLocation in_maps{.root = MapRoot::Neomod, .folder = location.folder, .file = location.file};
     if(location.root == MapRoot::Peppy) Mc::ranges::replace(in_maps.folder, '/', '_');
     return in_maps;

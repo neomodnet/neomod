@@ -1,7 +1,7 @@
 #pragma once
 // Copyright (c) 2026, WH, All rights reserved.
 #include "BeatmapFile/BeatmapFile.h"
-#include "Database.h"
+#include "MapLocation.h"
 #include "types.h"
 
 #include <array>
@@ -29,7 +29,7 @@ namespace MapFiles {
 [[nodiscard]] std::string newSet(std::string_view audio, std::string_view creator);
 
 // the folder the map file at `location` is in, with a slash at its end
-[[nodiscard]] std::string folderOf(const Database::MapLocation &location);
+[[nodiscard]] std::string folderOf(const MapLocation &location);
 
 // the extensions of the sound files osu! plays, in the order it looks for a sample in
 inline constexpr std::array<std::string_view, 3> SOUND_EXTENSIONS{"wav", "mp3", "ogg"};

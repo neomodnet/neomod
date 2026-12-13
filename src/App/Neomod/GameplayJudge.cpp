@@ -1705,6 +1705,10 @@ uSz countBefore(std::span<const i32> latestTimeBefore, uSz numFinished, f64 time
 }
 }  // namespace
 
+std::span<const u32> GameplayJudge::getHitObjectsSortedByEndTime() const { return this->hitobjectsSortedByEndTime; }
+
+std::span<const u32> GameplayJudge::getMisaimObjects() const { return this->misaimObjects; }
+
 uSz GameplayJudge::getFirstLiveObject(f64 time) const {
     return countBefore(this->latestTimeBefore, this->numFinishedFirst, time);
 }

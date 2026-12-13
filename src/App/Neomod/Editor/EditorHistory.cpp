@@ -3,6 +3,7 @@
 
 #include "ByteBufferedFile.h"
 #include "ContainerRanges.h"
+#include "Database.h"
 #include "Deflate.h"
 #include "Environment.h"
 #include "Hashing.h"
@@ -51,7 +52,7 @@ u32 objectsIn(std::span<const u8> bytes) {
 }
 
 // <editor>/history/<the map folder in maps/>: one directory per difficulty in it
-std::string folderOf(const Database::MapLocation &location) {
+std::string folderOf(const MapLocation &location) {
     return fmt::format("{}/history/{}", Mc::Paths::editor(), Database::standIn(location).folder);
 }
 
@@ -148,7 +149,7 @@ Changes compare(std::span<const u8> from, std::span<const u8> to) {
             .otherLines = added[(uSz)Part::OTHER] + removed[(uSz)Part::OTHER]};
 }
 
-void record(std::string_view was, const MD5Hash &held, std::span<const u8> before, const Database::MapLocation &now,
+void record(std::string_view was, const MD5Hash &held, std::span<const u8> before, const MapLocation &now,
             std::span<const u8> after, i64 time) {
     const std::string folder = folderOf(now);
     auto found = find(folder, held, was);
@@ -192,7 +193,7 @@ void record(std::string_view was, const MD5Hash &held, std::span<const u8> befor
     }
 }
 
-std::vector<Version> versionsOf(const Database::MapLocation &location, const MD5Hash &md5) {
+std::vector<Version> versionsOf(const MapLocation &location, const MD5Hash &md5) {
     auto found = find(folderOf(location), md5, location.file);
     return found ? std::move(found->second) : std::vector<Version>{};
 }

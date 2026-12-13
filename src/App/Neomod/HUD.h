@@ -6,10 +6,13 @@
 #include "StrainGraph.h"
 #include "types.h"
 
+#include <array>
 #include <memory>
 #include <cassert>
 #include <limits>
 #include <optional>
+#include <string>
+#include <vector>
 
 class UIAvatar;
 class ScoreboardSlot;

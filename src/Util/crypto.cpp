@@ -50,7 +50,8 @@ i64 prand() noexcept { return rngdist(rngalg); }
 
 namespace rng {
 
-void get_bytes(std::span<u8> out) {
+void get_bytes(void* dest, uSz size) {
+    std::span<u8> out{static_cast<u8*>(dest), size};
     if(out.empty()) return;
 
 #ifdef USE_OPENSSL

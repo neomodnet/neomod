@@ -32,17 +32,17 @@ struct CircularArc {
 // slider through such points as lines)
 [[nodiscard]] std::optional<CircularArc> circularArcThrough(vec2 start, vec2 mid, vec2 end);
 
-// calls piece() with each piece osu! draws a bezier slider's points as: the runs between its red anchors (two equal
-// points), each starting where the one before ends (a doubled last point stays in its run)
+// calls piece(first, count) with each piece osu! draws a bezier slider's points as: the runs between its red anchors
+// (two equal points), each starting where the one before ends (a doubled last point stays in its run)
 template <typename F>
 void forEachBezierPiece(std::span<const vec2> points, F &&piece) {
     uSz start = 0;
     for(uSz i = 1; i < points.size(); i++) {
         if(points[i] != points[i - 1] || i + 1 == points.size()) continue;
-        if(i - start >= 2) piece(points.subspan(start, i - start));
+        if(i - start >= 2) piece(points.data() + start, i - start);
         start = i;
     }
-    if(points.size() - start >= 2) piece(points.subspan(start));
+    if(points.size() - start >= 2) piece(points.data() + start, points.size() - start);
 }
 
 //**********************//

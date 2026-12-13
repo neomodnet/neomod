@@ -3,9 +3,9 @@
 #include "BeatSnap.h"
 #include "BeatmapFile/BeatmapFile.h"
 #include "BeatmapFile/BeatmapPrimitives.h"
-#include "Database.h"
 #include "Hashing.h"
 #include "MD5Hash.h"
+#include "MapLocation.h"
 #include "noinclude.h"
 #include "types.h"
 
@@ -155,9 +155,9 @@ class Document {
         neomod::Primitives::LoadError error;
     };
     // the file at `path` (on the main thread, as read by a play)
-    static ReadResult read(Database::MapLocation location, std::string_view path);
+    static ReadResult read(MapLocation location, std::string_view path);
     // the file at `path` with `draft` as its content: unsaved changes made to it
-    static ReadResult read(Database::MapLocation location, std::string_view path, std::span<const u8> draft);
+    static ReadResult read(MapLocation location, std::string_view path, std::span<const u8> draft);
     ~Document();
 
     // makes the edits `edit` (a callable taking a Change &) does as one step; whether anything changed. it changes
@@ -218,21 +218,21 @@ class Document {
     // now on
     void saved(std::span<const u8> written);
     // the file is at `location` from now on (renamed): the content, its changes and the history stay
-    void moveTo(Database::MapLocation location) { this->location = std::move(location); }
+    void moveTo(MapLocation location) { this->location = std::move(location); }
 
-    [[nodiscard]] const Database::MapLocation &getLocation() const { return this->location; }
+    [[nodiscard]] const MapLocation &getLocation() const { return this->location; }
     // the md5 of the file as last read or written
     [[nodiscard]] const MD5Hash &getMD5() const { return this->fileMD5; }
     // the content when the file was last read or saved. after a save it lacks the editor settings the save wrote (see
     // getBytesWith()), so it doesn't hash to getMD5()
-    [[nodiscard]] std::span<const u8> getSavedBytes() const { return *this->fileBytes; }
+    [[nodiscard]] std::span<const u8> getSavedBytes() const;
     // the content differs from what was last read or saved
     [[nodiscard]] bool isChanged() const;
     // why the last change was refused (see change()), if it was
     [[nodiscard]] const neomod::Primitives::LoadError &getError() const { return this->error; }
     // the content as it is now (a save adds the editor settings, see getBytesWith())
     [[nodiscard]] std::span<const u8> getBytes() const;
-    [[nodiscard]] std::span<const Line> getLines() const { return this->lines; }
+    [[nodiscard]] std::span<const Line> getLines() const;
     // the id for line `number` (1-based) in getBytes(), as the file layer counts lines (0 without one)
     [[nodiscard]] Id getIdAt(u32 number) const;
     // the line number for this id (1-based, 0 without one)
@@ -253,17 +253,15 @@ class Document {
     };
     [[nodiscard]] const std::optional<Patch> &getPatched() const { return this->patched; }
     // in time order, with their meters, kiai and omitted bar lines
-    [[nodiscard]] std::span<const neomod::BeatmapFile::TimingPoint> getTimingPoints() const {
-        return this->timingPoints;
-    }
+    [[nodiscard]] std::span<const neomod::BeatmapFile::TimingPoint> getTimingPoints() const;
     // the line each one is on
-    [[nodiscard]] std::span<const Id> getTimingPointIds() const { return this->timingIds; }
+    [[nodiscard]] std::span<const Id> getTimingPointIds() const;
     // the beat grid from its uninherited ones
     [[nodiscard]] const BeatSnap &getBeatSnap() const { return this->beatSnap; }
     // in time order
-    [[nodiscard]] std::span<const i32> getBookmarks() const { return this->bookmarks; }
+    [[nodiscard]] std::span<const i32> getBookmarks() const;
     // by start, as read by the game
-    [[nodiscard]] std::span<const Break> getBreaks() const { return this->breaks; }
+    [[nodiscard]] std::span<const Break> getBreaks() const;
     // the rules give its gap a break (a gap of 5 s or more): taken out, the next fit of that gap would put one back
     [[nodiscard]] bool isRequired(const Break &b) const;
     // where the song select preview starts (-1 without one)
@@ -295,7 +293,7 @@ class Document {
     };
     static constexpr uSz MAX_STEPS{1000};
 
-    Document(Database::MapLocation location, std::shared_ptr<const std::vector<u8>> fileBytes);
+    Document(MapLocation location, std::shared_ptr<const std::vector<u8>> fileBytes);
     // the lines of `text`, new ids each, which `owner` keeps alive
     [[nodiscard]] std::vector<Line> split(std::string_view text, const std::shared_ptr<const void> &owner);
     [[nodiscard]] Line makeLine(Id id, std::string text) const;
@@ -346,7 +344,7 @@ class Document {
     // patch(), else derive()
     bool reread();
 
-    Database::MapLocation location;
+    MapLocation location;
     std::shared_ptr<const std::vector<u8>> fileBytes;  // see getSavedBytes()
     MD5Hash fileMD5;                                   // see getMD5()
     std::vector<Line> lines;

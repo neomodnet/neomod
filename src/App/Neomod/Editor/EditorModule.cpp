@@ -18,7 +18,7 @@ std::vector<u8> save(CBaseUIElement *root) { return static_cast<Editor *>(root)-
 
 void destroy(CBaseUIElement *root) { delete static_cast<Editor *>(root); }
 
-bool open(CBaseUIElement *root, const Database::MapLocation &map) { return static_cast<Editor *>(root)->open(map); }
+bool open(CBaseUIElement *root, const MapLocation &map) { return static_cast<Editor *>(root)->open(map); }
 
 void jump(CBaseUIElement *root, std::string_view timestamp) { static_cast<Editor *>(root)->jump(timestamp); }
 

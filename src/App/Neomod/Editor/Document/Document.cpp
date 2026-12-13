@@ -160,12 +160,12 @@ struct Document::Base {
     std::vector<Id> breaks;  // the break lines there were
 };
 
-Document::Document(Database::MapLocation location, std::shared_ptr<const std::vector<u8>> fileBytes)
+Document::Document(MapLocation location, std::shared_ptr<const std::vector<u8>> fileBytes)
     : location(std::move(location)), fileBytes(std::move(fileBytes)), fileMD5(crypto::hash::md5(*this->fileBytes)) {}
 
 Document::~Document() = default;
 
-Document::ReadResult Document::read(Database::MapLocation location, std::string_view path) {
+Document::ReadResult Document::read(MapLocation location, std::string_view path) {
     auto bytes = readFile(path);
     if(bytes->empty()) return {.document = nullptr, .error = {Primitives::LoadError::FILE_LOAD}};
     std::unique_ptr<Document> document{new Document(std::move(location), bytes)};
@@ -174,7 +174,7 @@ Document::ReadResult Document::read(Database::MapLocation location, std::string_
     return {.document = std::move(document), .error = {}};
 }
 
-Document::ReadResult Document::read(Database::MapLocation location, std::string_view path, std::span<const u8> draft) {
+Document::ReadResult Document::read(MapLocation location, std::string_view path, std::span<const u8> draft) {
     std::unique_ptr<Document> document{new Document(std::move(location), readFile(path))};
     auto bytes = std::make_shared<const std::vector<u8>>(draft.begin(), draft.end());
     document->lines = document->split(textOf(*bytes), bytes);
@@ -741,10 +741,22 @@ std::string_view Document::lineBreakAt(uSz at) const {
     return CRLF;
 }
 
+std::span<const u8> Document::getSavedBytes() const { return *this->fileBytes; }
+
 std::span<const u8> Document::getBytes() const {
     this->structure();
     return {reinterpret_cast<const u8 *>(this->bytes.data()), this->bytes.size()};
 }
+
+std::span<const Document::Line> Document::getLines() const { return this->lines; }
+
+std::span<const BeatmapFile::TimingPoint> Document::getTimingPoints() const { return this->timingPoints; }
+
+std::span<const Document::Id> Document::getTimingPointIds() const { return this->timingIds; }
+
+std::span<const i32> Document::getBookmarks() const { return this->bookmarks; }
+
+std::span<const Document::Break> Document::getBreaks() const { return this->breaks; }
 
 const BeatmapFile &Document::structure() const {
     if(this->structureStale || !this->file) {

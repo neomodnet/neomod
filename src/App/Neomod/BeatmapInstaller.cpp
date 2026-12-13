@@ -101,7 +101,7 @@ ReconcileResult import_extracted(Entry& e) {
 
     // the worker's parse stands in for the listing, so the files are matched by content (their mtimes could
     // share a stale record's second). a download stamps its id onto diffs that don't declare one
-    return db->reconcileFolder(Database::MapRoot::Neomod, e.folder, Database::ReconcileMode::PerFile,
+    return db->reconcileFolder(MapRoot::Neomod, e.folder, Database::ReconcileMode::PerFile,
                                e.is_local() ? -1 : e.set_id, std::move(e.diffs));
 }
 
@@ -525,7 +525,7 @@ void BeatmapInstaller::enqueue_folder(std::string folder, bool changed) {
 }
 
 std::string BeatmapInstaller::enqueue_copy(std::string_view peppy_folder) {
-    using enum Database::MapRoot;
+    using enum MapRoot;
     std::string folder = Database::standIn({.root = Peppy, .folder = std::string{peppy_folder}}).folder;
     if(folder.empty()) return {};
     // a stand-in with a set is already the folder for it: copying it again would undo what was changed in it
@@ -648,7 +648,7 @@ void BeatmapInstaller::uninstall(const DatabaseBeatmap* map, bool whole_set) {
 std::optional<ReconcileResult> BeatmapInstaller::register_folder(const std::string& folder, bool reread) {
     if(!can_import()) return std::nullopt;
     auto r = db->reconcileFolder(
-        Database::MapRoot::Neomod, folder, Database::ReconcileMode::PerFile, -1,
+        MapRoot::Neomod, folder, Database::ReconcileMode::PerFile, -1,
         reread ? Database::parseFolderDiffs(Mc::Paths::maps() + "/" + folder + "/", false) : nullptr);
     ui->getSongBrowser()->applyReconcile(r);
     osu->getBackgroundImageHandler()->forgetFolder(Mc::Paths::maps() + "/" + folder + "/");
