@@ -503,7 +503,7 @@ void RankingScreen::onRetryClicked() {
 
 void RankingScreen::onWatchClicked() { Replay::load_and_watch(m_impl->storedScore); }
 
-void RankingScreen::setScore(const FinishedScore &newscore) {
+void RankingScreen::setScore(const FinishedScore &newscore, bool just_played) {
     m_impl->storedScore = newscore;
     auto &sc = m_impl->storedScore;
 
@@ -517,9 +517,7 @@ void RankingScreen::setScore(const FinishedScore &newscore) {
     // @PPV3: update m_score.ppv3_score, this->score.ppv3_aim_stars, this->score.ppv3_speed_stars,
     //        m_fHitErrorAvgMin, m_impl->fHitErrorAvgMax, m_impl->fUnstableRate
 
-    // a score named PACKAGE_NAME was just played by autoplay
-    bool is_same_player = sc.playerName == BanchoState::get_username() || sc.playerName == PACKAGE_NAME;
-    m_impl->retry_btn->bVisible2 = is_same_player && !BanchoState::is_in_a_multi_room();
+    m_impl->retry_btn->bVisible2 = just_played && !BanchoState::is_in_a_multi_room();
 
     if(!sc.has_possible_replay()) {  // e.g. mcosu scores will never have replays
         m_impl->watch_btn->setEnabled(false);

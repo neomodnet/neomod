@@ -1384,7 +1384,7 @@ void Osu::openEditorLink(const MD5Hash &md5, std::string timestamp) {
     }
 }
 
-void Osu::onPlayEnd(const FinishedScore &score, bool quit) {
+void Osu::onPlayEnd(const FinishedScore &score, bool quit, bool just_played) {
     if(!quit && cv::mod_endless.getBool()) {
         this->bScheduleEndlessModNextBeatmap = true;
         return;  // nothing more to do here
@@ -1397,7 +1397,7 @@ void Osu::onPlayEnd(const FinishedScore &score, bool quit) {
             ui->setScreen(ui->getSongBrowser());
         }
     } else {
-        ui->getRankingScreen()->setScore(score);
+        ui->getRankingScreen()->setScore(score, just_played);
         ui->setScreen(ui->getRankingScreen());
         soundEngine->play(this->skin->getApplause(score.calculate_grade()));
     }

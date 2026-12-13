@@ -1037,7 +1037,7 @@ void BeatmapInterface::stop(bool quit) {
             BANCHO::Net::send_packet(packet);
         }
     } else {
-        osu->onPlayEnd(score, quit);
+        osu->onPlayEnd(score, quit, kind == PlayKind::PLAY);
     }
 
     osu->setShouldPauseBGThreads(false);

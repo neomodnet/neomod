@@ -1087,7 +1087,7 @@ FinishedScore RoomScreen::get_approximate_score() {
 // All players have finished.
 void RoomScreen::on_match_finished() {
     if(!BanchoState::is_playing_a_multi_map()) return;
-    osu->onPlayEnd(this->get_approximate_score(), false);
+    osu->onPlayEnd(this->get_approximate_score(), false, /*just_played=*/true);
 
     BanchoState::match_started = false;
     ui->getHUD()->updateScoringMetric();

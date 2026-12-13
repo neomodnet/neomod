@@ -145,7 +145,8 @@ class Osu final : public App, public MouseListener, public TouchListener {
 
     void doResolutionChange(vec2 newResolution, ResolutionRequestFlags src);
 
-    void onPlayEnd(const FinishedScore &score, bool quit = true);
+    // just_played: it was a play of the player, not a replay or a spectated one
+    void onPlayEnd(const FinishedScore &score, bool quit = true, bool just_played = false);
 
     void reloadMapInterface();
     void reloadSkin() { this->onSkinReload(); }
