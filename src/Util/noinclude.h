@@ -114,6 +114,13 @@ inline bool isInt(float f) { return (f == static_cast<float>(static_cast<int>(f)
 #define MC_ASSUME(expr) __assume(expr)
 #endif
 
+// marks a reference parameter that the returned reference may point into, so clang can warn about dangling results
+#if __has_cpp_attribute(clang::lifetimebound)
+#define MC_LIFETIMEBOUND [[clang::lifetimebound]]
+#else
+#define MC_LIFETIMEBOUND
+#endif
+
 #ifdef __AVX512F__
 #define OPTIMAL_UNROLL 10
 #elif defined(__AVX__)

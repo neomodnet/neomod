@@ -16,8 +16,8 @@ using Channel = u8;
 namespace Colors {
 
 template <typename T>
-[[nodiscard]] constexpr const T& clamp([[clang::lifetimebound]] const T& v, [[clang::lifetimebound]] const T& lo,
-                                       [[clang::lifetimebound]] const T& hi) {
+[[nodiscard]] constexpr const T& clamp(MC_LIFETIMEBOUND const T& v, MC_LIFETIMEBOUND const T& lo,
+                                       MC_LIFETIMEBOUND const T& hi) {
     return (v < lo) ? lo : (hi < v) ? hi : v;
 }
 

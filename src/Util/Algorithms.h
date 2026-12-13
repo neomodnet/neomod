@@ -133,24 +133,22 @@ inline constexpr bool blocked_equality = std::is_same_v<Pred, equal_to> && rando
 // ---- min/max ----
 
 template <typename T>
-[[nodiscard]] constexpr const T& min([[clang::lifetimebound]] const T& a, [[clang::lifetimebound]] const T& b) {
+[[nodiscard]] constexpr const T& min(MC_LIFETIMEBOUND const T& a, MC_LIFETIMEBOUND const T& b) {
     return (b < a) ? b : a;
 }
 
 template <typename T, typename Comp>
-[[nodiscard]] constexpr const T& min([[clang::lifetimebound]] const T& a, [[clang::lifetimebound]] const T& b,
-                                     Comp comp) {
+[[nodiscard]] constexpr const T& min(MC_LIFETIMEBOUND const T& a, MC_LIFETIMEBOUND const T& b, Comp comp) {
     return comp(b, a) ? b : a;
 }
 
 template <typename T>
-[[nodiscard]] constexpr const T& max([[clang::lifetimebound]] const T& a, [[clang::lifetimebound]] const T& b) {
+[[nodiscard]] constexpr const T& max(MC_LIFETIMEBOUND const T& a, MC_LIFETIMEBOUND const T& b) {
     return (a < b) ? b : a;
 }
 
 template <typename T, typename Comp>
-[[nodiscard]] constexpr const T& max([[clang::lifetimebound]] const T& a, [[clang::lifetimebound]] const T& b,
-                                     Comp comp) {
+[[nodiscard]] constexpr const T& max(MC_LIFETIMEBOUND const T& a, MC_LIFETIMEBOUND const T& b, Comp comp) {
     return comp(a, b) ? b : a;
 }
 
@@ -178,8 +176,8 @@ template <typename T>
 }
 
 template <typename T>
-[[nodiscard]] constexpr const T& clamp([[clang::lifetimebound]] const T& v, [[clang::lifetimebound]] const T& lo,
-                                       [[clang::lifetimebound]] const T& hi) {
+[[nodiscard]] constexpr const T& clamp(MC_LIFETIMEBOUND const T& v, MC_LIFETIMEBOUND const T& lo,
+                                       MC_LIFETIMEBOUND const T& hi) {
     assert(!(hi < lo) && "clamp bounds are inverted");
     return (v < lo) ? lo : (hi < v) ? hi : v;
 }
