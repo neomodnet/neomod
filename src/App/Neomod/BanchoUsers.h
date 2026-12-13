@@ -65,6 +65,9 @@ extern Hash::flat::set<i32> friends;
 void login_user(i32 user_id);
 void logout_user(i32 user_id);
 void logout_all_users();
+// toasts the friends that came online or went offline since the last call, several in one toast
+// call it after handling a batch of packets
+void notify_status_changes();
 
 UserInfo *find_user(std::string_view username);
 const UserInfo *find_user_starting_with(std::string_view prefix, std::string_view last_match);

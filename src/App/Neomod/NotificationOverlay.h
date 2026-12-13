@@ -41,6 +41,7 @@ class ToastElement final : public CBaseUIButton {
     void dismiss();        // times out right away
 
     u64 callbackId{0};  // NotificationOverlay's click callback for it, 0 if none
+    std::string key;    // the replace key from NotificationOverlay::addToast, empty if none
 
    private:
     std::vector<std::string> lines;
@@ -63,11 +64,13 @@ class NotificationOverlay final : public UIScreen {
     [[nodiscard]] CBaseUIElement *getTextTarget(CBaseUIElement *focus) override;
 
     // any thread
-    void addToast(std::string text, Color borderColor, ToastElement::TYPE type = ToastElement::TYPE::SYSTEM);
+    // a toast replaces the shown one with the same key, or the one with the same text if neither has a key
+    void addToast(std::string text, Color borderColor, ToastElement::TYPE type = ToastElement::TYPE::SYSTEM,
+                  std::string key = {});
     // `callback` runs (on the main thread) when the toast is clicked; resetting the Registration also dismisses it
     using ToastClickCallback = std::function<void()>;
     Mc::Registration addToast(std::string text, Color borderColor, ToastClickCallback callback,
-                              ToastElement::TYPE type = ToastElement::TYPE::SYSTEM);
+                              ToastElement::TYPE type = ToastElement::TYPE::SYSTEM, std::string key = {});
 
     void addNotification(std::string text, Color textColor = Colors::WHITE, bool waitForKey = false,
                          float duration = -1.0f);
@@ -77,7 +80,7 @@ class NotificationOverlay final : public UIScreen {
     [[nodiscard]] inline bool isWaitingForKey() const { return this->bWaitForKey; }
 
    private:
-    void addToastElement(std::string text, Color borderColor, ToastElement::TYPE type, u64 callbackId);
+    void addToastElement(std::string text, Color borderColor, ToastElement::TYPE type, u64 callbackId, std::string key);
     void onToastClicked(u64 callbackId);
     void endToastCallback(u64 callbackId, Mc::Registration::End how);
     void updateVisibility();

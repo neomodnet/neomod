@@ -15,6 +15,9 @@
 #include "UI.h"
 #include "Logging.h"
 
+#include <span>
+#include <vector>
+
 #ifdef MCENGINE_PLATFORM_WASM
 #include <emscripten/emscripten.h>
 
@@ -32,6 +35,8 @@ namespace {                                   // static
 std::unordered_map<i32, UserInfo> all_users;  // needs pointer stability, so std::unordered is fine
 Hash::flat::set<const UserInfo*> presence_requests;
 Hash::flat::set<const UserInfo*> stats_requests;
+// users whose online state changed since the last notify_status_changes(), and whether they were online before
+Hash::flat::map<i32, bool> status_changes;
 }  // namespace
 
 void dequeue_presence_request(const UserInfo* info) { presence_requests.erase(info); }
@@ -92,7 +97,9 @@ void request_stats_batch() {
 void login_user(i32 user_id) {
     // We mark the user as online, but don't request presence data
     // Presence & stats are only requested when the user shows up in UI
-    online_users[user_id] = get_user_info(user_id, false);
+    if(online_users.try_emplace(user_id, get_user_info(user_id, false)).second) {
+        status_changes.try_emplace(user_id, false);
+    }
 }
 
 void logout_user(i32 user_id) {
@@ -104,11 +111,7 @@ void logout_user(i32 user_id) {
             Spectating::stop();
         }
 
-        if(user_info->is_friend() && cv::notify_friend_status_change.getBool()) {
-            auto text = fmt::format("{} is now offline", user_info->name);
-            ui->getNotificationOverlay()->addToast(text, STATUS_TOAST, ToastElement::TYPE::CHAT);
-        }
-
+        status_changes.try_emplace(user_id, true);
         online_users.erase(it);
         dequeue_presence_request(user_info);
         dequeue_stats_request(user_info);
@@ -116,8 +119,55 @@ void logout_user(i32 user_id) {
     }
 }
 
+namespace {
+// a single user gets a toast of their own, which their next status change replaces
+void toast_status_change(std::span<const UserInfo* const> users, bool online) {
+    if(users.empty()) return;
+    auto* toasts = ui->getNotificationOverlay();
+    if(users.size() > 1) {
+        std::string names{users[0]->name};
+        for(const auto* user : users.subspan(1)) names.append(", ").append(user->name);
+        toasts->addToast(online ? fmt::format("{} are now online", names) : fmt::format("{} are now offline", names),
+                         STATUS_TOAST, ToastElement::TYPE::CHAT);
+        return;
+    }
+
+    const UserInfo* user = users[0];
+    auto key = fmt::format("friend status {}", user->user_id);
+    if(!online) {
+        toasts->addToast(fmt::format("{} is now offline", user->name), STATUS_TOAST, ToastElement::TYPE::CHAT,
+                         std::move(key));
+        return;
+    }
+    auto open_dms = [uid = user->user_id] {
+        if(const UserInfo* info = try_get_user_info(uid)) ui->getChat()->openChannel(info->name);
+    };
+    toasts
+        ->addToast(fmt::format("{} is now online", user->name), STATUS_TOAST, open_dms, ToastElement::TYPE::CHAT,
+                   std::move(key))
+        .detach();
+}
+}  // namespace
+
+void notify_status_changes() {
+    std::vector<const UserInfo*> came_online;
+    std::vector<const UserInfo*> went_offline;
+    for(const auto& [user_id, was_online] : status_changes) {
+        if(online_users.contains(user_id) == was_online) continue;
+        // without presence, the name isn't known
+        const UserInfo* user = try_get_user_info(user_id);
+        if(user && user->has_presence && user->is_friend()) (was_online ? went_offline : came_online).push_back(user);
+    }
+    status_changes.clear();
+    if(!cv::notify_friend_status_change.getBool()) return;
+
+    toast_status_change(went_offline, false);
+    toast_status_change(came_online, true);
+}
+
 void logout_all_users() {
     online_users.clear();
+    status_changes.clear();
     friends.clear();
     presence_requests.clear();
     stats_requests.clear();

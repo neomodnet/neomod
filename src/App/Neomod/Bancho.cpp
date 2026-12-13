@@ -639,7 +639,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
             } else if(protocol_version != 19) {
                 std::string text{
                     fmt::format("This server may use an unsupported protocol version ({}).", protocol_version)};
-                ui->getNotificationOverlay()->addToast(text, ERROR_TOAST);
+                ui->getNotificationOverlay()->addToast(std::move(text), ERROR_TOAST);
             }
             break;
         }
@@ -686,15 +686,6 @@ void BanchoState::handle_packet(PacketReader &packet) {
             if(presence_user_id == BanchoState::get_uid()) {
                 BanchoState::username = user->name;
                 osu->onUserCardChange(user->name);
-            }
-
-            if(user->is_friend() && cv::notify_friend_status_change.getBool()) {
-                auto text = fmt::format("{} is now online", user->name);
-                auto open_dms = [uid = presence_user_id]() -> void {
-                    UserInfo *user = BANCHO::User::try_get_user_info(uid);
-                    if(user) ui->getChat()->openChannel(user->name);
-                };
-                ui->getNotificationOverlay()->addToast(text, STATUS_TOAST, open_dms, ToastElement::TYPE::CHAT).detach();
             }
 
             ui->getChat()->updateUserList();

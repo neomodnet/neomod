@@ -337,16 +337,16 @@ void NotificationOverlay::addNotification(std::string text, Color textColor, boo
     this->updateVisibility();
 }
 
-void NotificationOverlay::addToast(std::string text, Color borderColor, ToastElement::TYPE type) {
-    this->addToastElement(std::move(text), borderColor, type, 0);
+void NotificationOverlay::addToast(std::string text, Color borderColor, ToastElement::TYPE type, std::string key) {
+    this->addToastElement(std::move(text), borderColor, type, 0, std::move(key));
 }
 
 Mc::Registration NotificationOverlay::addToast(std::string text, Color borderColor, ToastClickCallback callback,
-                                               ToastElement::TYPE type) {
+                                               ToastElement::TYPE type, std::string key) {
     Sync::scoped_lock lk(*this->notifMtx);
     const u64 id = ++this->lastToastCallbackId;
     this->toastCallbacks.push_back({.id = id, .callback = std::move(callback)});
-    this->addToastElement(std::move(text), borderColor, type, id);
+    this->addToastElement(std::move(text), borderColor, type, id, std::move(key));
     return {[](void *self, u64 id, Mc::Registration::End how) {
                 static_cast<NotificationOverlay *>(self)->endToastCallback(id, how);
             },
@@ -379,15 +379,22 @@ void NotificationOverlay::endToastCallback(u64 callbackId, Mc::Registration::End
     }
 }
 
-void NotificationOverlay::addToastElement(std::string text, Color borderColor, ToastElement::TYPE type,
-                                          u64 callbackId) {
+void NotificationOverlay::addToastElement(std::string text, Color borderColor, ToastElement::TYPE type, u64 callbackId,
+                                          std::string key) {
     Sync::scoped_lock lk(*this->notifMtx);
     if constexpr(Env::cfg(BUILD::DEBUG)) {
         // also log it
         // TODO: debug channels/separate files
         debugLog(text);
     }
+    // the replaced toast is dismissed rather than removed: it may be running its click callback
+    for(const auto &t : this->toasts) {
+        if(t->key != key || (key.empty() && t->getText() != text)) continue;
+        if(t->callbackId) std::erase_if(this->toastCallbacks, [&](const auto &c) { return c.id == t->callbackId; });
+        t->dismiss();
+    }
     auto toast = std::make_unique<ToastElement>(std::move(text), borderColor, type);
+    toast->key = std::move(key);
     if(callbackId) {
         toast->callbackId = callbackId;
         toast->setClickCallback([this, callbackId] { this->onToastClicked(callbackId); });
@@ -406,7 +413,7 @@ void NotificationOverlay::layoutToasts() {
     f32 bottom_y = screen.y - TOAST_SCREEN_BOTTOM_MARGIN;
     for(auto rtit = this->toasts.rbegin(); rtit != this->toasts.rend(); ++rtit) {
         const auto &t = *rtit;
-        if(t->type == ToastElement::TYPE::CHAT && !chat_toasts_visible) continue;
+        if(t->hasTimedOut() || (t->type == ToastElement::TYPE::CHAT && !chat_toasts_visible)) continue;
 
         bottom_y -= TOAST_OUTER_Y_MARGIN + t->getSize().y;
         t->setPos(screen.x - (TOAST_SCREEN_RIGHT_MARGIN + TOAST_WIDTH), bottom_y);

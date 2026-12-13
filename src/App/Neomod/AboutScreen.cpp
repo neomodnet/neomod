@@ -402,6 +402,7 @@ void AboutScreen::buildChangelog() {
         R"(- Added a performance tester for tearing, frame pacing and input latency (Options > Miscellaneous > Testing))",
         R"(- Fixed skins with new-style spinners drawing as old-style)",
         R"(- Fixed slider artifacts in certain fullscreen setups on OpenGL)",
+        R"(- Made friend online/offline status notifications less annoying)",
     };
     changelogs.push_back(std::move(v45_04));
 

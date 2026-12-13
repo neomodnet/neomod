@@ -818,7 +818,9 @@ void Osu::update() {
     }
 }
 
-bool Osu::isInGameplay() const { return this->isInPlayMode() || ui->getPresentTestScreenBase()->isVisible(); }
+bool Osu::isInGameplay() const {
+    return this->isInPlayMode() || (this->UIReady() && this->ui_memb->getPresentTestScreenBase()->isVisible());
+}
 
 bool Osu::isInPlayModeAndNotPaused() const {
     // very elegant

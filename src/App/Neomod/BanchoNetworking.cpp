@@ -103,6 +103,9 @@ void parse_packets(std::span<const u8> packet_data) {
             seconds_between_pings = 1.0;
         }
     }
+
+    // once per batch, so the friends online at login get one toast
+    BANCHO::User::notify_status_changes();
 }
 
 void attempt_logging_in() {
