@@ -189,6 +189,10 @@ msgstr "Esperando a los jugadores ..."
 msgid "Loading ..."
 msgstr "Cargando ..."
 
+#: src/App/Neomod/BeatmapInterface.cpp
+msgid "Score will not be saved or submitted due to mid-play mod changes"
+msgstr "La puntuación no se guardará ni se enviará por cambiar los mods durante la partida"
+
 #: src/App/Neomod/Chat.cpp
 #, c++-format
 msgid "You are silenced for another {:d}h {:02d}m {:02d}s."

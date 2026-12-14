@@ -1958,6 +1958,13 @@ void BeatmapInterface::update() {
     // yes, this needs to happen after updating metrics
     this->update2();
 
+    // changing mods or other gameplay settings mid-play unranks the score, so it's neither saved nor submitted
+    if(this->kind == PlayKind::PLAY && this->is_submittable && osu->getScore()->isUnranked()) {
+        this->is_submittable = false;
+        ui->getNotificationOverlay()->addToast(_("Score will not be saved or submitted due to mid-play mod changes"),
+                                               ERROR_TOAST);
+    }
+
     // adopt the storyboard once parsed (at the start, or after it got turned on mid-play)
     if(this->storyboardHandle.valid() && this->storyboardHandle.is_ready()) {
         this->storyboard = this->storyboardHandle.get();

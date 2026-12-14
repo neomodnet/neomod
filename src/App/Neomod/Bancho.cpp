@@ -212,6 +212,7 @@ bool BanchoState::are_settings_submittable() {
     // We don't want to submit target scores, even though it's allowed in multiplayer
     if(osu->getModTarget()) return false;
     if(osu->getModAuto()) return false;
+    if(osu->getModAutopilot() && osu->getModRelax()) return false;
     if(osu->getModEZ() && osu->getModHR()) return false;
 
     if(!cv::sv_allow_speed_override.getBool()) {

@@ -189,6 +189,10 @@ msgstr "正在等待玩家 ..."
 msgid "Loading ..."
 msgstr "正在加载 ..."
 
+#: src/App/Neomod/BeatmapInterface.cpp
+msgid "Score will not be saved or submitted due to mid-play mod changes"
+msgstr "由于游玩中更改了模组，成绩将不会被保存或提交"
+
 #: src/App/Neomod/Chat.cpp
 #, c++-format
 msgid "You are silenced for another {:d}h {:02d}m {:02d}s."
