@@ -25,18 +25,6 @@
 #include "i18n.h"
 
 namespace neomod {
-namespace {
-struct NeomodEnvInterop : public Environment::Interop {
-    NOCOPY_NOMOVE(NeomodEnvInterop)
-   public:
-    NeomodEnvInterop() : Interop() {}
-    ~NeomodEnvInterop() override = default;
-
-    void setup_system_integrations() override;
-};
-}  // namespace
-
-void *createInterop(void * /*env_ptr*/) { return new NeomodEnvInterop(); }
 
 // drag-drop/file associations/registry stuff below
 bool handle_osk(std::string_view osk_path, bool auto_select) {
@@ -274,7 +262,7 @@ bool sdl_windows_message_hook(void * /*userdata*/, MSG *msg) {
 
 }  // namespace
 
-void NeomodEnvInterop::setup_system_integrations() {
+void setup_system_integrations() {
     if(!register_hotkeys()) {
         unregister_hotkeys();
         // don't set up a callback
@@ -382,12 +370,19 @@ void NeomodEnvInterop::setup_system_integrations() {
     RegDeleteValue(osz_key, TEXT("neosu"));
     RegCloseKey(osz_key);
 }
+
+void cleanup_system_integrations() {
+    SDL_SetWindowsMessageHook(nullptr, nullptr);
+    cv::win_global_media_hotkeys.removeAllCallbacks();
+    unregister_hotkeys();
+}
 }  // namespace neomod
 
 #else  // nothing to set up elsewhere
 namespace neomod {
 
-void NeomodEnvInterop::setup_system_integrations() { return; }
+void setup_system_integrations() {}
+void cleanup_system_integrations() {}
 }  // namespace neomod
 
 #endif

@@ -82,19 +82,7 @@ enum class TextInputType : uint8_t;
 
 class Environment {
     NOCOPY_NOMOVE(Environment)
-   public:
-    struct Interop {
-        NOCOPY_NOMOVE(Interop)
-       public:
-        Interop() = default;
-        virtual ~Interop() = default;
-
-        virtual void setup_system_integrations() {}
-    };
-
    protected:
-    friend struct Interop;
-    std::unique_ptr<Interop> m_interop;
     const Mc::AppDescriptor &m_appDesc;
 
    public:
@@ -140,7 +128,6 @@ class Environment {
     [[nodiscard]] inline bool isRunning() const { return m_bRunning; }
     [[nodiscard]] inline bool isRestartScheduled() const { return m_bIsRestartScheduled; }
     [[nodiscard]] inline bool isHeadless() const { return m_bHeadless; }
-    [[nodiscard]] inline Interop &getEnvInterop() { return *m_interop; }
     [[nodiscard]] inline const Mc::AppDescriptor &getAppDescriptor() const { return m_appDesc; }
 
     // files and urls this process was asked to open, oldest first: its own launch's operands, those of launches

@@ -433,10 +433,6 @@ SDL_AppResult SDLMain::initialize() {
         }
     }
 
-    // set up platform-specific integrations (IPC, hotkeys, etc.)
-    // must be after engine creation since it may use networkHandler
-    m_interop->setup_system_integrations();
-
     // delay info until we know what gpu we're running
     // currently this only does anything for nvidia
     if(!m_gpuConfigurator->getInitInfo().empty()) {

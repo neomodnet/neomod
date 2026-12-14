@@ -4,7 +4,6 @@
 
 #include "CrashReporter.h"
 #include "Osu.h"
-#include "NeomodEnvInterop.h"
 
 #ifdef MCENGINE_TESTS
 
@@ -33,7 +32,7 @@
 namespace Mc {
 
 static constexpr std::array sDescriptors{
-    AppDescriptor{PACKAGE_NAME, [] -> App * { return new Osu(); }, neomod::createInterop, true},
+    AppDescriptor{PACKAGE_NAME, [] -> App * { return new Osu(); }, true},
     AppDescriptor{"BaseFrameworkTest", [] -> App * { return new Mc::Tests::BaseFrameworkTest(); }},
     AppDescriptor{"AudioTester", [] -> App * { return new Mc::Tests::AudioTester(); }},
     AppDescriptor{"HitSoundTest", [] -> App * { return new Mc::Tests::HitSoundTest(); }},
@@ -60,7 +59,7 @@ static constexpr std::array sDescriptors{
 namespace Mc {
 
 static constexpr std::array sDescriptors{
-    AppDescriptor{PACKAGE_NAME, [] -> App * { return new Osu(); }, neomod::createInterop, true},
+    AppDescriptor{PACKAGE_NAME, [] -> App * { return new Osu(); }, true},
 };
 
 #endif  // MCENGINE_TESTS

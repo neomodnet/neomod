@@ -12,8 +12,6 @@ namespace Mc {
 struct AppDescriptor {
     std::string_view name{};
     App *(*create)(){nullptr};
-    // null = use base Environment::Interop (no-op)
-    void *(*createInterop)(void *env){nullptr};
     // only one instance runs per user session, later launches hand it their arguments (see SingleInstance.h)
     bool singleInstance{false};
 };

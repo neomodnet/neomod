@@ -170,6 +170,8 @@ Osu::Osu()
       musicTrack(std::make_unique<MusicTrack>()),
       map_iface(std::make_unique<BeatmapInterface>(*this->musicTrack)),
       score(std::make_unique<LiveScore>(false)) {
+    neomod::setup_system_integrations();
+
     // global cvar callbacks will be removed in destructor
     cvars().setPolicy({.allowWrite = Osu::globalAllowConVarWrite, .onValueChanged = Osu::globalOnConVarChange});
 
@@ -592,6 +594,8 @@ Osu::~Osu() {
         cv::snd_freq.removeAllCallbacks();
         cv::snd_output_device.removeAllCallbacks();
     }
+
+    neomod::cleanup_system_integrations();
     // "osu" will be set to null when global_osu_ is deleted (at the end of all automatically deleted members)
 }
 
