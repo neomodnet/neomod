@@ -1118,7 +1118,7 @@ bool SDLMain::createWindow() {
             const auto fourxhz = std::round(Mc::clamp<float>(hz * 4.0f, hz, 1000.0f));
             cv::fps_max.setDefaultDouble(fourxhz);
         }
-        cv::fps_max_menu.setDefaultDouble(hz * 2.f);
+        cv::fps_max_menu.setDefaultDouble(std::round(Mc::min<float>(hz * 2.f, 1000.0f)));
     } else {
         cv::fps_max.setDefaultDouble(0.);
         cv::fps_max_menu.setDefaultDouble(0.);
