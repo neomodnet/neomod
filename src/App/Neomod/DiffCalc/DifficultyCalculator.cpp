@@ -490,8 +490,9 @@ void stackDifficultyHitObjects(std::vector<DifficultyHitObject> &objects, const 
                                f32 AR, f32 CS, bool hardRock) {
     if(!STARS_STACKING) return;
 
-    Primitives::calculateStacks([&objects](uSz idx) -> DifficultyHitObject * { return &objects[idx]; }, objects.size(),
-                                AR, c.version, c.stackLeniency);
+    Primitives::calculateStacks([&objects](uSz i) -> const DifficultyHitObject & { return objects[i]; },
+                                [&objects](uSz i, i32 stack) { objects[i].setStack(stack); }, objects.size(), AR,
+                                c.version, c.stackLeniency);
     const float rawHitCircleDiameter = GameRules::getRawHitCircleDiameter(CS);
 
     // update hitobject positions

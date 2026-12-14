@@ -2149,40 +2149,14 @@ void HitObjects::startCombos(uSz from, uSz to) {
     }
 }
 
-namespace {
-// one of them as stacking reads and moves it (Objects: const when it only reads)
-template <typename Objects>
-struct StackedObject {
-    Objects *objects;
-    uSz index;
-
-    [[nodiscard]] bool isCircle() const { return this->objects->types[this->index] == HitObjectType::CIRCLE; }
-    [[nodiscard]] bool isSlider() const { return this->objects->types[this->index] == HitObjectType::SLIDER; }
-    [[nodiscard]] bool isSpinner() const { return this->objects->types[this->index] == HitObjectType::SPINNER; }
-    [[nodiscard]] i32 getClickTime() const { return this->objects->clickTimes[this->index]; }
-    [[nodiscard]] i32 getEndTime() const { return this->objects->endTimes[this->index]; }
-    [[nodiscard]] i32 getDuration() const { return this->getEndTime() - this->getClickTime(); }
-    [[nodiscard]] vec2 getOriginalRawPosAt(i32 posMS) const {
-        return this->objects->originalRawPosAt(this->index, posMS);
-    }
-    [[nodiscard]] i32 getStack() const { return this->objects->stacks[this->index]; }
-    void setStack(i32 stack) const
-        requires(!std::is_const_v<Objects>)
-    {
-        this->objects->stacks[this->index] = stack;
-    }
-};
-}  // namespace
-
 void HitObjects::stack(uSz from, uSz to, f32 AR, i32 beatmapVersion, f32 stackLeniency, f32 rawHitcircleDiameter,
                        bool hardRock) {
     // reset
     Mc::fill(this->stacks.begin() + (sSz)from, this->stacks.begin() + (sSz)to, 0);
 
-    std::vector<StackedObject<HitObjects>> run;
-    run.reserve(to - from);
-    for(uSz i = from; i < to; i++) run.push_back({this, i});
-    Primitives::calculateStacks([&run](uSz idx) { return &run[idx]; }, run.size(), AR, beatmapVersion, stackLeniency);
+    Primitives::calculateStacks([this, from](uSz i) { return (*this)[from + i]; },
+                                [this, from](uSz i, i32 stack) { this->stacks[from + i] = stack; }, to - from, AR,
+                                beatmapVersion, stackLeniency);
 
     // update hitobject positions (also of ones stacked before that aren't now)
     const f32 STACK_OFFSET = 0.05f;
@@ -2201,14 +2175,7 @@ void HitObjects::stack(uSz from, uSz to, f32 AR, i32 beatmapVersion, f32 stackLe
 }
 
 uSz HitObjects::nextStackingRun(uSz start, f32 AR, f32 stackLeniency) const {
-    // Primitives::nextStackingRun() reads one object at a time, so a single view moves along
-    StackedObject<const HitObjects> object{this, 0};
-    return Primitives::nextStackingRun(
-        [&object](uSz i) {
-            object.index = i;
-            return &object;
-        },
-        this->size(), start, AR, stackLeniency);
+    return Primitives::nextStackingRun([this](uSz i) { return (*this)[i]; }, this->size(), start, AR, stackLeniency);
 }
 
 vec2 HitObjects::rawPosAt(uSz index, i32 posMS) const {
