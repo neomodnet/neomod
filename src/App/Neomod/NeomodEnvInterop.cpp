@@ -99,7 +99,7 @@ void handle_open_requests(std::span<const std::string> requests) {
             failed = !File::copy(path, skin->skin_dir + Environment::getFileNameFromFilePath(path));
             copied |= !failed;
         }
-        if(failed) ui->getNotificationOverlay()->addToast(_("The selected skin is not editable."), ERROR_TOAST);
+        if(failed) ui->getNotificationOverlay()->addToast(_("The selected skin is not editable."), ToastClr::ERROR);
 
         // wasm doesn't have a file watcher running
         if constexpr(Env::cfg(OS::WASM)) {
@@ -131,7 +131,7 @@ void handle_open_requests(std::span<const std::string> requests) {
         if(Replay::load_osr(path, replay)) {
             last_replay = replay;
         } else {
-            ui->getNotificationOverlay()->addToast("Failed to load replay.", ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast("Failed to load replay.", ToastClr::ERROR);
         }
     }
 

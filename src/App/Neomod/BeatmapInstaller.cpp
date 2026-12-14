@@ -120,10 +120,10 @@ void on_done(const ReconcileResult& r, const Entry& e) {
     if(r.outcome != Created && r.outcome != Updated && !Osu::isKioskMode()) {  // nothing the db didn't already have
         toasts->addToast(e.is_local() ? tformat("{} is already installed", e.display_name)
                                       : tformat("Beatmapset #{:d} is already installed", e.set_id),
-                         INFO_TOAST);
+                         ToastClr::INFO);
     }
     if(!e.is_local() && r.outcome != Unchanged) {
-        toasts->addToast(tformat("Downloaded beatmapset #{:d}", e.set_id), SUCCESS_TOAST);
+        toasts->addToast(tformat("Downloaded beatmapset #{:d}", e.set_id), ToastClr::SUCCESS);
     }
 
     // a held selection stays (e.g. a multiplayer room's map, a spectated player's: their screens select those)
@@ -147,12 +147,12 @@ void fail_entry(Entry& e, f64 now) {
     e.finished_time = now;
     if(e.kind == Entry::Kind::Copy) {
         ui->getNotificationOverlay()->addToast(tformat("{} couldn't be copied into the neomod library", e.display_name),
-                                               ERROR_TOAST);
+                                               ToastClr::ERROR);
     } else if(e.is_local()) {
-        ui->getNotificationOverlay()->addToast(tformat("Failed to import {}", e.display_name), ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast(tformat("Failed to import {}", e.display_name), ToastClr::ERROR);
     } else {
         ui->getNotificationOverlay()->addToast(tformat("Failed to download beatmapset #{:d} :(", e.set_id),
-                                               ERROR_TOAST);
+                                               ToastClr::ERROR);
     }
 }
 
@@ -642,7 +642,7 @@ void BeatmapInstaller::uninstall(const DatabaseBeatmap* map, bool whole_set) {
         debugLog("Uninstalled {} from maps/{}/: {} (-{:d})", name, rel, r->outcomeName(), r->removed);
     }
     ui->getNotificationOverlay()->addToast(gone ? tformat("Deleted {}", name) : tformat("Couldn't delete {}", name),
-                                           gone ? SUCCESS_TOAST : ERROR_TOAST);
+                                           gone ? ToastClr::SUCCESS : ToastClr::ERROR);
 }
 
 std::optional<ReconcileResult> BeatmapInstaller::register_folder(const std::string& folder, bool reread) {

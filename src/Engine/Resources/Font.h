@@ -74,7 +74,7 @@ class McFont final : public Resource {
     [[nodiscard]] uSz hitTest(std::string_view text, float x) const;
 
     // return a representation of "text" which fits within max_width, possibly truncated with ... appended
-    [[nodiscard]] std::string ellipsize(std::string_view text, f64 max_width) const;
+    [[nodiscard]] std::string ellipsize(std::string text, f64 max_width) const;
 
    public:
     McFont *asFont() override { return this; }

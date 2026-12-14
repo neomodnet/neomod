@@ -12,11 +12,13 @@
 #include <memory>
 #include <string_view>
 
-inline constexpr Color CHAT_TOAST = rgb(0x8a2be2);
-inline constexpr Color INFO_TOAST = rgb(0xffdd00);
-inline constexpr Color ERROR_TOAST = rgb(0xdd0000);
-inline constexpr Color SUCCESS_TOAST = Colors::GREEN;
-inline constexpr Color STATUS_TOAST = rgb(0x003bff);
+namespace ToastClr {
+inline constexpr Color CHAT = rgb(0x8a2be2);
+inline constexpr Color INFO = rgb(0xffdd00);
+inline constexpr Color ERROR = rgb(0xdd0000);
+inline constexpr Color SUCCESS = Colors::GREEN;
+inline constexpr Color STATUS = rgb(0x003bff);
+}  // namespace ToastClr
 
 class ToastElement final : public CBaseUIButton {
     NOCOPY_NOMOVE(ToastElement)

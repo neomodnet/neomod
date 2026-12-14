@@ -50,7 +50,7 @@ static ConVar toast("toast", CLIENT | SERVER | NOLOAD | NOSAVE);
 }  // namespace cv::cmd
 
 void NotificationOverlay::onToastCallback(std::string_view args) {
-    this->addToast(std::string{args}, INFO_TOAST);
+    this->addToast(std::string{args}, ToastClr::INFO);
     cv::cmd::toast.setValue("", false);
 }
 

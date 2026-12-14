@@ -520,7 +520,7 @@ void ModFPoSu::FPoSuImpl::handleInputOverrides(bool rawDeltasRequired) {
     if(rawDeltasRequired && !mouse->isRawInputWanted() && !this->bAlreadyWarnedAboutRawInputOverride) {
         this->bAlreadyWarnedAboutRawInputOverride = true;
         ui->getNotificationOverlay()->addToast(
-            R"(Forced raw input. Enable "Tablet/Absolute Mode" if you're using a tablet!)", INFO_TOAST);
+            R"(Forced raw input. Enable "Tablet/Absolute Mode" if you're using a tablet!)", ToastClr::INFO);
     }
     mouse->setRawInputOverride(rawDeltasRequired);
 }

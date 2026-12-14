@@ -183,7 +183,7 @@ void save_screenshot(bool upload) {
                                 env->setClipBoardText(url);
                                 notif
                                     ->addToast(_("Screenshot uploaded, link copied to clipboard (click to open)"),
-                                               CHAT_TOAST,
+                                               ToastClr::CHAT,
                                                [url = std::move(url)] { osu->openURLWithNotification(url); })
                                     .detach();
                             });
@@ -196,7 +196,7 @@ void save_screenshot(bool upload) {
                     notif
                         ->addToast(copied ? _("Screenshot copied to clipboard (click to open in a new tab)")
                                           : _("Screenshot taken (click to open in a new tab)"),
-                                   CHAT_TOAST,
+                                   ToastClr::CHAT,
                                    [png = std::move(pngData)] {
                                        if(!env->openDataInDefaultBrowser(png, "image/png")) {
                                            debugLog("couldn't open the screenshot in a new tab");
@@ -213,7 +213,7 @@ void save_screenshot(bool upload) {
                     }
 
                     notif
-                        ->addToast(std::move(toastString), CHAT_TOAST,
+                        ->addToast(std::move(toastString), ToastClr::CHAT,
                                    [file = std::move(screenshotFilename)] { env->revealFile(file); })
                         .detach();
                 }

@@ -529,7 +529,7 @@ bool save_osr(const FinishedScore& score, std::span<const std::string> additiona
 
     if(!osr.commit()) {
         debugLog("Cannot save replay to {}: {}", osr_path, osr.error());
-        if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save the replay."), ERROR_TOAST);
+        if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save the replay."), ToastClr::ERROR);
         return false;
     }
     return true;
@@ -559,7 +559,7 @@ void watch(const FinishedScore& score) {
     auto* map = db->getBeatmapDifficulty(score.beatmap_hash);
     if(map == nullptr) {
         // XXX: Auto-download beatmap
-        ui->getNotificationOverlay()->addToast("Missing beatmap for this replay", ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast("Missing beatmap for this replay", ToastClr::ERROR);
     } else {
         auto* sb = ui->getSongBrowser();
         sb->onDifficultySelected(map, false);
@@ -625,7 +625,7 @@ void load_and_watch(FinishedScore score) {
     // We don't have the replay, try loading it from the server
     if(score.server != BanchoState::endpoint) {
         ui->getNotificationOverlay()->addToast(fmt::format("Please connect to {:s} to view this replay!", score.server),
-                                               ERROR_TOAST);
+                                               ToastClr::ERROR);
         return;
     }
 
@@ -648,7 +648,7 @@ void load_and_watch(FinishedScore score) {
     networkHandler->httpRequestAsync(url, std::move(options), [score](const Mc::Net::Response& response) mutable {
         if(!response.success) {
             // Most likely, 404
-            ui->getNotificationOverlay()->addToast("Failed to download replay", ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast("Failed to download replay", ToastClr::ERROR);
             return;
         }
 
@@ -661,7 +661,7 @@ void load_and_watch(FinishedScore score) {
             // Watch it
             watch(score);
         } else {
-            ui->getNotificationOverlay()->addToast("Failed to load replay", ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast("Failed to load replay", ToastClr::ERROR);
         }
     });
 }

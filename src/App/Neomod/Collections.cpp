@@ -258,7 +258,7 @@ bool save_collections(std::span<const Collection> collections, std::string_view 
 
     if(!dbw.commit()) {
         debugLog("Cannot save collections to {}: {}", save_path, dbw.error());
-        if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save collections."), ERROR_TOAST);
+        if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save collections."), ToastClr::ERROR);
         return false;
     }
     debugLog("collections.db: saving took {:f} seconds", (Timing::getTimeReal() - startTime));

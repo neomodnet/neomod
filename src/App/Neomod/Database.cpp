@@ -1132,7 +1132,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                 debugLog("{} version {} is newer than this build's {}, ignoring it", neomod_maps_path, version,
                          NEOMOD_MAPS_DB_VERSION);
                 ui->getNotificationOverlay()->addToast(
-                    tformat("{} was written by a newer version, ignoring it", neomod_maps_path), ERROR_TOAST);
+                    tformat("{} was written by a newer version, ignoring it", neomod_maps_path), ToastClr::ERROR);
             } else if(version < NEOMOD_MAPS_DB_VERSION) {
                 // Reading from older database version: backup just in case
                 auto backup_path = fmt::format("{}.{}-{}", neomod_maps_path, version,
@@ -1544,7 +1544,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
             if(osu_db_version > cv::database_version.getVal<u32>() && !cv::database_ignore_version.getBool()) {
                 ui->getNotificationOverlay()->addToast(
                     fmt::format("osu!.db version unknown ({:d}), osu!stable maps will not get loaded.", osu_db_version),
-                    ERROR_TOAST);
+                    ToastClr::ERROR);
                 should_read_peppy_database = false;
             }
         }
@@ -2113,7 +2113,7 @@ void Database::saveMaps() {
 
     if(!maps.commit()) {
         debugLog("Cannot save maps to {}: {}", neomod_maps_db, maps.error());
-        if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save the beatmap database."), ERROR_TOAST);
+        if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save the beatmap database."), ToastClr::ERROR);
         return;
     }
     t.update();
@@ -2205,7 +2205,7 @@ void Database::loadScores(std::string_view dbPath) {
     u32 nb_neomod_scores = 0;
     std::array<u8, 6> magic_bytes{};
     if(dbr.read_bytes(magic_bytes.data(), 5) != 5 || memcmp(magic_bytes.data(), "NEOSC", 5) != 0) {
-        ui->getNotificationOverlay()->addToast("Failed to load " PACKAGE_NAME "_scores.db!", ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast("Failed to load " PACKAGE_NAME "_scores.db!", ToastClr::ERROR);
         this->bytes_processed += dbr.get_total_size();
         return;
     }
@@ -2738,7 +2738,7 @@ void Database::saveScores() {
 
     if(!dbr.commit()) {
         debugLog("Cannot save scores to {}: {}", neomod_scores_db, dbr.error());
-        if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save scores."), ERROR_TOAST);
+        if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save scores."), ToastClr::ERROR);
         return;
     }
     debugLog("Saved {:d} scores in {:f} seconds.", nb_scores, (Timing::getTimeReal() - startTime));

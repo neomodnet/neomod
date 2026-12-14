@@ -291,7 +291,7 @@ struct McFontImpl final {
     // Public util
     [[nodiscard]] std::vector<std::string> wrap(std::string_view text, f64 max_width) const;
     [[nodiscard]] uSz hitTest(std::string_view text, float x) const;
-    [[nodiscard]] std::string ellipsize(std::string_view text, f64 max_width) const;
+    [[nodiscard]] std::string ellipsize(std::string text, f64 max_width) const;
 
    private:
     // Shared ctor helper
@@ -399,7 +399,9 @@ std::vector<std::string> McFont::wrap(std::string_view text, f64 max_width) cons
     return pImpl->wrap(text, max_width);
 }
 uSz McFont::hitTest(std::string_view text, float x) const { return pImpl->hitTest(text, x); }
-std::string McFont::ellipsize(std::string_view text, f64 max_width) const { return pImpl->ellipsize(text, max_width); }
+std::string McFont::ellipsize(std::string text, f64 max_width) const {
+    return pImpl->ellipsize(std::move(text), max_width);
+}
 ////////////////////////////////////////////////////////////////////////////////////
 // Public passthroughs end, implementation begins
 ////////////////////////////////////////////////////////////////////////////////////
@@ -773,11 +775,11 @@ uSz McFontImpl::hitTest(std::string_view text, float x) const {
     return text.length();
 }
 
-std::string McFontImpl::ellipsize(std::string_view text, f64 max_width) const {
-    if(!m_parent->isReady()) return std::string{text};
+std::string McFontImpl::ellipsize(std::string text, f64 max_width) const {
+    if(!m_parent->isReady()) return text;
 
     // if the full string fits, return it as-is
-    if(getStringWidth(text) <= max_width) return std::string{text};
+    if(getStringWidth(text) <= max_width) return text;
 
     const f64 ellipsis_width = getGlyphMetrics(U'.').advance_x * 3.0;
 
@@ -791,9 +793,9 @@ std::string McFontImpl::ellipsize(std::string_view text, f64 max_width) const {
         width += ch_width;
     }
 
-    std::string ret{text.substr(0, static_cast<uSz>(it.pos - text.data()))};
-    ret.append("...");
-    return ret;
+    text = text.substr(0, static_cast<uSz>(it.pos - text.data()));
+    text.append("...");
+    return text;
 }
 
 // Internal helper methods

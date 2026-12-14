@@ -233,7 +233,7 @@ void BanchoState::check_and_notify_nonsubmittable() {
 
     if(!currently_submittable && !BanchoState::nonsubmittable_notification_clicked) {
         ui->getNotificationOverlay()
-            ->addToast("Score will not submit with current mods/settings", ERROR_TOAST,
+            ->addToast("Score will not submit with current mods/settings", ToastClr::ERROR,
                        []() -> void { BanchoState::nonsubmittable_notification_clicked = true; })
             .detach();
     }
@@ -267,11 +267,11 @@ void BanchoState::handle_packet(PacketReader &packet) {
                 // Prevent getting into an invalid state where we are "logged in" but can't send any packets
                 if(BanchoState::cho_token.empty()) {
                     ui->getNotificationOverlay()->addToast("Failed to log in: Server didn't send a cho-token header.",
-                                                           ERROR_TOAST);
+                                                           ToastClr::ERROR);
                     if constexpr(Env::cfg(OS::WASM)) {
                         ui->getNotificationOverlay()->addToast(
                             "Most likely, some CORS headers are missing (did you set Access-Control-Expose-Headers?)",
-                            ERROR_TOAST);
+                            ToastClr::ERROR);
                     }
 
                     BanchoState::disconnect();
@@ -328,7 +328,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
                         errmsg = "Please contact an administrator of the server.";
                     }
                 }
-                ui->getNotificationOverlay()->addToast(errmsg, ERROR_TOAST);
+                ui->getNotificationOverlay()->addToast(errmsg, ToastClr::ERROR);
             }
             break;
         }
@@ -457,7 +457,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
                 cleaned_notification.pop_back();
             }
 
-            ui->getNotificationOverlay()->addToast(cleaned_notification, INFO_TOAST);
+            ui->getNotificationOverlay()->addToast(cleaned_notification, ToastClr::INFO);
             break;
         }
 
@@ -518,7 +518,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
         }
 
         case INP_ROOM_JOIN_FAIL: {
-            ui->getNotificationOverlay()->addToast("Failed to join room.", ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast("Failed to join room.", ToastClr::ERROR);
             ui->getLobby()->on_room_join_failed();
             break;
         }
@@ -640,7 +640,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
             } else if(protocol_version != 19) {
                 std::string text{
                     fmt::format("This server may use an unsupported protocol version ({}).", protocol_version)};
-                ui->getNotificationOverlay()->addToast(std::move(text), ERROR_TOAST);
+                ui->getNotificationOverlay()->addToast(std::move(text), ToastClr::ERROR);
             }
             break;
         }
@@ -771,7 +771,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
 
         case INP_VERSION_UPDATE_FORCED: {
             BanchoState::disconnect();
-            ui->getNotificationOverlay()->addToast("This server requires a newer client version.", ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast("This server requires a newer client version.", ToastClr::ERROR);
             break;
         }
 
@@ -797,7 +797,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
         }
 
         case INP_ACCOUNT_RESTRICTED: {
-            ui->getNotificationOverlay()->addToast("Account restricted.", ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast("Account restricted.", ToastClr::ERROR);
             BanchoState::disconnect();
             break;
         }

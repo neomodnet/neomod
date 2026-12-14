@@ -478,7 +478,7 @@ bool Editor::open(const MapLocation &location) {
     }
     if(!kept) {
         ui->getNotificationOverlay()->addToast(
-            _("The unsaved changes to the open map couldn't be kept in a draft, so it stays open."), ERROR_TOAST);
+            _("The unsaved changes to the open map couldn't be kept in a draft, so it stays open."), ToastClr::ERROR);
         return false;
     }
     this->hideMap();
@@ -1742,7 +1742,7 @@ void Editor::save(const std::function<void()> &then) {
         ByteBufferedFile::Writer out(path);
         out.write_bytes(bytes.data(), bytes.size());
         if(!out.commit()) {
-            ui->getNotificationOverlay()->addToast(tformat("The map couldn't be saved: {}", out.error()), ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast(tformat("The map couldn't be saved: {}", out.error()), ToastClr::ERROR);
             return;
         }
     }
@@ -1830,7 +1830,7 @@ void Editor::newBeatmap(const std::string &audio) {
     }
     // the writer closed its file first, which windows doesn't delete while it's open
     if(!made) {
-        ui->getNotificationOverlay()->addToast(tformat("The beatmap couldn't be made from {}.", name), ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast(tformat("The beatmap couldn't be made from {}.", name), ToastClr::ERROR);
         Environment::deletePathsRecursive(dir);
         return;
     }
@@ -1872,7 +1872,7 @@ void Editor::newDifficulty(bool empty) {
             out.write_bytes(text.data(), text.size());
             if(!out.commit()) {
                 ui->getNotificationOverlay()->addToast(tformat("The difficulty couldn't be made: {}", out.error()),
-                                                       ERROR_TOAST);
+                                                       ToastClr::ERROR);
                 return;
             }
         }

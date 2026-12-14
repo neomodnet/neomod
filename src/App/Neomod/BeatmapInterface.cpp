@@ -687,7 +687,7 @@ bool BeatmapInterface::start() {
             }
 
             if(!errorMessage.empty()) {
-                ui->getNotificationOverlay()->addToast(errorMessage, ERROR_TOAST);
+                ui->getNotificationOverlay()->addToast(errorMessage, ToastClr::ERROR);
             }
 
             cvars().clearLayer(CvarEditor::CONTEXT);
@@ -1171,7 +1171,7 @@ void BeatmapInterface::seekMS(u32 ms) {
 
     if(!this->isWatching()) {  // score submission already disabled when watching replay
         if(was_submittable && BanchoState::can_submit_scores()) {
-            ui->getNotificationOverlay()->addToast("Score will not submit due to seeking", ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast("Score will not submit due to seeking", ToastClr::ERROR);
         }
         this->judge->bTempSeekNF = true;
     }
@@ -1962,7 +1962,7 @@ void BeatmapInterface::update() {
     if(this->kind == PlayKind::PLAY && this->is_submittable && osu->getScore()->isUnranked()) {
         this->is_submittable = false;
         ui->getNotificationOverlay()->addToast(_("Score will not be saved or submitted due to mid-play mod changes"),
-                                               ERROR_TOAST);
+                                               ToastClr::ERROR);
     }
 
     // adopt the storyboard once parsed (at the start, or after it got turned on mid-play)
@@ -2132,7 +2132,7 @@ void BeatmapInterface::update2() {
 
     // handle music loading fail
     if(!this->music.isReady()) {
-        ui->getNotificationOverlay()->addToast("Couldn't load music file :(", ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast("Couldn't load music file :(", ToastClr::ERROR);
         this->stop(true);
         return;
     }
@@ -3075,7 +3075,7 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
 
         if(score.passed || cv::save_failed_scores.getBool()) {
             if(!db->addScore(score)) {
-                ui->getNotificationOverlay()->addToast("Failed saving score!", ERROR_TOAST);
+                ui->getNotificationOverlay()->addToast("Failed saving score!", ToastClr::ERROR);
             }
         }
     }

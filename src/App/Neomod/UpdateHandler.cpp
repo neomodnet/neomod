@@ -438,7 +438,7 @@ void UpdateHandler::checkForUpdates(bool force_update) {
             this->status = result.status;
             if(result.supporterOnly) {
                 // not a supporter (anymore): go back to the release stream
-                ui->getNotificationOverlay()->addToast(_("Bleeding edge updates are a supporter perk."), ERROR_TOAST);
+                ui->getNotificationOverlay()->addToast(_("Bleeding edge updates are a supporter perk."), ToastClr::ERROR);
                 cv::bleedingedge.setValue(false, false);
                 this->checkForUpdates(true);
             }

@@ -243,20 +243,20 @@ void Queue::update() {
             for(const auto &file : res.files) env->revealFile(file);
         }
         if(res.files.empty()) {
-            notif->addToast(tformat("Failed to export folders to {}", res.destination), ERROR_TOAST);
+            notif->addToast(tformat("Failed to export folders to {}", res.destination), ToastClr::ERROR);
         } else if(res.bundled > 0) {
             notif
-                ->addToast(tformat("Exported {} folders into {}", res.bundled, shown(res.files.front())), SUCCESS_TOAST,
+                ->addToast(tformat("Exported {} folders into {}", res.bundled, shown(res.files.front())), ToastClr::SUCCESS,
                            reveal(res.files.front()))
                 .detach();
         } else if(res.files.size() < 10) {
             for(const auto &file : res.files) {
-                notif->addToast(tformat("Exported {}", shown(file)), SUCCESS_TOAST, reveal(file)).detach();
+                notif->addToast(tformat("Exported {}", shown(file)), ToastClr::SUCCESS, reveal(file)).detach();
             }
         } else {
             // one toast for many archives
             notif
-                ->addToast(tformat("Exported {} folders to {}", res.files.size(), res.destination), SUCCESS_TOAST,
+                ->addToast(tformat("Exported {} folders to {}", res.files.size(), res.destination), ToastClr::SUCCESS,
                            [dir = res.destination] { env->openFileBrowser(dir); })
                 .detach();
         }

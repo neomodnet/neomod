@@ -66,7 +66,7 @@ void save() {
     io->write(Mc::Paths::cfg() + "/accounts.cfg", std::move(config), [](bool success) {
           if(success) return;
           debugLog("WARNING: failed to write accounts.cfg");
-          if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save accounts."), ERROR_TOAST);
+          if(ui) ui->getNotificationOverlay()->addToast(_("Couldn't save accounts."), ToastClr::ERROR);
       }).detach();
 }
 

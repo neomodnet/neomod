@@ -943,7 +943,7 @@ void RoomScreen::on_match_started(const Room &room) {
 
         soundEngine->play(osu->getSkin()->s_match_start);
     } else {
-        ui->getNotificationOverlay()->addToast(_("Failed to load map"), ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast(_("Failed to load map"), ToastClr::ERROR);
         this->ragequit();  // map failed to load
     }
 }

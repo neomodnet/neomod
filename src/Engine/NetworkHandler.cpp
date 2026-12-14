@@ -54,7 +54,7 @@ WSInstance::~WSInstance() = default;
 
 void WSInstance::write(std::span<const u8> data) {
     {
-        Sync::scoped_lock lock{this->io_mutex};
+        const Sync::scoped_lock lock{this->io_mutex};
         this->out.insert(this->out.end(), data.begin(), data.end());
     }
     // wake up curl_multi_poll so the network thread sends asap
@@ -64,12 +64,12 @@ void WSInstance::write(std::span<const u8> data) {
 }
 
 std::vector<u8> WSInstance::read() {
-    Sync::scoped_lock lock{this->io_mutex};
+    const Sync::scoped_lock lock{this->io_mutex};
     return std::exchange(this->in, {});
 }
 
 std::vector<u8> WSInstance::drain_output() {
-    Sync::scoped_lock lock{this->io_mutex};
+    const Sync::scoped_lock lock{this->io_mutex};
     return std::exchange(this->out, {});
 }
 
@@ -84,13 +84,6 @@ struct CurlEasyDeleter {
 
 struct CurlEasy : public std::unique_ptr<CURL, CurlEasyDeleter> {
     [[nodiscard]] operator CURL*() const { return this->get(); }
-
-    template <typename Opt, typename... Args>
-    auto setopt(Opt&& opt, Args&&... args)
-        requires(sizeof...(Args) > 0)
-    {
-        return curl_easy_setopt(this->get(), std::forward<Opt>(opt), std::forward<Args>(args)...);
-    }
 };
 
 struct CurlMimeDeleter {
@@ -179,6 +172,11 @@ struct NetworkImpl {
             : url(std::move(url)), options(std::move(opts)), callback(std::move(cb)) {}
 
         void setupCurlHandle();
+
+        template <typename Opt, typename Param>
+        auto setopt(Opt&& opt, Param&& param) {
+            return curl_easy_setopt(this->easy_handle, std::forward<Opt>(opt), std::forward<Param>(param));
+        }
     };
 
     // necessary data for deferred callback execution
@@ -220,7 +218,7 @@ struct NetworkImpl {
         this->active_requests.clear();
 
         {
-            Sync::scoped_lock completed_lock{this->completed_requests_mutex};
+            const Sync::scoped_lock completed_lock{this->completed_requests_mutex};
             this->completed_requests.clear();
         }
 
@@ -305,7 +303,7 @@ void NetworkImpl::threadLoopFunc(const Sync::stop_token& stopToken) {
 }
 
 void NetworkImpl::processNewRequests() {
-    Sync::scoped_lock requests_lock{this->request_queue_mutex};
+    const Sync::scoped_lock requests_lock{this->request_queue_mutex};
 
     while(!this->pending_requests.empty()) {
         auto request = std::move(this->pending_requests.front());
@@ -408,14 +406,16 @@ void NetworkImpl::processCompletedRequests() {
 // hands a finished (or failed to start) request's response to its blocked caller, or queues its callback
 void NetworkImpl::deliverResponse(Request& request) {
     if(request.sync_waiter) {
-        Sync::scoped_lock sync_lock{this->sync_requests_mutex};
-        request.sync_waiter->response = std::move(request.response);
+        {
+            const Sync::scoped_lock sync_lock{this->sync_requests_mutex};
+            request.sync_waiter->response = std::move(request.response);
+        }
         request.sync_waiter->cv.notify_one();
     } else if(request.callback) {
         // a cancel may have raced the natural completion: drop without delivering
         if(request.options.cancel_token.stop_requested()) return;
         // defer async callback execution
-        Sync::scoped_lock completed_lock{this->completed_requests_mutex};
+        const Sync::scoped_lock completed_lock{this->completed_requests_mutex};
         this->completed_requests.emplace_back(std::move(request.callback), std::move(request.response),
                                               request.options.cancel_token);
     }
@@ -428,7 +428,7 @@ void NetworkImpl::websocketSend() {
 
         std::vector<u8> to_send;
         {
-            Sync::scoped_lock lock{ws->io_mutex};
+            const Sync::scoped_lock lock{ws->io_mutex};
             to_send = std::exchange(ws->out, {});
         }
 
@@ -442,7 +442,7 @@ void NetworkImpl::websocketSend() {
         }
 
         if(total_sent < to_send.size()) {
-            Sync::scoped_lock lock{ws->io_mutex};
+            const Sync::scoped_lock lock{ws->io_mutex};
             ws->out.insert(ws->out.begin(), to_send.begin() + (ssize_t)total_sent, to_send.end());
         }
 
@@ -547,57 +547,57 @@ void NetworkImpl::Request::setupCurlHandle() {
 
     // always enable verbose, filter it out in the callback if we have debug_network disabled
     // (can't easily update verbose mode for existing handles)
-    this->easy_handle.setopt(CURLOPT_VERBOSE, 1L);
-    this->easy_handle.setopt(CURLOPT_DEBUGFUNCTION, debug_callback_curl);
+    this->setopt(CURLOPT_VERBOSE, 1L);
+    this->setopt(CURLOPT_DEBUGFUNCTION, debug_callback_curl);
 
-    this->easy_handle.setopt(CURLOPT_URL, this->url.c_str());
-    this->easy_handle.setopt(CURLOPT_CONNECTTIMEOUT, this->options.connect_timeout);
-    this->easy_handle.setopt(CURLOPT_TIMEOUT, this->options.timeout);
-    this->easy_handle.setopt(CURLOPT_WRITEFUNCTION, writeCallback);
-    this->easy_handle.setopt(CURLOPT_WRITEDATA, this);
-    this->easy_handle.setopt(CURLOPT_HEADERFUNCTION, headerCallback);
-    this->easy_handle.setopt(CURLOPT_HEADERDATA, this);
-    this->easy_handle.setopt(CURLOPT_SSL_VERIFYHOST, cv::ssl_verify.getBool() ? 2L : 0L);
-    this->easy_handle.setopt(CURLOPT_SSL_VERIFYPEER, cv::ssl_verify.getBool() ? 1L : 0L);
-    this->easy_handle.setopt(CURLOPT_NOSIGNAL, 1L);
-    this->easy_handle.setopt(CURLOPT_FAILONERROR, 1L);  // fail on HTTP responses >= 400
+    this->setopt(CURLOPT_URL, this->url.c_str());
+    this->setopt(CURLOPT_CONNECTTIMEOUT, this->options.connect_timeout);
+    this->setopt(CURLOPT_TIMEOUT, this->options.timeout);
+    this->setopt(CURLOPT_WRITEFUNCTION, writeCallback);
+    this->setopt(CURLOPT_WRITEDATA, this);
+    this->setopt(CURLOPT_HEADERFUNCTION, headerCallback);
+    this->setopt(CURLOPT_HEADERDATA, this);
+    this->setopt(CURLOPT_SSL_VERIFYHOST, cv::ssl_verify.getBool() ? 2L : 0L);
+    this->setopt(CURLOPT_SSL_VERIFYPEER, cv::ssl_verify.getBool() ? 1L : 0L);
+    this->setopt(CURLOPT_NOSIGNAL, 1L);
+    this->setopt(CURLOPT_FAILONERROR, 1L);  // fail on HTTP responses >= 400
     // "" = offer every encoding this libcurl build supports (gzip/br/zstd) and decode transparently
-    this->easy_handle.setopt(CURLOPT_ACCEPT_ENCODING, "");
-    this->easy_handle.setopt(CURLOPT_ERRORBUFFER, std::data(this->error_buf));  // detailed failure messages
+    this->setopt(CURLOPT_ACCEPT_ENCODING, "");
+    this->setopt(CURLOPT_ERRORBUFFER, std::data(this->error_buf));  // detailed failure messages
     // bigger transfer buffer than the 16KB default (fewer write callbacks on fast map downloads)
-    this->easy_handle.setopt(CURLOPT_BUFFERSIZE, 256L * 1024L);
+    this->setopt(CURLOPT_BUFFERSIZE, 256L * 1024L);
     // detect connections dropped without a FIN/RST (NATs love silently eating idle websockets)
-    this->easy_handle.setopt(CURLOPT_TCP_KEEPALIVE, 1L);
-    this->easy_handle.setopt(CURLOPT_TCP_KEEPIDLE, 60L);
-    this->easy_handle.setopt(CURLOPT_TCP_KEEPINTVL, 60L);
+    this->setopt(CURLOPT_TCP_KEEPALIVE, 1L);
+    this->setopt(CURLOPT_TCP_KEEPIDLE, 60L);
+    this->setopt(CURLOPT_TCP_KEEPINTVL, 60L);
     if(!this->websocket) {
         // abort transfers that fully stall instead of waiting out the absolute timeout
         // (websockets are idle-by-design, so no low-speed limit for them)
-        this->easy_handle.setopt(CURLOPT_LOW_SPEED_LIMIT, 1L);
-        this->easy_handle.setopt(CURLOPT_LOW_SPEED_TIME, 30L);
+        this->setopt(CURLOPT_LOW_SPEED_LIMIT, 1L);
+        this->setopt(CURLOPT_LOW_SPEED_TIME, 30L);
         // let parallel same-host requests share one http/2 connection instead of opening one each
-        this->easy_handle.setopt(CURLOPT_PIPEWAIT, 1L);
+        this->setopt(CURLOPT_PIPEWAIT, 1L);
     }
 
     if(!this->options.user_agent.empty()) {
-        this->easy_handle.setopt(CURLOPT_USERAGENT, this->options.user_agent.c_str());
+        this->setopt(CURLOPT_USERAGENT, this->options.user_agent.c_str());
     }
 
     if(this->options.flags & RequestOptions::FOLLOW_REDIRECTS) {
-        this->easy_handle.setopt(CURLOPT_FOLLOWLOCATION, 1L);
+        this->setopt(CURLOPT_FOLLOWLOCATION, 1L);
     }
 
 #ifndef _MSC_VER
     // layered trust anchors (see CATrustConfig)
-    this->easy_handle.setopt(CURLOPT_SSL_OPTIONS, static_cast<long>(CURLSSLOPT_NATIVE_CA));
+    this->setopt(CURLOPT_SSL_OPTIONS, static_cast<long>(CURLSSLOPT_NATIVE_CA));
     const auto& ca_trust = get_ca_trust();
     if(ca_trust.cainfo.empty()) {
-        this->easy_handle.setopt(CURLOPT_CAINFO_BLOB, &cert_blob);
+        this->setopt(CURLOPT_CAINFO_BLOB, &cert_blob);
     } else {
-        this->easy_handle.setopt(CURLOPT_CAINFO, ca_trust.cainfo.c_str());
+        this->setopt(CURLOPT_CAINFO, ca_trust.cainfo.c_str());
     }
     if(!ca_trust.capath.empty()) {
-        this->easy_handle.setopt(CURLOPT_CAPATH, ca_trust.capath.c_str());
+        this->setopt(CURLOPT_CAPATH, ca_trust.capath.c_str());
     }
 #endif
 
@@ -607,13 +607,13 @@ void NetworkImpl::Request::setupCurlHandle() {
             std::string header = fmt::format("{}: {}", key, value);
             this->headers_list.append(header.c_str());
         }
-        this->easy_handle.setopt(CURLOPT_HTTPHEADER, this->headers_list.get());
+        this->setopt(CURLOPT_HTTPHEADER, this->headers_list.get());
     }
 
     // setup POST data
     if(!this->options.post_data.empty()) {
-        this->easy_handle.setopt(CURLOPT_POSTFIELDS, this->options.post_data.c_str());
-        this->easy_handle.setopt(CURLOPT_POSTFIELDSIZE, this->options.post_data.length());
+        this->setopt(CURLOPT_POSTFIELDS, this->options.post_data.c_str());
+        this->setopt(CURLOPT_POSTFIELDSIZE, this->options.post_data.length());
     }
 
     // setup MIME data
@@ -629,14 +629,14 @@ void NetworkImpl::Request::setupCurlHandle() {
             curl_mime_data(part, reinterpret_cast<const char*>(info.data.data()), info.data.size());
         }
 
-        this->easy_handle.setopt(CURLOPT_MIMEPOST, this->mime.get());
+        this->setopt(CURLOPT_MIMEPOST, this->mime.get());
     }
 
     // setup progress callback if provided
     if(this->options.progress_callback) {
-        this->easy_handle.setopt(CURLOPT_NOPROGRESS, 0L);
-        this->easy_handle.setopt(CURLOPT_XFERINFOFUNCTION, progressCallback);
-        this->easy_handle.setopt(CURLOPT_XFERINFODATA, this);
+        this->setopt(CURLOPT_NOPROGRESS, 0L);
+        this->setopt(CURLOPT_XFERINFOFUNCTION, progressCallback);
+        this->setopt(CURLOPT_XFERINFODATA, this);
     }
 }
 
@@ -653,7 +653,7 @@ size_t NetworkImpl::writeCallback(char* contents, size_t size, size_t nmemb, voi
                                   reinterpret_cast<u8*>(contents) + real_size);
         }
         if(!ws->in_partial.empty() && meta->bytesleft == 0) {
-            Sync::scoped_lock lock{ws->io_mutex};
+            const Sync::scoped_lock lock{ws->io_mutex};
             Mc::ranges::append(ws->in, std::move(ws->in_partial));
             ws->in_partial.clear();
         }
@@ -707,7 +707,7 @@ void NetworkImpl::update() {
     {
         std::vector<CompletedRequest> responses_to_handle;
         {
-            Sync::scoped_lock lock{this->completed_requests_mutex};
+            const Sync::scoped_lock lock{this->completed_requests_mutex};
             responses_to_handle = std::move(this->completed_requests);
             this->completed_requests.clear();
         }
@@ -733,7 +733,7 @@ void NetworkImpl::httpRequestAsync(std::string_view url, RequestOptions options,
     auto request = std::make_unique<Request>(std::move(urlWithScheme), std::move(options), std::move(callback));
 
     {
-        Sync::scoped_lock lock{this->request_queue_mutex};
+        const Sync::scoped_lock lock{this->request_queue_mutex};
         this->pending_requests.push(std::move(request));
     }
     curl_multi_wakeup(this->multi_handle);
@@ -758,7 +758,7 @@ std::shared_ptr<WSInstance> NetworkImpl::initWebsocket(std::string_view url, con
     request->websocket = websocket;
 
     {
-        Sync::scoped_lock lock{this->request_queue_mutex};
+        const Sync::scoped_lock lock{this->request_queue_mutex};
         this->pending_requests.push(std::move(request));
     }
     curl_multi_wakeup(this->multi_handle);
@@ -783,7 +783,7 @@ Response NetworkImpl::httpRequestSynchronous(std::string_view url, RequestOption
 
     // submit request
     {
-        Sync::scoped_lock lock{this->request_queue_mutex};
+        const Sync::scoped_lock lock{this->request_queue_mutex};
         this->pending_requests.push(std::move(request));
     }
     curl_multi_wakeup(this->multi_handle);

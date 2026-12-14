@@ -128,14 +128,14 @@ void toast_status_change(std::span<const UserInfo* const> users, bool online) {
         std::string names{users[0]->name};
         for(const auto* user : users.subspan(1)) names.append(", ").append(user->name);
         toasts->addToast(online ? fmt::format("{} are now online", names) : fmt::format("{} are now offline", names),
-                         STATUS_TOAST, ToastElement::TYPE::CHAT);
+                         ToastClr::STATUS, ToastElement::TYPE::CHAT);
         return;
     }
 
     const UserInfo* user = users[0];
     auto key = fmt::format("friend status {}", user->user_id);
     if(!online) {
-        toasts->addToast(fmt::format("{} is now offline", user->name), STATUS_TOAST, ToastElement::TYPE::CHAT,
+        toasts->addToast(fmt::format("{} is now offline", user->name), ToastClr::STATUS, ToastElement::TYPE::CHAT,
                          std::move(key));
         return;
     }
@@ -143,7 +143,7 @@ void toast_status_change(std::span<const UserInfo* const> users, bool online) {
         if(const UserInfo* info = try_get_user_info(uid)) ui->getChat()->openChannel(info->name);
     };
     toasts
-        ->addToast(fmt::format("{} is now online", user->name), STATUS_TOAST, open_dms, ToastElement::TYPE::CHAT,
+        ->addToast(fmt::format("{} is now online", user->name), ToastClr::STATUS, open_dms, ToastElement::TYPE::CHAT,
                    std::move(key))
         .detach();
 }

@@ -110,7 +110,7 @@ void on_submission_response(u64 id, const Mc::Net::Response &response) {
             answered ? std::string_view{_("not online on the server")} : std::string_view{response.error_msg};
         if(it->failed_attempts == 0) {
             ui->getNotificationOverlay()->addToast(tformat("Score submission failed ({}), retrying...", reason),
-                                                   ERROR_TOAST);
+                                                   ToastClr::ERROR);
         }
 
         // 5s, 10s, 20s, 40s, then every minute
@@ -140,7 +140,7 @@ void on_submission_response(u64 id, const Mc::Net::Response &response) {
     if(!result.rejection_reason.empty()) {
         debugLog("Score submission rejected: {}", result.rejection_reason);
         ui->getNotificationOverlay()->addToast(tformat("Score submission rejected: {}", result.rejection_reason),
-                                               ERROR_TOAST);
+                                               ToastClr::ERROR);
     } else if(result.online_score_id != 0) {
         db->setBanchoScoreId(score, result.online_score_id);
     }

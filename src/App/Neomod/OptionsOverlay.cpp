@@ -992,10 +992,10 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     UIButton *importPeppySettingsButton = this->addButton(_("Import settings from osu!stable"));
     importPeppySettingsButton->setClickCallback(SA::MakeDelegate([]() -> void {
         if(SettingsImporter::import_from_osu_stable()) {
-            ui->getNotificationOverlay()->addToast(_("Successfully imported settings from osu!stable."), SUCCESS_TOAST);
+            ui->getNotificationOverlay()->addToast(_("Successfully imported settings from osu!stable."), ToastClr::SUCCESS);
         } else {
             ui->getNotificationOverlay()->addToast(
-                _("Error: Couldn't find osu!stable install directory or config file!"), ERROR_TOAST);
+                _("Error: Couldn't find osu!stable install directory or config file!"), ToastClr::ERROR);
         }
     }));
     this->addCheckbox(
@@ -2093,12 +2093,12 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                     ui->getSongBrowser()->refreshBeatmaps(ui->getActiveScreen());
                 }
 
-                ui->getNotificationOverlay()->addToast(_("Successfully imported settings from McOsu."), SUCCESS_TOAST);
+                ui->getNotificationOverlay()->addToast(_("Successfully imported settings from McOsu."), ToastClr::SUCCESS);
 
             } else {
                 ui->getNotificationOverlay()->addToast(
                     _("Couldn't find McOsu config files! Make sure to select the directory containing McOsu.exe."),
-                    ERROR_TOAST);
+                    ToastClr::ERROR);
             }
         };
 
@@ -2113,7 +2113,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         Mc::Registration dialog = env->openFolderWindow([conclude_import](const std::vector<std::string> &paths) {
             if(paths.empty()) {
                 ui->getNotificationOverlay()->addToast(_("You must select the McOsu folder to import its settings."),
-                                                       ERROR_TOAST);
+                                                       ToastClr::ERROR);
                 return;
             }
 
@@ -3353,7 +3353,7 @@ void OptionsOverlayImpl::onSkinSelectFoldersFinished(const std::vector<std::stri
             });
         }
     } else {
-        ui->getNotificationOverlay()->addToast(_("Error: Couldn't find any skins"), ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast(_("Error: Couldn't find any skins"), ToastClr::ERROR);
         this->options->scrollToTop();
         this->fOsuFolderTextboxInvalidAnim = engine->getTime() + 3.0f;
     }
@@ -3475,7 +3475,7 @@ void OptionsOverlayImpl::onOutputDeviceSelect2(std::string_view outputDeviceName
             if(device.name.find("(Exclusive)") != std::string_view::npos &&
                soundEngine->getOutputDeviceName().find("(Exclusive)") == std::string_view::npos) {
                 ui->getNotificationOverlay()->addToast(_("Tried to enable exclusive mode, but couldn't :("),
-                                                       ERROR_TOAST);
+                                                       ToastClr::ERROR);
             }
         }
         if(this->outputDeviceLabel != nullptr)
@@ -3683,11 +3683,11 @@ void OptionsOverlayImpl::onStartupChoiceSelected(std::string_view /*name*/, int 
         // a restart would pass the launch option on
         ui->getNotificationOverlay()->addToast(
             _("A launch option overrides this setting, it takes effect once the game is started without it."),
-            INFO_TOAST);
+            ToastClr::INFO);
         return;
     }
     ui->getNotificationOverlay()
-        ->addToast(_("This takes effect after a restart, click here to restart now."), INFO_TOAST,
+        ->addToast(_("This takes effect after a restart, click here to restart now."), ToastClr::INFO,
                    [] { engine->restart(); })
         .detach();
 }
@@ -3733,9 +3733,10 @@ void OptionsOverlayImpl::updateCheckboxGroupLabel(OptionsElement *group) {
         if(!text.empty()) text += ", ";
         text += item.label;
     }
+    if(text.empty()) text = _("Off");
     // the menu shows what doesn't fit
     auto *label = static_cast<CBaseUILabel *>(group->baseElems[1].get());
-    label->setText(label->getFont()->ellipsize(text.empty() ? std::string_view{_("Off")} : text, label->getSize().x));
+    label->setText(label->getFont()->ellipsize(std::move(text), label->getSize().x));
 }
 
 void OptionsOverlayImpl::onChoiceSelect(CBaseUIButton *button) {
@@ -4724,7 +4725,7 @@ void OptionsOverlayImpl::save() {
     static AsyncIOHandler::WriteCallback wr_callback = [](bool success) -> void {
         if(!success) {
             if(osu && osu->UIReady()) {
-                ui->getNotificationOverlay()->addToast(_("Failed to save osu.cfg"), ERROR_TOAST);
+                ui->getNotificationOverlay()->addToast(_("Failed to save osu.cfg"), ToastClr::ERROR);
             } else {
                 debugLog("Failed to save osu.cfg");
             }

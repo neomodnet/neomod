@@ -1487,7 +1487,7 @@ bool SongBrowserImpl::selectBeatmapset(const BeatmapSet *set) {
     }
 
     if(best_diff == nullptr) {
-        ui->getNotificationOverlay()->addToast(_("Beatmapset has no difficulties"), ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast(_("Beatmapset has no difficulties"), ToastClr::ERROR);
         return false;
     } else {
         this->onDifficultySelected(best_diff, false);
@@ -1574,7 +1574,7 @@ void SongBrowserImpl::tick() {
                 ui->getNotificationOverlay()->addToast(
                     this->map_autodl ? tformat("Failed to find Beatmap #{:d} :(", this->map_autodl)
                                      : std::string{_("The map isn't installed and wasn't found online.")},
-                    ERROR_TOAST);
+                    ToastClr::ERROR);
             }
             this->map_autodl = 0;
             this->set_autodl = 0;
@@ -3448,10 +3448,10 @@ void SongBrowserImpl::rebuildAfterGroupOrSortChange(GroupType group, const std::
 void SongBrowserImpl::onSelectionMode() {
     if(cv::mod_fposu.getBool()) {
         cv::mod_fposu.setValue(false);
-        ui->getNotificationOverlay()->addToast(_("Disabled FPoSu mode."), INFO_TOAST);
+        ui->getNotificationOverlay()->addToast(_("Disabled FPoSu mode."), ToastClr::INFO);
     } else {
         cv::mod_fposu.setValue(true);
-        ui->getNotificationOverlay()->addToast(_("Enabled FPoSu mode."), SUCCESS_TOAST);
+        ui->getNotificationOverlay()->addToast(_("Enabled FPoSu mode."), ToastClr::SUCCESS);
     }
 }
 

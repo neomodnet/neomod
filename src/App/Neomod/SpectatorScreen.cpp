@@ -64,7 +64,7 @@ void start(int user_id) {
 
     const UserInfo *user_info = BANCHO::User::get_user_info(user_id, true);
     auto notif = tformat("Started spectating {:s}", user_info->name);
-    ui->getNotificationOverlay()->addToast(notif, SUCCESS_TOAST);
+    ui->getNotificationOverlay()->addToast(notif, ToastClr::SUCCESS);
 
     BanchoState::spectating = true;
     BanchoState::spectated_player_id = user_id;
@@ -109,7 +109,7 @@ void stop() {
 
     const UserInfo *user_info = BANCHO::User::get_user_info(BanchoState::spectated_player_id, true);
     auto notif = tformat("Stopped spectating {:s}", user_info->name);
-    ui->getNotificationOverlay()->addToast(notif, INFO_TOAST);
+    ui->getNotificationOverlay()->addToast(notif, ToastClr::INFO);
 
     forget();
 

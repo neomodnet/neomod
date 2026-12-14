@@ -202,7 +202,7 @@ void EditorScreen::tick() {
                         reason = tformat("The editor could not be loaded: {}", this->library.getError());
                     }
 #endif
-                    ui->getNotificationOverlay()->addToast(std::move(reason), ERROR_TOAST);
+                    ui->getNotificationOverlay()->addToast(std::move(reason), ToastClr::ERROR);
                 }
             }
         }
@@ -366,7 +366,7 @@ void EditorScreen::readSession() {
             tformat("Restoring the last editor session crashed the game, so the editor started a new one. The old "
                     "session was kept as {}.",
                     sessionFile(".bad")),
-            ERROR_TOAST);
+            ToastClr::ERROR);
         return;
     }
     File file(sessionFile());

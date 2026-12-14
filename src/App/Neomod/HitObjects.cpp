@@ -18,7 +18,6 @@
 #include "GameRules.h"
 #include "HUD.h"
 #include "InlineVec.h"
-#include "ModFPoSu.h"
 #include "Font.h"
 #include "VertexArrayObject.h"
 #include "DatabaseBeatmap.h"

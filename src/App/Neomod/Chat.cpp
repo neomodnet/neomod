@@ -1039,7 +1039,7 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
         auto notif = tformat("{} mentioned you in {}", msg.author_name, channel_name);
         ui->getNotificationOverlay()
             ->addToast(
-                std::move(notif), CHAT_TOAST, [channel_name] { ui->getChat()->openChannel(channel_name); },
+                std::move(notif), ToastClr::CHAT, [channel_name] { ui->getChat()->openChannel(channel_name); },
                 ToastElement::TYPE::CHAT)
             .detach();
     }
@@ -1053,7 +1053,7 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
             auto notif = tformat("{} sent you a message", msg.author_name);
             ui->getNotificationOverlay()
                 ->addToast(
-                    std::move(notif), CHAT_TOAST, [channel_name] { ui->getChat()->openChannel(channel_name); },
+                    std::move(notif), ToastClr::CHAT, [channel_name] { ui->getChat()->openChannel(channel_name); },
                     ToastElement::TYPE::CHAT)
                 .detach();
         }
@@ -1070,7 +1070,7 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
         auto notif = tformat("You were mentioned in {:s}", channel_name);
         ui->getNotificationOverlay()
             ->addToast(
-                std::move(notif), CHAT_TOAST, [channel_name] { ui->getChat()->openChannel(channel_name); },
+                std::move(notif), ToastClr::CHAT, [channel_name] { ui->getChat()->openChannel(channel_name); },
                 ToastElement::TYPE::CHAT)
             .detach();
     }

@@ -51,7 +51,7 @@ std::optional<std::string> import(EditorState &state, const std::string &path,
     auto taken = MapFiles::takeIn(MapFiles::folderOf(state.document->getLocation()), path);
     if(!taken) {
         ui->getNotificationOverlay()->addToast(tformat("{} couldn't be copied into the map folder.", name),
-                                               ERROR_TOAST);
+                                               ToastClr::ERROR);
         return std::nullopt;
     }
     if(folderChanged) folderChanged();

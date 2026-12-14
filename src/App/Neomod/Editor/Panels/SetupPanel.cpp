@@ -378,7 +378,7 @@ void SetupPanel::useBackground(const std::string &path) {
     const auto taken = MapFiles::takeIn(MapFiles::folderOf(document.getLocation()), path);
     if(!taken) {
         ui->getNotificationOverlay()->addToast(tformat("{} couldn't be copied into the map folder.", name),
-                                               ERROR_TOAST);
+                                               ToastClr::ERROR);
         return;
     }
     this->state.edit(Step::BACKGROUND, [&](Change &c) { c.setBackground(*taken); });

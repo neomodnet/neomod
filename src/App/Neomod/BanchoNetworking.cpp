@@ -129,14 +129,14 @@ void attempt_logging_in() {
     networkHandler->httpRequestAsync(BanchoState::game_endpoint, std::move(options), [](Mc::Net::Response response) {
         if(!response.success) {
             auto errmsg = fmt::format("Failed to log in: {}", response.error_msg);
-            ui->getNotificationOverlay()->addToast(errmsg, ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast(errmsg, ToastClr::ERROR);
             BanchoState::update_online_status(OnlineStatus::LOGGED_OUT);
 
             if(Env::cfg(OS::WASM) && response.response_code == 0) {
                 // Provide extra guidance since "Connection failed" isn't very descriptive
                 ui->getNotificationOverlay()->addToast(
                     "Either you are offline, or the server doesn't support the web version of " PACKAGE_NAME ".",
-                    ERROR_TOAST);
+                    ToastClr::ERROR);
             }
 
             return;
@@ -380,7 +380,7 @@ void BanchoState::poll_login() {
         } else {
             BanchoState::update_online_status(OnlineStatus::LOGGED_OUT);
             auto errmsg = fmt::format("Failed to log in: {}", response.error_msg);
-            ui->getNotificationOverlay()->addToast(errmsg, ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast(errmsg, ToastClr::ERROR);
         }
     });
 }
@@ -501,7 +501,7 @@ void BanchoState::reconnect() {
     };
 
     if(Mc::ranges::contains(server_blacklist, BanchoState::endpoint)) {
-        ui->getNotificationOverlay()->addToast("This server does not allow " PACKAGE_NAME " clients.", ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast("This server does not allow " PACKAGE_NAME " clients.", ToastClr::ERROR);
         return;
     }
 

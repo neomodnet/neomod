@@ -159,7 +159,7 @@ static bool canOpenEditorLink() {
         return true;
     }
     ui->getNotificationOverlay()->addToast(_("Editor links open from the main menu, the song browser and the editor."),
-                                           INFO_TOAST);
+                                           ToastClr::INFO);
     return false;
 }
 
@@ -654,7 +654,7 @@ void Osu::update() {
                 this->pendingScoreOpen.reset();
             } else if(!this->beatmapInstaller->has_pending()) {
                 // TODO: auto-download
-                ui->getNotificationOverlay()->addToast(_("This replay's beatmap is not installed."), ERROR_TOAST);
+                ui->getNotificationOverlay()->addToast(_("This replay's beatmap is not installed."), ToastClr::ERROR);
                 this->pendingScoreOpen.reset();
             }
         }
@@ -674,7 +674,7 @@ void Osu::update() {
                     ui->getNotificationOverlay()->addToast(BanchoState::is_online()
                                                                ? _("The map isn't installed and wasn't found online.")
                                                                : _("The map isn't installed. Log in to download it."),
-                                                           ERROR_TOAST);
+                                                           ToastClr::ERROR);
                 }
                 this->pendingEditorLink.reset();
             }
@@ -1326,13 +1326,13 @@ void Osu::showNotification(const NotificationInfo &info) {
             case CUSTOM:
                 return toast(info.custom_color);
             case INFO:
-                return toast(INFO_TOAST);
+                return toast(ToastClr::INFO);
             case ERROR:
-                return toast(ERROR_TOAST);
+                return toast(ToastClr::ERROR);
             case SUCCESS:
-                return toast(SUCCESS_TOAST);
+                return toast(ToastClr::SUCCESS);
             case STATUS:
-                return toast(STATUS_TOAST);
+                return toast(ToastClr::STATUS);
         }
         std::unreachable();
     } else if(info.nclass == NotificationClass::BANNER) {
@@ -1343,16 +1343,16 @@ void Osu::showNotification(const NotificationInfo &info) {
                 noverlay->addNotification(info.text, info.custom_color, false, info.duration);
                 return;
             case INFO:
-                noverlay->addNotification(info.text, INFO_TOAST, false, info.duration);
+                noverlay->addNotification(info.text, ToastClr::INFO, false, info.duration);
                 return;
             case ERROR:
-                noverlay->addNotification(info.text, ERROR_TOAST, false, info.duration);
+                noverlay->addNotification(info.text, ToastClr::ERROR, false, info.duration);
                 return;
             case SUCCESS:
-                noverlay->addNotification(info.text, SUCCESS_TOAST, false, info.duration);
+                noverlay->addNotification(info.text, ToastClr::SUCCESS, false, info.duration);
                 return;
             case STATUS:
-                noverlay->addNotification(info.text, STATUS_TOAST, false, info.duration);
+                noverlay->addNotification(info.text, ToastClr::STATUS, false, info.duration);
                 return;
         }
         std::unreachable();
@@ -1887,14 +1887,14 @@ void Osu::exportSkin(std::string_view name) {
                         ->addToast(
                             tformat("Skin exported to {:s}",
                                     Env::cfg(OS::WASM) ? Environment::getFileNameFromFilePath(res.path) : res.path),
-                            SUCCESS_TOAST, [path = res.path] { env->revealFile(path); })
+                            ToastClr::SUCCESS, [path = res.path] { env->revealFile(path); })
                         .detach();
                     return;
                 case DefaultSkin:
-                    notif->addToast(_("Can't export the default skin."), ERROR_TOAST);
+                    notif->addToast(_("Can't export the default skin."), ToastClr::ERROR);
                     return;
                 case Failed:
-                    notif->addToast(tformat("Couldn't export the skin to {:s}", res.path), ERROR_TOAST);
+                    notif->addToast(tformat("Couldn't export the skin to {:s}", res.path), ToastClr::ERROR);
                     return;
             }
         });

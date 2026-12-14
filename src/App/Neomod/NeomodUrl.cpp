@@ -53,7 +53,7 @@ void run_online_action(std::string_view action) {
         const auto parts = SString::split(action.substr("join/"sv.length()), '/');
         u32 room_id{0};
         if(parts.empty() || !Parsing::strto_s(parts[0], room_id)) {
-            ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ToastClr::ERROR);
             return;
         }
         ui->getLobby()->joinRoom(room_id, parts.size() > 1 ? parts[1] : std::string_view{});
@@ -64,14 +64,14 @@ void run_online_action(std::string_view action) {
         // <user id>
         i32 user_id{0};
         if(!Parsing::strto_s(action.substr("spectate/"sv.length()), user_id)) {
-            ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ToastClr::ERROR);
             return;
         }
         Spectating::start(user_id);
         return;
     }
 
-    ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ERROR_TOAST);
+    ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ToastClr::ERROR);
 }
 }  // namespace
 
@@ -98,7 +98,7 @@ void handle_neomod_url(std::string_view url) {
         url.remove_prefix("online/"sv.length());
         const size_t slash = url.find('/');
         if(slash == 0 || slash == std::string_view::npos) {
-            ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ToastClr::ERROR);
             return;
         }
         const std::string_view server = url.substr(0, slash);
@@ -119,7 +119,7 @@ void handle_neomod_url(std::string_view url) {
         const Account *account = Accounts::find(server);
         if(!account || (account->oauth_token.empty() && account->password_md5.empty())) {
             pending = {};
-            ui->getNotificationOverlay()->addToast(tformat("Log in to {} to open this link.", server), ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast(tformat("Log in to {} to open this link.", server), ToastClr::ERROR);
             ui->getOptionsOverlay()->askForLoginDetails();
             return;
         }
@@ -137,7 +137,7 @@ void handle_neomod_url(std::string_view url) {
         const auto md5 = parts.size() == 2 ? parse_md5(parts[1]) : std::nullopt;
         if(parts.size() != 2 || !Parsing::strto_s(parts[0], set_id) ||
            (!md5 && (!Parsing::strto_s(parts[1], map_id) || map_id <= 0))) {
-            ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast(_("This link isn't valid."), ToastClr::ERROR);
             return;
         }
         ui->getSongBrowser()->selectOrDownload(set_id, map_id, md5.value_or(MD5Hash{}));
@@ -150,7 +150,7 @@ void handle_neomod_url(std::string_view url) {
         const auto parts = SString::split(url.substr("edit/"sv.length()), '/');
         const auto md5 = parts.size() >= 2 ? parse_md5(parts[0]) : std::nullopt;
         if(!md5) {
-            ui->getNotificationOverlay()->addToast(_("This editor link isn't valid."), ERROR_TOAST);
+            ui->getNotificationOverlay()->addToast(_("This editor link isn't valid."), ToastClr::ERROR);
             return;
         }
         osu->openEditorLink(*md5,

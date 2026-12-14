@@ -59,7 +59,7 @@ bool put(EditorState &state, const std::string &path, const std::string &stem,
     const auto target = Mc::getFsPath(folder + name);
     if(!std::filesystem::equivalent(Mc::getFsPath(path), target, ec) && !File::copy(path, folder + name)) {
         ui->getNotificationOverlay()->addToast(tformat("{} couldn't be copied into the map folder.", name),
-                                               ERROR_TOAST);
+                                               ToastClr::ERROR);
         return false;
     }
     // the files that were the sample go once the new one is there (under another extension, or in another case)
@@ -308,7 +308,7 @@ void SampleSets::deleteFile() {
     if(this->state.copyFirst([] {})) return;
     this->hush();
     if(!Environment::deleteFile(this->folder + file)) {
-        ui->getNotificationOverlay()->addToast(tformat("{} couldn't be deleted.", file), ERROR_TOAST);
+        ui->getNotificationOverlay()->addToast(tformat("{} couldn't be deleted.", file), ToastClr::ERROR);
         return;
     }
     if(this->folderChanged) this->folderChanged();

@@ -85,9 +85,6 @@ struct WSInstance {
 
 // async request options
 struct RequestOptions {
-    friend class NetworkHandler;
-    friend struct NetworkImpl;
-
     struct MimePart {
         std::string filename{};
         std::string name{};

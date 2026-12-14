@@ -847,7 +847,7 @@ void OnlineMapPreview::layout() {
                 rest.remove_prefix(Mc::min(rest.find_first_not_of(' '), rest.size()));
             }
             lines.resize(max_lines);
-            lines.back() = line_font->ellipsize(rest, inner_w);
+            lines.back() = line_font->ellipsize(std::string{rest}, inner_w);
         }
         for(auto& line : lines) {
             this->text_runs.push_back(
@@ -1368,7 +1368,7 @@ void OsuDirectScreen::search(std::string_view query) {
 
                 if(nb_results == -1 && set_lines.size() >= 2) {
                     // Relay server's error message to the player
-                    ui->getNotificationOverlay()->addToast(std::string{set_lines[1]}, ERROR_TOAST);
+                    ui->getNotificationOverlay()->addToast(std::string{set_lines[1]}, ToastClr::ERROR);
                 }
 
                 return;
