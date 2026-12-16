@@ -89,6 +89,17 @@ std::vector<Skin::Folder> Skin::findFolders(std::string_view osuSkinsDir) {
     return folders;
 }
 
+struct Skin::TextColors {
+    std::optional<Color> song_select_active;
+    std::optional<Color> song_select_inactive;
+    std::optional<Color> input_overlay;
+};
+
+// the text colours for the default skin images, same as in the default skin.ini
+static constexpr Color DEFAULT_SONG_SELECT_ACTIVE_TEXT{rgb(220, 220, 220)};
+static constexpr Color DEFAULT_SONG_SELECT_INACTIVE_TEXT{Colors::WHITE};
+static constexpr Color DEFAULT_INPUT_OVERLAY_TEXT{Colors::WHITE};
+
 Skin::Skin(std::string name, std::string filepath, std::string fallbackDir)
     : name(std::move(name)),
       skin_dir(std::move(filepath)),
@@ -230,11 +241,13 @@ void Skin::load() {
     bool parseSkinIni1Status = true;
     bool parseSkinIni2Status = true;
     std::vector<std::pair<ConVar *, std::string>> convarValues;
-    if(!this->parseSkinINI(this->skin_ini_path, convarValues)) {
+    TextColors textColors;
+    if(!this->parseSkinINI(this->skin_ini_path, convarValues, textColors)) {
         parseSkinIni1Status = false;
         this->skin_ini_path = Mc::Paths::materials() + "/default/skin.ini";
         convarValues.clear();
-        parseSkinIni2Status = this->parseSkinINI(this->skin_ini_path, convarValues);
+        textColors = {};
+        parseSkinIni2Status = this->parseSkinINI(this->skin_ini_path, convarValues, textColors);
     }
     if(parseSkinIni1Status || parseSkinIni2Status) {
         this->files_for_export.push_back({.dir = parseSkinIni1Status ? this->skin_dir : default_dir,
@@ -280,6 +293,19 @@ void Skin::load() {
     }
 
     this->loadElements();
+
+    // text colours the skin.ini doesn't set match the image behind the text.
+    // default skin images get the default skin.ini colours, everything else gets the osu!stable ones.
+    {
+        const bool menuButtonFromDefault = this->i_menu_button_bg.isFromDefault();
+        const bool inputOverlayKeyFromDefault = this->i_input_overlay_key.isFromDefaultSkin();
+        this->c_song_select_active_text = textColors.song_select_active.value_or(
+            menuButtonFromDefault ? DEFAULT_SONG_SELECT_ACTIVE_TEXT : this->c_song_select_active_text);
+        this->c_song_select_inactive_text = textColors.song_select_inactive.value_or(
+            menuButtonFromDefault ? DEFAULT_SONG_SELECT_INACTIVE_TEXT : this->c_song_select_inactive_text);
+        this->c_input_overlay_text = textColors.input_overlay.value_or(
+            inputOverlayKeyFromDefault ? DEFAULT_INPUT_OVERLAY_TEXT : this->c_input_overlay_text);
+    }
 
     // always load default skin menu-back (to show in options menu)
     {
@@ -993,7 +1019,8 @@ void Skin::reloadSounds() {
     resourceManager->reloadResources(toReload, cv::skin_async.getBool());
 }
 
-bool Skin::parseSkinINI(std::string_view filepath, std::vector<std::pair<ConVar *, std::string>> &convarValues) {
+bool Skin::parseSkinINI(std::string_view filepath, std::vector<std::pair<ConVar *, std::string>> &convarValues,
+                        TextColors &textColors) {
     std::string fileContent;
 
     size_t fileSize{0};
@@ -1108,11 +1135,11 @@ bool Skin::parseSkinINI(std::string_view filepath, std::vector<std::pair<ConVar 
                 } else if(Parsing::parse(curLine, "SliderTrueEndTint", ':', &r, ',', &g, ',', &b))
                     this->c_slider_true_end_tint = rgb(r, g, b);
                 else if(Parsing::parse(curLine, "SongSelectActiveText", ':', &r, ',', &g, ',', &b))
-                    this->c_song_select_active_text = rgb(r, g, b);
+                    textColors.song_select_active = rgb(r, g, b);
                 else if(Parsing::parse(curLine, "SongSelectInactiveText", ':', &r, ',', &g, ',', &b))
-                    this->c_song_select_inactive_text = rgb(r, g, b);
+                    textColors.song_select_inactive = rgb(r, g, b);
                 else if(Parsing::parse(curLine, "InputOverlayText", ':', &r, ',', &g, ',', &b))
-                    this->c_input_overlay_text = rgb(r, g, b);
+                    textColors.input_overlay = rgb(r, g, b);
 
                 break;
             }

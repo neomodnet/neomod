@@ -403,6 +403,7 @@ void AboutScreen::buildChangelog() {
         R"(- Added an unsubmittable notification for changing mods mid-play)",
         R"(- Fixed osu!stable collections showing maps of other gamemodes as missing)",
         R"(- Fixed skins with new-style spinners drawing as old-style)",
+        R"(- Fixed unreadable song browser and input overlay text in skins that use the default skin buttons/keys)",
         R"(- Fixed slider artifacts in certain fullscreen setups on OpenGL)",
         R"(- Made friend online/offline status notifications less annoying)",
     };

@@ -71,8 +71,11 @@ struct Skin final {
     // custom
     void randomizeFilePath();
 
-    // (convarValues: what the [neomod] section wants convars to be, for load() to apply)
-    bool parseSkinINI(std::string_view filepath, std::vector<std::pair<ConVar *, std::string>> &convarValues);
+    struct TextColors;
+    // (convarValues: what the [neomod] section wants convars to be, textColors: the [Colours] it sets for text over
+    // elements, both for load() to apply)
+    bool parseSkinINI(std::string_view filepath, std::vector<std::pair<ConVar *, std::string>> &convarValues,
+                      TextColors &textColors);
     void parseFallbackPrefixes(const std::string &iniPath);
     static void fixupPrefix(std::string &prefix, const std::string &baseDir);
 
