@@ -1079,8 +1079,6 @@ MD5Hash Database::recalcMD5(std::string osu_path) {
         } else {
             logIfCV(debug_db, "Failed to recalculate corrupt hash {}", osu_path);
         }
-    } else {
-        logIfCV(debug_db, "Skipped entry {} with no/corrupt md5", osu_path);
     }
 
     return md5digest;
@@ -1359,8 +1357,9 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                     }
 
                     // force calculate hash if we saved with empty/0 hash
-                    if(diff_hash.empty()) {
-                        diff_hash = recalcMD5(mapset_path + osu_filename);
+                    if(diff_hash.empty() && (diff_hash = recalcMD5(mapset_path + osu_filename)).empty()) {
+                        logIfCV(debug_db, "Skipped entry {} with no/corrupt md5", mapset_path + osu_filename);
+                        continue;
                     }
 
                     auto diff = std::make_unique<BeatmapDifficulty>(mapset_path + osu_filename, mapset_path, diff_type);
@@ -1769,8 +1768,9 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                 std::string beatmap_dir = fmt::format("{}{}/", peppy_songfolder, beatmap_subfolder);
                 std::string dotosu_fullpath = beatmap_dir + dotosu_filename;
 
-                if(md5hash.empty()) {
-                    md5hash = recalcMD5(dotosu_fullpath);
+                if(md5hash.empty() && (md5hash = recalcMD5(dotosu_fullpath)).empty()) {
+                    logIfCV(debug_db, "Skipped entry {} with no/corrupt md5", dotosu_fullpath);
+                    continue;
                 }
 
                 // a map that a maps/ set has too stays there while that copy exists (moved there from the songs
