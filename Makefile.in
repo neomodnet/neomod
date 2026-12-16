@@ -2026,10 +2026,10 @@ CLEANFILES = $(EMBED_OUTPUT) $(EMBED_HEADER) $(EMBED_DEPFILE) \
 	$(TRANSLATIONS_HEADER) $(TRANSLATIONS_LOCALE_MANIFEST) \
 	$(MO_FILES) $(am__append_66) $(am__append_67) $(am__append_79) \
 	$(am__append_81) $(am__append_84)
-SDL3_VERSION := 064723062def5eabd1c13c20fdaef1c5d9b81868
+SDL3_VERSION := cca130efe1988c8b6d7bf61609ff5b524566df4b
 SDL3_MIN_VERSION := 3.4.0
 SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
-SDL3_SHA256 := 784f09eb2df5f0e253219b132d99ef435332e5fc6b18e432428feaa3e3628e88
+SDL3_SHA256 := 5a195d7beee4bd314e60b9eae3395e3da8eba6e550838815115f3b5f7760a229
 BROTLI_VERSION := 1.2.1
 BROTLI_MIN_VERSION := 1.1.0
 BROTLI_URL := https://github.com/google/brotli/archive/refs/tags/v$(BROTLI_VERSION).tar.gz
