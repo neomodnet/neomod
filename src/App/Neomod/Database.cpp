@@ -364,6 +364,7 @@ void Database::startLoader() {
             this->external_databases.clear();
             cancelled = false;
         done:
+            this->peppy_other_mode_maps = {};
             load_timer.update();
             debugLog("{:s}loading everything took {:f} seconds", cancelled ? "(cancelled) " : "",
                      load_timer.getElapsedTime());
@@ -1753,7 +1754,10 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                    diff_name.length() < 1)
                     continue;
 
-                if(mode != 0) continue;
+                if(mode != 0) {
+                    if(!md5hash.empty()) this->peppy_other_mode_maps.insert(md5hash);
+                    continue;
+                }
                 // we have read all the bytes from this database entry at this point
 
                 // it can happen that nested beatmaps are stored in the

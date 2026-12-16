@@ -289,6 +289,8 @@ class Database final {
     // should only be accessed from database loader thread!
     Hash::flat::map<DatabaseType, std::string> database_files;
     std::set<std::pair<DatabaseType, std::string>> external_databases;
+    // osu!.db maps of other gamemodes, left out of osu!stable collections
+    Hash::flat::set<MD5Hash> peppy_other_mode_maps;
 
     u64 bytes_processed{0};
     u64 total_bytes{0};

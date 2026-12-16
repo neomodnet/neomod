@@ -131,8 +131,9 @@ bool load_peppy(std::string_view peppy_collections_path, MapsOwner owner) {
         collection.peppy_maps.reserve(nb_maps);
 
         for(u32 m = 0; m < nb_maps; m++) {
-            MD5String map_hash;
+            MD5Hash map_hash;
             (void)peppy_collections.read_hash_chars(map_hash);  // TODO: validate
+            if(db->peppy_other_mode_maps.contains(map_hash)) continue;
 
             if(owner == MapsOwner::NEOMOD) {
                 collection.add_map(map_hash);
