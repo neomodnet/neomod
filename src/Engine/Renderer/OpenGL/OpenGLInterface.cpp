@@ -359,9 +359,8 @@ GLuint OpenGLInterface::reserveBlockIndices(std::span<const u16> pattern, u16 bl
         std::vector<u32> indices(grown * pattern.size());
         VertexArrayObject::writeBlockIndices(pattern, blockSize, (u32)grown, indices.data());
         // webgl only lets a buffer be bound to the target it was first bound to
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, it->buffer);
+        this->bindIndexBuffer(it->buffer);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)size, indices.data(), GL_STATIC_DRAW);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
         it->numBlocks = (u32)grown;
     }
     return it->buffer;
@@ -463,21 +462,10 @@ void OpenGLInterface::drawVAO(VertexArrayObject *vao) {
         return;
     }
 
-    std::span<const vec3> vertices = vao->getVertices();
-    std::span<const vec2> texcoords = vao->getTexcoords();
-    std::span<const Color> colors = vao->getColors();
-    DrawPrimitive primitive = vao->getPrimitive();
-
-    // es has no quads
-    if constexpr(Env::cfg(REND::GLES32)) {
-        if(primitive == DrawPrimitive::QUADS) {
-            primitive = VertexArrayObject::convertToTriangles(primitive, vertices, texcoords, colors, this->triVertices,
-                                                              this->triTexcoords, this->triColors);
-            vertices = this->triVertices;
-            texcoords = this->triTexcoords;
-            colors = this->triColors;
-        }
-    }
+    const std::span<const vec3> vertices = vao->getVertices();
+    const std::span<const vec2> texcoords = vao->getTexcoords();
+    const std::span<const Color> colors = vao->getColors();
+    const DrawPrimitive primitive = vao->getPrimitive();
 
     // fewer texcoords or colors than vertices is a programmer error, only draw the vertices they cover
     size_t count = vertices.size();
@@ -518,7 +506,19 @@ void OpenGLInterface::drawVAO(VertexArrayObject *vao) {
     }
     this->setVertexInputs(sources, !texcoords.empty());
 
-    glDrawArrays(primitiveToGL(primitive), 0, (GLsizei)count);
+    // quads go through the shared indices of their triangles: es has no quads, and desktop gl leaves the split to the
+    // driver
+    if(primitive == DrawPrimitive::QUADS) {
+        const auto numQuads = (u32)(count / 4);
+        const GLuint indices =
+            numQuads > 0 ? this->reserveBlockIndices(VertexArrayObject::QUAD_TRIANGLES, 4, numQuads) : 0;
+        if(indices == 0) return;
+        this->bindIndexBuffer(indices);
+        // with the vertex range, so that the driver needn't read the indices to know what to copy from client memory
+        glDrawRangeElements(GL_TRIANGLES, 0, numQuads * 4 - 1, (GLsizei)(numQuads * 6), GL_UNSIGNED_INT, nullptr);
+    } else {
+        glDrawArrays(primitiveToGL(primitive), 0, (GLsizei)count);
+    }
 }
 
 void OpenGLInterface::setVertexInputs(std::span<const VertexSource, NUM_VERTEX_INPUTS> sources, bool textured) {
@@ -887,6 +887,12 @@ void OpenGLInterface::bindShader(OpenGLShader *shader) {
     // uniform writes only reach the bound program, so an enabled shader is bound right away. the default ones are
     // bound by the draws that go through them
     if(shader != nullptr) this->useProgram(shader->getProgram());
+}
+
+void OpenGLInterface::bindIndexBuffer(GLuint buffer) {
+    if(buffer == this->boundIndexBuffer) return;
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buffer);
+    this->boundIndexBuffer = buffer;
 }
 
 void OpenGLInterface::useProgram(GLuint program) {

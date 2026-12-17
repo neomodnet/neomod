@@ -96,6 +96,8 @@ class OpenGLInterface final : public Graphics {
     // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
     // numBlocks under the same name, or 0 if that fails
     GLuint reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks);
+    // binds one of those for an indexed draw, which leaves it bound
+    void bindIndexBuffer(GLuint buffer);
 
     // makes draws go through this shader, or through the default shaders if null
     void bindShader(OpenGLShader *shader);
@@ -146,6 +148,9 @@ class OpenGLInterface final : public Graphics {
     // tracked by name: a deleted program keeps it while bound, so no new program can get it behind this
     GLuint boundProgram{0};
 
+    // tracked by name too: only the block index buffers are bound there, which live as long as this
+    GLuint boundIndexBuffer{0};
+
     // vertex inputs: whether each one points at its place in the stream buffer, whether it is enabled, and the
     // constant color while COLOR isn't
     std::array<bool, NUM_VERTEX_INPUTS> inputStreamed{};
@@ -162,11 +167,6 @@ class OpenGLInterface final : public Graphics {
     std::vector<StreamVertex> streamVertices;
     GLuint streamBuffer{0};
     size_t streamCapacity{0};
-
-    // immediate quads drawn as triangles (es has no quads)
-    std::vector<vec3> triVertices;
-    std::vector<vec2> triTexcoords;
-    std::vector<Color> triColors;
 
     GLuint transparentTexture{0};
 

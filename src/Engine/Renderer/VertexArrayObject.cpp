@@ -23,24 +23,9 @@ void forEachConvertedSlot(DrawPrimitive primitive, u32 srcIdx, u32 numSrcVerts, 
 
     switch(primitive) {
         case DrawPrimitive::QUADS: {
-            // corners 0 and 2 are in both triangles
             const u32 base = (srcIdx / 4) * 6;
-            switch(srcIdx % 4) {
-                case 0:
-                    fn(base + 0);
-                    fn(base + 3);
-                    break;
-                case 1:
-                    fn(base + 1);
-                    break;
-                case 2:
-                    fn(base + 2);
-                    fn(base + 4);
-                    break;
-                default:
-                    fn(base + 5);
-                    break;
-            }
+            for(u32 slot = 0; slot < 6; slot++)
+                if(VertexArrayObject::QUAD_TRIANGLES[slot] == srcIdx % 4) fn(base + slot);
             break;
         }
         case DrawPrimitive::TRIANGLE_FAN:
@@ -258,7 +243,7 @@ DrawPrimitive VertexArrayObject::convertToTriangles(DrawPrimitive primitive, std
             const size_t numQuadVerts = vertices.size() / 4 * 4;
             outVertices.reserve(numQuadVerts / 4 * 6);
             for(size_t i = 0; i < numQuadVerts; i += 4) {
-                for(const size_t corner : {0, 1, 2, 0, 2, 3}) emit(i + corner);
+                for(const u16 corner : QUAD_TRIANGLES) emit(i + corner);
             }
             return DrawPrimitive::TRIANGLES;
         }
@@ -292,10 +277,8 @@ std::pair<int, int> VertexArrayObject::convertedRange(DrawPrimitive primitive, s
 
 u32 VertexArrayObject::convertedSource(DrawPrimitive primitive, u32 index) noexcept {
     switch(primitive) {
-        case DrawPrimitive::QUADS: {
-            static constexpr std::array<u32, 6> corners{0, 1, 2, 0, 2, 3};
-            return index / 6 * 4 + corners[index % 6];
-        }
+        case DrawPrimitive::QUADS:
+            return index / 6 * 4 + QUAD_TRIANGLES[index % 6];
         case DrawPrimitive::TRIANGLE_FAN: {
             // triangle t is the hub, rim vertex t + 2, rim vertex t + 1
             const u32 triangle = index / 3;

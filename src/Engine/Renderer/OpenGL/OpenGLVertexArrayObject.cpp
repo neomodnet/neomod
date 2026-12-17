@@ -9,7 +9,6 @@
 #include "Engine.h"
 #include "Logging.h"
 
-#include <array>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -57,10 +56,9 @@ void OpenGLVertexArrayObject::init() {
 
     // handle full loads
 
-    // es has no quads: each one is drawn as two triangles through the shared index buffer of this pattern, so the
-    // vertices stay as they are (partial updates included)
-    static constexpr std::array<u16, 6> QUAD_TRIANGLES{0, 1, 2, 0, 2, 3};
-    const bool quadsAsTriangles = Env::cfg(REND::GLES32) && this->primitive == DrawPrimitive::QUADS;
+    // quads are drawn as two triangles each through the shared index buffer of their pattern (es has no quads, desktop
+    // gl leaves the split to the driver), so the vertices stay as they are (partial updates included)
+    const bool quadsAsTriangles = this->primitive == DrawPrimitive::QUADS;
     if(quadsAsTriangles || !this->blockIndices.empty()) {
         const auto pattern = quadsAsTriangles ? std::span<const u16>{QUAD_TRIANGLES} : this->blockIndices;
         const u16 blockSize = quadsAsTriangles ? 4 : this->blockSize;
@@ -112,8 +110,8 @@ void OpenGLVertexArrayObject::draw() {
         return;
     }
 
-    // es draws quads through indices laid out like convertToTriangles() output (fans are native)
-    const bool quadsAsTriangles = Env::cfg(REND::GLES32) && this->primitive == DrawPrimitive::QUADS;
+    // quads are drawn through indices laid out like convertToTriangles() output (fans are native)
+    const bool quadsAsTriangles = this->primitive == DrawPrimitive::QUADS;
     const auto [start, end] = quadsAsTriangles
                                   ? VertexArrayObject::convertedRange(this->primitive, this->getDrawRange())
                                   : this->getDrawRange();
@@ -124,9 +122,8 @@ void OpenGLVertexArrayObject::draw() {
         glDrawArrays(primitiveToGL(this->primitive), start, end - start);
         return;
     }
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, this->iBlockIndexBuffer);
+    static_cast<OpenGLInterface *>(g)->bindIndexBuffer(this->iBlockIndexBuffer);
     glDrawElements(GL_TRIANGLES, end - start, GL_UNSIGNED_INT, (const void *)((uintptr_t)start * sizeof(u32)));
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 
 #endif

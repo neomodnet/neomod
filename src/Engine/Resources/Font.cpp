@@ -114,9 +114,8 @@ FT_Face s_sharedEmojiFace{nullptr};
 bool s_sharedFtLibraryInitialized{false};
 bool s_sharedFallbacksInitialized{false};
 
-// glyph vertex layout, decided once in McFont::initSharedResources(): quads where the renderer draws them natively or
-// through an index buffer (GL, SDL_gpu), pre-expanded triangles where the backend would expand every quad at submit
-// time (GLES, DX11)
+// glyph vertex layout, decided once in McFont::initSharedResources(): quads where the renderer draws them through an
+// index buffer (GL, SDL_gpu), pre-expanded triangles where the backend would expand every quad at submit time (DX11)
 size_t s_vertsPerGlyph{4};
 DrawPrimitive s_glyphPrimitive{DrawPrimitive::QUADS};
 
@@ -1394,16 +1393,17 @@ void McFontImpl::buildGlyphGeometry(std::vector<vec3> &vertsOut, std::vector<vec
     vec2 texTopRight{texX + texSizeX + expandRight * texPerPxX, texY + texSizeY + expandDown * texPerPxY};
     vec2 texBottomRight{texX + texSizeX + expandRight * texPerPxX, texY - expandUp * texPerPxY};
 
+    const std::array<vec3, 4> corners{bottomLeft, topLeft, topRight, bottomRight};
+    const std::array<vec2, 4> texCorners{texBottomLeft, texTopLeft, texTopRight, texBottomRight};
     if(s_vertsPerGlyph > 4) {
-        // triangles (quads would be expanded at submit time on gles/dx11)
-        // first triangle (bottom-left, top-left, top-right), second triangle (bottom-left, top-right, bottom-right)
-        vertsOut.insert(vertsOut.end(), {bottomLeft, topLeft, topRight, bottomLeft, topRight, bottomRight});
-        texcoordsOut.insert(texcoordsOut.end(),
-                            {texBottomLeft, texTopLeft, texTopRight, texBottomLeft, texTopRight, texBottomRight});
+        // the triangles the quad would be drawn as (they would be expanded at submit time on dx11)
+        for(const u16 corner : VertexArrayObject::QUAD_TRIANGLES) {
+            vertsOut.push_back(corners[corner]);
+            texcoordsOut.push_back(texCorners[corner]);
+        }
     } else {
-        // quads
-        vertsOut.insert(vertsOut.end(), {bottomLeft, topLeft, topRight, bottomRight});
-        texcoordsOut.insert(texcoordsOut.end(), {texBottomLeft, texTopLeft, texTopRight, texBottomRight});
+        vertsOut.insert(vertsOut.end(), corners.begin(), corners.end());
+        texcoordsOut.insert(texcoordsOut.end(), texCorners.begin(), texCorners.end());
     }
 
     return;
@@ -1764,7 +1764,7 @@ void discoverSystemFallbacks() {
 }  // namespace
 
 bool McFont::initSharedResources() {
-    s_vertsPerGlyph = (env->usingDX11() || env->usingGLES()) ? 6 : 4;
+    s_vertsPerGlyph = env->usingDX11() ? 6 : 4;
     s_glyphPrimitive = s_vertsPerGlyph == 4 ? DrawPrimitive::QUADS : DrawPrimitive::TRIANGLES;
 
     if(!s_sharedFtLibraryInitialized) {

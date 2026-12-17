@@ -9,6 +9,7 @@
 #include "noinclude.h"
 #include "types.h"
 
+#include <array>
 #include <span>
 #include <utility>
 #include <vector>
@@ -86,6 +87,9 @@ class VertexArrayObject : public Resource {
                                             std::span<const vec2> texcoords, std::span<const Color> colors,
                                             std::vector<vec3> &outVertices, std::vector<vec2> &outTexcoords,
                                             std::vector<Color> &outColors);
+
+    // the two triangles every backend draws a quad as, by corner (convertToTriangles() writes them out like this)
+    static constexpr std::array<u16, 6> QUAD_TRIANGLES{0, 1, 2, 0, 2, 3};
 
     void setDrawRange(int fromIndex, int toIndex) noexcept;
 

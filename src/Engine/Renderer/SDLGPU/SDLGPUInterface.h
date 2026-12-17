@@ -142,9 +142,9 @@ class SDLGPUInterface final : public Graphics {
     void releaseTexture(SDL_GPUTexture *&tex);
     void releaseSampler(SDL_GPUSampler *&sampler);
 
-    // render target support
-    void pushRenderTarget(SDL_GPUTexture *colorTex, SDL_GPUTexture *depthTex, bool doClear, Color clearCol,
-                          SDL_GPUTexture *resolveTex = nullptr, SDLGPUSampleCount sampleCount = 0);
+    // render target support. width and height are those of the textures
+    void pushRenderTarget(SDL_GPUTexture *colorTex, SDL_GPUTexture *depthTex, u32 width, u32 height, bool doClear,
+                          Color clearCol, SDL_GPUTexture *resolveTex = nullptr, SDLGPUSampleCount sampleCount = 0);
     void popRenderTarget();
 
     // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
@@ -480,6 +480,9 @@ class SDLGPUInterface final : public Graphics {
         SDL_GPUTexture *colorTarget;
         SDL_GPUTexture *depthTarget;
         SDL_GPUTexture *resolveTarget;
+        // size of the targets, which scissor rects have to stay inside
+        u32 width;
+        u32 height;
         SDLGPUSampleCount sampleCount;  // SDL_GPU_SAMPLECOUNT_1 == 0
         // clear flags consumed by the next flushDrawCommands()
         Color clearColor;
@@ -503,6 +506,8 @@ class SDLGPUInterface final : public Graphics {
         .colorTarget = nullptr,
         .depthTarget = nullptr,
         .resolveTarget = nullptr,
+        .width = 0,
+        .height = 0,
         .sampleCount = 0,
         .clearColor = Colors::BLACK,
         .pendingClearColor = false,

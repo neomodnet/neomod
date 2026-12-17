@@ -157,7 +157,8 @@ void SDLGPURenderTarget::enable(bool clear) {
     SDL_GPUTexture *resolveTex = m_msaaTexture ? m_colorTexture : nullptr;
 
     // NOTE: we currently always implicitly use SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM for the format
-    m_gpu->pushRenderTarget(renderTex, m_depthTexture, clear, clearCol, resolveTex, m_sampleCount);
+    m_gpu->pushRenderTarget(renderTex, m_depthTexture, (u32)this->getSize().x, (u32)this->getSize().y, clear, clearCol,
+                            resolveTex, m_sampleCount);
 }
 
 void SDLGPURenderTarget::disable() {

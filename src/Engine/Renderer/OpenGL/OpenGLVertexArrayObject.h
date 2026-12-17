@@ -32,7 +32,7 @@ class OpenGLVertexArrayObject final : public VertexArrayObject {
 
    private:
     std::array<unsigned int, 3> buffers{};
-    unsigned int iBlockIndexBuffer{0};  // from OpenGLInterface::reserveBlockIndices(), with block indices or es quads
+    unsigned int iBlockIndexBuffer{0};  // from OpenGLInterface::reserveBlockIndices(), with block indices or quads
 };
 
 #endif

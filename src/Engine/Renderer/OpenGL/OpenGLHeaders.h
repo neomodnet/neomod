@@ -39,12 +39,8 @@
         case DrawPrimitive::TRIANGLE_STRIP:
             return GL_TRIANGLE_STRIP;
         case DrawPrimitive::QUADS:
-#ifdef MCENGINE_FEATURE_GLES32
-            assert(false && "es has no quads, convert them to triangles first");
+            assert(false && "quads are drawn as indexed triangles");
             break;
-#else
-            return GL_QUADS;
-#endif
     }
     return GL_TRIANGLES;
 }

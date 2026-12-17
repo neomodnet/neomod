@@ -590,6 +590,8 @@ void SDLGPUInterface::beginScene() {
     // point at the real backbuffer/depth so flushDrawCommands() needs no fallback
     m_curRTState.colorTarget = m_backbuffer;
     m_curRTState.depthTarget = m_depthTexture;
+    m_curRTState.width = w;
+    m_curRTState.height = h;
 
     // mark that the first flush should clear color and depth
     m_curRTState.pendingClearColor = true;
@@ -837,15 +839,8 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
         switch(srcPrimitive) {
             using enum DrawPrimitive;
             case QUADS:
-                for(u32 q = 0; q < batchUnits; q++) {
-                    const u32 b = base + q * 4;
-                    *ip++ = b;
-                    *ip++ = b + 1;
-                    *ip++ = b + 2;
-                    *ip++ = b;
-                    *ip++ = b + 2;
-                    *ip++ = b + 3;
-                }
+                for(u32 q = 0; q < batchUnits; q++)
+                    for(const u16 corner : VertexArrayObject::QUAD_TRIANGLES) *ip++ = base + q * 4 + corner;
                 break;
             case TRIANGLE_FAN:
                 // hub, rim i, rim i - 1
@@ -940,22 +935,15 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u
                                               : TextureBinding{.texture = m_dummyTexture, .sampler = m_dummySampler};
     }
 
-    // snapshot scissor
+    // snapshot scissor, clamped to the target (sdl_gpu rejects a rect that leaves it, vulkan a negative offset)
     Scissor scissor{};
     if(m_scissorEnabled && !m_data->clipRectStack.empty()) {
         const auto &cr = m_data->clipRectStack.back();
-        scissor = {.pos{(i32)cr.getMinX(), (i32)cr.getMinY()}, .size{(i32)cr.getWidth(), (i32)cr.getHeight()}};
-        // clamp for vulkan
-        if(scissor.pos.x < 0) {
-            scissor.size.x += scissor.pos.x;
-            scissor.pos.x = 0;
-        }
-        if(scissor.pos.y < 0) {
-            scissor.size.y += scissor.pos.y;
-            scissor.pos.y = 0;
-        }
-        if(scissor.size.x < 0) scissor.size.x = 0;
-        if(scissor.size.y < 0) scissor.size.y = 0;
+        const ivec2 pos{(i32)cr.getMinX(), (i32)cr.getMinY()};
+        const ivec2 min = vec::max(pos, ivec2{0});
+        const ivec2 max = vec::min(pos + ivec2{(i32)cr.getWidth(), (i32)cr.getHeight()},
+                                   ivec2{(i32)m_curRTState.width, (i32)m_curRTState.height});
+        scissor = {.pos = min, .size = vec::max(max - min, ivec2{0})};
     }
 
     const u8 stencilRef = (u8)(m_stencilState == 1 ? 1 : 0);
@@ -1255,11 +1243,12 @@ void SDLGPUInterface::flushDrawCommands() {
                     tmpSc.h = csc.size.y;
                     lastScissor = csc;
                 } else {
+                    // the whole target
                     tmpSc.x = 0;
                     tmpSc.y = 0;
-                    tmpSc.w = (int)cmd.viewport.size.x;
-                    tmpSc.h = (int)cmd.viewport.size.y;
-                    lastScissor = {vec2{}, cmd.viewport.size};
+                    tmpSc.w = (int)state.width;
+                    tmpSc.h = (int)state.height;
+                    lastScissor = {.pos = {0, 0}, .size = {tmpSc.w, tmpSc.h}};
                 }
                 SDL_SetGPUScissor(m_renderPass, &tmpSc);
                 lastScissorEnabled = cmd.scissorEnabled;
@@ -1566,8 +1555,9 @@ std::vector<u8> SDLGPUInterface::getScreenshot(bool withAlpha) {
 
 // render target support
 
-void SDLGPUInterface::pushRenderTarget(SDL_GPUTexture *colorTex, SDL_GPUTexture *depthTex, bool doClear, Color clearCol,
-                                       SDL_GPUTexture *resolveTex, SDLGPUSampleCount sampleCount) {
+void SDLGPUInterface::pushRenderTarget(SDL_GPUTexture *colorTex, SDL_GPUTexture *depthTex, u32 width, u32 height,
+                                       bool doClear, Color clearCol, SDL_GPUTexture *resolveTex,
+                                       SDLGPUSampleCount sampleCount) {
     if(!m_cmdBuf) return;
 
     // save current state
@@ -1579,6 +1569,8 @@ void SDLGPUInterface::pushRenderTarget(SDL_GPUTexture *colorTex, SDL_GPUTexture 
     cur.colorTarget = colorTex;
     cur.depthTarget = depthTex;
     cur.resolveTarget = resolveTex;
+    cur.width = width;
+    cur.height = height;
     cur.sampleCount = sampleCount;
 
     // set up clear flags for the new RT
