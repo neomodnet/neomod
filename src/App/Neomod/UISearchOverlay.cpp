@@ -3,7 +3,6 @@
 #include "Algorithms.h"
 
 #include <cmath>
-#include <cwctype>
 #include <string>
 #include <utility>
 
@@ -199,23 +198,11 @@ void UISearchOverlay::onEditKey(KeyboardEvent &e) {
     const bool control = (e.getModifiers() & KEYMOD_CONTROL) != 0;
     if(!this->sSearchString.empty() && (e == KEY_DELETE || e == KEY_BACKSPACE)) {
         e.consume();
-        std::u32string search{UniString::to_utf32(this->sSearchString)};
-        if(control) {
-            // delete everything from the current caret position to the left, until after the first
-            // non-space character (but including it)
-            bool foundNonSpaceChar = false;
-            while(!search.empty()) {
-                const bool whitespace = std::iswspace(static_cast<wint_t>(search.back())) != 0;
-                if(foundNonSpaceChar && whitespace) break;
-
-                if(!whitespace) foundNonSpaceChar = true;
-
-                search.pop_back();
-            }
-        } else {
-            search.pop_back();
-        }
-        this->sSearchString = UniString::to_utf8(search);
+        // the caret is always at the end: with control the word before it goes, like in a textbox
+        const std::string_view search = this->sSearchString;
+        const uSz from =
+            control ? UniString::word_jump(search, search.size(), false) : UniString::prev(search, search.size());
+        this->sSearchString.erase(from);
         this->changed();
     } else if(!this->sSearchString.empty() && e == KEY_ESCAPE) {
         e.consume();

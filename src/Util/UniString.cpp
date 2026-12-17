@@ -259,4 +259,77 @@ uSz next(std::string_view sv, uSz pos) noexcept {
     return start + codepoints(sv.substr(start)).begin().length;
 }
 
+namespace {
+enum class CharKind : u8 { SPACE, PUNCTUATION, WORD, HIRAGANA, KATAKANA, HAN };
+
+CharKind kind_of(char32_t c) {
+    if(c < 0x80) {
+        if(c == ' ' || (c >= '\t' && c <= '\r')) return CharKind::SPACE;
+        if((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_')
+            return CharKind::WORD;
+        return CharKind::PUNCTUATION;
+    }
+    // Japanese has no spaces between words, so its scripts take turns instead
+    static constexpr struct {
+        char32_t first, last;
+        CharKind kind;
+    } ranges[]{
+        {0x00A0, 0x00A0, CharKind::SPACE},       {0x00A1, 0x00BF, CharKind::PUNCTUATION},
+        {0x00D7, 0x00D7, CharKind::PUNCTUATION}, {0x00F7, 0x00F7, CharKind::PUNCTUATION},
+        {0x2000, 0x200B, CharKind::SPACE},       {0x2010, 0x205E, CharKind::PUNCTUATION},
+        {0x3000, 0x3000, CharKind::SPACE},       {0x3001, 0x3004, CharKind::PUNCTUATION},
+        {0x3005, 0x3007, CharKind::HAN},         {0x3008, 0x303F, CharKind::PUNCTUATION},
+        {0x3040, 0x309F, CharKind::HIRAGANA},    {0x30A0, 0x30FA, CharKind::KATAKANA},
+        {0x30FB, 0x30FB, CharKind::PUNCTUATION}, {0x30FC, 0x30FF, CharKind::KATAKANA},
+        {0x3400, 0x4DBF, CharKind::HAN},         {0x4E00, 0x9FFF, CharKind::HAN},
+        {0xF900, 0xFAFF, CharKind::HAN},         {0xFF01, 0xFF0F, CharKind::PUNCTUATION},
+        {0xFF1A, 0xFF20, CharKind::PUNCTUATION}, {0xFF3B, 0xFF40, CharKind::PUNCTUATION},
+        {0xFF5B, 0xFF65, CharKind::PUNCTUATION}, {0xFF66, 0xFF9F, CharKind::KATAKANA},
+        {0x20000, 0x3FFFF, CharKind::HAN},
+    };
+    for(const auto &range : ranges) {
+        if(c >= range.first && c <= range.last) return range.kind;
+    }
+    return CharKind::WORD;
+}
+
+// the kind of the character at byte `pos`: a '.' or an apostrophe between two letters belongs to them ("1.5", "don't")
+CharKind kind_at(std::string_view text, uSz pos) {
+    const auto at = [text](uSz from) { return *codepoints(text.substr(from)).begin(); };
+    const char32_t c = at(pos);
+    const uSz after = next(text, pos);
+    if((c == '.' || c == '\'' || c == U'\u2019') && pos > 0 && after < text.size() &&
+       kind_of(at(prev(text, pos))) == CharKind::WORD && kind_of(at(after)) == CharKind::WORD)
+        return CharKind::WORD;
+    return kind_of(c);
+}
+
+// where the run of `kind` that ends at `pos` starts
+uSz run_start(std::string_view text, uSz pos, CharKind kind) {
+    while(pos > 0 && kind_at(text, prev(text, pos)) == kind) pos = prev(text, pos);
+    return pos;
+}
+
+// where the run of `kind` that starts at `pos` ends
+uSz run_end(std::string_view text, uSz pos, CharKind kind) {
+    while(pos < text.size() && kind_at(text, pos) == kind) pos = next(text, pos);
+    return pos;
+}
+}  // namespace
+
+std::pair<uSz, uSz> word_at(std::string_view text, uSz pos) noexcept {
+    if(pos >= text.size()) return {text.size(), text.size()};
+    const CharKind kind = kind_at(text, pos);
+    return {run_start(text, pos, kind), run_end(text, pos, kind)};
+}
+
+uSz word_jump(std::string_view text, uSz pos, bool forward) noexcept {
+    if(forward) {
+        if(pos < text.size()) pos = run_end(text, pos, kind_at(text, pos));
+        return run_end(text, pos, CharKind::SPACE);
+    }
+    pos = run_start(text, pos, CharKind::SPACE);
+    return pos > 0 ? run_start(text, pos, kind_at(text, prev(text, pos))) : pos;
+}
+
 }  // namespace UniString

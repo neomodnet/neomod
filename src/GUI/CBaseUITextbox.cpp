@@ -28,78 +28,6 @@
 
 // #include "Logging.h"
 
-namespace {
-// a word (what a double click selects, what Ctrl+Left/Right step over): a run of characters of one kind
-enum class CharKind : u8 { SPACE, PUNCTUATION, WORD, HIRAGANA, KATAKANA, HAN };
-
-CharKind kindOf(char32_t c) {
-    if(c < 0x80) {
-        if(c == ' ' || (c >= '\t' && c <= '\r')) return CharKind::SPACE;
-        if((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_')
-            return CharKind::WORD;
-        return CharKind::PUNCTUATION;
-    }
-    // Japanese has no spaces between words, so its scripts take turns instead
-    static constexpr struct {
-        char32_t first, last;
-        CharKind kind;
-    } ranges[]{
-        {0x00A0, 0x00A0, CharKind::SPACE},       {0x00A1, 0x00BF, CharKind::PUNCTUATION},
-        {0x00D7, 0x00D7, CharKind::PUNCTUATION}, {0x00F7, 0x00F7, CharKind::PUNCTUATION},
-        {0x2000, 0x200B, CharKind::SPACE},       {0x2010, 0x205E, CharKind::PUNCTUATION},
-        {0x3000, 0x3000, CharKind::SPACE},       {0x3001, 0x3004, CharKind::PUNCTUATION},
-        {0x3005, 0x3007, CharKind::HAN},         {0x3008, 0x303F, CharKind::PUNCTUATION},
-        {0x3040, 0x309F, CharKind::HIRAGANA},    {0x30A0, 0x30FA, CharKind::KATAKANA},
-        {0x30FB, 0x30FB, CharKind::PUNCTUATION}, {0x30FC, 0x30FF, CharKind::KATAKANA},
-        {0x3400, 0x4DBF, CharKind::HAN},         {0x4E00, 0x9FFF, CharKind::HAN},
-        {0xF900, 0xFAFF, CharKind::HAN},         {0xFF01, 0xFF0F, CharKind::PUNCTUATION},
-        {0xFF1A, 0xFF20, CharKind::PUNCTUATION}, {0xFF3B, 0xFF40, CharKind::PUNCTUATION},
-        {0xFF5B, 0xFF65, CharKind::PUNCTUATION}, {0xFF66, 0xFF9F, CharKind::KATAKANA},
-        {0x20000, 0x3FFFF, CharKind::HAN},
-    };
-    for(const auto &range : ranges) {
-        if(c >= range.first && c <= range.last) return range.kind;
-    }
-    return CharKind::WORD;
-}
-
-// the kind of the character at byte `pos`: a '.' or an apostrophe between two letters belongs to them ("1.5", "don't")
-CharKind kindAt(std::string_view text, uSz pos) {
-    const auto at = [text](uSz from) { return *UniString::codepoints(text.substr(from)).begin(); };
-    const char32_t c = at(pos);
-    const uSz next = UniString::next(text, pos);
-    if((c == '.' || c == '\'' || c == U'\u2019') && pos > 0 && next < text.size() &&
-       kindOf(at(UniString::prev(text, pos))) == CharKind::WORD && kindOf(at(next)) == CharKind::WORD)
-        return CharKind::WORD;
-    return kindOf(c);
-}
-
-// where the run of `kind` that ends at `pos` starts
-uSz runStart(std::string_view text, uSz pos, CharKind kind) {
-    while(pos > 0 && kindAt(text, UniString::prev(text, pos)) == kind) pos = UniString::prev(text, pos);
-    return pos;
-}
-
-// where the run of `kind` that starts at `pos` ends
-uSz runEnd(std::string_view text, uSz pos, CharKind kind) {
-    while(pos < text.size() && kindAt(text, pos) == kind) pos = UniString::next(text, pos);
-    return pos;
-}
-
-// where a word jump from `pos` goes: back to the start of the word before it, forward to the start of the next one
-int wordJump(std::string_view text, int pos, bool forward) {
-    uSz at = pos;
-    if(forward) {
-        if(at < text.size()) at = runEnd(text, at, kindAt(text, at));
-        at = runEnd(text, at, CharKind::SPACE);
-    } else {
-        at = runStart(text, at, CharKind::SPACE);
-        if(at > 0) at = runStart(text, at, kindAt(text, UniString::prev(text, at)));
-    }
-    return (int)at;
-}
-}  // namespace
-
 CBaseUITextbox::CBaseUITextbox(float xPos, float yPos, float xSize, float ySize, std::string name)
     : CBaseUIElement(xPos, yPos, xSize, ySize, std::move(name)) {
     this->font = engine->getDefaultFont();
@@ -281,14 +209,9 @@ int CBaseUITextbox::hitTestCaret(std::string_view vt, int mx) const {
 }
 
 std::pair<int, int> CBaseUITextbox::hitTestWord(std::string_view vt, int mx) const {
-    // the character under the cursor (past the end of the text: the last one)
-    auto at = static_cast<uSz>(this->hitTestCaret(vt, mx));
-    if(at == vt.size() || (at > 0 && static_cast<float>(mx - this->iTextAddX) - this->fTextScrollAddX <
-                                         this->font->getStringWidth(vt.substr(0, at))))
-        at = UniString::prev(vt, at);
-
-    const CharKind kind = kindAt(vt, at);
-    return {static_cast<int>(runStart(vt, at, kind)), static_cast<int>(runEnd(vt, at, kind))};
+    const auto [start, end] = UniString::word_at(
+        vt, this->font->hitTestGlyph(vt, static_cast<float>(mx - this->iTextAddX) - this->fTextScrollAddX));
+    return {static_cast<int>(start), static_cast<int>(end)};
 }
 
 void CBaseUITextbox::onCapturedMouseMove() {
@@ -410,7 +333,7 @@ void CBaseUITextbox::onKeyDown(KeyboardEvent &e) {
                     if(control && this->is_password) this->setText("");
 
                     // with control the word before the caret, with the spaces between them
-                    const int from = control ? wordJump(this->text, this->caretPosition, false)
+                    const int from = control ? (int)UniString::word_jump(this->text, this->caretPosition, false)
                                              : (int)UniString::prev(this->text, this->caretPosition);
                     if(from < this->caretPosition) {
                         this->text.erase(from, this->caretPosition - from);
@@ -426,7 +349,8 @@ void CBaseUITextbox::onKeyDown(KeyboardEvent &e) {
         // with shift the selection goes along, with control the caret jumps by words (a password's to its ends)
         case KEY_LEFT:
             if(control)
-                this->moveCaret(this->is_password ? 0 : wordJump(this->text, this->caretPosition, false), shift);
+                this->moveCaret(
+                    this->is_password ? 0 : (int)UniString::word_jump(this->text, this->caretPosition, false), shift);
             else if(!shift && this->hasSelectedText())
                 this->moveCaret(Mc::clamp(Mc::min(this->iSelectStart, this->iSelectEnd), 0, length), false);
             else
@@ -435,7 +359,9 @@ void CBaseUITextbox::onKeyDown(KeyboardEvent &e) {
 
         case KEY_RIGHT:
             if(control)
-                this->moveCaret(this->is_password ? length : wordJump(this->text, this->caretPosition, true), shift);
+                this->moveCaret(
+                    this->is_password ? length : (int)UniString::word_jump(this->text, this->caretPosition, true),
+                    shift);
             else if(!shift && this->hasSelectedText())
                 this->moveCaret(Mc::clamp(Mc::max(this->iSelectStart, this->iSelectEnd), 0, length), false);
             else
@@ -755,8 +681,8 @@ void CBaseUITextbox::onMouseDownInside(MouseButtonFlags buttons) {
         const int hit = this->hitTestCaret(visibleText, mouseX);
         if(flags::has<MouseButtonFlags::MF_LEFT>(buttons)) {
             // begin a fresh selection: at the click point, the word under it on a double click, everything on a triple
-            // click (a password has no words to show); captured moves extend it
-            const int clicks = Mc::min<int>(CBaseUIDispatch::getClicks(), 3);
+            // click (a password has no words to show), then around again; captured moves extend it
+            const int clicks = (CBaseUIDispatch::getClicks() - 1) % 3 + 1;
             this->iSelectClicks = this->is_password && clicks == 2 ? 3 : clicks;
             if(this->iSelectClicks == 3) {
                 this->selectAll();

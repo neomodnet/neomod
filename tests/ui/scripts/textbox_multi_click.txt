@@ -1,4 +1,5 @@
-# a double click in a textbox selects the word under it and a triple click all of it. a word is a run of one kind of
+# a double click in a textbox selects the word under it and a triple click all of it, then the presses go around again
+# (a fourth is a single click, a fifth a double click). a word is a run of one kind of
 # character: letters (with a '.' or an apostrophe between two of them), punctuation, spaces, or one Japanese script.
 # a drag after a double click extends the selection by words, from the word it began on. both texts fit the prompt's
 # input (440,360,400,40) without scrolling; the glyphs' x ranges are noted where they're clicked
@@ -104,6 +105,23 @@ sendkey C
 sendkey 224 up
 @wait 2
 ui_assert clipboard Don't (TV) 1.5
+mouse_down left 4
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 5
+@wait 2
+mouse_up
+@wait 2
+sendkey 224 down
+sendkey C
+sendkey 224 up
+@wait 2
+ui_assert clipboard TV
+mouse_down left 6
+@wait 2
+mouse_up
+@wait 2
 sendtext 残酷な天使のテーゼ
 @wait 3
 ui_assert text prompt_input 残酷な天使のテーゼ

@@ -6,6 +6,7 @@
 
 #include <string_view>
 #include <string>
+#include <utility>
 
 namespace UniString {
 // in ill-formed text, lone trail bytes (UTF-8) and lone low surrogates (UTF-16) aren't counted
@@ -106,6 +107,13 @@ class u16codepoint_view {
 
 // byte offset past the end of the codepoint at `pos`, as the iteration splits the text
 [[nodiscard]] uSz next(std::string_view sv, uSz pos) noexcept;
+
+// words are runs of spaces, of punctuation or of letters of one script (a '.' or an apostrophe between two letters is
+// one of them: "1.5", "don't"). this is the word around the codepoint at byte `pos`, as byte offsets [start, end)
+[[nodiscard]] std::pair<uSz, uSz> word_at(std::string_view text, uSz pos) noexcept;
+
+// where a word jump from `pos` goes: back to the start of the word before it, forward to the start of the next one
+[[nodiscard]] uSz word_jump(std::string_view text, uSz pos, bool forward) noexcept;
 
 // the length is decided by branches on the lead byte, so the next position is predicted instead of waiting for the load.
 // no [[likely]] for ASCII: it moves the other forms out of the loop this ends up in, two more jumps per character

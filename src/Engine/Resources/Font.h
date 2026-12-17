@@ -72,6 +72,9 @@ class McFont final : public Resource {
     // return the byte offset of the codepoint boundary in "text" nearest to x (pixels from the start of the text), i.e.
     // where a caret goes for a pointer at x: the boundary after a glyph is taken once x is past that glyph's midpoint
     [[nodiscard]] uSz hitTest(std::string_view text, float x) const;
+    // return the byte offset of the codepoint whose glyph is under x (left of the text: the first one, right of it: the
+    // last one), i.e. the character a press at x points at
+    [[nodiscard]] uSz hitTestGlyph(std::string_view text, float x) const;
 
     // return a representation of "text" which fits within max_width, possibly truncated with ... appended
     [[nodiscard]] std::string ellipsize(std::string text, f64 max_width) const;

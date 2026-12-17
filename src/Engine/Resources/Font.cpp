@@ -291,6 +291,7 @@ struct McFontImpl final {
     // Public util
     [[nodiscard]] std::vector<std::string> wrap(std::string_view text, f64 max_width) const;
     [[nodiscard]] uSz hitTest(std::string_view text, float x) const;
+    [[nodiscard]] uSz hitTestGlyph(std::string_view text, float x) const;
     [[nodiscard]] std::string ellipsize(std::string text, f64 max_width) const;
 
    private:
@@ -399,6 +400,7 @@ std::vector<std::string> McFont::wrap(std::string_view text, f64 max_width) cons
     return pImpl->wrap(text, max_width);
 }
 uSz McFont::hitTest(std::string_view text, float x) const { return pImpl->hitTest(text, x); }
+uSz McFont::hitTestGlyph(std::string_view text, float x) const { return pImpl->hitTestGlyph(text, x); }
 std::string McFont::ellipsize(std::string text, f64 max_width) const {
     return pImpl->ellipsize(std::move(text), max_width);
 }
@@ -745,7 +747,8 @@ std::vector<std::string> McFontImpl::wrap(std::string_view text, f64 max_width) 
                 word.clear();
                 word_width = 0.0;
             } else if(line_width + word_width + char_width > max_width) {
-                // Wrap word on new line
+                // Wrap word on new line, without the space before it
+                if(lines[line].ends_with(' ')) lines[line].pop_back();
                 lines.emplace_back();
                 line++;
                 line_width = 0.0;
@@ -773,6 +776,19 @@ uSz McFontImpl::hitTest(std::string_view text, float x) const {
         width += glyphWidth;
     }
     return text.length();
+}
+
+uSz McFontImpl::hitTestGlyph(std::string_view text, float x) const {
+    float right = 0.f;  // of the current glyph
+    uSz glyph = 0;
+    const auto codepoints = UniString::codepoints(text);
+    const auto begin = codepoints.begin();
+    for(auto it = begin; it != codepoints.end(); ++it) {
+        glyph = static_cast<uSz>(it.pos - begin.pos);
+        right += getGlyphWidth(*it);
+        if(x < right) break;
+    }
+    return glyph;
 }
 
 std::string McFontImpl::ellipsize(std::string text, f64 max_width) const {

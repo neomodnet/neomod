@@ -1,0 +1,271 @@
+# a double click in the console window's log selects the word under it and a triple click its line, the whole log
+# entry across the rows it wraps to. a drag after either extends the selection by words or lines, from the one it began
+# on. a press past the end of a row is on its last word, not on the space the wrap dropped. presses in a row only count
+# on one line: a triple click whose last press moved to the next line places the caret there. the presses cycle: a fourth
+# one in place is a single click again. every check echoes its four
+# lines first (an assertion logs lines too), so that at 1280x720 they sit at the bottom of the log: y 456 (alpha), 468
+# (beta), 480 (gamma), 492 and 504 (the long entry, wrapped after "stop at"), text from x 270. the words pressed on:
+# "alpha" 271-295, "beta" 271-291, "gamma" 271-303, "don't" 931-953, "at" 982-990 (the end of the first long row),
+# "1.5" 272-285 (a '.' between two digits belongs to them), "lines" 290-309, x 266 is left of the text. assertion-only:
+# the trace would log into the very log being selected.
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 20
+console_style 1
+sendkey Left Shift down
+sendkey F1
+sendkey Left Shift up
+@wait 30
+ui_assert visible consolewindow 1
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 280 468
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard beta
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 280 504
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard 1.5
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 940 492
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard don't
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 996 492
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard at
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 300 504
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 3
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 280 468
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_to 280 480
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard beta two\ngamma
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 280 480
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_to 280 456
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard alpha one\nbeta two\ngamma
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 280 456
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 3
+@wait 2
+mouse_to 280 468
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard alpha one\nbeta two
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 280 468
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_up
+@wait 2
+mouse_to 266 480
+@wait 2
+mouse_down left 3
+@wait 2
+mouse_to 266 492
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard gamma three\n
+echo alpha one
+echo beta two
+echo gamma three
+echo the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, the quick brown fox jumps over the lazy dog, don't stop at 1.5 lines of text
+@flush_log
+@wait 5
+mouse_to 266 480
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 2
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 3
+@wait 2
+mouse_up
+@wait 2
+mouse_down left 4
+@wait 2
+mouse_to 266 492
+@wait 2
+mouse_up
+@wait 2
+sendkey Left Ctrl down
+sendkey C
+sendkey Left Ctrl up
+@wait 2
+ui_assert clipboard gamma three\n
+sendkey Escape
+@wait 30
+ui_assert visible consolewindow 0
+@wait 2
+exit

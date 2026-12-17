@@ -401,6 +401,7 @@ void AboutScreen::buildChangelog() {
         R"(- Added direct mouse reading for raw input on macOS (Input Monitoring), so high polling rate mice don't lose motion)",
         R"(- Added a performance tester for tearing, frame pacing and input latency (Options > Miscellaneous > Testing))",
         R"(- Added an unsubmittable notification for changing mods mid-play)",
+        R"(- Added double/triple-click select to the chat and console)",
         R"(- Fixed osu!stable collections showing maps of other gamemodes as missing)",
         R"(- Fixed skins with new-style spinners drawing as old-style)",
         R"(- Fixed unreadable song browser and input overlay text in skins that use the default skin buttons/keys)",

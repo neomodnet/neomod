@@ -2,7 +2,8 @@
 # which builds the settings-search sSearchString AND consumes (unlike the songbrowser, which
 # does NOT consume chars). same Escape discrimination: a non-empty search Escape clears it +
 # STAYS open; a second Escape on the empty search runs onBack and closes. the first Escape
-# leaving options OPEN proves the chars landed in the search.
+# leaving options OPEN proves the chars landed in the search. Backspace takes the last character
+# off, Ctrl+Backspace the word before the end (with the spaces after it), with a textbox's words.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1
@@ -17,8 +18,26 @@ sendkey O
 sendkey Left Ctrl up
 @wait 30
 ui_assert visible optionsoverlay 1
-sendtext abc
+sendtext foo-bar  baz
 @wait 3
+ui_assert text options_search foo-bar  baz
+sendkey Backspace
+@wait 2
+ui_assert text options_search foo-bar  ba
+sendkey Left Ctrl down
+sendkey Backspace
+sendkey Left Ctrl up
+@wait 2
+sendkey Left Ctrl down
+sendkey Backspace
+sendkey Left Ctrl up
+@wait 2
+ui_assert text options_search foo-
+sendkey Left Ctrl down
+sendkey Backspace
+sendkey Left Ctrl up
+@wait 2
+ui_assert text options_search foo
 sendkey Escape
 @wait 3
 ui_assert visible optionsoverlay 1

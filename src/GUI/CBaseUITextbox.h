@@ -130,7 +130,7 @@ class CBaseUITextbox : public CBaseUIElement, public TextInputClient {
     [[nodiscard]] DrawnText getDrawnText();
 
     [[nodiscard]] int hitTestCaret(std::string_view vt, int mx) const;
-    // the word under the cursor as byte offsets [start, end): a run of spaces, punctuation or letters of one script
+    // the word under the cursor as byte offsets [start, end), see UniString::word_at()
     [[nodiscard]] std::pair<int, int> hitTestWord(std::string_view vt, int mx) const;
 
     // puts the caret at a byte position of the text; `select` extends the selection to there (starting one at the caret)
