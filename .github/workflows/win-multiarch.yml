@@ -33,7 +33,7 @@ env:
     /tmp/.ccache
     build-out/.ltocache-gcc
     build-out/.ltocache-clang
-  LLVM_MINGW_VERSION: 20261020
+  LLVM_MINGW_VERSION: 20261215
 
 jobs:
   build:
