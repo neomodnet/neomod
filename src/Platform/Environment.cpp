@@ -40,12 +40,8 @@
 #include "NullGraphics.h"
 #endif
 
-#ifdef MCENGINE_FEATURE_OPENGL
+#if defined(MCENGINE_FEATURE_OPENGL) || defined(MCENGINE_FEATURE_GLES32)
 #include "OpenGLInterface.h"
-#endif
-
-#ifdef MCENGINE_FEATURE_GLES32
-#include "OpenGLES32Interface.h"
 #endif
 
 #include <cmath>
@@ -297,11 +293,8 @@ Graphics *Environment::createRenderer() {
             return new SDLGPUInterface(m_window);
         else {
 #endif
-#ifdef MCENGINE_FEATURE_OPENGL
+#if defined(MCENGINE_FEATURE_OPENGL) || defined(MCENGINE_FEATURE_GLES32)
             return new OpenGLInterface(m_window);
-#endif
-#ifdef MCENGINE_FEATURE_GLES32
-            return new OpenGLES32Interface(m_window);
 #endif
 
 #ifdef MCENGINE_FEATURE_SDLGPU

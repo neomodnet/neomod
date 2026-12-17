@@ -13,7 +13,7 @@
 #ifdef MCENGINE_FEATURE_DIRECTX11
 
 #include "BaseEnvironment.h"
-#include "ModernGraphicsShared.h"
+#include "Graphics.h"
 #include "Color.h"
 #include "types.h"
 
@@ -53,7 +53,7 @@ using D3D11CreateDevice_t = HRESULT D3D11_CALL(IDXGIAdapter *, D3D_DRIVER_TYPE, 
                                                const D3D_FEATURE_LEVEL *, UINT, UINT, ID3D11Device **,
                                                D3D_FEATURE_LEVEL *, ID3D11DeviceContext **);
 
-class DirectX11Interface final : public ModernGraphicsShared {
+class DirectX11Interface final : public Graphics {
     NOCOPY_NOMOVE(DirectX11Interface)
    public:
     struct SimpleVertex {
@@ -78,16 +78,11 @@ class DirectX11Interface final : public ModernGraphicsShared {
     void setColor(Color color) override;
     void setAlpha(float alpha) override;
 
-    // 2d primitive drawing (implemented in ModernGraphicsShared)
+    // 2d primitive drawing (implemented in Graphics)
     void drawPixel(int x, int y) override;  // TODO: add shared implementation
 
     // 3d type drawing
     void drawVAO(VertexArrayObject *vao) override;
-
-    // viewport modification
-    void pushViewport() override;
-    void setViewport(int x, int y, int width, int height) override;
-    void popViewport() override;
 
     // TODO (?): unused currently
     [[deprecated("not implemented")]] void pushStencil() override { ; }
@@ -103,7 +98,6 @@ class DirectX11Interface final : public ModernGraphicsShared {
     void setDepthBuffer(bool enabled) override;
     void setCulling(bool culling) override;
     void setColorWriting(bool r, bool g, bool b, bool a) final;
-    void setColorInversion(bool enabled) final;
     void setAntialiasing(bool aa) override;
     void setWireframe(bool enabled) override;
 
@@ -141,7 +135,7 @@ class DirectX11Interface final : public ModernGraphicsShared {
     inline IDXGISwapChain1 *getSwapChain() const { return this->swapChain; }
     inline DirectX11Shader *getShaderGeneric() const { return this->shaderTexturedGeneric; }
     inline DirectX11Shader *getActiveShader() const { return this->activeShader; }
-    void setTexturing(bool enabled, bool force = false) override;
+    void setTexturing(bool enabled);
 
     // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
     // numBlocks. what getBlockIndexBuffer() takes, NO_BLOCK_INDICES if it couldn't be created
@@ -156,6 +150,8 @@ class DirectX11Interface final : public ModernGraphicsShared {
 
     // 2d clipping
     void setClipRect(const McRect &clipRect) override;
+    [[nodiscard]] std::array<int, 4> getViewport() const override;
+    void setViewport(int x, int y, int width, int height) override;
 
     void onTransformUpdate() final;
     std::vector<u8> getScreenshot(bool withAlpha) override;
@@ -176,7 +172,7 @@ class DirectX11Interface final : public ModernGraphicsShared {
     // batched vertex upload and drawing
     void uploadAndDrawVertexBatch(D3D_PRIMITIVE_TOPOLOGY topology);
 
-    // default shader uniform state (misc = texturing/inversion/colorless flags, col = m_color, lazily synced)
+    // default shader uniform state (misc = texturing/colorless flags, col = m_color, lazily synced)
     void updateMiscUniform();
     void setDrawColorless(bool colorless);
     void syncColUniform();
@@ -301,7 +297,6 @@ class DirectX11Interface final : public ModernGraphicsShared {
     // persistent vars
     DirectX11Shader *activeShader{nullptr};
     bool bVSync{false};
-    bool bColorInversion{false};
     bool bTexturingEnabled{false};
     bool bDrawColorless{false};
     bool bColUniformDirty{true};

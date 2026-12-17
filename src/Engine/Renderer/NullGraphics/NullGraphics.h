@@ -40,11 +40,6 @@ class NullGraphics : public Graphics {
     // 3d type drawing
     void drawVAO(VertexArrayObject *vao) override;
 
-    // viewport
-    void pushViewport() override;
-    void setViewport(int x, int y, int width, int height) override;
-    void popViewport() override;
-
     // stencil buffer
     void pushStencil() override;
     void fillStencil(bool inside) override;
@@ -56,7 +51,6 @@ class NullGraphics : public Graphics {
     void setAlphaTestFunc(DrawCompareFunc alphaFunc, float ref) override;
     void setDepthBuffer(bool enabled) override;
     void setColorWriting(bool r, bool g, bool b, bool a) override;
-    void setColorInversion(bool enabled) override;
     void setCulling(bool enabled) override;
     void setVSync(bool enabled) override;
     void setAntialiasing(bool enabled) override;
@@ -86,9 +80,10 @@ class NullGraphics : public Graphics {
                                                bool keepInSystemMemory) override;
 
    protected:
-
     // 2d clipping
     void setClipRect(const McRect &clipRect) override;
+    [[nodiscard]] std::array<int, 4> getViewport() const override;
+    void setViewport(int x, int y, int width, int height) override;
 
     [[nodiscard]] vec2 getSmoothClipMin(const McRect &clipRect) const override;
     void onTransformUpdate() override;

@@ -113,7 +113,7 @@ struct DirectX11Interface::OcclusionListener {
 };
 
 DirectX11Interface::DirectX11Interface(HWND hwnd)
-    : ModernGraphicsShared(),
+    : Graphics(),
       hwnd(hwnd),
       // maybe TODO: allow runtime switching between exclusive/flip presentation
       // requires recreating swapchain (complex!)
@@ -321,16 +321,8 @@ void DirectX11Interface::beginScene() {
     if(this->frameBuffer && this->bFlipping)
         this->deviceContext->OMSetRenderTargets(1, &this->frameBuffer, this->frameBufferDepthStencilView);
 
-    Matrix4 defaultProjectionMatrix =
-        Camera::buildMatrixOrtho2DDXLH(0, this->vResolution.x, this->vResolution.y, 0, -1.0f, 1.0f);
-
-    // push main transforms
-    pushTransform();
-    setProjectionMatrix(defaultProjectionMatrix);
-    translate(cv::r_globaloffset_x.getFloat(), cv::r_globaloffset_y.getFloat());
-
-    // and apply them
-    this->updateTransform();
+    this->beginSceneTransform(
+        Camera::buildMatrixOrtho2DDXLH(0, this->vResolution.x, this->vResolution.y, 0, -1.0f, 1.0f));
 
     // clear
     static constexpr std::array<float, 4> clearColor{};
@@ -378,7 +370,7 @@ void DirectX11Interface::endScene() {
         return;
     }
 
-    this->popTransform();
+    this->endSceneTransform();
     this->processPendingScreenshot();
 
     const UINT presentFlags = ((!this->bFlipping || this->bVSync) ? 0 : DXGI_PRESENT_ALLOW_TEARING);
@@ -390,7 +382,6 @@ void DirectX11Interface::endScene() {
         debugLog("WARNING: Present( {}, {:#x} ) gave HRESULT: {:#x}", this->bVSync, presentFlags,
                  static_cast<uint32_t>(MAKE_DXGI_HRESULT(swapHR)));
     }
-    this->checkStackLeaks();
 #endif
 
     // aka checkErrors()
@@ -459,7 +450,7 @@ void DirectX11Interface::setAlpha(float alpha) {
     this->setColor(newColor);
 }
 
-// TODO: move to ModernGraphicsShared
+// TODO: move to Graphics
 void DirectX11Interface::drawPixel(int x, int y) {
     this->updateTransform();
 
@@ -522,7 +513,7 @@ void DirectX11Interface::drawVAO(VertexArrayObject *vao) {
     static std::vector<vec3> convVertices;
     static std::vector<vec2> convTexcoords;
     static std::vector<Color> convColors;
-    const DrawPrimitive primitive = ModernGraphicsShared::convertToTriangles(
+    const DrawPrimitive primitive = VertexArrayObject::convertToTriangles(
         vao->getPrimitive(), vertices, texcoords, vcolors, convVertices, convTexcoords, convColors);
     const bool converted = primitive != vao->getPrimitive();
 
@@ -586,13 +577,12 @@ void DirectX11Interface::setClipping(bool enabled) {
     this->deviceContext->RSSetState(this->rasterizerState);
 }
 
-void DirectX11Interface::pushViewport() {
+std::array<int, 4> DirectX11Interface::getViewport() const {
     D3D11_VIEWPORT vp;
     UINT numViewports = 1;
     this->deviceContext->RSGetViewports(&numViewports, &vp);
 
-    m_data->viewportStack.push_back({(int)vp.TopLeftX, (int)vp.TopLeftY, (int)vp.Width, (int)vp.Height});
-    m_data->resolutionStack.push_back(this->vResolution);
+    return {(int)vp.TopLeftX, (int)vp.TopLeftY, (int)vp.Width, (int)vp.Height};
 }
 
 void DirectX11Interface::setViewport(int x, int y, int width, int height) {
@@ -608,29 +598,6 @@ void DirectX11Interface::setViewport(int x, int y, int width, int height) {
     };
 
     this->deviceContext->RSSetViewports(1, &viewport);
-}
-
-void DirectX11Interface::popViewport() {
-    if(m_data->viewportStack.empty() || m_data->resolutionStack.empty()) {
-        debugLog("WARNING: viewport stack underflow!");
-        return;
-    }
-
-    this->vResolution = m_data->resolutionStack.back();
-    m_data->resolutionStack.pop_back();
-
-    const auto &vp = m_data->viewportStack.back();
-    D3D11_VIEWPORT viewport{
-        .TopLeftX = (float)vp[0],
-        .TopLeftY = (float)vp[1],
-        .Width = (float)vp[2],
-        .Height = (float)vp[3],
-        .MinDepth = 0.0f,
-        .MaxDepth = 1.0f,
-    };
-
-    this->deviceContext->RSSetViewports(1, &viewport);
-    m_data->viewportStack.pop_back();
 }
 
 void DirectX11Interface::setAlphaTesting(bool /*enabled*/) {
@@ -729,13 +696,6 @@ void DirectX11Interface::setCulling(bool culling) {
 }
 
 void DirectX11Interface::setColorWriting(bool /*r*/, bool /*g*/, bool /*b*/, bool /*a*/) {}
-
-void DirectX11Interface::setColorInversion(bool enabled) {
-    if(this->bColorInversion == enabled) return;
-
-    this->bColorInversion = enabled;
-    this->setTexturing(this->bTexturingEnabled, true /* force */);  // re-apply with new inversion state
-}
 
 void DirectX11Interface::setAntialiasing(bool aa) {
     this->rasterizerState->Release();
@@ -976,17 +936,17 @@ void DirectX11Interface::onRestored() {
     this->onResolutionChange(this->vResolution);
 }
 
-void DirectX11Interface::setTexturing(bool enabled, bool force) {
+void DirectX11Interface::setTexturing(bool enabled) {
     // debugLog("setTexturing: {}", enabled);
-    if(!force && enabled == this->bTexturingEnabled) return;
+    if(enabled == this->bTexturingEnabled) return;
 
     this->bTexturingEnabled = enabled;
     this->updateMiscUniform();
 }
 
 void DirectX11Interface::updateMiscUniform() {
-    this->shaderTexturedGeneric->setUniform4f("misc", this->bTexturingEnabled ? 1.f : 0.f,
-                                              this->bColorInversion ? 1.f : 0.f, this->bDrawColorless ? 1.f : 0.f, 0.f);
+    this->shaderTexturedGeneric->setUniform4f("misc", this->bTexturingEnabled ? 1.f : 0.f, 0.f,
+                                              this->bDrawColorless ? 1.f : 0.f, 0.f);
 }
 
 void DirectX11Interface::setDrawColorless(bool colorless) {

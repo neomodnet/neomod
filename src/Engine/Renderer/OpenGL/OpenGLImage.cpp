@@ -16,7 +16,7 @@
 
 #include "OpenGLHeaders.h"
 #include "OpenGLStateCache.h"
-#include "SDLGLInterface.h"
+#include "OpenGLInterface.h"
 
 OpenGLImage::~OpenGLImage() {
     this->destroy();
@@ -52,11 +52,6 @@ void OpenGLImage::init() {
     // create texture object
     const bool glTextureWasEmpty = this->GLTexture == 0;
     if(glTextureWasEmpty) {
-        // FFP compatibility (part 1)
-        if constexpr(Env::cfg(REND::GL)) {
-            glEnable(GL_TEXTURE_2D);
-        }
-
         // create texture and bind
         glGenTextures(1, &this->GLTexture);
         glBindTexture(GL_TEXTURE_2D, this->GLTexture);
@@ -180,7 +175,7 @@ void OpenGLImage::destroy() {
 }
 
 void OpenGLImage::deleteGL() {
-#ifdef MCENGINE_FEATURE_GLES32
+#ifdef MCENGINE_PLATFORM_WASM
     constexpr bool hasGLFuncs = true;
 #else
     const bool hasGLFuncs = glDeleteTextures != nullptr && glIsTexture != nullptr;
@@ -202,35 +197,16 @@ void OpenGLImage::bind(unsigned int textureUnit) const {
 
     this->iTextureUnitBackup = textureUnit;
 
-    // switch texture units before enabling+binding
-    glActiveTexture(GL_TEXTURE0 + textureUnit);
-
-    // set texture (entirely transparent images were never uploaded, bind the shared transparent texture in their place)
-    glBindTexture(GL_TEXTURE_2D, this->bLoadedImageEntirelyTransparent
-                                     ? static_cast<SDLGLInterface *>(g)->getTransparentTexture()
-                                     : this->GLTexture);
-
-    // the other units only feed shaders: everything else binds, uploads and toggles GL_TEXTURE_2D on unit 0
-    if(textureUnit != 0) {
-        glActiveTexture(GL_TEXTURE0);
-        return;
-    }
-
-    // FFP compatibility (part 2)
-    if constexpr(Env::cfg(REND::GL)) {
-        glEnable(GL_TEXTURE_2D);
-    }
+    // entirely transparent images were never uploaded, bind the shared transparent texture in their place
+    GLStateCache::bindTexture(textureUnit, this->bLoadedImageEntirelyTransparent
+                                               ? static_cast<OpenGLInterface *>(g)->getTransparentTexture()
+                                               : this->GLTexture);
 }
 
 void OpenGLImage::unbind() const {
     if(!this->isReady() || !cv::r_gl_image_unbind.getBool()) return;
 
-    // restore texture unit (just in case) and set to no texture
-    glActiveTexture(GL_TEXTURE0 + this->iTextureUnitBackup);
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    // restore default texture unit
-    if(this->iTextureUnitBackup != 0) glActiveTexture(GL_TEXTURE0);
+    GLStateCache::bindTexture(this->iTextureUnitBackup, 0);
 }
 
 void OpenGLImage::setFilterMode(TextureFilterMode filterMode) {

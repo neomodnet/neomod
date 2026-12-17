@@ -178,7 +178,6 @@ void SDLGPUImage::bind(unsigned int textureUnit) const {
 
     m_gpu->setBoundTexture(textureUnit, m_texture);
     m_gpu->setBoundSampler(textureUnit, m_sampler);
-    m_gpu->setTexturing(true);
 }
 
 void SDLGPUImage::unbind() const {

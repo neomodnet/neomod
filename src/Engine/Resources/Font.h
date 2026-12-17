@@ -19,8 +19,6 @@
 #include <string>
 
 class Graphics;
-class OpenGLInterface;
-class ModernGraphicsShared;
 class NullGraphics;
 struct TextFX;
 
@@ -29,8 +27,6 @@ class McFont final : public Resource {
     NOCOPY_NOMOVE(McFont)
    private:
     friend Graphics;
-    friend OpenGLInterface;
-    friend ModernGraphicsShared;
     friend NullGraphics;
     void drawString(std::string_view text, std::optional<TextFX> effects);
 

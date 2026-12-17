@@ -177,7 +177,6 @@ void SDLGPURenderTarget::bind(unsigned int textureUnit) {
 
     m_gpu->setBoundTexture(textureUnit, m_colorTexture);
     m_gpu->setBoundSampler(textureUnit, m_sampler);
-    m_gpu->setTexturing(true);
 }
 
 void SDLGPURenderTarget::unbind() {

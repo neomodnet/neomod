@@ -15,7 +15,6 @@
 #include "Algorithms.h"
 
 #include "DirectX11Interface.h"
-#include "ModernGraphicsShared.h"
 
 #include <span>
 #include <vector>
@@ -30,63 +29,36 @@ void DirectX11VertexArrayObject::init() {
     auto* device = static_cast<DirectX11Interface*>(g)->getDevice();
     auto* context = static_cast<DirectX11Interface*>(g)->getDeviceContext();
 
+    // push setVertex()/setColor() changes of a baked vao to the gpu (only a vao kept in system memory has any)
     if(this->isReady()) {
-        const D3D11_USAGE usage = (D3D11_USAGE)usageToDirectX(this->usage);
+        const auto numConverted = (u32)this->convertedVertices.size();
+        std::vector<u32> dirty;
+        if(numConverted > 0) this->takeConvertedUpdates(numConverted, dirty);
 
-        // TODO: somehow merge this with the partialUpdateColorIndices, annoying
-        // TODO: also support converted meshes, extremely annoying. currently this will crash for converted meshes!
-
-        // update vertex buffer
-
-        if(this->partialUpdateVertexIndices.size() > 0) {
-            for(size_t i = 0; i < this->partialUpdateVertexIndices.size(); i++) {
-                const int offsetIndex = this->partialUpdateVertexIndices[i];
-
-                this->convertedVertices[offsetIndex].pos = this->vertices[offsetIndex];
-
-                // group by continuous chunks to reduce calls
-                int numContinuousIndices = 1;
-                while((i + 1) < this->partialUpdateVertexIndices.size()) {
-                    if((this->partialUpdateVertexIndices[i + 1] - this->partialUpdateVertexIndices[i]) == 1) {
-                        numContinuousIndices++;
-                        i++;
-
-                        this->convertedVertices[this->partialUpdateVertexIndices[i]].pos =
-                            this->vertices[this->partialUpdateVertexIndices[i]];
-                    } else
-                        break;
-                }
-
-                if(usage == D3D11_USAGE_DEFAULT) {
-                    D3D11_BOX box;
-                    {
-                        box.left = sizeof(DirectX11Interface::SimpleVertex) * offsetIndex;
-                        box.right = box.left + (sizeof(DirectX11Interface::SimpleVertex) * numContinuousIndices);
-                        box.top = 0;
-                        box.bottom = 1;
-                        box.front = 0;
-                        box.back = 1;
-                    }
-                    context->UpdateSubresource(this->vertexBuffer, 0, &box, &this->convertedVertices[offsetIndex], 0,
-                                               0);
-                } else if(usage == D3D11_USAGE_DYNAMIC) {
-                    D3D11_MAPPED_SUBRESOURCE mappedResource{};
-                    if(SUCCEEDED(context->Map(this->vertexBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mappedResource))) {
-                        memcpy(mappedResource.pData, &this->convertedVertices[0],
-                               sizeof(DirectX11Interface::SimpleVertex) * this->convertedVertices.size());
-                        context->Unmap(this->vertexBuffer, 0);
-                    }
-                }
-            }
-            this->partialUpdateVertexIndices.clear();
-            this->partialUpdateColorIndices.clear();
+        const size_t maxColorIndex = this->colors.empty() ? 0 : this->colors.size() - 1;
+        for(const u32 index : dirty) {
+            const u32 srcIndex = VertexArrayObject::convertedSource(this->primitive, index);
+            if(srcIndex < this->vertices.size()) this->convertedVertices[index].pos = this->vertices[srcIndex];
+            if(!this->colors.empty())
+                this->convertedVertices[index].col = this->colors[Mc::min<size_t>(srcIndex, maxColorIndex)];
         }
 
-        // TODO: update color buffer
+        // one upload per run of consecutive vertices
+        constexpr UINT stride = sizeof(DirectX11Interface::SimpleVertex);
+        for(size_t first = 0, last = 0; first < dirty.size(); first = ++last) {
+            while(last + 1 < dirty.size() && dirty[last + 1] == dirty[last] + 1) last++;
+            const D3D11_BOX box{.left = stride * dirty[first],
+                                .top = 0,
+                                .front = 0,
+                                .right = stride * (dirty[last] + 1),
+                                .bottom = 1,
+                                .back = 1};
+            context->UpdateSubresource(this->vertexBuffer, 0, &box, &this->convertedVertices[dirty[first]], 0, 0);
+        }
+        return;
     }
 
-    if(this->vertexBuffer != nullptr && (!this->bKeepInSystemMemory || this->isReady()))
-        return;  // only fully load if we are not already loaded
+    if(this->vertexBuffer != nullptr && !this->bKeepInSystemMemory) return;  // only fully load if not loaded yet
 
     // TODO: optimize this piece of shit
 
@@ -94,7 +66,7 @@ void DirectX11VertexArrayObject::init() {
         std::vector<vec3> convVertices;
         std::vector<vec2> convTexcoords;
         std::vector<Color> convColors;
-        this->convertedPrimitive = ModernGraphicsShared::convertToTriangles(
+        this->convertedPrimitive = VertexArrayObject::convertToTriangles(
             this->primitive, this->vertices, this->texcoords, this->colors, convVertices, convTexcoords, convColors);
         const bool converted = this->convertedPrimitive != this->primitive;
 
@@ -104,9 +76,6 @@ void DirectX11VertexArrayObject::init() {
 
         // build directx vertices
         this->convertedVertices.resize(finalVertices.size());
-
-        this->iNumVertices =
-            this->convertedVertices.size();  // NOTE: overwrite this->iNumVertices for potential conversions
 
         const bool hasColors = !finalColors.empty();
         const size_t maxColorIndex = hasColors ? finalColors.size() - 1 : 0;
@@ -122,8 +91,9 @@ void DirectX11VertexArrayObject::init() {
         }
     }
 
-    // create buffer
-    const D3D11_USAGE usage = (D3D11_USAGE)usageToDirectX(this->usage);
+    // create buffer. a vao kept in system memory can take setVertex()/setColor() changes, which an immutable one can't
+    const D3D11_USAGE usage =
+        this->bKeepInSystemMemory ? D3D11_USAGE_DEFAULT : (D3D11_USAGE)usageToDirectX(this->usage);
     D3D11_BUFFER_DESC bufferDesc{};
     {
         bufferDesc.Usage = usage;
@@ -179,9 +149,6 @@ void DirectX11VertexArrayObject::init() {
     // free memory
     if(!this->bKeepInSystemMemory) {
         this->clear();
-        // clear() re-derives iNumVertices from the unconverted source vertices; restore the converted count
-        // so draw()'s range math matches the GPU buffer (fans/quads are baked as triangle lists)
-        this->iNumVertices = this->convertedVertices.size();
         this->convertedVertices.clear();
         this->convertedVertices.shrink_to_fit();
     }
@@ -209,7 +176,7 @@ void DirectX11VertexArrayObject::draw() {
         return;
     }
 
-    const auto [start, end] = this->getDrawRange();
+    const auto [start, end] = VertexArrayObject::convertedRange(this->primitive, this->getDrawRange());
 
     if(start >= end) return;
 

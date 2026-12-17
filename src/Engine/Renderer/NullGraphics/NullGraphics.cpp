@@ -50,13 +50,14 @@ void NullGraphics::drawString(McFont *font, std::string_view text, std::optional
 void NullGraphics::drawVAO(VertexArrayObject * /*vao*/) {}
 
 // 2d clipping
-void NullGraphics::setClipRect(const McRect &/*clipRect*/) {}
+void NullGraphics::setClipRect(const McRect & /*clipRect*/) {}
 vec2 NullGraphics::getSmoothClipMin(const McRect &clipRect) const { return clipRect.getPos(); }
 
 // viewport
-void NullGraphics::pushViewport() {}
 void NullGraphics::setViewport(int /*x*/, int /*y*/, int /*width*/, int /*height*/) {}
-void NullGraphics::popViewport() {}
+std::array<int, 4> NullGraphics::getViewport() const {
+    return {0, 0, (int)this->getResolution().x, (int)this->getResolution().y};
+}
 
 // stencil buffer
 void NullGraphics::pushStencil() {}
@@ -69,7 +70,6 @@ void NullGraphics::setAlphaTesting(bool /*enabled*/) {}
 void NullGraphics::setAlphaTestFunc(DrawCompareFunc /*alphaFunc*/, float /*ref*/) {}
 void NullGraphics::setDepthBuffer(bool /*enabled*/) {}
 void NullGraphics::setColorWriting(bool /*r*/, bool /*g*/, bool /*b*/, bool /*a*/) {}
-void NullGraphics::setColorInversion(bool /*enabled*/) {}
 void NullGraphics::setCulling(bool /*enabled*/) {}
 void NullGraphics::setVSync(bool /*enabled*/) {}
 void NullGraphics::setAntialiasing(bool /*enabled*/) {}

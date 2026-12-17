@@ -3,9 +3,9 @@
 #ifndef OPENGLSHADER_H
 #define OPENGLSHADER_H
 
-#include "config.h"
+#include "BaseEnvironment.h"
 
-#ifdef MCENGINE_FEATURE_OPENGL
+#if defined(MCENGINE_FEATURE_OPENGL) || defined(MCENGINE_FEATURE_GLES32)
 
 #include "Shader.h"
 
@@ -22,6 +22,8 @@ class OpenGLShader final : public Shader {
     void enable() override;
     void disable() override;
 
+    [[nodiscard]] inline unsigned int getProgram() const { return this->iProgram; }
+
    protected:
     void init() override;
     void initAsync() override;
@@ -31,22 +33,20 @@ class OpenGLShader final : public Shader {
 
    private:
     bool compile(std::string_view vertexShader, std::string_view fragmentShader);
-    int createShaderFromString(std::string_view shaderSource, int shaderType);
-
-    int getAttribLocation(std::string_view name);
-    int getAndCacheUniformLocation(std::string_view name);
+    unsigned int createShaderFromString(std::string_view shaderSource, unsigned int shaderType);
 
     std::string_view sVsh;
     std::string_view sFsh;
 
-    unsigned int iVertexShader;
-    unsigned int iFragmentShader;
-    unsigned int iProgram;
+    unsigned int iVertexShader{0};
+    unsigned int iFragmentShader{0};
+    unsigned int iProgram{0};
 
-    unsigned int iProgramBackup;
-    OpenGLShader *activeShaderBackup{nullptr};
+    // the shader that was active before enable(), which disable() binds again
+    OpenGLShader *prevShader{nullptr};
 
-    Hash::unstable_stringmap<int> uniformLocationCache;
+    // every active uniform, by the name the engine sets it with
+    Hash::unstable_stringmap<int> uniformLocations;
 };
 
 #endif

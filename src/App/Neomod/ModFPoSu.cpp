@@ -28,6 +28,7 @@
 #include "UniString.h"
 #include "VertexArrayObject.h"
 #include "RenderTarget.h"
+#include "Rect.h"
 #include "Algorithms.h"
 
 #include <cmath>
@@ -155,8 +156,7 @@ void ModFPoSu::draw() {
         Camera::buildMatrixLookAt(m_impl->camera.getPos(), m_impl->camera.getPos() + m_impl->camera.getViewDirection(),
                                   m_impl->camera.getViewUp());
 
-    g->pushViewport();
-    g->setViewport(osu->getVirtScreenSize());
+    g->pushViewport(McRect{vec2{}, osu->getVirtScreenSize()});
 
     g->clearDepthBuffer();
     g->pushTransform();

@@ -50,7 +50,6 @@ class VertexArrayObject : public Resource {
     void addColors(std::vector<Color> color) noexcept;
     void addColors(std::span<const Color> color) noexcept;
 
-    // NOTE/TODO: this is "broken" for baked VAOs + primitives which need to be converted on DirectX11 (e.g. quads->triangles)
     void setVertex(int index, vec2 v) noexcept;
     void setVertex(int index, vec3 v) noexcept;
     inline void setVertex(int index, float x, float y, float z = 0.f) noexcept {
@@ -81,6 +80,13 @@ class VertexArrayObject : public Resource {
     // the indices setBlockIndices() draws for blocks [0, numBlocks), which backends keep in one buffer per pattern
     static void writeBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks, u32 *out) noexcept;
 
+    // rewrites QUADS and TRIANGLE_FAN vertex data into a TRIANGLES list, for backends that can't draw them natively.
+    // returns the primitive to draw the outputs with; other primitives come back unchanged and leave the outputs empty
+    static DrawPrimitive convertToTriangles(DrawPrimitive primitive, std::span<const vec3> vertices,
+                                            std::span<const vec2> texcoords, std::span<const Color> colors,
+                                            std::vector<vec3> &outVertices, std::vector<vec2> &outTexcoords,
+                                            std::vector<Color> &outColors);
+
     void setDrawRange(int fromIndex, int toIndex) noexcept;
 
     // optimization: pre-allocate space to avoid reallocations during batch operations
@@ -108,6 +114,18 @@ class VertexArrayObject : public Resource {
    protected:
     // the [start, end) range to draw, from setDrawRange(), of the vertices or the block indices
     [[nodiscard]] std::pair<int, int> getDrawRange() const noexcept;
+
+    // the part of the convertToTriangles() output that draws the whole quads or fan triangles in the vertex range
+    // [start, end). other primitives keep the range
+    [[nodiscard]] static std::pair<int, int> convertedRange(DrawPrimitive primitive,
+                                                            std::pair<int, int> range) noexcept;
+
+    // the source vertex that a vertex of the convertToTriangles() output copies
+    [[nodiscard]] static u32 convertedSource(DrawPrimitive primitive, u32 index) noexcept;
+
+    // moves the pending setVertex()/setColor() changes into dirty, as the sorted indices of the vertices of the baked
+    // convertToTriangles() output (numConverted of them) that copy a changed vertex
+    void takeConvertedUpdates(u32 numConverted, std::vector<u32> &dirty);
 
     void init() override;
     void initAsync() override;

@@ -44,14 +44,20 @@ void OpenGLRenderTarget::init() {
     int numMultiSamples = 2;
 
     if(iMaxMultiSamples == -1) {
-#ifdef MCENGINE_FEATURE_GLES32
-        // GLES 3.2 has glTexStorage2DMultisample and glRenderbufferStorageMultisample as core
-        glGetIntegerv(GL_MAX_SAMPLES, &iMaxMultiSamples);
+#ifdef MCENGINE_PLATFORM_WASM
+        // webgl has no multisample textures
+        iMaxMultiSamples = 0;
 #else
-        if((!glTexImage2DMultisample && !glTexStorage2DMultisample) || !glRenderbufferStorageMultisample) {
-            iMaxMultiSamples = 0;
-        } else {
+#ifdef MCENGINE_FEATURE_GLES32
+        // es has them since 3.1, the context only asks for 3.0
+        const bool haveMultisampleTextures = glTexStorage2DMultisample != nullptr;
+#else
+        const bool haveMultisampleTextures = glTexImage2DMultisample != nullptr;
+#endif
+        if(haveMultisampleTextures && glRenderbufferStorageMultisample != nullptr) {
             glGetIntegerv(GL_MAX_SAMPLES, &iMaxMultiSamples);
+        } else {
+            iMaxMultiSamples = 0;
         }
 #endif
     }
@@ -295,35 +301,13 @@ void OpenGLRenderTarget::bind(unsigned int textureUnit) {
 
     this->iTextureUnitBackup = textureUnit;
 
-    // switch texture units before enabling+binding
-    glActiveTexture(GL_TEXTURE0 + textureUnit);
-
-    // set texture
-    if(isMultiSampled()) {
-        glBindTexture(GL_TEXTURE_2D, this->iResolveTexture);
-    } else {
-        glBindTexture(GL_TEXTURE_2D, this->iRenderTexture);
-    }
-
-    // the other units only feed shaders (see OpenGLImage::bind())
-    if(textureUnit != 0) {
-        glActiveTexture(GL_TEXTURE0);
-        return;
-    }
-
-    // needed for legacy FFP renderer support (OpenGLInterface)
-    if constexpr(Env::cfg(REND::GL)) glEnable(GL_TEXTURE_2D);
+    GLStateCache::bindTexture(textureUnit, isMultiSampled() ? this->iResolveTexture : this->iRenderTexture);
 }
 
 void OpenGLRenderTarget::unbind() {
     if(!this->isReady()) return;
 
-    // restore texture unit (just in case) and set to no texture
-    glActiveTexture(GL_TEXTURE0 + this->iTextureUnitBackup);
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    // restore default texture unit
-    if(this->iTextureUnitBackup != 0) glActiveTexture(GL_TEXTURE0);
+    GLStateCache::bindTexture(this->iTextureUnitBackup, 0);
 }
 
 void OpenGLRenderTarget::blitResolveFrameBufferIntoFrameBuffer(OpenGLRenderTarget *rt) {

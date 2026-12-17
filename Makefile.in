@@ -439,7 +439,6 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/Engine/NetworkHandler_wasm.cpp src/Engine/Profiler.cpp \
 	src/Engine/Renderer/Camera.cpp \
 	src/Engine/Renderer/Graphics.cpp \
-	src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp \
 	src/Engine/Renderer/NullGraphics/NullGraphics.cpp \
 	src/Engine/Renderer/NullGraphics/NullImage.cpp \
 	src/Engine/Renderer/NullGraphics/NullRenderTarget.cpp \
@@ -489,16 +488,12 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/Util/SyncPrimitives/SyncJthread.cpp src/Util/UniString.cpp \
 	src/Util/crypto.cpp src/Util/dynutils.cpp \
 	src/Engine/Renderer/OpenGL/OpenGLImage.cpp \
+	src/Engine/Renderer/OpenGL/OpenGLInterface.cpp \
 	src/Engine/Renderer/OpenGL/OpenGLRenderTarget.cpp \
+	src/Engine/Renderer/OpenGL/OpenGLShader.cpp \
 	src/Engine/Renderer/OpenGL/OpenGLStateCache.cpp \
 	src/Engine/Renderer/OpenGL/OpenGLSync.cpp \
-	src/Engine/Renderer/OpenGL/SDLGLInterface.cpp \
-	src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp \
-	src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp \
-	src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp \
-	src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp \
-	src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp \
-	src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp \
+	src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp \
 	src/Engine/Renderer/DirectX11/DirectX11Image.cpp \
 	src/Engine/Renderer/DirectX11/DirectX11Interface.cpp \
 	src/Engine/Renderer/DirectX11/DirectX11RenderTarget.cpp \
@@ -575,37 +570,33 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/App/Neomod/Editor/Timeline/Overview.cpp \
 	src/App/Neomod/Editor/Timeline/Timeline.cpp
 @USE_GL_TRUE@am__objects_2 = src/Engine/Renderer/OpenGL/neomod-OpenGLImage.$(OBJEXT) \
+@USE_GL_TRUE@	src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.$(OBJEXT) \
 @USE_GL_TRUE@	src/Engine/Renderer/OpenGL/neomod-OpenGLRenderTarget.$(OBJEXT) \
+@USE_GL_TRUE@	src/Engine/Renderer/OpenGL/neomod-OpenGLShader.$(OBJEXT) \
 @USE_GL_TRUE@	src/Engine/Renderer/OpenGL/neomod-OpenGLStateCache.$(OBJEXT) \
 @USE_GL_TRUE@	src/Engine/Renderer/OpenGL/neomod-OpenGLSync.$(OBJEXT) \
-@USE_GL_TRUE@	src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.$(OBJEXT)
-@USE_OPENGL_TRUE@am__objects_3 = src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.$(OBJEXT) \
-@USE_OPENGL_TRUE@	src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.$(OBJEXT) \
-@USE_OPENGL_TRUE@	src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.$(OBJEXT)
-@USE_OPENGLES_TRUE@am__objects_4 = src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.$(OBJEXT) \
-@USE_OPENGLES_TRUE@	src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.$(OBJEXT) \
-@USE_OPENGLES_TRUE@	src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.$(OBJEXT)
-@USE_DX11_TRUE@am__objects_5 = src/Engine/Renderer/DirectX11/neomod-DirectX11Image.$(OBJEXT) \
+@USE_GL_TRUE@	src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.$(OBJEXT)
+@USE_DX11_TRUE@am__objects_3 = src/Engine/Renderer/DirectX11/neomod-DirectX11Image.$(OBJEXT) \
 @USE_DX11_TRUE@	src/Engine/Renderer/DirectX11/neomod-DirectX11Interface.$(OBJEXT) \
 @USE_DX11_TRUE@	src/Engine/Renderer/DirectX11/neomod-DirectX11RenderTarget.$(OBJEXT) \
 @USE_DX11_TRUE@	src/Engine/Renderer/DirectX11/neomod-DirectX11Shader.$(OBJEXT) \
 @USE_DX11_TRUE@	src/Engine/Renderer/DirectX11/neomod-DirectX11VertexArrayObject.$(OBJEXT)
-@USE_SDLGPU_TRUE@am__objects_6 = src/Engine/Renderer/SDLGPU/neomod-SDLGPUImage.$(OBJEXT) \
+@USE_SDLGPU_TRUE@am__objects_4 = src/Engine/Renderer/SDLGPU/neomod-SDLGPUImage.$(OBJEXT) \
 @USE_SDLGPU_TRUE@	src/Engine/Renderer/SDLGPU/neomod-SDLGPUInterface.$(OBJEXT) \
 @USE_SDLGPU_TRUE@	src/Engine/Renderer/SDLGPU/neomod-SDLGPURenderTarget.$(OBJEXT) \
 @USE_SDLGPU_TRUE@	src/Engine/Renderer/SDLGPU/neomod-SDLGPUShader.$(OBJEXT) \
 @USE_SDLGPU_TRUE@	src/Engine/Renderer/SDLGPU/neomod-SDLGPUVertexArrayObject.$(OBJEXT)
-@USE_OPENGLES_FALSE@@USE_OPENGL_TRUE@@WASM_PLATFORM_FALSE@am__objects_7 = libraries/glad/neomod-glad_egl.$(OBJEXT) \
+@USE_OPENGLES_FALSE@@USE_OPENGL_TRUE@@WASM_PLATFORM_FALSE@am__objects_5 = libraries/glad/neomod-glad_egl.$(OBJEXT) \
 @USE_OPENGLES_FALSE@@USE_OPENGL_TRUE@@WASM_PLATFORM_FALSE@	libraries/glad/neomod-glad_gl.$(OBJEXT)
-@USE_OPENGLES_TRUE@@WASM_PLATFORM_FALSE@am__objects_7 = libraries/glad/neomod-glad_egl.$(OBJEXT) \
+@USE_OPENGLES_TRUE@@WASM_PLATFORM_FALSE@am__objects_5 = libraries/glad/neomod-glad_egl.$(OBJEXT) \
 @USE_OPENGLES_TRUE@@WASM_PLATFORM_FALSE@	libraries/glad/neomod-glad_gl.$(OBJEXT)
-@USE_SOLOUD_TRUE@am__objects_8 = src/Engine/Sound/SoLoud/neomod-SoLoudSound.$(OBJEXT) \
+@USE_SOLOUD_TRUE@am__objects_6 = src/Engine/Sound/SoLoud/neomod-SoLoudSound.$(OBJEXT) \
 @USE_SOLOUD_TRUE@	src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.$(OBJEXT)
-@USE_BASS_TRUE@am__objects_9 = src/Engine/Sound/BASS/neomod-BassManager.$(OBJEXT) \
+@USE_BASS_TRUE@am__objects_7 = src/Engine/Sound/BASS/neomod-BassManager.$(OBJEXT) \
 @USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassSound.$(OBJEXT) \
 @USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassSoundEngine.$(OBJEXT)
-am__objects_10 =
-@BUILD_TESTS_TRUE@am__objects_11 = src/App/Tests/neomod-AlgorithmsTest.$(OBJEXT) \
+am__objects_8 =
+@BUILD_TESTS_TRUE@am__objects_9 = src/App/Tests/neomod-AlgorithmsTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-AsyncPoolTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/AudioTester/neomod-AudioTester.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/BaseFrameworkTest/neomod-BaseFrameworkTest.$(OBJEXT) \
@@ -625,12 +616,12 @@ am__objects_10 =
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-NetworkTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-TestMacros.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-ToolUITest.$(OBJEXT)
-@HOT_RELOAD_TRUE@am__objects_12 = src/Engine/HotReload/neomod-HostStamp.$(OBJEXT) \
+@HOT_RELOAD_TRUE@am__objects_10 = src/Engine/HotReload/neomod-HostStamp.$(OBJEXT) \
 @HOT_RELOAD_TRUE@	src/Engine/HotReload/neomod-ReloadableLibrary.$(OBJEXT)
-am__objects_13 = $(builddir)/gen/neomod-binary_embed.$(OBJEXT)
-@BUILD_MIMALLOC_TRUE@@WIN_PLATFORM_TRUE@am__objects_14 = $(DEPS_PREFIX)/mimalloc/neomod-mimalloc_new_delete.$(OBJEXT)
-@WIN_PLATFORM_TRUE@am__objects_15 = $(am__objects_14)
-am__objects_16 = src/App/Neomod/Editor/neomod-Commands.$(OBJEXT) \
+am__objects_11 = $(builddir)/gen/neomod-binary_embed.$(OBJEXT)
+@BUILD_MIMALLOC_TRUE@@WIN_PLATFORM_TRUE@am__objects_12 = $(DEPS_PREFIX)/mimalloc/neomod-mimalloc_new_delete.$(OBJEXT)
+@WIN_PLATFORM_TRUE@am__objects_13 = $(am__objects_12)
+am__objects_14 = src/App/Neomod/Editor/neomod-Commands.$(OBJEXT) \
 	src/App/Neomod/Editor/Document/neomod-Document.$(OBJEXT) \
 	src/App/Neomod/Editor/Document/neomod-MapFiles.$(OBJEXT) \
 	src/App/Neomod/Editor/Document/neomod-MapObjects.$(OBJEXT) \
@@ -667,7 +658,7 @@ am__objects_16 = src/App/Neomod/Editor/neomod-Commands.$(OBJEXT) \
 	src/App/Neomod/Editor/Time/neomod-Retiming.$(OBJEXT) \
 	src/App/Neomod/Editor/Timeline/neomod-Overview.$(OBJEXT) \
 	src/App/Neomod/Editor/Timeline/neomod-Timeline.$(OBJEXT)
-@HOT_RELOAD_FALSE@am__objects_17 = $(am__objects_16)
+@HOT_RELOAD_FALSE@am__objects_15 = $(am__objects_14)
 am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	libraries/neomod-demoji.$(OBJEXT) \
 	libraries/neotrace/src/neomod-backend_emscripten.$(OBJEXT) \
@@ -830,7 +821,6 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	src/Engine/neomod-Profiler.$(OBJEXT) \
 	src/Engine/Renderer/neomod-Camera.$(OBJEXT) \
 	src/Engine/Renderer/neomod-Graphics.$(OBJEXT) \
-	src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.$(OBJEXT) \
 	src/Engine/Renderer/NullGraphics/neomod-NullGraphics.$(OBJEXT) \
 	src/Engine/Renderer/NullGraphics/neomod-NullImage.$(OBJEXT) \
 	src/Engine/Renderer/NullGraphics/neomod-NullRenderTarget.$(OBJEXT) \
@@ -911,8 +901,7 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	$(am__objects_3) $(am__objects_4) $(am__objects_5) \
 	$(am__objects_6) $(am__objects_7) $(am__objects_8) \
 	$(am__objects_9) $(am__objects_10) $(am__objects_11) \
-	$(am__objects_12) $(am__objects_13) $(am__objects_15) \
-	$(am__objects_17)
+	$(am__objects_13) $(am__objects_15)
 neomod_OBJECTS = $(am_neomod_OBJECTS)
 neomod_LINK = $(CXXLD) $(neomod_CXXFLAGS) $(CXXFLAGS) \
 	$(neomod_LDFLAGS) $(LDFLAGS) -o $@
@@ -1210,23 +1199,18 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11RenderTarget.Po \
 	src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11Shader.Po \
 	src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11VertexArrayObject.Po \
-	src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Po \
 	src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullGraphics.Po \
 	src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullImage.Po \
 	src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullRenderTarget.Po \
 	src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullShader.Po \
 	src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullVertexArrayObject.Po \
 	src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLImage.Po \
+	src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Po \
 	src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLRenderTarget.Po \
+	src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Po \
 	src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLStateCache.Po \
 	src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLSync.Po \
-	src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Po \
-	src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Po \
-	src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Po \
-	src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po \
-	src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Po \
-	src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Po \
-	src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Po \
+	src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po \
 	src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPUImage.Po \
 	src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPUInterface.Po \
 	src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPURenderTarget.Po \
@@ -1713,25 +1697,15 @@ with_ffmpeg = @with_ffmpeg@
 # building doesn't require autoconf-archive to be installed on the system
 ACLOCAL_AMFLAGS = -I m4
 PATH := $(DEPS_PREFIX):$(shell echo $$PATH)
-@USE_GL_TRUE@GL_SHARED_SOURCES := \
+@USE_GL_TRUE@GL_SOURCES := \
 @USE_GL_TRUE@	src/Engine/Renderer/OpenGL/OpenGLImage.cpp \
+@USE_GL_TRUE@	src/Engine/Renderer/OpenGL/OpenGLInterface.cpp \
 @USE_GL_TRUE@	src/Engine/Renderer/OpenGL/OpenGLRenderTarget.cpp \
+@USE_GL_TRUE@	src/Engine/Renderer/OpenGL/OpenGLShader.cpp \
 @USE_GL_TRUE@	src/Engine/Renderer/OpenGL/OpenGLStateCache.cpp \
 @USE_GL_TRUE@	src/Engine/Renderer/OpenGL/OpenGLSync.cpp \
-@USE_GL_TRUE@	src/Engine/Renderer/OpenGL/SDLGLInterface.cpp \
+@USE_GL_TRUE@	src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp \
 @USE_GL_TRUE@	$(NULL)
-
-@USE_OPENGL_TRUE@GL_CORE_SOURCES := \
-@USE_OPENGL_TRUE@	src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp \
-@USE_OPENGL_TRUE@	src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp \
-@USE_OPENGL_TRUE@	src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp \
-@USE_OPENGL_TRUE@	$(NULL)
-
-@USE_OPENGLES_TRUE@GLES_SOURCES := \
-@USE_OPENGLES_TRUE@	src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp \
-@USE_OPENGLES_TRUE@	src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp \
-@USE_OPENGLES_TRUE@	src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp \
-@USE_OPENGLES_TRUE@	$(NULL)
 
 @USE_DX11_TRUE@DX11_SOURCES := \
 @USE_DX11_TRUE@	src/Engine/Renderer/DirectX11/DirectX11Image.cpp \
@@ -1961,7 +1935,6 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/Engine/NetworkHandler_wasm.cpp src/Engine/Profiler.cpp \
 	src/Engine/Renderer/Camera.cpp \
 	src/Engine/Renderer/Graphics.cpp \
-	src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp \
 	src/Engine/Renderer/NullGraphics/NullGraphics.cpp \
 	src/Engine/Renderer/NullGraphics/NullImage.cpp \
 	src/Engine/Renderer/NullGraphics/NullRenderTarget.cpp \
@@ -2009,12 +1982,11 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/Util/Matrices.cpp src/Util/Parsing.cpp \
 	src/Util/Quaternion.cpp src/Util/Rect.cpp src/Util/SString.cpp \
 	src/Util/SyncPrimitives/SyncJthread.cpp src/Util/UniString.cpp \
-	src/Util/crypto.cpp src/Util/dynutils.cpp $(GL_SHARED_SOURCES) \
-	$(GL_CORE_SOURCES) $(GLES_SOURCES) $(DX11_SOURCES) \
-	$(SDLGPU_SOURCES) $(GLAD_SOURCES) $(SOLOUD_SOURCES) \
-	$(BASS_SOURCES) $(WIN_SOURCES) $(TEST_SOURCES) \
-	$(HOT_RELOAD_SOURCES) $(NULL) $(EMBED_OUTPUT) $(am__append_68) \
-	$(am__append_85)
+	src/Util/crypto.cpp src/Util/dynutils.cpp $(GL_SOURCES) \
+	$(DX11_SOURCES) $(SDLGPU_SOURCES) $(GLAD_SOURCES) \
+	$(SOLOUD_SOURCES) $(BASS_SOURCES) $(WIN_SOURCES) \
+	$(TEST_SOURCES) $(HOT_RELOAD_SOURCES) $(NULL) $(EMBED_OUTPUT) \
+	$(am__append_68) $(am__append_85)
 
 # generated by ./autogen.sh (includes conditional source blocks)
 CLEANFILES = $(EMBED_OUTPUT) $(EMBED_HEADER) $(EMBED_DEPFILE) \
@@ -2410,7 +2382,7 @@ SHADER_SPIRV_CROSS_FLAG := $(if $(SPIRV_CROSS),--spirv-cross $(SPIRV_CROSS),)
 
 # OpenGL: emit GLSL in the dialect of the enabled GL backend (compiled by the driver at runtime)
 @USE_GL_TRUE@GL_SHADER_MANIFEST := $(SHADER_GEN_DIR)/gl_shaders.manifest
-@USE_GL_TRUE@@USE_OPENGLES_FALSE@GL_SHADER_DIALECT := legacy
+@USE_GL_TRUE@@USE_OPENGLES_FALSE@GL_SHADER_DIALECT := desktop
 @USE_GL_TRUE@@USE_OPENGLES_TRUE@GL_SHADER_DIALECT := es
 @USE_GL_FALSE@GL_PACK_ARGS := 
 @USE_GL_TRUE@GL_PACK_ARGS := --gl-manifest $(GL_SHADER_MANIFEST) --gl-dialect $(GL_SHADER_DIALECT)
@@ -3489,15 +3461,6 @@ src/Engine/Renderer/neomod-Camera.$(OBJEXT):  \
 src/Engine/Renderer/neomod-Graphics.$(OBJEXT):  \
 	src/Engine/Renderer/$(am__dirstamp) \
 	src/Engine/Renderer/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/ModernShared/$(am__dirstamp):
-	@$(MKDIR_P) src/Engine/Renderer/ModernShared
-	@: >>src/Engine/Renderer/ModernShared/$(am__dirstamp)
-src/Engine/Renderer/ModernShared/$(DEPDIR)/$(am__dirstamp):
-	@$(MKDIR_P) src/Engine/Renderer/ModernShared/$(DEPDIR)
-	@: >>src/Engine/Renderer/ModernShared/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.$(OBJEXT):  \
-	src/Engine/Renderer/ModernShared/$(am__dirstamp) \
-	src/Engine/Renderer/ModernShared/$(DEPDIR)/$(am__dirstamp)
 src/Engine/Renderer/NullGraphics/$(am__dirstamp):
 	@$(MKDIR_P) src/Engine/Renderer/NullGraphics
 	@: >>src/Engine/Renderer/NullGraphics/$(am__dirstamp)
@@ -3750,7 +3713,13 @@ src/Engine/Renderer/OpenGL/$(DEPDIR)/$(am__dirstamp):
 src/Engine/Renderer/OpenGL/neomod-OpenGLImage.$(OBJEXT):  \
 	src/Engine/Renderer/OpenGL/$(am__dirstamp) \
 	src/Engine/Renderer/OpenGL/$(DEPDIR)/$(am__dirstamp)
+src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.$(OBJEXT):  \
+	src/Engine/Renderer/OpenGL/$(am__dirstamp) \
+	src/Engine/Renderer/OpenGL/$(DEPDIR)/$(am__dirstamp)
 src/Engine/Renderer/OpenGL/neomod-OpenGLRenderTarget.$(OBJEXT):  \
+	src/Engine/Renderer/OpenGL/$(am__dirstamp) \
+	src/Engine/Renderer/OpenGL/$(DEPDIR)/$(am__dirstamp)
+src/Engine/Renderer/OpenGL/neomod-OpenGLShader.$(OBJEXT):  \
 	src/Engine/Renderer/OpenGL/$(am__dirstamp) \
 	src/Engine/Renderer/OpenGL/$(DEPDIR)/$(am__dirstamp)
 src/Engine/Renderer/OpenGL/neomod-OpenGLStateCache.$(OBJEXT):  \
@@ -3759,39 +3728,9 @@ src/Engine/Renderer/OpenGL/neomod-OpenGLStateCache.$(OBJEXT):  \
 src/Engine/Renderer/OpenGL/neomod-OpenGLSync.$(OBJEXT):  \
 	src/Engine/Renderer/OpenGL/$(am__dirstamp) \
 	src/Engine/Renderer/OpenGL/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.$(OBJEXT):  \
+src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.$(OBJEXT):  \
 	src/Engine/Renderer/OpenGL/$(am__dirstamp) \
 	src/Engine/Renderer/OpenGL/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/Core/$(am__dirstamp):
-	@$(MKDIR_P) src/Engine/Renderer/OpenGL/Core
-	@: >>src/Engine/Renderer/OpenGL/Core/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/$(am__dirstamp):
-	@$(MKDIR_P) src/Engine/Renderer/OpenGL/Core/$(DEPDIR)
-	@: >>src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.$(OBJEXT):  \
-	src/Engine/Renderer/OpenGL/Core/$(am__dirstamp) \
-	src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.$(OBJEXT):  \
-	src/Engine/Renderer/OpenGL/Core/$(am__dirstamp) \
-	src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.$(OBJEXT):  \
-	src/Engine/Renderer/OpenGL/Core/$(am__dirstamp) \
-	src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/ES/$(am__dirstamp):
-	@$(MKDIR_P) src/Engine/Renderer/OpenGL/ES
-	@: >>src/Engine/Renderer/OpenGL/ES/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/$(am__dirstamp):
-	@$(MKDIR_P) src/Engine/Renderer/OpenGL/ES/$(DEPDIR)
-	@: >>src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.$(OBJEXT):  \
-	src/Engine/Renderer/OpenGL/ES/$(am__dirstamp) \
-	src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.$(OBJEXT):  \
-	src/Engine/Renderer/OpenGL/ES/$(am__dirstamp) \
-	src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.$(OBJEXT):  \
-	src/Engine/Renderer/OpenGL/ES/$(am__dirstamp) \
-	src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/$(am__dirstamp)
 src/Engine/Renderer/DirectX11/$(am__dirstamp):
 	@$(MKDIR_P) src/Engine/Renderer/DirectX11
 	@: >>src/Engine/Renderer/DirectX11/$(am__dirstamp)
@@ -4138,11 +4077,8 @@ mostlyclean-compile:
 	-rm -f src/Engine/Input/*.$(OBJEXT)
 	-rm -f src/Engine/Renderer/*.$(OBJEXT)
 	-rm -f src/Engine/Renderer/DirectX11/*.$(OBJEXT)
-	-rm -f src/Engine/Renderer/ModernShared/*.$(OBJEXT)
 	-rm -f src/Engine/Renderer/NullGraphics/*.$(OBJEXT)
 	-rm -f src/Engine/Renderer/OpenGL/*.$(OBJEXT)
-	-rm -f src/Engine/Renderer/OpenGL/Core/*.$(OBJEXT)
-	-rm -f src/Engine/Renderer/OpenGL/ES/*.$(OBJEXT)
 	-rm -f src/Engine/Renderer/SDLGPU/*.$(OBJEXT)
 	-rm -f src/Engine/Resources/*.$(OBJEXT)
 	-rm -f src/Engine/Resources/ResourceManager/*.$(OBJEXT)
@@ -4435,23 +4371,18 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11RenderTarget.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11Shader.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11VertexArrayObject.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullGraphics.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullImage.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullRenderTarget.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullShader.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullVertexArrayObject.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLImage.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLRenderTarget.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLStateCache.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLSync.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPUImage.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPUInterface.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPURenderTarget.Po@am__quote@ # am--include-marker
@@ -7365,20 +7296,6 @@ src/Engine/Renderer/neomod-Graphics.obj: src/Engine/Renderer/Graphics.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/neomod-Graphics.obj `if test -f 'src/Engine/Renderer/Graphics.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/Graphics.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/Graphics.cpp'; fi`
 
-src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.o: src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.o -MD -MP -MF src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Tpo -c -o src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.o `test -f 'src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Tpo src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp' object='src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.o `test -f 'src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp
-
-src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.obj: src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.obj -MD -MP -MF src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Tpo -c -o src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.obj `if test -f 'src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Tpo src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp' object='src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/ModernShared/neomod-ModernGraphicsShared.obj `if test -f 'src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/ModernShared/ModernGraphicsShared.cpp'; fi`
-
 src/Engine/Renderer/NullGraphics/neomod-NullGraphics.o: src/Engine/Renderer/NullGraphics/NullGraphics.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/NullGraphics/neomod-NullGraphics.o -MD -MP -MF src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullGraphics.Tpo -c -o src/Engine/Renderer/NullGraphics/neomod-NullGraphics.o `test -f 'src/Engine/Renderer/NullGraphics/NullGraphics.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/NullGraphics/NullGraphics.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullGraphics.Tpo src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullGraphics.Po
@@ -8471,6 +8388,20 @@ src/Engine/Renderer/OpenGL/neomod-OpenGLImage.obj: src/Engine/Renderer/OpenGL/Op
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLImage.obj `if test -f 'src/Engine/Renderer/OpenGL/OpenGLImage.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/OpenGLImage.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/OpenGLImage.cpp'; fi`
 
+src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.o: src/Engine/Renderer/OpenGL/OpenGLInterface.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.o -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.o `test -f 'src/Engine/Renderer/OpenGL/OpenGLInterface.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/OpenGLInterface.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Tpo src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/OpenGLInterface.cpp' object='src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.o `test -f 'src/Engine/Renderer/OpenGL/OpenGLInterface.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/OpenGLInterface.cpp
+
+src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.obj: src/Engine/Renderer/OpenGL/OpenGLInterface.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.obj -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.obj `if test -f 'src/Engine/Renderer/OpenGL/OpenGLInterface.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/OpenGLInterface.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/OpenGLInterface.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Tpo src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/OpenGLInterface.cpp' object='src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLInterface.obj `if test -f 'src/Engine/Renderer/OpenGL/OpenGLInterface.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/OpenGLInterface.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/OpenGLInterface.cpp'; fi`
+
 src/Engine/Renderer/OpenGL/neomod-OpenGLRenderTarget.o: src/Engine/Renderer/OpenGL/OpenGLRenderTarget.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-OpenGLRenderTarget.o -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLRenderTarget.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLRenderTarget.o `test -f 'src/Engine/Renderer/OpenGL/OpenGLRenderTarget.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/OpenGLRenderTarget.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLRenderTarget.Tpo src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLRenderTarget.Po
@@ -8484,6 +8415,20 @@ src/Engine/Renderer/OpenGL/neomod-OpenGLRenderTarget.obj: src/Engine/Renderer/Op
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/OpenGLRenderTarget.cpp' object='src/Engine/Renderer/OpenGL/neomod-OpenGLRenderTarget.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLRenderTarget.obj `if test -f 'src/Engine/Renderer/OpenGL/OpenGLRenderTarget.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/OpenGLRenderTarget.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/OpenGLRenderTarget.cpp'; fi`
+
+src/Engine/Renderer/OpenGL/neomod-OpenGLShader.o: src/Engine/Renderer/OpenGL/OpenGLShader.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-OpenGLShader.o -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLShader.o `test -f 'src/Engine/Renderer/OpenGL/OpenGLShader.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/OpenGLShader.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Tpo src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/OpenGLShader.cpp' object='src/Engine/Renderer/OpenGL/neomod-OpenGLShader.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLShader.o `test -f 'src/Engine/Renderer/OpenGL/OpenGLShader.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/OpenGLShader.cpp
+
+src/Engine/Renderer/OpenGL/neomod-OpenGLShader.obj: src/Engine/Renderer/OpenGL/OpenGLShader.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-OpenGLShader.obj -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLShader.obj `if test -f 'src/Engine/Renderer/OpenGL/OpenGLShader.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/OpenGLShader.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/OpenGLShader.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Tpo src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/OpenGLShader.cpp' object='src/Engine/Renderer/OpenGL/neomod-OpenGLShader.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLShader.obj `if test -f 'src/Engine/Renderer/OpenGL/OpenGLShader.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/OpenGLShader.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/OpenGLShader.cpp'; fi`
 
 src/Engine/Renderer/OpenGL/neomod-OpenGLStateCache.o: src/Engine/Renderer/OpenGL/OpenGLStateCache.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-OpenGLStateCache.o -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLStateCache.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLStateCache.o `test -f 'src/Engine/Renderer/OpenGL/OpenGLStateCache.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/OpenGLStateCache.cpp
@@ -8513,103 +8458,19 @@ src/Engine/Renderer/OpenGL/neomod-OpenGLSync.obj: src/Engine/Renderer/OpenGL/Ope
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLSync.obj `if test -f 'src/Engine/Renderer/OpenGL/OpenGLSync.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/OpenGLSync.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/OpenGLSync.cpp'; fi`
 
-src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.o: src/Engine/Renderer/OpenGL/SDLGLInterface.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.o -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.o `test -f 'src/Engine/Renderer/OpenGL/SDLGLInterface.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/SDLGLInterface.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Tpo src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/SDLGLInterface.cpp' object='src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.o' libtool=no @AMDEPBACKSLASH@
+src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.o: src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.o -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.o `test -f 'src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Tpo src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp' object='src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.o' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.o `test -f 'src/Engine/Renderer/OpenGL/SDLGLInterface.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/SDLGLInterface.cpp
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.o `test -f 'src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp
 
-src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.obj: src/Engine/Renderer/OpenGL/SDLGLInterface.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.obj -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.obj `if test -f 'src/Engine/Renderer/OpenGL/SDLGLInterface.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/SDLGLInterface.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/SDLGLInterface.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Tpo src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/SDLGLInterface.cpp' object='src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.obj' libtool=no @AMDEPBACKSLASH@
+src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.obj: src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.obj -MD -MP -MF src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Tpo -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.obj `if test -f 'src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Tpo src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp' object='src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-SDLGLInterface.obj `if test -f 'src/Engine/Renderer/OpenGL/SDLGLInterface.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/SDLGLInterface.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/SDLGLInterface.cpp'; fi`
-
-src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.o: src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.o -MD -MP -MF src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Tpo -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.o `test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Tpo src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp' object='src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.o `test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp
-
-src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.obj: src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.obj -MD -MP -MF src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Tpo -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.obj `if test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Tpo src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp' object='src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLInterface.obj `if test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/Core/OpenGLInterface.cpp'; fi`
-
-src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.o: src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.o -MD -MP -MF src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Tpo -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.o `test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Tpo src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp' object='src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.o `test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp
-
-src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.obj: src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.obj -MD -MP -MF src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Tpo -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.obj `if test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Tpo src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp' object='src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLShader.obj `if test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/Core/OpenGLShader.cpp'; fi`
-
-src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.o: src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.o -MD -MP -MF src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Tpo -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.o `test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Tpo src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp' object='src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.o `test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp
-
-src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.obj: src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.obj -MD -MP -MF src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Tpo -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.obj `if test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Tpo src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp' object='src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/Core/neomod-OpenGLVertexArrayObject.obj `if test -f 'src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/Core/OpenGLVertexArrayObject.cpp'; fi`
-
-src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.o: src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.o -MD -MP -MF src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Tpo -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.o `test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Tpo src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp' object='src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.o `test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp
-
-src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.obj: src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.obj -MD -MP -MF src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Tpo -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.obj `if test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Tpo src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp' object='src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Interface.obj `if test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/ES/OpenGLES32Interface.cpp'; fi`
-
-src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.o: src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.o -MD -MP -MF src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Tpo -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.o `test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Tpo src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp' object='src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.o `test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp
-
-src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.obj: src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.obj -MD -MP -MF src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Tpo -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.obj `if test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Tpo src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp' object='src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32Shader.obj `if test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/ES/OpenGLES32Shader.cpp'; fi`
-
-src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.o: src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.o -MD -MP -MF src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Tpo -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.o `test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Tpo src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp' object='src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.o `test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp
-
-src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.obj: src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.obj -MD -MP -MF src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Tpo -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.obj `if test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Tpo src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp' object='src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/ES/neomod-OpenGLES32VertexArrayObject.obj `if test -f 'src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/ES/OpenGLES32VertexArrayObject.cpp'; fi`
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Renderer/OpenGL/neomod-OpenGLVertexArrayObject.obj `if test -f 'src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp'; then $(CYGPATH_W) 'src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Renderer/OpenGL/OpenGLVertexArrayObject.cpp'; fi`
 
 src/Engine/Renderer/DirectX11/neomod-DirectX11Image.o: src/Engine/Renderer/DirectX11/DirectX11Image.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Renderer/DirectX11/neomod-DirectX11Image.o -MD -MP -MF src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11Image.Tpo -c -o src/Engine/Renderer/DirectX11/neomod-DirectX11Image.o `test -f 'src/Engine/Renderer/DirectX11/DirectX11Image.cpp' || echo '$(srcdir)/'`src/Engine/Renderer/DirectX11/DirectX11Image.cpp
@@ -10137,16 +9998,10 @@ distclean-generic:
 	-$(am__rm_f) src/Engine/Renderer/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Renderer/DirectX11/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Renderer/DirectX11/$(am__dirstamp)
-	-$(am__rm_f) src/Engine/Renderer/ModernShared/$(DEPDIR)/$(am__dirstamp)
-	-$(am__rm_f) src/Engine/Renderer/ModernShared/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Renderer/NullGraphics/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Renderer/NullGraphics/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Renderer/OpenGL/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Renderer/OpenGL/$(am__dirstamp)
-	-$(am__rm_f) src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/$(am__dirstamp)
-	-$(am__rm_f) src/Engine/Renderer/OpenGL/Core/$(am__dirstamp)
-	-$(am__rm_f) src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/$(am__dirstamp)
-	-$(am__rm_f) src/Engine/Renderer/OpenGL/ES/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Renderer/SDLGPU/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Renderer/SDLGPU/$(am__dirstamp)
 	-$(am__rm_f) src/Engine/Resources/$(DEPDIR)/$(am__dirstamp)
@@ -10459,23 +10314,18 @@ distclean: distclean-am
 	-rm -f src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11RenderTarget.Po
 	-rm -f src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11Shader.Po
 	-rm -f src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11VertexArrayObject.Po
-	-rm -f src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullGraphics.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullImage.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullRenderTarget.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullShader.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullVertexArrayObject.Po
 	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLImage.Po
+	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Po
 	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLRenderTarget.Po
+	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Po
 	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLStateCache.Po
 	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLSync.Po
-	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Po
-	-rm -f src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Po
-	-rm -f src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Po
-	-rm -f src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po
-	-rm -f src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Po
-	-rm -f src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Po
-	-rm -f src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Po
+	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po
 	-rm -f src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPUImage.Po
 	-rm -f src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPUInterface.Po
 	-rm -f src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPURenderTarget.Po
@@ -10874,23 +10724,18 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11RenderTarget.Po
 	-rm -f src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11Shader.Po
 	-rm -f src/Engine/Renderer/DirectX11/$(DEPDIR)/neomod-DirectX11VertexArrayObject.Po
-	-rm -f src/Engine/Renderer/ModernShared/$(DEPDIR)/neomod-ModernGraphicsShared.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullGraphics.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullImage.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullRenderTarget.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullShader.Po
 	-rm -f src/Engine/Renderer/NullGraphics/$(DEPDIR)/neomod-NullVertexArrayObject.Po
 	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLImage.Po
+	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLInterface.Po
 	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLRenderTarget.Po
+	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLShader.Po
 	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLStateCache.Po
 	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLSync.Po
-	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-SDLGLInterface.Po
-	-rm -f src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLInterface.Po
-	-rm -f src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLShader.Po
-	-rm -f src/Engine/Renderer/OpenGL/Core/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po
-	-rm -f src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Interface.Po
-	-rm -f src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32Shader.Po
-	-rm -f src/Engine/Renderer/OpenGL/ES/$(DEPDIR)/neomod-OpenGLES32VertexArrayObject.Po
+	-rm -f src/Engine/Renderer/OpenGL/$(DEPDIR)/neomod-OpenGLVertexArrayObject.Po
 	-rm -f src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPUImage.Po
 	-rm -f src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPUInterface.Po
 	-rm -f src/Engine/Renderer/SDLGPU/$(DEPDIR)/neomod-SDLGPURenderTarget.Po

@@ -3,24 +3,18 @@
 
 #if defined(MCENGINE_FEATURE_OPENGL) || defined(MCENGINE_FEATURE_GLES32)
 
-#include "ContainerRanges.h"
 #include "OpenGLHeaders.h"
 
 namespace GLStateCache {
 namespace detail {
 // init static cache
 std::array<int, 4> current_viewport{};
-std::array<unsigned int, 4> current_state_array{};
-
-unsigned int current_program{INT_MAX};
 unsigned int current_framebuffer{INT_MAX};
-unsigned int current_arraybuffer{UINT_MAX};
-
 }  // namespace detail
 using namespace detail;
 
 void initialize() {
-    if(current_program != INT_MAX) return;
+    if(current_framebuffer != INT_MAX) return;
 
     // one-time initialization of cache from actual GL state
     refresh();
@@ -29,11 +23,7 @@ void initialize() {
 void refresh() {
     // only do the expensive query when necessary
     glGetIntegerv(GL_VIEWPORT, current_viewport.data());
-
-    glGetIntegerv(GL_CURRENT_PROGRAM, reinterpret_cast<GLint *>(&current_program));
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, reinterpret_cast<GLint *>(&current_framebuffer));
-
-    // glGetIntegerv(GL_ARRAY_BUFFER_BINDING, (GLint *)&iCurrentArrayBuffer);
 }
 
 void bindFramebuffer(unsigned int GLFramebuffer) {
@@ -43,6 +33,12 @@ void bindFramebuffer(unsigned int GLFramebuffer) {
     }
 }
 
+void bindTexture(unsigned int unit, unsigned int texture) {
+    if(unit != 0) glActiveTexture(GL_TEXTURE0 + unit);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    if(unit != 0) glActiveTexture(GL_TEXTURE0);
+}
+
 void setViewport(const std::array<int, 4> &vp) {
     if(current_viewport != vp) {
         current_viewport = vp;
@@ -50,46 +46,6 @@ void setViewport(const std::array<int, 4> &vp) {
     }
 }
 
-void bindArrayBuffer(unsigned int GLbuffer) {
-    if(current_arraybuffer != GLbuffer) {
-        current_arraybuffer = GLbuffer;
-        glBindBuffer(GL_ARRAY_BUFFER, GLbuffer);
-    }
-}
-
-// legacy client state functions - only available in desktop OpenGL, not GLES
-#if defined(MCENGINE_FEATURE_OPENGL) && !defined(MCENGINE_FEATURE_GLES32)
-void enableClientState(unsigned int GLarray) {
-    if(GLarray != GL_VERTEX_ARRAY && GLarray != GL_TEXTURE_COORD_ARRAY && GLarray != GL_COLOR_ARRAY &&
-       GLarray != GL_NORMAL_ARRAY) {
-        return;
-    }
-
-    const auto &it = Mc::ranges::find(current_state_array, GLarray);
-    if(it != current_state_array.end()) {
-        return;  // already enabled
-    }
-
-    const auto &zero = Mc::ranges::find(current_state_array, 0);
-    assert(zero != current_state_array.end());
-
-    *zero = GLarray;
-    glEnableClientState(GLarray);
-}
-
-void disableClientState(unsigned int GLarray) {
-    if(GLarray != GL_VERTEX_ARRAY && GLarray != GL_TEXTURE_COORD_ARRAY && GLarray != GL_COLOR_ARRAY &&
-       GLarray != GL_NORMAL_ARRAY) {
-        return;
-    }
-
-    const auto &array = Mc::ranges::find(current_state_array, GLarray);
-    if(array != current_state_array.end()) {
-        *array = 0;
-        glDisableClientState(GLarray);
-    }
-}
-#endif
 }  // namespace GLStateCache
 
 #endif

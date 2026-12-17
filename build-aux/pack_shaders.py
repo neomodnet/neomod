@@ -9,13 +9,13 @@
 #   --manifest      SDL_gpu .shdpk packs (GLSL source + SPIR-V + HLSL->DXIL + MSL)
 #   --dx11-manifest standalone DX11 SM5.0 .hlsl (D3DCompile'd at runtime; no dxc)
 #   --gl-manifest   OpenGL .glsl in the --gl-dialect of the enabled GL backend
-#                   (legacy: GLSL 1.10 reading the fixed-function vertex inputs, es: GLSL ES 1.00)
+#                   (desktop: GLSL 1.10, es: GLSL ES 1.00)
 # All generated GLSL/HLSL/MSL/DXIL are derived, not authored.
 #
 # What the backends rely on in a canonical shader (Vulkan GLSL 450):
 #   - vertex inputs are declared in full and named exactly
 #       layout(location = 0) in vec3 inPos; layout(location = 1) in vec4 inCol; layout(location = 2) in vec2 inTex;
-#     (DX11 reflects its input layout from them, the legacy GL remap matches them by name)
+#     (DX11 reflects its input layout from them, the GL backend binds them by name)
 #   - uniform blocks have an instance name, "vu" in the vertex stage (set = 1) and "fu" in the fragment stage
 #     (set = 3); the engine sets uniforms by member name, so member names are unique across both blocks
 #   - textures are "layout(set = 2, binding = N) uniform sampler2D texN;", N counting up from 0 for each texture unit
@@ -26,7 +26,7 @@
 # Usage:
 #   pack_shaders.py --shader-dir <dir> --output-dir <dir> --manifest <file> [--glslc <path>] [--dxc <path>] [--spirv-cross <path>]
 #   pack_shaders.py --shader-dir <dir> --output-dir <dir> --dx11-manifest <file> --glslc <path> --spirv-cross <path>
-#   pack_shaders.py --shader-dir <dir> --output-dir <dir> --gl-manifest <file> --gl-dialect <legacy|es> --glslc <path> --spirv-cross <path>
+#   pack_shaders.py --shader-dir <dir> --output-dir <dir> --gl-manifest <file> --gl-dialect <desktop|es> --glslc <path> --spirv-cross <path>
 #
 # .shdpk format:
 #   [4B] magic "SGSH"
@@ -138,24 +138,14 @@ def transpile_msl(spirv_cross, spv_path, msl_path, stage):
     return True
 
 
-# GLSL dialect of each OpenGL backend
+# GLSL dialect of the OpenGL backend, by the API the build enables
 GL_DIALECT_FLAGS = {
-    'legacy': ['--no-es', '--version', '110', '--no-420pack-extension'],
+    'desktop': ['--no-es', '--version', '110', '--no-420pack-extension'],
     'es': ['--es', '--version', '100'],
 }
 
-# how each OpenGL backend feeds the canonical vertex inputs (location 0/1/2 = inPos/inCol/inTex):
-# the legacy backend draws through the fixed-function arrays and glBegin, so its inputs are the matching built-ins
-# (spirv-cross emits a remap target verbatim, hence the swizzles to keep the declared widths);
-# the ES backend binds generic attributes by name
-GL_VERTEX_INPUT_FLAGS = {
-    'legacy': ['--remap', 'inPos', 'gl_Vertex.xyz', '3',
-               '--remap', 'inCol', 'gl_Color', '4',
-               '--remap', 'inTex', 'gl_MultiTexCoord0.xy', '2'],
-    'es': ['--rename-interface-variable', 'in', '0', 'position',
-           '--rename-interface-variable', 'in', '1', 'vcolor',
-           '--rename-interface-variable', 'in', '2', 'uv'],
-}
+# the canonical vertex inputs, which the OpenGL backend binds to their locations by name
+GL_VERTEX_INPUTS = ('inPos', 'inCol', 'inTex')
 
 # these dialects link varyings by name where every other backend links by location,
 # so name both sides after the location
@@ -166,8 +156,6 @@ def transpile_glsl(spirv_cross, spv_path, glsl_path, dialect, stage):
     """Transpile SPIR-V to OpenGL GLSL via spirv-cross. Returns True on success."""
     os.makedirs(os.path.dirname(glsl_path) or '.', exist_ok=True)
     cmd = [spirv_cross, spv_path, *GL_DIALECT_FLAGS[dialect], '--output', glsl_path]
-    if stage == 'v':
-        cmd += GL_VERTEX_INPUT_FLAGS[dialect]
     for location in range(GL_VARYING_LOCATIONS):
         cmd += ['--rename-interface-variable', 'out' if stage == 'v' else 'in', str(location), f'v{location}']
     result = subprocess.run(cmd, capture_output=True, text=True)
@@ -176,13 +164,12 @@ def transpile_glsl(spirv_cross, spv_path, glsl_path, dialect, stage):
         print(result.stderr, file=sys.stderr)
         return False
 
-    # --remap matches inputs by name, so one that isn't named like the canonical inputs stays a generic attribute,
-    # which the legacy backend never feeds
-    if dialect == 'legacy' and stage == 'v':
+    # an input named otherwise gets no fixed location, so the backend would never feed it
+    if stage == 'v':
         with open(glsl_path, 'r') as f:
-            leftover = re.findall(r'^attribute\s.*$', f.read(), re.MULTILINE)
-        if leftover:
-            print(f'{spv_path}: vertex inputs must be named inPos/inCol/inTex, found: {"; ".join(leftover)}',
+            inputs = re.findall(r'^attribute\b[^;]*\b(\w+)\s*;', f.read(), re.MULTILINE)
+        if unknown := [name for name in inputs if name not in GL_VERTEX_INPUTS]:
+            print(f'{spv_path}: vertex inputs must be named {"/".join(GL_VERTEX_INPUTS)}, found: {", ".join(unknown)}',
                   file=sys.stderr)
             return False
     return True

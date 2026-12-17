@@ -68,23 +68,22 @@ class Graphics {
     virtual void clearDepthBuffer() = 0;
 
     // color
-    virtual void setColor(Color color) = 0;
+    virtual void setColor(Color color);
     [[nodiscard]] Color getColor() const;
-    virtual void setAlpha(float alpha) = 0;
+    virtual void setAlpha(float alpha);
 
     // 2d primitive drawing
-    virtual void drawPixels(int x, int y, int width, int height, DrawPixelsType type, const void *pixels) = 0;
-    virtual void drawPixel(int x, int y) = 0;
-    virtual void drawLinef(float x1, float y1, float x2, float y2) = 0;
+    virtual void drawPixels(int x, int y, int width, int height, DrawPixelsType type, const void *pixels);
+    virtual void drawPixel(int x, int y);
+    virtual void drawLinef(float x1, float y1, float x2, float y2);
 
-    // this is the main drawrect function. the base version only draws square corners: backends override it for
-    // cornerRadius > 0 and call it for everything else
+    // this is the main drawrect function
     virtual void drawRectf(const RectOptions &opt);
-    virtual void fillRectf(const FillRectOptions &opt) = 0;
-    virtual void drawArcf(float cx, float cy, float radius, float startAngle, float endAngle) = 0;
+    virtual void fillRectf(const FillRectOptions &opt);
+    virtual void drawArcf(float cx, float cy, float radius, float startAngle, float endAngle);
 
     virtual void fillGradient(int x, int y, int width, int height, Color topLeftColor, Color topRightColor,
-                              Color bottomLeftColor, Color bottomRightColor) = 0;
+                              Color bottomLeftColor, Color bottomRightColor);
 
     // passthroughs to convert various kinds of arguments to the base implementation
     inline void drawRectf(float x, float y, float width, float height, bool withColor = false,
@@ -170,14 +169,14 @@ class Graphics {
                                   bottomLeftColor, bottomRightColor);
     }
 
-    virtual void drawQuad(int x, int y, int width, int height) = 0;
+    virtual void drawQuad(int x, int y, int width, int height);
     virtual void drawQuad(vec2 topLeft, vec2 topRight, vec2 bottomRight, vec2 bottomLeft, Color topLeftColor,
-                          Color topRightColor, Color bottomRightColor, Color bottomLeftColor) = 0;
+                          Color topRightColor, Color bottomRightColor, Color bottomLeftColor);
 
     // 2d resource drawing
     virtual void drawImage(const Image *image, AnchorPoint anchor = AnchorPoint::CENTER, float edgeSoftness = 0.0f,
-                           McRect clipRect = {}) = 0;
-    virtual void drawString(McFont *font, std::string_view text, std::optional<TextFX> effects = std::nullopt) = 0;
+                           McRect clipRect = {});
+    virtual void drawString(McFont *font, std::string_view text, std::optional<TextFX> effects = std::nullopt);
 
     // 3d type drawing
     virtual void drawVAO(VertexArrayObject *vao) = 0;
@@ -186,11 +185,9 @@ class Graphics {
     void pushClipRect(const McRect &clipRect);
     void popClipRect();
 
-    // viewport modification
-    virtual void pushViewport() = 0;
-    virtual void setViewport(int x, int y, int width, int height) = 0;
-    inline void setViewport(vec2 size) { return setViewport(0, 0, (int)size.x, (int)size.y); }
-    virtual void popViewport() = 0;
+    // draws go to this viewport (in framebuffer pixels) until the matching popViewport()
+    void pushViewport(const McRect &viewport);
+    void popViewport();
 
     // stencil buffer
     virtual void pushStencil() = 0;
@@ -208,7 +205,6 @@ class Graphics {
     virtual void setDepthBuffer(bool enabled) = 0;
     virtual void setColorWriting(bool r, bool g, bool b, bool a) = 0;
     inline void setColorWriting(bool enabled) { this->setColorWriting(enabled, enabled, enabled, enabled); }
-    virtual void setColorInversion(bool enabled) = 0;
     virtual void setCulling(bool enabled) = 0;
     virtual void setVSync(bool enabled) = 0;
     virtual void setAntialiasing(bool enabled) = 0;
@@ -290,7 +286,15 @@ class Graphics {
    protected:
     static vec2 getAnchoredOrigin(AnchorPoint anchor, vec2 size);
 
+    // appends the points of an arc from startAngle to endAngle (radians) to vao
+    static void addArcVertices(VertexArrayObject &vao, float cx, float cy, float radius, float startAngle,
+                               float endAngle);
+
     virtual void setClipRect(const McRect &clipRect) = 0;
+
+    // the viewport draws currently go to, as x, y, width, height
+    [[nodiscard]] virtual std::array<int, 4> getViewport() const = 0;
+    virtual void setViewport(int x, int y, int width, int height) = 0;
 
     // enables the smoothclip shader for the clip rect, disable() it after drawing. null if it couldn't be loaded.
     // needs an up to date transform
@@ -305,7 +309,11 @@ class Graphics {
     virtual std::vector<u8> getScreenshot(bool withAlpha = false) = 0;
 
     void updateTransform(bool force = false);
-    void checkStackLeaks();
+
+    // the transforms of a frame: beginScene() starts them with the 2d projection of the backend, endScene() ends them
+    // (debug builds then check that every push*() had its pop*())
+    void beginSceneTransform(Matrix4 projection);
+    void endSceneTransform();
 
     void processPendingScreenshot();
 

@@ -3,11 +3,14 @@
 #ifndef OPENGLVERTEXARRAYOBJECT_H
 #define OPENGLVERTEXARRAYOBJECT_H
 
-#include "config.h"
+#include "BaseEnvironment.h"
 
-#ifdef MCENGINE_FEATURE_OPENGL
+#if defined(MCENGINE_FEATURE_OPENGL) || defined(MCENGINE_FEATURE_GLES32)
 
 #include "VertexArrayObject.h"
+
+#include <array>
+#include <span>
 
 class OpenGLVertexArrayObject final : public VertexArrayObject {
     NOCOPY_NOMOVE(OpenGLVertexArrayObject)
@@ -16,7 +19,11 @@ class OpenGLVertexArrayObject final : public VertexArrayObject {
                             DrawUsageType usage = DrawUsageType{0} /* STATIC */, bool keepInSystemMemory = false);
     ~OpenGLVertexArrayObject() override { destroy(); }
 
+    // draws from the buffers that OpenGLInterface::drawVAO() points the vertex inputs at
     void draw() override;
+
+    // the buffer of each OpenGLInterface::VertexInput, 0 for the ones this vao has no data for
+    [[nodiscard]] std::span<const unsigned int, 3> getBuffers() const { return this->buffers; }
 
    protected:
     void init() override;
@@ -24,17 +31,8 @@ class OpenGLVertexArrayObject final : public VertexArrayObject {
     void destroy() override;
 
    private:
-    unsigned int iVertexBuffer{0};
-    unsigned int iTexcoordBuffer{0};
-    unsigned int iColorBuffer{0};
-    unsigned int iNormalBuffer{0};
-
-    unsigned int iNumTexcoords{0};
-    unsigned int iNumColors{0};
-    unsigned int iNumNormals{0};
-
-    unsigned int iVertexArray{0};
-    unsigned int iBlockIndexBuffer{0};  // from SDLGLInterface::reserveBlockIndices(), with block indices
+    std::array<unsigned int, 3> buffers{};
+    unsigned int iBlockIndexBuffer{0};  // from OpenGLInterface::reserveBlockIndices(), with block indices or es quads
 };
 
 #endif

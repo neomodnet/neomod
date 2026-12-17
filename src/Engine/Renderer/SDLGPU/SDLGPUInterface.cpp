@@ -48,7 +48,7 @@
 static_assert(SDLGPUInterface::DEFAULT_TEXTURE_FORMAT == (SDLGPUTextureFormat)SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
 
 SDLGPUInterface::SDLGPUInterface(SDL_Window *window)
-    : ModernGraphicsShared(),
+    : Graphics(),
       m_window(window),
       m_currentPrimitiveType(SDL_GPU_PRIMITIVETYPE_TRIANGLELIST),
       m_isHeadless(env->isHeadless()) {}
@@ -602,15 +602,8 @@ void SDLGPUInterface::beginScene() {
     addRenderPassBoundary();
     m_renderPass = nullptr;
 
-    // setup default projection (same as DX11: Y-down, depth 0-1)
-    Matrix4 defaultProjectionMatrix =
-        Camera::buildMatrixOrtho2DDXLH(0, m_viewport.size.x, m_viewport.size.y, 0, -1.0f, 1.0f);
-
-    pushTransform();
-    setProjectionMatrix(defaultProjectionMatrix);
-    translate(cv::r_globaloffset_x.getFloat(), cv::r_globaloffset_y.getFloat());
-
-    this->updateTransform();
+    // same projection as DX11: Y-down, depth 0-1
+    this->beginSceneTransform(Camera::buildMatrixOrtho2DDXLH(0, m_viewport.size.x, m_viewport.size.y, 0, -1.0f, 1.0f));
 
     // prev frame render stats
     const int numDrawCallsPrevFrame = m_statsNumDrawCalls;
@@ -641,7 +634,7 @@ static ConVar r_gpu_block_immediate("r_gpu_block_immediate", false, CLIENT,
 void SDLGPUInterface::endScene() {
     if(!m_cmdBuf) return;
 
-    this->popTransform();
+    this->endSceneTransform();
 
     // flush remaining deferred draws
     flushDrawCommands();
@@ -1354,29 +1347,13 @@ void SDLGPUInterface::setClipRect(const McRect & /*clipRect*/) {
 
 // viewport
 
-void SDLGPUInterface::pushViewport() {
-    // SDL_gpu doesn't have a GetViewport query, so we track it ourselves
-    m_data->viewportStack.push_back(
-        {(int)m_viewport.pos.x, (int)m_viewport.pos.y, (int)m_viewport.size.x, (int)m_viewport.size.y});
+std::array<int, 4> SDLGPUInterface::getViewport() const {
+    return {(int)m_viewport.pos.x, (int)m_viewport.pos.y, (int)m_viewport.size.x, (int)m_viewport.size.y};
 }
 
 void SDLGPUInterface::setViewport(int x, int y, int width, int height) {
     m_viewport.pos = {(float)x, (float)y};
     m_viewport.size = {(float)width, (float)height};
-}
-
-void SDLGPUInterface::popViewport() {
-    if(m_data->viewportStack.empty()) {
-        debugLog("WARNING: viewport stack underflow!");
-        return;
-    }
-
-    const auto &vp = m_data->viewportStack.back();
-    m_viewport.pos = {(float)vp[0], (float)vp[1]};
-    m_viewport.size = {(float)vp[2], (float)vp[3]};
-
-    // viewport is captured per-draw in recordDraw();
-    m_data->viewportStack.pop_back();
 }
 
 // stencil buffer
@@ -1455,10 +1432,6 @@ void SDLGPUInterface::setColorWriting(bool r, bool g, bool b, bool a) {
         m_colorWriteMask = newMask;
         m_isPipelineDirty = true;
     }
-}
-
-void SDLGPUInterface::setColorInversion(bool enabled) {
-    m_colorInversion = enabled;  // applied by applyDefaultFragState() on the next draw
 }
 
 void SDLGPUInterface::setCulling(bool enabled) {
@@ -1672,21 +1645,12 @@ void SDLGPUInterface::onTransformUpdate() {
     // will be updated in draw() or when necessary
 }
 
-void SDLGPUInterface::setTexturing(bool /*enabled*/, bool /*force*/) {
-    // texturing is derived per draw from the vao's texcoords (see drawVAO), this only exists for the shared 2d
-    // drawing interface
-}
-
 void SDLGPUInterface::applyDefaultFragState(bool texturing, bool colorless, Color col) {
-    const DefaultFragState state{
-        .texturing = texturing, .inversion = m_colorInversion, .colorless = colorless, .col = col};
+    const DefaultFragState state{.texturing = texturing, .colorless = colorless, .col = col};
     if(state == m_defaultFragState) return;
 
-    if(state.texturing != m_defaultFragState.texturing || state.inversion != m_defaultFragState.inversion ||
-       state.colorless != m_defaultFragState.colorless) {
-        m_defaultShader->setUniform4f("misc", texturing ? 1.f : 0.f, m_colorInversion ? 1.f : 0.f,
-                                      colorless ? 1.f : 0.f, 0.f);
-    }
+    if(state.texturing != m_defaultFragState.texturing || state.colorless != m_defaultFragState.colorless)
+        m_defaultShader->setUniform4f("misc", texturing ? 1.f : 0.f, 0.f, colorless ? 1.f : 0.f, 0.f);
     if(state.col != m_defaultFragState.col) m_defaultShader->setUniform4f("col", col);
 
     m_defaultFragState = state;

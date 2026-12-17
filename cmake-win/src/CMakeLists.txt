@@ -203,7 +203,7 @@ add_custom_command(
         --dx11-manifest ${DX11_SHADER_MANIFEST}
         --dx11-output-dir ${SHADER_GEN_DIR}
         --gl-manifest ${GL_SHADER_MANIFEST}
-        --gl-dialect legacy
+        --gl-dialect desktop
         --glslc ${GLSLC_EXECUTABLE}
         --spirv-cross ${SPIRV_CROSS_EXECUTABLE}
         --dxc ${DXC_EXECUTABLE}

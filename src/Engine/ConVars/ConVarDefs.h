@@ -235,13 +235,8 @@ CONVAR(
     r_renderer, "auto"sv, CLIENT | STARTUP,
     R"(renderer to start with: "auto", "direct3d12", "vulkan", "metal", "dx11" or "opengl" (the others are tried if it can't start))");
 CONVAR(r_dx11_exclusive, false, CLIENT | STARTUP, "exclusive fullscreen instead of flip presentation (DX11)");
-CONVAR(r_opengl_legacy_vao_use_vertex_array, Env::cfg(REND::GLES32) ? true : false, CLIENT,
-       "dramatically reduces per-vao draw calls, but completely breaks legacy ffp draw calls (vertices work, but "
-       "texcoords/normals/etc. are NOT in gl_MultiTexCoord0 -> requiring a shader with attributes)");
 CONVAR(font_load_system, true, CLIENT, "try to load a similar system font if a glyph is missing in the bundled fonts");
 CONVAR(r_gl_image_unbind, false, CLIENT);
-CONVAR(r_gles_orphan_buffers, Env::cfg(OS::WASM) ? false : true, CLIENT,  // destroys WASM perf for some reason
-       "reduce cpu/gpu synchronization by freeing buffer objects before modifying them");
 CONVAR(r_globaloffset_x, 0.0f, CLIENT | PROTECTED | GAMEPLAY);
 CONVAR(r_globaloffset_y, 0.0f, CLIENT | PROTECTED | GAMEPLAY);
 CONVAR(r_sync_debug, false, CLIENT | HIDDEN, "print debug information about sync objects");

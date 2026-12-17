@@ -13,7 +13,7 @@
 #ifdef MCENGINE_FEATURE_SDLGPU
 
 #include "BaseEnvironment.h"
-#include "ModernGraphicsShared.h"
+#include "Graphics.h"
 #include "Hashing.h"
 #include "SyncMutex.h"
 #include "Algorithms.h"
@@ -65,7 +65,7 @@ struct SDLGPUSimpleVertex {
 };
 static_assert(sizeof(SDLGPUSimpleVertex) == 24);
 
-class SDLGPUInterface final : public ModernGraphicsShared {
+class SDLGPUInterface final : public Graphics {
     NOCOPY_NOMOVE(SDLGPUInterface)
    public:
     SDLGPUInterface(SDL_Window *window);
@@ -78,15 +78,8 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     // depth buffer
     void clearDepthBuffer() override;
 
-    // 2d primitive drawing (implemented in ModernGraphicsShared)
-
     // 3d type drawing
     void drawVAO(VertexArrayObject *vao) override;
-
-    // viewport
-    void pushViewport() override;
-    void setViewport(int x, int y, int width, int height) override;
-    void popViewport() override;
 
     // stencil buffer
     void pushStencil() override;
@@ -101,7 +94,6 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     void setBlendMode(DrawBlendMode blendMode) override;
     void setDepthBuffer(bool enabled) override;
     void setColorWriting(bool r, bool g, bool b, bool a) override;
-    void setColorInversion(bool enabled) override;
     void setCulling(bool enabled) override;
     void setVSync(bool enabled) override;
     void setAntialiasing(bool enabled) override;
@@ -195,8 +187,6 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     // 4 == SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM
     static constexpr SDLGPUTextureFormat DEFAULT_TEXTURE_FORMAT{4};
 
-    void setTexturing(bool enabled, bool force = false) override;
-
    protected:
     std::vector<u8> getScreenshot(bool withAlpha) override;
     bool init() override;
@@ -204,6 +194,8 @@ class SDLGPUInterface final : public ModernGraphicsShared {
 
     // 2d clipping
     void setClipRect(const McRect &clipRect) override;
+    [[nodiscard]] std::array<int, 4> getViewport() const override;
+    void setViewport(int x, int y, int width, int height) override;
 
     [[nodiscard]] vec2 getSmoothClipMin(const McRect &clipRect) const override;
 
@@ -230,7 +222,7 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     u32 m_uploadTransferSize{0};
     u32 m_uploadOffset{0};  // into m_uploadTransferBuffer
 
-    // default shader fragment uniforms (misc = texturing/inversion/colorless flags, col = tint), written on change
+    // default shader fragment uniforms (misc = texturing/colorless flags, col = tint), written on change
     void applyDefaultFragState(bool texturing, bool colorless, Color col);
 
     void onFramecountNumChanged(float maxFramesInFlight);
@@ -456,19 +448,17 @@ class SDLGPUInterface final : public ModernGraphicsShared {
     Viewport m_viewport{.pos = {0.f, 0.f}, .size = {1.f, 1.f}};
 
     int m_maxFrameLatency{Env::cfg(OS::MAC) ? 2 : 1};
-    bool m_colorInversion{false};
     bool m_vsyncEnabled{false};
 
     // default shader fragment uniforms as last written. immediate draws keep them constant (always sampling, white
     // col, m_color goes into the vertices instead) so that consecutive draws can merge, see drawVAO()
     struct DefaultFragState {
         bool texturing;
-        bool inversion;
         bool colorless;
         Color col;
         [[nodiscard]] bool operator==(const DefaultFragState &) const = default;
     };
-    DefaultFragState m_defaultFragState{.texturing = false, .inversion = false, .colorless = false, .col = {}};
+    DefaultFragState m_defaultFragState{.texturing = false, .colorless = false, .col = {}};
     // whether the default shader's mvp currently holds the identity (immediate draws are pre-transformed on the cpu)
     bool m_defaultMVPIsIdentity{false};
 

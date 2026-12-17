@@ -12,7 +12,6 @@
 
 #include "SDLGPUVertexArrayObject.h"
 #include "SDLGPUInterface.h"
-#include "ModernGraphicsShared.h"
 
 #include "Algorithms.h"
 #include "ContainerRanges.h"
@@ -20,50 +19,6 @@
 
 #include <cstring>
 #include <span>
-
-namespace {
-// invokes fn(convertedIndex) for every slot of the baked buffer which is fed by the given source vertex.
-// quads bake 4 corners into 6 triangle vertices (corners 0 and 2 are duplicated), fans bake into one triangle
-// per spoke with source vertex 0 as the hub shared by all of them
-template <typename F>
-void forEachConvertedSlot(DrawPrimitive srcPrimitive, u32 srcIdx, u32 numSrcVerts, u32 numConvVerts, const F &fn) {
-    if(srcIdx >= numSrcVerts) return;
-
-    switch(srcPrimitive) {
-        case DrawPrimitive::QUADS: {
-            const u32 base = (srcIdx / 4) * 6;
-            switch(srcIdx % 4) {
-                case 0:
-                    fn(base + 0);
-                    fn(base + 3);
-                    break;
-                case 1:
-                    fn(base + 1);
-                    break;
-                case 2:
-                    fn(base + 2);
-                    fn(base + 4);
-                    break;
-                default:
-                    fn(base + 5);
-                    break;
-            }
-            break;
-        }
-        case DrawPrimitive::TRIANGLE_FAN:
-            if(srcIdx == 0) {
-                for(u32 i = 0; i < numConvVerts; i += 3) fn(i);
-            } else {
-                if(srcIdx >= 2) fn((srcIdx - 2) * 3 + 1);
-                if(srcIdx + 1 < numSrcVerts) fn((srcIdx - 1) * 3 + 2);
-            }
-            break;
-        default:
-            fn(srcIdx);
-            break;
-    }
-}
-}  // namespace
 
 SDLGPUVertexArrayObject::SDLGPUVertexArrayObject(SDLGPUInterface *gpu, SDL_GPUDevice *device, DrawPrimitive primitive,
                                                  DrawUsageType usage, bool keepInSystemMemory)
@@ -92,8 +47,8 @@ void SDLGPUVertexArrayObject::init() {
     std::vector<vec2> convTexcoords;
     std::vector<Color> convColors;
 
-    m_convertedPrimitive = ModernGraphicsShared::convertToTriangles(
-        this->primitive, this->vertices, this->texcoords, this->colors, convVertices, convTexcoords, convColors);
+    m_convertedPrimitive = VertexArrayObject::convertToTriangles(this->primitive, this->vertices, this->texcoords,
+                                                                 this->colors, convVertices, convTexcoords, convColors);
     const bool converted = m_convertedPrimitive != this->primitive;
 
     // interleave() clamps the color index, so a short color array is fine as-is
@@ -104,7 +59,6 @@ void SDLGPUVertexArrayObject::init() {
     const size_t numVerts = srcVerts.size();
     if(numVerts == 0) return;
 
-    this->iNumVertices = numVerts;
     const u32 bufSize = static_cast<u32>(sizeof(SDLGPUSimpleVertex) * numVerts);
 
     // create GPU buffer (a previous bake may have left a smaller one behind)
@@ -176,9 +130,6 @@ void SDLGPUVertexArrayObject::init() {
     // free system memory
     if(!this->bKeepInSystemMemory) {
         this->clear();
-        // clear() re-derives iNumVertices from the unconverted source vertices; restore the converted count
-        // so draw()'s range math matches the uploaded buffer (fans/quads are baked as triangle lists)
-        this->iNumVertices = numVerts;
         m_convertedVertices.clear();
         m_convertedVertices.shrink_to_fit();
     } else {
@@ -198,53 +149,15 @@ void SDLGPUVertexArrayObject::uploadPartialUpdates() {
         return;
     }
 
-    // the baked buffer is authoritative for how many source vertices actually made it in, the source arrays
-    // may have grown (or have a trailing partial primitive) which the buffer has no room for
-    u32 numBakedSrc = numConv;
-    if(this->primitive == DrawPrimitive::QUADS)
-        numBakedSrc = (numConv / 6) * 4;
-    else if(this->primitive == DrawPrimitive::TRIANGLE_FAN)
-        numBakedSrc = (numConv / 3) + 2;
-
-    m_dirtyIndices.clear();
-
-    for(const int idx : this->partialUpdateVertexIndices) {
-        const auto srcIdx = static_cast<u32>(idx);
-        if(srcIdx >= this->vertices.size()) continue;
-
-        const vec3 pos = this->vertices[srcIdx];
-        forEachConvertedSlot(this->primitive, srcIdx, numBakedSrc, numConv, [&](u32 convIdx) {
-            m_convertedVertices[convIdx].pos = pos;
-            m_dirtyIndices.push_back(convIdx);
-        });
-    }
-
-    if(!this->colors.empty()) {
-        const auto maxColorIdx = static_cast<u32>(this->colors.size() - 1);
-        for(const int idx : this->partialUpdateColorIndices) {
-            const auto colorIdx = static_cast<u32>(idx);
-            if(colorIdx > maxColorIdx) continue;
-
-            const Color col = this->colors[colorIdx];
-
-            // baking clamps the color index, so the last color also feeds every vertex past the end of the array
-            const u32 srcEnd = (colorIdx == maxColorIdx) ? numBakedSrc : colorIdx + 1;
-            for(u32 srcIdx = colorIdx; srcIdx < srcEnd; srcIdx++) {
-                forEachConvertedSlot(this->primitive, srcIdx, numBakedSrc, numConv, [&](u32 convIdx) {
-                    m_convertedVertices[convIdx].col = col;
-                    m_dirtyIndices.push_back(convIdx);
-                });
-            }
-        }
-    }
-
-    this->partialUpdateVertexIndices.clear();
-    this->partialUpdateColorIndices.clear();
-
+    this->takeConvertedUpdates(numConv, m_dirtyIndices);
     if(m_dirtyIndices.empty()) return;
 
-    Mc::ranges::sort(m_dirtyIndices);
-    m_dirtyIndices.erase(Mc::ranges::unique(m_dirtyIndices), m_dirtyIndices.end());
+    const size_t maxColorIdx = this->colors.empty() ? 0 : this->colors.size() - 1;
+    for(const u32 convIdx : m_dirtyIndices) {
+        const u32 srcIdx = VertexArrayObject::convertedSource(this->primitive, convIdx);
+        if(srcIdx < this->vertices.size()) m_convertedVertices[convIdx].pos = this->vertices[srcIdx];
+        if(!this->colors.empty()) m_convertedVertices[convIdx].col = this->colors[Mc::min<size_t>(srcIdx, maxColorIdx)];
+    }
 
     // bridging a small gap drags a few untouched vertices along with the run, which is far cheaper
     // than the extra copy command it saves
@@ -298,7 +211,7 @@ void SDLGPUVertexArrayObject::destroy() {
 void SDLGPUVertexArrayObject::draw() {
     if(unlikely(!m_gpu || !m_device || !this->isReady())) return;
 
-    const auto [start, end] = this->getDrawRange();
+    const auto [start, end] = VertexArrayObject::convertedRange(this->primitive, this->getDrawRange());
 
     if(start >= end) return;
 

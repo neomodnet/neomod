@@ -10,7 +10,6 @@ struct GraphicsPrivateData {
     std::vector<Matrix4> projectionTransformStack;
 
     std::vector<std::array<int, 4>> viewportStack;
-    std::vector<vec2> resolutionStack;
 
     // clipping
     std::vector<McRect> clipRectStack;

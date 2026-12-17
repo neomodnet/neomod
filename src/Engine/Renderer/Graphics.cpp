@@ -5,17 +5,63 @@
 #include "ConVar.h"
 #include "Engine.h"
 #include "Environment.h"
+#include "Font.h"
 #include "Paths.h"
 #include "Image.h"
 #include "Logging.h"
 #include "ResourceManager.h"
 #include "Shader.h"
+#include "VertexArrayObject.h"
 
 #include "Graphics_private.h"
 #include "Algorithms.h"
 
 #include <cmath>
+#include <initializer_list>
+#include <tuple>
 #include <utility>
+
+namespace {
+// emit outer/inner vertex pairs for a triangle strip outline
+inline void addArcStripVertices(VertexArrayObject &vao, float cx, float cy, float rInner, float rOuter,
+                                float startAngle, float endAngle) {
+    const int numSteps = Mc::max(1, (int)((endAngle - startAngle) / 0.05f));
+    const float step = (endAngle - startAngle) / (float)numSteps;
+
+    // rotate (c,s) by step each iteration
+    const float cs = std::cos(step), ss = std::sin(step);
+    float c = std::cos(startAngle), s = std::sin(startAngle);
+    for(int i = 0; i < numSteps; i++) {
+        vao.addVertex(rOuter * c + cx, rOuter * s + cy);
+        vao.addVertex(rInner * c + cx, rInner * s + cy);
+        const float nc = c * cs - s * ss;
+        s = s * cs + c * ss;
+        c = nc;
+    }
+    // final pair at exact endAngle
+    c = std::cos(endAngle);
+    s = std::sin(endAngle);
+    vao.addVertex(rOuter * c + cx, rOuter * s + cy);
+    vao.addVertex(rInner * c + cx, rInner * s + cy);
+}
+}  // namespace
+
+void Graphics::addArcVertices(VertexArrayObject &vao, float cx, float cy, float radius, float startAngle,
+                              float endAngle) {
+    constexpr float step = 0.05f;
+    const int numSteps = (int)((endAngle - startAngle) / step);
+
+    // rotate (c,s) by step each iteration
+    const float cs = std::cos(step), ss = std::sin(step);
+    float c = std::cos(startAngle), s = std::sin(startAngle);
+    for(int i = 0; i <= numSteps; i++) {
+        vao.addVertex(radius * c + cx, radius * s + cy);
+        const float nc = c * cs - s * ss;
+        s = s * cs + c * ss;
+        c = nc;
+    }
+    vao.addVertex(radius * std::cos(endAngle) + cx, radius * std::sin(endAngle) + cy);
+}
 
 vec2 Graphics::getAnchoredOrigin(AnchorPoint anchor, vec2 size) {
     vec2 ret;
@@ -121,20 +167,251 @@ void Graphics::setBlendMode(DrawBlendMode blendMode) { m_data->currentBlendMode 
 DrawBlendMode Graphics::getBlendMode() const { return m_data->currentBlendMode; }
 Color Graphics::getColor() const { return m_data->color; }
 
+void Graphics::setColor(Color color) { m_data->color = color; }
+
+void Graphics::setAlpha(float alpha) { m_data->color.setA(alpha); }
+
+void Graphics::drawPixels(int /*x*/, int /*y*/, int /*width*/, int /*height*/, DrawPixelsType /*type*/,
+                          const void * /*pixels*/) {
+    // TODO: implement
+}
+
+void Graphics::drawPixel(int x, int y) {
+    // TODO: this isn't really good...?
+    this->drawLinef((float)x, (float)y, (float)x + 1.f, (float)y);
+}
+
+void Graphics::drawLinef(float x1, float y1, float x2, float y2) {
+    this->updateTransform();
+
+    auto lineVAO = VertexArrayObject::temp(DrawPrimitive::LINES);
+    {
+        lineVAO->addVertex(x1, y1);
+        lineVAO->addVertex(x2, y2);
+    }
+    this->drawVAO(lineVAO.get());
+}
+
 void Graphics::drawRectf(const RectOptions &opts) {
+    if(opts.cornerRadius > 0.f) {
+        this->updateTransform();
+
+        // draw as a filled triangle strip to avoid line rasterization differences
+        const float r = opts.cornerRadius;
+        const float x2 = opts.x + opts.width, y2 = opts.y + opts.height;
+        const float hw = opts.lineThickness / 2.f;
+        const float rInner = r - hw, rOuter = r + hw;
+        auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
+        {
+            addArcStripVertices(*triStripVAO, opts.x + r, opts.y + r, rInner, rOuter, PI_F, 1.5f * PI_F);
+            addArcStripVertices(*triStripVAO, x2 - r, opts.y + r, rInner, rOuter, 1.5f * PI_F, 2.f * PI_F);
+            addArcStripVertices(*triStripVAO, x2 - r, y2 - r, rInner, rOuter, 0.f, 0.5f * PI_F);
+            addArcStripVertices(*triStripVAO, opts.x + r, y2 - r, rInner, rOuter, 0.5f * PI_F, PI_F);
+            // close back to first vertex pair
+            triStripVAO->addVertex(opts.x - hw, opts.y + r);
+            triStripVAO->addVertex(opts.x + hw, opts.y + r);
+        }
+        this->drawVAO(triStripVAO.get());
+        return;
+    }
+
     // the edges are filled bands rather than lines to avoid different rasterization behavior across backends
     const float t = Mc::max(opts.lineThickness, 1.f);  // a thinner band can miss every pixel center of an edge
     const float ht = t / 2.f;
     const float x = opts.x, y = opts.y, w = opts.width, h = opts.height;
 
-    if(opts.withColor) this->setColor(opts.top);
-    this->fillRectf(x - ht, y - ht, w, t);
-    if(opts.withColor) this->setColor(opts.left);
-    this->fillRectf(x - ht, y + ht, t, h);
-    if(opts.withColor) this->setColor(opts.bottom);
-    this->fillRectf(x + ht, y + h - ht, w, t);
-    if(opts.withColor) this->setColor(opts.right);
-    this->fillRectf(x + w - ht, y - ht, t, h);
+    this->updateTransform();
+
+    // the bands don't overlap, so they go in one draw. each is split into triangles like a fillRectf() strip
+    auto bandsVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
+    const auto addBand = [&](float bx, float by, float bw, float bh, Color color) {
+        const vec2 tl{bx, by}, bl{bx, by + bh}, tr{bx + bw, by}, br{bx + bw, by + bh};
+        for(const vec2 corner : {tl, bl, tr, tr, bl, br}) {
+            bandsVAO->addVertex(corner);
+            if(opts.withColor) bandsVAO->addColor(color);
+        }
+    };
+    addBand(x - ht, y - ht, w, t, opts.top);
+    addBand(x - ht, y + ht, t, h, opts.left);
+    addBand(x + ht, y + h - ht, w, t, opts.bottom);
+    addBand(x + w - ht, y - ht, t, h, opts.right);
+    this->drawVAO(bandsVAO.get());
+}
+
+void Graphics::fillRectf(const FillRectOptions &opts) {
+    this->updateTransform();
+
+    if(opts.cornerRadius > 0.f) {
+        const float r = opts.cornerRadius;
+        const float x2 = opts.x + opts.width, y2 = opts.y + opts.height;
+        auto triFanVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_FAN);
+        {
+            triFanVAO->addVertex(opts.x + opts.width * 0.5f, opts.y + opts.height * 0.5f);  // center (fan hub)
+
+            addArcVertices(*triFanVAO, opts.x + r, opts.y + r, r, PI_F, 1.5f * PI_F);
+            addArcVertices(*triFanVAO, x2 - r, opts.y + r, r, 1.5f * PI_F, 2.f * PI_F);
+            addArcVertices(*triFanVAO, x2 - r, y2 - r, r, 0.f, 0.5f * PI_F);
+            addArcVertices(*triFanVAO, opts.x + r, y2 - r, r, 0.5f * PI_F, PI_F);
+            // close the fan back to the first perimeter vertex
+            triFanVAO->addVertex(opts.x, opts.y + r);
+        }
+        this->drawVAO(triFanVAO.get());
+    } else {
+        auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
+        {
+            triStripVAO->addVertex(opts.x, opts.y);
+            triStripVAO->addVertex(opts.x, opts.y + opts.height);
+            triStripVAO->addVertex(opts.x + opts.width, opts.y);
+            triStripVAO->addVertex(opts.x + opts.width, opts.y + opts.height);
+        }
+        this->drawVAO(triStripVAO.get());
+    }
+}
+
+void Graphics::drawArcf(float cx, float cy, float radius, float startAngle, float endAngle) {
+    this->updateTransform();
+
+    auto lineStripVAO = VertexArrayObject::temp(DrawPrimitive::LINE_STRIP);
+    {
+        addArcVertices(*lineStripVAO, cx, cy, radius, startAngle, endAngle);
+    }
+    this->drawVAO(lineStripVAO.get());
+}
+
+void Graphics::fillGradient(int x, int y, int width, int height, Color topLeftColor, Color topRightColor,
+                            Color bottomLeftColor, Color bottomRightColor) {
+    this->updateTransform();
+
+    auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
+    {
+        triStripVAO->addVertex((float)x, (float)y);
+        triStripVAO->addColor(topLeftColor);
+        triStripVAO->addVertex((float)x, (float)y + (float)height);
+        triStripVAO->addColor(bottomLeftColor);
+        triStripVAO->addVertex((float)x + (float)width, (float)y);
+        triStripVAO->addColor(topRightColor);
+        triStripVAO->addVertex((float)x + (float)width, (float)y + (float)height);
+        triStripVAO->addColor(bottomRightColor);
+    }
+    this->drawVAO(triStripVAO.get());
+}
+
+void Graphics::drawQuad(int x, int y, int width, int height) {
+    this->updateTransform();
+
+    auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
+    {
+        triStripVAO->addVertex((float)x, (float)y);
+        triStripVAO->addTexcoord(0, 0);
+        triStripVAO->addVertex((float)x, (float)y + (float)height);
+        triStripVAO->addTexcoord(0, 1);
+        triStripVAO->addVertex((float)x + (float)width, (float)y);
+        triStripVAO->addTexcoord(1, 0);
+        triStripVAO->addVertex((float)x + (float)width, (float)y + (float)height);
+        triStripVAO->addTexcoord(1, 1);
+    }
+    this->drawVAO(triStripVAO.get());
+}
+
+void Graphics::drawQuad(vec2 topLeft, vec2 topRight, vec2 bottomRight, vec2 bottomLeft, Color topLeftColor,
+                        Color topRightColor, Color bottomRightColor, Color bottomLeftColor) {
+    this->updateTransform();
+
+    auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
+    {
+        triStripVAO->addVertex(topLeft.x, topLeft.y);
+        triStripVAO->addColor(topLeftColor);
+        triStripVAO->addVertex(bottomLeft.x, bottomLeft.y);
+        triStripVAO->addColor(bottomLeftColor);
+        triStripVAO->addVertex(topRight.x, topRight.y);
+        triStripVAO->addColor(topRightColor);
+        triStripVAO->addVertex(bottomRight.x, bottomRight.y);
+        triStripVAO->addColor(bottomRightColor);
+    }
+    this->drawVAO(triStripVAO.get());
+}
+
+void Graphics::drawImage(const Image *image, AnchorPoint anchor, float edgeSoftness, McRect clipRect) {
+    // skip entirely transparent images
+    if(image == nullptr || !image->isGPUReady()) {
+        if(image && cv::r_debug_drawimage.getBool()) {
+            const vec2 size = image->getSize();
+            const vec2 pos = getAnchoredOrigin(anchor, size);
+            this->setColor(rgba(0xff00ff, 0xbb));
+            Graphics::drawRectf(pos.x, pos.y, size.x, size.y);
+        }
+        return;
+    }
+
+    this->updateTransform();
+
+    const vec2 size = image->getSize();
+    const vec2 pos = getAnchoredOrigin(anchor, size);
+    const auto [x, y, width, height] = std::tuple{pos.x, pos.y, size.x, size.y};
+
+    // smoothing without a clip rect uses the exact image size
+    const bool clipRectSpecified = vec::length(clipRect.getSize()) != 0;
+    Shader *smoothClip = nullptr;
+    if(edgeSoftness > 0.f)
+        smoothClip = this->enableSmoothClip(clipRectSpecified ? clipRect : McRect{pos, size}, edgeSoftness);
+
+    const bool fallbackClip = clipRectSpecified && !smoothClip;
+    if(fallbackClip) this->pushClipRect(clipRect);
+
+    auto triStripVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLE_STRIP);
+    {
+        triStripVAO->addVertex(x, y);
+        triStripVAO->addTexcoord(0, 0);
+        triStripVAO->addVertex(x, y + height);
+        triStripVAO->addTexcoord(0, 1);
+        triStripVAO->addVertex(x + width, y);
+        triStripVAO->addTexcoord(1, 0);
+        triStripVAO->addVertex(x + width, y + height);
+        triStripVAO->addTexcoord(1, 1);
+    }
+
+    image->bind();
+    {
+        this->drawVAO(triStripVAO.get());
+    }
+    image->unbind();
+
+    if(smoothClip) {
+        smoothClip->disable();
+    } else if(fallbackClip) {
+        this->popClipRect();
+    }
+
+    if(cv::r_debug_drawimage.getBool()) {
+        this->setColor(rgba(0xff00ff, 0xbb));
+        Graphics::drawRectf(x, y, width, height);
+    }
+}
+
+void Graphics::drawString(McFont *font, std::string_view text, std::optional<TextFX> effects) {
+    if(font == nullptr || text.length() < 1 || !font->isReady()) return;
+
+    this->updateTransform();
+
+    if(cv::r_debug_flush_drawstring.getBool()) this->flush();
+
+    font->drawString(text, effects);
+}
+
+void Graphics::pushViewport(const McRect &viewport) {
+    m_data->viewportStack.push_back(this->getViewport());
+    this->setViewport((int)viewport.getX(), (int)viewport.getY(), (int)viewport.getWidth(), (int)viewport.getHeight());
+}
+
+void Graphics::popViewport() {
+    if(m_data->viewportStack.empty()) {
+        debugLog("WARNING: viewport stack underflow!");
+        return;
+    }
+
+    const auto [x, y, width, height] = m_data->viewportStack.back();
+    m_data->viewportStack.pop_back();
+    this->setViewport(x, y, width, height);
 }
 
 void Graphics::pushClipRect(const McRect &clipRect) {
@@ -358,7 +635,19 @@ void Graphics::updateTransform(bool force) {
     }
 }
 
-void Graphics::checkStackLeaks() {
+void Graphics::beginSceneTransform(Matrix4 projection) {
+    this->pushTransform();
+    this->setProjectionMatrix(projection);
+    if(cv::r_globaloffset_x.getFloat() != 0.f || cv::r_globaloffset_y.getFloat() != 0.f)
+        this->translate(cv::r_globaloffset_x.getFloat(), cv::r_globaloffset_y.getFloat());
+    this->updateTransform();
+}
+
+void Graphics::endSceneTransform() {
+    this->popTransform();
+
+    if constexpr(!Env::cfg(BUILD::DEBUG)) return;
+
     if(m_data->worldTransformStack.size() > 1) {
         engine->showMessageErrorFatal("World Transform Stack Leak", "Make sure all push*() have a pop*()!");
         engine->shutdown();
@@ -376,6 +665,11 @@ void Graphics::checkStackLeaks() {
 
     if(m_data->clipRectStack.size() > 0) {
         engine->showMessageErrorFatal("ClipRect Stack Leak", "Make sure all push*() have a pop*()!");
+        engine->shutdown();
+    }
+
+    if(m_data->viewportStack.size() > 0) {
+        engine->showMessageErrorFatal("Viewport Stack Leak", "Make sure all push*() have a pop*()!");
         engine->shutdown();
     }
 }
