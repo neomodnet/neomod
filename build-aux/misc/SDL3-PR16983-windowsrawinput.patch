@@ -1,0 +1,120 @@
+From 3a30487e8c61cd8187ae06161c93bf3230504ef8 Mon Sep 17 00:00:00 2001
+From: William Horvath <william@horvath.blog>
+Date: Thu, 17 Dec 2026 18:48:31 +0900
+Subject: [PATCH] windowsrawinput: Process messages posted to the thread.
+
+The raw input thread only peeked its queue after raw input arrived, so
+messages sent to its window blocked their senders until the next input
+event, and posted messages were never removed (they still piled up).
+Pump everything except WM_INPUT (left for GetRawInputBuffer) before
+checking the queue status, and wake for sent/posted messages as well as raw input.
+---
+ src/video/windows/SDL_windowsevents.c   |  8 ++++--
+ src/video/windows/SDL_windowsevents.h   |  2 +-
+ src/video/windows/SDL_windowsrawinput.c | 34 +++++++++++++++----------
+ 3 files changed, 28 insertions(+), 16 deletions(-)
+
+diff --git a/src/video/windows/SDL_windowsevents.c b/src/video/windows/SDL_windowsevents.c
+index 9b0d0a0d1889a..9da8800283eab 100644
+--- a/src/video/windows/SDL_windowsevents.c
++++ b/src/video/windows/SDL_windowsevents.c
+@@ -824,7 +824,8 @@ static void WIN_HandleRawKeyboardInput(Uint64 timestamp, SDL_VideoData *data, HA
+     SDL_SendKeyboardKey(timestamp, keyboardID, rawcode, code, down);
+ }
+ 
+-void WIN_PollRawInput(SDL_VideoDevice *_this, Uint64 poll_start)
++// Returns true if any raw input was read
++bool WIN_PollRawInput(SDL_VideoDevice *_this, Uint64 poll_start)
+ {
+     SDL_VideoData *data = _this->internal;
+     UINT size, i, count, total = 0;
+@@ -893,8 +894,11 @@ void WIN_PollRawInput(SDL_VideoDevice *_this, Uint64 poll_start)
+                 WIN_HandleRawKeyboardInput(poll_finish, data, input->header.hDevice, rawkeyboard);
+             }
+         }
++
++        // Only a poll that read something marks where the next batch of mouse input starts.
++        data->last_rawinput_poll = poll_finish;
+     }
+-    data->last_rawinput_poll = poll_finish;
++    return total > 0;
+ }
+ 
+ static void AddDeviceID(Uint32 deviceID, Uint32 **list, int *count)
+diff --git a/src/video/windows/SDL_windowsevents.h b/src/video/windows/SDL_windowsevents.h
+index 35d4812d8889a..2c3ca3c64bfe7 100644
+--- a/src/video/windows/SDL_windowsevents.h
++++ b/src/video/windows/SDL_windowsevents.h
+@@ -29,7 +29,7 @@ extern HINSTANCE SDL_Instance;
+ 
+ extern LRESULT CALLBACK WIN_KeyboardHookProc(int nCode, WPARAM wParam, LPARAM lParam);
+ extern LRESULT CALLBACK WIN_WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+-extern void WIN_PollRawInput(SDL_VideoDevice *_this, Uint64 poll_start);
++extern bool WIN_PollRawInput(SDL_VideoDevice *_this, Uint64 poll_start);
+ extern void WIN_PumpEvents(SDL_VideoDevice *_this);
+ extern void WIN_PumpEventsForHWND(SDL_VideoDevice *_this, HWND hwnd);
+ extern void WIN_SendWakeupEvent(SDL_VideoDevice *_this, SDL_Window *window);
+diff --git a/src/video/windows/SDL_windowsrawinput.c b/src/video/windows/SDL_windowsrawinput.c
+index 50a1e91a6b276..8188434d59de3 100644
+--- a/src/video/windows/SDL_windowsrawinput.c
++++ b/src/video/windows/SDL_windowsrawinput.c
+@@ -58,13 +58,27 @@ typedef enum
+ 
+ static RawInputIterateResult IterateRawInputThread(void)
+ {
+-    // The high-order word of GetQueueStatus() will let us know if there's immediate raw input to be processed.
++    // Handle everything except WM_INPUT, which stays queued for GetRawInputBuffer.
++    // Sent messages, posted messages and Windows' own queue maintenance (e.g. keyboard state updates)
++    // are only processed inside PeekMessage/GetMessage, and raw input gets dropped if they build up.
++    MSG msg;
++    while (PeekMessage(&msg, NULL, 0, WM_INPUT - 1, PM_REMOVE) ||
++           PeekMessage(&msg, NULL, WM_INPUT + 1, 0xFFFF, PM_REMOVE)) {
++        DispatchMessage(&msg);
++    }
++
++    // Everything the raw input thread services. QS_ALLPOSTMESSAGE rather than QS_POSTMESSAGE, because
++    // a filtered PeekMessage marks QS_POSTMESSAGE as stale even for posted messages outside its range.
++    static const DWORD RAW_INPUT_QUEUE_MASK = (QS_RAWINPUT | QS_SENDMESSAGE | QS_ALLPOSTMESSAGE);
++
++    // The high-order word of GetQueueStatus() will let us know if there's anything to be processed right now.
+     // A (necessary!) side effect is that it also marks the message queue bits as stale,
+     // so MsgWaitForMultipleObjects will block.
+ 
+     // Any pending flag update won't be processed until the queue drains, but this is
+     // at most one poll cycle since GetQueueStatus clears the wake bits.
+-    if (HIWORD(GetQueueStatus(QS_RAWINPUT)) & QS_RAWINPUT) {
++    if (HIWORD(GetQueueStatus(RAW_INPUT_QUEUE_MASK)) & RAW_INPUT_QUEUE_MASK) {
++        // Raw input, or a message that arrived after the loop above, which the next pass will handle.
+         return thread_data.done ? RINP_QUIT : RINP_CONTINUE;
+     }
+ 
+@@ -72,7 +86,7 @@ static RawInputIterateResult IterateRawInputThread(void)
+     static const DWORD WAIT_INPUT = WAIT_OBJECT_0 + 1;
+ 
+     // There wasn't anything, so we'll wait until new data (or signal_event) wakes us up.
+-    DWORD wait_status = MsgWaitForMultipleObjects(1, &thread_data.signal_event, FALSE, INFINITE, QS_RAWINPUT);
++    const DWORD wait_status = MsgWaitForMultipleObjects(1, &thread_data.signal_event, FALSE, INFINITE, RAW_INPUT_QUEUE_MASK);
+     if (wait_status == WAIT_SIGNAL) {
+         // signal_event can only be set if we need to update or quit.
+         return thread_data.done ? RINP_QUIT : RINP_UPDATE;
+@@ -195,16 +209,10 @@ static DWORD WINAPI WIN_RawInputThread(LPVOID param)
+             Uint64 usb_8khz_interval = SDL_US_TO_NS(125);
+             Uint64 poll_start = idle_time < usb_8khz_interval ? _this->internal->last_rawinput_poll : idle_end;
+ 
+-            WIN_PollRawInput(_this, poll_start);
+-
+-            // Windows queues internal work for this thread (e.g. keyboard state updates) that is
+-            // only processed inside PeekMessage. If it's left to build up, the queue eventually
+-            // fills and raw input starts getting dropped.
+-            MSG msg;
+-            PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE);
+-
+-            // Reset idle_begin for the next go-around
+-            idle_begin = SDL_GetTicksNS();
++            if (WIN_PollRawInput(_this, poll_start)) {
++                // Only reset idle_begin for the next go-around if we actually read any raw input
++                idle_begin = SDL_GetTicksNS();
++            }
+         } break;
+         }
+     }
