@@ -17,6 +17,9 @@
 #include "Color.h"
 #include "types.h"
 
+#include <array>
+#include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -74,13 +77,6 @@ class DirectX11Interface final : public Graphics {
     // depth buffer
     void clearDepthBuffer() override;
 
-    // color
-    void setColor(Color color) override;
-    void setAlpha(float alpha) override;
-
-    // 2d primitive drawing (implemented in Graphics)
-    void drawPixel(int x, int y) override;  // TODO: add shared implementation
-
     // 3d type drawing
     void drawVAO(VertexArrayObject *vao) override;
 
@@ -129,13 +125,14 @@ class DirectX11Interface final : public Graphics {
                                                bool keepInSystemMemory) override;
 
     // ILLEGAL:
+    // makes draws go through this shader, or through the default shaders if null
     void setActiveShader(DirectX11Shader *shader) { this->activeShader = shader; }
     inline ID3D11Device *getDevice() const { return this->device; }
     inline ID3D11DeviceContext *getDeviceContext() const { return this->deviceContext; }
     inline IDXGISwapChain1 *getSwapChain() const { return this->swapChain; }
-    inline DirectX11Shader *getShaderGeneric() const { return this->shaderTexturedGeneric; }
     inline DirectX11Shader *getActiveShader() const { return this->activeShader; }
-    void setTexturing(bool enabled);
+    // forgets a shader that is going away
+    void clearActiveShader(DirectX11Shader *shader);
 
     // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
     // numBlocks. what getBlockIndexBuffer() takes, NO_BLOCK_INDICES if it couldn't be created
@@ -169,13 +166,12 @@ class DirectX11Interface final : public Graphics {
 
     DXGI_MODE_DESC queryCurrentSwapchainDesc() const;
 
+    // binds the shader of a draw and brings it up to date. constantColor = every vertex gets the current color, from
+    // the second vertex buffer
+    void prepareDraw(bool textured, bool constantColor);
+
     // batched vertex upload and drawing
     void uploadAndDrawVertexBatch(D3D_PRIMITIVE_TOPOLOGY topology);
-
-    // default shader uniform state (misc = texturing/colorless flags, col = m_color, lazily synced)
-    void updateMiscUniform();
-    void setDrawColorless(bool colorless);
-    void syncColUniform();
 
    private:
     // state and initialization settings
@@ -279,7 +275,18 @@ class DirectX11Interface final : public Graphics {
     ID3D11RasterizerState *rasterizerState{nullptr};
     ID3D11DepthStencilState *depthStencilState{nullptr};
     ID3D11BlendState *blendState{nullptr};
-    DirectX11Shader *shaderTexturedGeneric{nullptr};
+
+    // the default shaders, by whether the draw is textured. separate shaders, since untextured draws would pay for the
+    // texture read of a shared one even behind a branch
+    std::array<std::unique_ptr<DirectX11Shader>, 2> defaultShaders;
+
+    // the shader on the device context, and whether with its constant color input layout
+    DirectX11Shader *boundShader{nullptr};
+    bool bBoundConstantColor{false};
+
+    // the second vertex buffer: one color, what it holds now
+    ID3D11Buffer *constantColorBuffer{nullptr};
+    std::optional<Color> constantColor;
 
     std::vector<SimpleVertex> vertices;
     ID3D11Buffer *vertexBuffer{nullptr};
@@ -295,11 +302,8 @@ class DirectX11Interface final : public Graphics {
     std::vector<BlockIndexBuffer> blockIndexBuffers;
 
     // persistent vars
-    DirectX11Shader *activeShader{nullptr};
+    DirectX11Shader *activeShader{nullptr};  // the enabled shader, or null while draws go through the default ones
     bool bVSync{false};
-    bool bTexturingEnabled{false};
-    bool bDrawColorless{false};
-    bool bColUniformDirty{true};
     bool bWasMinimized{false};  // hack?
     const bool bFlipping;
     const UINT swapChainCreateFlags;

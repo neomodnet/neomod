@@ -37,7 +37,9 @@
 
 #include "binary_embed.h"
 
+#include <array>
 #include <bit>
+#include <cstring>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -199,21 +201,45 @@ bool DirectX11Interface::init() {
     this->device->CreateBlendState(&this->blendDesc, &this->blendState);
     this->deviceContext->OMSetBlendState(this->blendState, nullptr, D3D11_DEFAULT_SAMPLE_MASK);
 
-    // create default shader
-    const auto vertexShader = std::string_view(reinterpret_cast<const char *>(DX11_default_vsh), DX11_default_vsh_size);
-    const auto pixelShader = std::string_view(reinterpret_cast<const char *>(DX11_default_fsh), DX11_default_fsh_size);
-
-    this->shaderTexturedGeneric = static_cast<DirectX11Shader *>(createShaderFromSource(vertexShader, pixelShader));
-    this->shaderTexturedGeneric->load();
-
-    if(!this->shaderTexturedGeneric->isReady()) {
-        debugLog("DirectX11Interface: Failed to create default shader!");
-        return false;
+    // create the default shaders, which draw everything that doesn't enable its own
+    const std::string_view vertexShader{reinterpret_cast<const char *>(DX11_default_vsh), (uSz)DX11_default_vsh_size};
+    const std::array<std::string_view, 2> pixelShaders{
+        std::string_view{reinterpret_cast<const char *>(DX11_default_untextured_fsh),
+                         (uSz)DX11_default_untextured_fsh_size},
+        std::string_view{reinterpret_cast<const char *>(DX11_default_textured_fsh),
+                         (uSz)DX11_default_textured_fsh_size}};
+    for(size_t textured = 0; textured < 2; textured++) {
+        auto &shader = this->defaultShaders[textured];
+        shader.reset(static_cast<DirectX11Shader *>(createShaderFromSource(vertexShader, pixelShaders[textured])));
+        shader->load();
+        if(!shader->isReady()) {
+            debugLog("DirectX11Interface: Failed to create the default shaders!");
+            return false;
+        }
     }
 
     if(FAILED(this->device->CreateBuffer(&this->vertexBufferDesc, nullptr, &this->vertexBuffer))) {
         debugLog("DirectX11Interface: Failed to create default vertex buffer!");
         return false;
+    }
+
+    // stays bound as the second vertex buffer, which only the constant color input layouts read
+    const D3D11_BUFFER_DESC constantColorBufferDesc{
+        .ByteWidth = 16,
+        .Usage = D3D11_USAGE_DYNAMIC,
+        .BindFlags = D3D11_BIND_VERTEX_BUFFER,
+        .CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+        .MiscFlags = 0,
+        .StructureByteStride = 0,
+    };
+    if(FAILED(this->device->CreateBuffer(&constantColorBufferDesc, nullptr, &this->constantColorBuffer))) {
+        debugLog("DirectX11Interface: Failed to create the constant color buffer!");
+        return false;
+    }
+    {
+        const UINT stride = sizeof(Color);
+        const UINT offset = 0;
+        this->deviceContext->IASetVertexBuffers(1, 1, &this->constantColorBuffer, &stride, &offset);
     }
 
     const auto curver = RuntimePlatform::current();
@@ -288,9 +314,10 @@ DirectX11Interface::~DirectX11Interface() {
 
     if(this->swapChain) this->swapChain->SetFullscreenState(FALSE, nullptr);
 
-    SAFE_DELETE(this->shaderTexturedGeneric);
+    for(auto &shader : this->defaultShaders) shader.reset();
 
     if(this->vertexBuffer) this->vertexBuffer->Release();
+    if(this->constantColorBuffer) this->constantColorBuffer->Release();
     for(const BlockIndexBuffer &indices : this->blockIndexBuffers)
         if(indices.buffer) indices.buffer->Release();
     if(this->rasterizerState) this->rasterizerState->Release();
@@ -332,14 +359,14 @@ void DirectX11Interface::beginScene() {
                                                    D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f,
                                                    0);  // yes, the 1.0f is correct
 
-    // enable default shader
-    this->shaderTexturedGeneric->enable();
+    // in case a custom shader was left enabled
+    this->setActiveShader(nullptr);
 
     // prev frame render stats
     const int numDrawCallsPrevFrame = this->iStatsNumDrawCalls;
     this->iStatsNumDrawCalls = 0;
     if(vprof && vprof->isEnabled()) {
-        int numActiveShaders = 1;
+        int numActiveShaders = (int)this->defaultShaders.size();
         for(const Resource *shader : resourceManager->getShaders()) {
             const auto *dx11Shader = static_cast<const DirectX11Shader *>(shader);
             if(dx11Shader->getStatsNumConstantBufferUploadsPerFrameEngineFrameCount() == (engine->getFrameCount() - 1))
@@ -349,9 +376,9 @@ void DirectX11Interface::beginScene() {
         int shaderCounter = 0;
         vprof->addInfoBladeEngineTextLine(fmt::format("Draw Calls: {}", numDrawCallsPrevFrame));
         vprof->addInfoBladeEngineTextLine(fmt::format("Active Shaders: {}", numActiveShaders));
-        vprof->addInfoBladeEngineTextLine(
-            fmt::format("shader[{}]: shaderTexturedGeneric: {}c", shaderCounter++,
-                        (int)this->shaderTexturedGeneric->getStatsNumConstantBufferUploadsPerFrame()));
+        for(const auto &shader : this->defaultShaders)
+            vprof->addInfoBladeEngineTextLine(fmt::format("shader[{}]: default: {}c", shaderCounter++,
+                                                          (int)shader->getStatsNumConstantBufferUploadsPerFrame()));
         for(const Resource *shader : resourceManager->getShaders()) {
             const auto *dx11Shader = static_cast<const DirectX11Shader *>(shader);
             if(dx11Shader->getStatsNumConstantBufferUploadsPerFrameEngineFrameCount() == (engine->getFrameCount() - 1))
@@ -435,41 +462,6 @@ void DirectX11Interface::clearDepthBuffer() {
                                                    0);  // yes, the 1.0f is correct
 }
 
-void DirectX11Interface::setColor(Color color) {
-    if(m_data->color == color) return;
-
-    m_data->color = color;
-    this->bColUniformDirty = true;  // pushed lazily by syncColUniform() when a draw actually reads it
-}
-
-void DirectX11Interface::setAlpha(float alpha) {
-    if(m_data->color.a == Colors::to_byte(alpha)) return;
-    Color newColor = m_data->color;
-    newColor.setA(alpha);
-
-    this->setColor(newColor);
-}
-
-// TODO: move to Graphics
-void DirectX11Interface::drawPixel(int x, int y) {
-    this->updateTransform();
-
-    this->setTexturing(false);  // disable texturing
-    this->setDrawColorless(true);
-    this->syncColUniform();
-
-    // build directx vertices
-    this->vertices.clear();
-
-    this->vertices.push_back(SimpleVertex{
-        .pos = {static_cast<float>(x), static_cast<float>(y), 0.f},
-        .col = m_data->color,
-        .tex = {0.0f, 0.0f},
-    });
-
-    this->uploadAndDrawVertexBatch(D3D_PRIMITIVE_TOPOLOGY::D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
-}
-
 vec2 DirectX11Interface::getSmoothClipMin(const McRect &clipRect) const {
     // DirectX uses top-left origin, so no Y-flipping needed
     D3D11_VIEWPORT viewport;
@@ -486,17 +478,9 @@ void DirectX11Interface::drawVAO(VertexArrayObject *vao) {
 
     this->updateTransform();
 
-    // if baked, then we can directly draw the buffer
+    // if baked, then we can directly draw the buffer. without colors, every vertex gets the current color
     if(vao->isReady()) {
-        const bool textured = vao->hasTexcoords();
-        const bool colorless = !vao->hasColors();
-        this->setTexturing(textured);  // like the immediate path below (misc.x would be stale otherwise)
-        this->setDrawColorless(colorless);
-        if(textured || colorless) this->syncColUniform();
-
-        // shader update
-        if(this->activeShader) this->activeShader->onJustBeforeDraw();
-
+        this->prepareDraw(vao->hasTexcoords(), !vao->hasColors());
         vao->draw();
         return;
     }
@@ -530,10 +514,8 @@ void DirectX11Interface::drawVAO(VertexArrayObject *vao) {
         const size_t maxColorIndex = (hasColors ? finalColors.size() - 1 : 0);
         const size_t maxTexcoords0Index = (hasTexcoords0 ? finalTexcoords.size() - 1 : 0);
 
-        // textured draws with no per-vertex colors use white (the col uniform carries m_color); non-textured
-        // colorless draws read the col uniform in the default shader (misc.z is set below), but m_color is
-        // still written into the vertices for custom shaders which read the vertex color directly
-        const Color color = hasTexcoords0 ? Colors::WHITE : m_data->color;
+        // vertices without colors of their own get the current color
+        const Color color = m_data->color;
 
         for(size_t i = 0; i < finalVertices.size(); i++) {
             this->vertices[i].pos = finalVertices[i];
@@ -546,10 +528,36 @@ void DirectX11Interface::drawVAO(VertexArrayObject *vao) {
     }
 
     // upload and draw, batching if necessary
-    this->setTexturing(hasTexcoords0);
-    this->setDrawColorless(finalColors.empty());
-    if(hasTexcoords0 || finalColors.empty()) this->syncColUniform();
+    this->prepareDraw(hasTexcoords0, false);
     this->uploadAndDrawVertexBatch((D3D_PRIMITIVE_TOPOLOGY)primitiveToDirectX(primitive));
+}
+
+void DirectX11Interface::prepareDraw(bool textured, bool constantColor) {
+    DirectX11Shader *shader = this->activeShader != nullptr ? this->activeShader : this->defaultShaders[textured].get();
+    if(shader != this->boundShader || constantColor != this->bBoundConstantColor) {
+        shader->bind(constantColor);
+        this->boundShader = shader;
+        this->bBoundConstantColor = constantColor;
+    }
+
+    if(constantColor && this->constantColor != m_data->color) {
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        if(SUCCEEDED(this->deviceContext->Map(this->constantColorBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) {
+            std::memcpy(mapped.pData, &m_data->color, sizeof(Color));
+            this->deviceContext->Unmap(this->constantColorBuffer, 0);
+            this->constantColor = m_data->color;
+        }
+    }
+
+    // setMVP() skips an unchanged one
+    shader->setMVP(m_data->MP);
+    shader->onJustBeforeDraw();
+}
+
+void DirectX11Interface::clearActiveShader(DirectX11Shader *shader) {
+    if(this->activeShader == shader) this->activeShader = nullptr;
+    // a shader created at the same address must not count as bound
+    if(this->boundShader == shader) this->boundShader = nullptr;
 }
 
 void DirectX11Interface::setClipRect(const McRect &clipRect) {
@@ -936,33 +944,6 @@ void DirectX11Interface::onRestored() {
     this->onResolutionChange(this->vResolution);
 }
 
-void DirectX11Interface::setTexturing(bool enabled) {
-    // debugLog("setTexturing: {}", enabled);
-    if(enabled == this->bTexturingEnabled) return;
-
-    this->bTexturingEnabled = enabled;
-    this->updateMiscUniform();
-}
-
-void DirectX11Interface::updateMiscUniform() {
-    this->shaderTexturedGeneric->setUniform4f("misc", this->bTexturingEnabled ? 1.f : 0.f, 0.f,
-                                              this->bDrawColorless ? 1.f : 0.f, 0.f);
-}
-
-void DirectX11Interface::setDrawColorless(bool colorless) {
-    if(colorless == this->bDrawColorless) return;
-
-    this->bDrawColorless = colorless;
-    this->updateMiscUniform();
-}
-
-void DirectX11Interface::syncColUniform() {
-    if(!this->bColUniformDirty) return;
-
-    this->bColUniformDirty = false;
-    this->shaderTexturedGeneric->setUniform4f("col", m_data->color);
-}
-
 Image *DirectX11Interface::createImage(std::string filePath, bool mipmapped, bool keepInSystemMemory) {
     return new DirectX11Image(std::move(filePath), mipmapped, keepInSystemMemory);
 }
@@ -1019,13 +1000,7 @@ u32 DirectX11Interface::reserveBlockIndices(std::span<const u16> pattern, u16 bl
 }
 
 void DirectX11Interface::onTransformUpdate() {
-    // always update default shader
-    if(this->shaderTexturedGeneric) this->shaderTexturedGeneric->setMVP(m_data->MP);
-
-    // update active shader
-    if(this->activeShader && this->activeShader != this->shaderTexturedGeneric && this->activeShader->isReady()) {
-        this->activeShader->setMVP(m_data->MP);
-    }
+    // the shader of each draw gets it in prepareDraw()
 }
 
 int DirectX11Interface::primitiveToDirectX(DrawPrimitive primitive) {
@@ -1114,8 +1089,6 @@ void DirectX11Interface::uploadAndDrawVertexBatch(D3D_PRIMITIVE_TOPOLOGY topolog
         }
 
         if(uploadedSuccessfully) {
-            if(this->activeShader) this->activeShader->onJustBeforeDraw();
-
             this->deviceContext->Draw(batchSize, numVertexOffset);
             this->iStatsNumDrawCalls++;
         }

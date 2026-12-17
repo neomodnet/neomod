@@ -57,11 +57,6 @@ struct SDLGPUSimpleVertex {
     vec3 pos;
     Color col;  // rgba8 unorm, the shaders see a normalized vec4
     vec2 tex;
-
-    [[nodiscard]] static constexpr Color mulColor(Color c, Color m) {
-        constexpr auto mul = [](u32 a, u32 b) { return static_cast<u8>((a * b + 127) / 255); };
-        return rgba(mul(c.r, m.r), mul(c.g, m.g), mul(c.b, m.b), mul(c.a, m.a));
-    }
 };
 static_assert(sizeof(SDLGPUSimpleVertex) == 24);
 
@@ -158,10 +153,11 @@ class SDLGPUInterface final : public Graphics {
     static constexpr u32 NO_BLOCK_INDICES{~0u};
 
     // record a baked VAO draw into the deferred command list: [first, first + count) of its vertices, or of the block
-    // indices from reserveBlockIndices()
-    void recordBakedDraw(SDL_GPUBuffer *buffer, u32 first, u32 count, DrawPrimitive primitive, u32 blockIndices);
+    // indices from reserveBlockIndices(). a vao without colors gets the current color instead of the ones it baked
+    void recordBakedDraw(SDL_GPUBuffer *buffer, u32 first, u32 count, DrawPrimitive primitive, u32 blockIndices,
+                         bool textured, bool colored);
 
-    // shader switching
+    // makes draws go through this shader, or through the default shaders if null
     void setActiveShader(SDLGPUShader *shader);
     [[nodiscard]] inline SDLGPUShader *getActiveShader() const { return m_activeShader; }
     void clearActiveShader(SDLGPUShader *shader);
@@ -201,11 +197,13 @@ class SDLGPUInterface final : public Graphics {
 
    private:
     void createPipeline();
-    void rebuildPipeline();
+    // makes the current pipeline the one for a draw through this shader with this primitive, its color either from
+    // the vertices or the same for all of them (see recordBakedDraw())
+    void rebuildPipeline(SDLGPUShader *shader, SDLGPUPrimitiveType primitiveType, bool constantColor);
     void flushDrawCommands();
     void addRenderPassBoundary();
     struct Bounds;
-    void recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u32 first, u32 count, bool textured,
+    void recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u32 first, u32 count, u32 constantColor,
                     const Bounds *ndcBounds);
     void resetPendingDraws();
     bool createDepthTexture(u32 width, u32 height);
@@ -222,9 +220,6 @@ class SDLGPUInterface final : public Graphics {
     u32 m_uploadTransferSize{0};
     u32 m_uploadOffset{0};  // into m_uploadTransferBuffer
 
-    // default shader fragment uniforms (misc = texturing/colorless flags, col = tint), written on change
-    void applyDefaultFragState(bool texturing, bool colorless, Color col);
-
     void onFramecountNumChanged(float maxFramesInFlight);
 
     static SDLGPUPrimitiveType primitiveToSDLGPUPrimitive(DrawPrimitive prim);
@@ -240,9 +235,12 @@ class SDLGPUInterface final : public Graphics {
     std::string m_gpuModel{"?"};
     std::string m_gpuDriverVersion{"?"};
 
-    // shaders
-    std::unique_ptr<SDLGPUShader> m_defaultShader{nullptr};
-    SDLGPUShader *m_activeShader{nullptr};  // always points to default or custom
+    // the enabled shader, or null while draws go through the default ones
+    SDLGPUShader *m_activeShader{nullptr};
+
+    // the default shaders, by whether the draw is textured. separate pipelines, since untextured draws would pay for
+    // the texture read of a shared one even behind a branch
+    std::array<std::unique_ptr<SDLGPUShader>, 2> m_defaultShaders;
 
     // pipeline cache (keyed by state)
     struct PipelineKey {
@@ -257,7 +255,8 @@ class SDLGPUInterface final : public Graphics {
         bool depthWriteEnabled;
         bool wireframe;
         bool cullingEnabled;
-        u8 colorWriteMask;  // packed RGBA bits
+        u8 colorWriteMask;   // packed RGBA bits
+        bool constantColor;  // inCol from the second vertex buffer, per instance
 
         bool operator==(const PipelineKey &) const = default;
     };
@@ -279,6 +278,7 @@ class SDLGPUInterface final : public Graphics {
                             | ((u64)k.depthWriteEnabled << 18)
                             | ((u64)k.wireframe << 19)
                             | ((u64)k.cullingEnabled << 20)
+                            | ((u64)k.constantColor << 21)
                             | ((u64)k.colorWriteMask << 24);
             h ^= Hash::flat::hash<u64>{}(packed) * 0x6c62272e07bb0142ULL;
             return h;
@@ -288,6 +288,9 @@ class SDLGPUInterface final : public Graphics {
 
     Hash::flat::map<PipelineKey, SDL_GPUGraphicsPipeline *, PipelineKeyHash> m_pipelineCache;
     SDL_GPUGraphicsPipeline *m_currentPipeline{nullptr};
+    // what m_currentPipeline was built for, besides the render state (see rebuildPipeline())
+    SDLGPUShader *m_pipelineShader{nullptr};
+    bool m_pipelineConstantColor{false};
 
     // per-frame command buffer + render pass
     SDL_GPUCommandBuffer *m_cmdBuf{nullptr};
@@ -309,6 +312,12 @@ class SDLGPUInterface final : public Graphics {
     static constexpr uSz MAX_STAGING_VERTS{(8ULL * 1024 * 1024) / sizeof(SDLGPUSimpleVertex)};
     SDLGPUSimpleVertex *m_stagingMapped{nullptr};
     u32 m_stagingCount{0};
+
+    // the staged vertex whose color a baked draw without colors gives all of its vertices: its instance in
+    // m_vertexBuffer, bound as the second vertex buffer. consecutive draws with the same color share one
+    static constexpr u32 NO_CONSTANT_COLOR{~0u};
+    u32 m_constantColorVertex{NO_CONSTANT_COLOR};
+    Color m_constantColor;
 
     SDL_GPUBuffer *m_vertexBuffer{nullptr};
     SDL_GPUTransferBuffer *m_transferBuffer{nullptr};
@@ -407,6 +416,9 @@ class SDLGPUInterface final : public Graphics {
         u32 uniformFirst;
         u8 uniformCount;
 
+        // the instance of the vertex whose color goes to every vertex, NO_CONSTANT_COLOR for vertex colors
+        u32 constantColor;
+
         // stencil
         u8 stencilRef;
 
@@ -417,8 +429,8 @@ class SDLGPUInterface final : public Graphics {
     };
     std::vector<DrawCommand> m_pendingDraws;
 
-    // uniform block snapshots referenced by the draw commands. recordDraw() reuses the previous range while the active
-    // shader's uniform generation is unchanged, so runs of draws with identical uniforms share one snapshot
+    // uniform block snapshots referenced by the draw commands. recordDraw() reuses the previous range while it holds
+    // the same data, so runs of draws with identical uniforms share one snapshot (also through different shaders)
     struct UniformSnapshot {
         u32 dataOffset;  // into m_uniformData
         u16 size;
@@ -427,8 +439,6 @@ class SDLGPUInterface final : public Graphics {
     };
     std::vector<UniformSnapshot> m_uniformSnapshots;
     std::vector<u8> m_uniformData;
-    SDLGPUShader *m_lastSnapshotShader{nullptr};
-    u32 m_lastSnapshotGeneration{0};
     u32 m_lastSnapshotFirst{0};
     u8 m_lastSnapshotCount{0};
 
@@ -450,27 +460,14 @@ class SDLGPUInterface final : public Graphics {
     int m_maxFrameLatency{Env::cfg(OS::MAC) ? 2 : 1};
     bool m_vsyncEnabled{false};
 
-    // default shader fragment uniforms as last written. immediate draws keep them constant (always sampling, white
-    // col, m_color goes into the vertices instead) so that consecutive draws can merge, see drawVAO()
-    struct DefaultFragState {
-        bool texturing;
-        bool colorless;
-        Color col;
-        [[nodiscard]] bool operator==(const DefaultFragState &) const = default;
-    };
-    DefaultFragState m_defaultFragState{.texturing = false, .colorless = false, .col = {}};
-    // whether the default shader's mvp currently holds the identity (immediate draws are pre-transformed on the cpu)
-    bool m_defaultMVPIsIdentity{false};
-
     // cached present mode support (queried once at init)
     bool m_supportsSDRComposition{false};
     bool m_supportsImmediate{false};
     bool m_supportsMailbox{false};
 
-    // 1x1 textures for draws without a real texture: transparent black when a texture is expected but none is bound
-    // (entirely transparent images), white for untextured immediate draws (the default shader always samples)
+    // 1x1 transparent black texture for units a shader samples while nothing is bound there (entirely transparent
+    // images)
     SDL_GPUTexture *m_dummyTexture{nullptr};
-    SDL_GPUTexture *m_whiteTexture{nullptr};
     SDL_GPUSampler *m_dummySampler{nullptr};
 
     // currently bound texture+sampler per texture unit (set by SDLGPUImage/SDLGPURenderTarget)

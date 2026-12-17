@@ -68,6 +68,8 @@ class Graphics {
     virtual void clearDepthBuffer() = 0;
 
     // color
+    // draws without vertex colors give every vertex this color instead (inCol in every shader, baked or not). the
+    // default shaders draw the vertex color, times the texture if the draw has texcoords
     virtual void setColor(Color color);
     [[nodiscard]] Color getColor() const;
     virtual void setAlpha(float alpha);

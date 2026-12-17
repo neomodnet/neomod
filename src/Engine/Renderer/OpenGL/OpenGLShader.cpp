@@ -26,7 +26,7 @@ void OpenGLShader::init() {
 void OpenGLShader::initAsync() { this->setAsyncReady(true); }
 
 void OpenGLShader::destroy() {
-    // draws go through the default shader again
+    // draws go through the default shaders again
     if(auto *gl = static_cast<OpenGLInterface *>(g); gl != nullptr && gl->getActiveShader() == this)
         gl->bindShader(nullptr);
 
@@ -54,9 +54,10 @@ void OpenGLShader::enable() {
 }
 
 void OpenGLShader::disable() {
-    if(unlikely(!this->isReady()) || this->prevShader == nullptr) return;
+    auto *gl = static_cast<OpenGLInterface *>(g);
+    if(unlikely(!this->isReady()) || gl->getActiveShader() != this) return;
 
-    static_cast<OpenGLInterface *>(g)->bindShader(this->prevShader);
+    gl->bindShader(this->prevShader);
 }
 
 void OpenGLShader::writeUniform(std::string_view name, UniformType type, const void *const data, u32 dataSize) {

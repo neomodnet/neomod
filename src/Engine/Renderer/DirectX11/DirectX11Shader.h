@@ -70,6 +70,9 @@ class DirectX11Shader final : public Shader {
     void disable() override;
 
     // ILLEGAL:
+    // puts the shader on the device context, with the color input per instance from the second vertex buffer if
+    // constantColor, else per vertex like the rest
+    void bind(bool constantColor) const;
     void onJustBeforeDraw();
     inline unsigned long getStatsNumConstantBufferUploadsPerFrame() const {
         return this->iStatsNumConstantBufferUploadsPerFrameCounter;
@@ -117,20 +120,16 @@ class DirectX11Shader final : public Shader {
     ID3D11VertexShader *vs{nullptr};
     ID3D11PixelShader *ps{nullptr};
     ID3D11InputLayout *inputLayout{nullptr};
+    ID3D11InputLayout *constantColorInputLayout{nullptr};
 
     // every constant buffer across both stages; vs/psBuffers index those buffers by register slot for binding
     std::vector<CONSTANT_BUFFER> constantBuffers;
     std::vector<ID3D11Buffer *> vsBuffers;
     std::vector<ID3D11Buffer *> psBuffers;
     bool bConstantBuffersUpToDate{false};
-    bool bStateBackedUp{false};
 
+    // the shader that was active before enable() (null = the default ones), which disable() makes active again
     DirectX11Shader *prevShader{nullptr};
-    ID3D11VertexShader *prevVS{nullptr};
-    ID3D11PixelShader *prevPS{nullptr};
-    ID3D11InputLayout *prevInputLayout{nullptr};
-    std::vector<ID3D11Buffer *> prevVSConstantBuffers;
-    std::vector<ID3D11Buffer *> prevPSConstantBuffers;
 
     Hash::unstable_stringmap<CACHE_ENTRY> uniformLocationCache;
 

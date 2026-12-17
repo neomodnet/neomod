@@ -246,8 +246,6 @@ void DirectX11RenderTarget::bind(unsigned int textureUnit) {
 
     context->PSSetShaderResources(textureUnit, 1, &this->shaderResourceView);
     context->PSSetSamplers(textureUnit, 1, &this->samplerState);
-
-    if(textureUnit == 0) dx11->setTexturing(true);  // enable texturing (the default shader only samples unit 0)
 }
 
 void DirectX11RenderTarget::unbind() {

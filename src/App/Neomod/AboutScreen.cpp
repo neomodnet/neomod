@@ -407,6 +407,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed unreadable song browser and input overlay text in skins that use the default skin buttons/keys)",
         R"(- Fixed slider artifacts in certain fullscreen setups on OpenGL)",
         R"(- Made friend online/offline status notifications less annoying)",
+        R"(- Reduced GPU load of the default renderer)",
     };
     changelogs.push_back(std::move(v45_04));
 

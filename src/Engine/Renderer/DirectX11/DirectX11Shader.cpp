@@ -109,13 +109,8 @@ void releaseBlob(ID3DBlob *blob) {
 
 }  // namespace
 
-#define MCENGINE_D3D11_SHADER_MAX_NUM_CONSTANT_BUFFERS 9
-
 DirectX11Shader::DirectX11Shader(std::string_view vertexShader, std::string_view fragmentShader)
-    : Shader(), sVsh(vertexShader), sFsh(fragmentShader) {
-    this->prevVSConstantBuffers.resize(MCENGINE_D3D11_SHADER_MAX_NUM_CONSTANT_BUFFERS, nullptr);
-    this->prevPSConstantBuffers.resize(MCENGINE_D3D11_SHADER_MAX_NUM_CONSTANT_BUFFERS, nullptr);
-}
+    : Shader(), sVsh(vertexShader), sFsh(fragmentShader) {}
 
 void DirectX11Shader::init() {
     // the generated HLSL carries no metadata; D3DReflect (in compile()) discovers the input layout + cbuffers
@@ -125,6 +120,8 @@ void DirectX11Shader::init() {
 void DirectX11Shader::initAsync() { this->setAsyncReady(true); }
 
 void DirectX11Shader::destroy() {
+    if(auto *dx11 = static_cast<DirectX11Interface *>(g); dx11 != nullptr) dx11->clearActiveShader(this);
+
     for(auto &cb : this->constantBuffers) {
         if(cb.buffer != nullptr) {
             cb.buffer->Release();
@@ -138,6 +135,10 @@ void DirectX11Shader::destroy() {
     if(this->inputLayout != nullptr) {
         this->inputLayout->Release();
         this->inputLayout = nullptr;
+    }
+    if(this->constantColorInputLayout != nullptr) {
+        this->constantColorInputLayout->Release();
+        this->constantColorInputLayout = nullptr;
     }
 
     if(this->vs != nullptr) {
@@ -158,101 +159,26 @@ void DirectX11Shader::enable() {
     auto *dx11 = static_cast<DirectX11Interface *>(g);
     if(!this->isReady() || dx11->getActiveShader() == this) return;
 
-    auto *context = dx11->getDeviceContext();
+    this->prevShader = dx11->getActiveShader();
+    dx11->setActiveShader(this);
+}
 
-    // backup
-    // HACKHACK: slow af
-    {
-        this->prevShader = dx11->getActiveShader();
+void DirectX11Shader::disable() {
+    auto *dx11 = static_cast<DirectX11Interface *>(g);
+    if(!this->isReady() || dx11->getActiveShader() != this) return;
 
-        context->IAGetInputLayout(&this->prevInputLayout);
-        context->VSGetShader(&this->prevVS, nullptr, nullptr);
-        context->PSGetShader(&this->prevPS, nullptr, nullptr);
-        context->VSGetConstantBuffers(0, (UINT)this->prevVSConstantBuffers.size(), &this->prevVSConstantBuffers[0]);
-        context->PSGetConstantBuffers(0, (UINT)this->prevPSConstantBuffers.size(), &this->prevPSConstantBuffers[0]);
+    dx11->setActiveShader(this->prevShader);
+}
 
-        this->bStateBackedUp = true;  // mark that we actually backed up state
-    }
+void DirectX11Shader::bind(bool constantColor) const {
+    auto *context = static_cast<DirectX11Interface *>(g)->getDeviceContext();
 
-    context->IASetInputLayout(this->inputLayout);
+    context->IASetInputLayout(constantColor ? this->constantColorInputLayout : this->inputLayout);
     context->VSSetShader(this->vs, nullptr, 0);
     context->PSSetShader(this->ps, nullptr, 0);
 
     if(!this->vsBuffers.empty()) context->VSSetConstantBuffers(0, (UINT)this->vsBuffers.size(), &this->vsBuffers[0]);
     if(!this->psBuffers.empty()) context->PSSetConstantBuffers(0, (UINT)this->psBuffers.size(), &this->psBuffers[0]);
-
-    dx11->setActiveShader(this);
-
-    // the newly activated shader may not have the current MVP if no transform
-    // change occurred since it was last active. setMVP's internal cache makes
-    // this essentially free (memcmp skip) when the matrix hasn't changed.
-    this->setMVP(g->getMVP());
-}
-
-void DirectX11Shader::disable() {
-    auto *dx11 = static_cast<DirectX11Interface *>(g);
-    if(!this->isReady() || dx11->getActiveShader() != this || !this->bStateBackedUp) return;
-
-    auto *context = dx11->getDeviceContext();
-
-    // restore
-    // HACKHACK: slow af
-    {
-        UINT numPrevVS = 0;
-        for(auto &prevConstantBuffer : this->prevVSConstantBuffers) {
-            if(prevConstantBuffer != nullptr)
-                numPrevVS++;
-            else
-                break;
-        }
-        UINT numPrevPS = 0;
-        for(auto &prevConstantBuffer : this->prevPSConstantBuffers) {
-            if(prevConstantBuffer != nullptr)
-                numPrevPS++;
-            else
-                break;
-        }
-
-        context->IASetInputLayout(this->prevInputLayout);
-        context->VSSetShader(this->prevVS, nullptr, 0);
-        context->PSSetShader(this->prevPS, nullptr, 0);
-        if(numPrevVS > 0) context->VSSetConstantBuffers(0, numPrevVS, &this->prevVSConstantBuffers[0]);
-        if(numPrevPS > 0) context->PSSetConstantBuffers(0, numPrevPS, &this->prevPSConstantBuffers[0]);
-
-        // refcount
-        {
-            if(this->prevInputLayout != nullptr) {
-                this->prevInputLayout->Release();
-                this->prevInputLayout = nullptr;
-            }
-
-            if(this->prevVS != nullptr) {
-                this->prevVS->Release();
-                this->prevVS = nullptr;
-            }
-
-            if(this->prevPS != nullptr) {
-                this->prevPS->Release();
-                this->prevPS = nullptr;
-            }
-
-            for(auto &buffer : this->prevVSConstantBuffers) {
-                if(buffer != nullptr) {
-                    buffer->Release();
-                    buffer = nullptr;
-                }
-            }
-            for(auto &buffer : this->prevPSConstantBuffers) {
-                if(buffer != nullptr) {
-                    buffer->Release();
-                    buffer = nullptr;
-                }
-            }
-        }
-
-        dx11->setActiveShader(this->prevShader);
-        this->bStateBackedUp = false;  // clear the flag after restore
-    }
 }
 
 void DirectX11Shader::writeUniform(std::string_view name, [[maybe_unused]] UniformType type, const void *const src,
@@ -572,6 +498,7 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
         semanticNames.reserve(sd.InputParameters);
 
         bool ok = true;
+        UINT offset = 0;
         for(UINT i = 0; i < sd.InputParameters; i++) {
             D3D11_SIGNATURE_PARAMETER_DESC p;
             if(FAILED(vsRefl->lpVtbl->GetInputParameterDesc(vsRefl, i, &p))) {
@@ -619,11 +546,12 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
                 element.SemanticIndex = p.SemanticIndex;
                 element.Format = dxgiFormat;
                 element.InputSlot = 0;
-                element.AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;
+                element.AlignedByteOffset = offset;
                 element.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
                 element.InstanceDataStepRate = 0;
             }
             elements.push_back(element);
+            offset += dxgiFormat == DXGI_FORMAT_R8G8B8A8_UNORM ? 4 : comps * 4;
         }
 
         vsRefl->lpVtbl->Release(vsRefl);
@@ -638,6 +566,19 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
 
         hr1 = dx11->getDevice()->CreateInputLayout(&elements[0], (UINT)elements.size(), getBlobBufferPointer(vs),
                                                    getBlobBufferSize(vs), &this->inputLayout);
+
+        // the same with the color once per instance from the start of the second vertex buffer, for draws that give
+        // every vertex the same color
+        for(auto &element : elements) {
+            if(element.Format != DXGI_FORMAT_R8G8B8A8_UNORM) continue;
+            element.InputSlot = 1;
+            element.AlignedByteOffset = 0;
+            element.InputSlotClass = D3D11_INPUT_PER_INSTANCE_DATA;
+            element.InstanceDataStepRate = 1;
+        }
+        if(SUCCEEDED(hr1))
+            hr1 = dx11->getDevice()->CreateInputLayout(&elements[0], (UINT)elements.size(), getBlobBufferPointer(vs),
+                                                       getBlobBufferSize(vs), &this->constantColorInputLayout);
     }
 
     if(FAILED(hr1)) {

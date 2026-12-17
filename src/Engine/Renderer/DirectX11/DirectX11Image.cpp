@@ -318,9 +318,6 @@ void DirectX11Image::bind(unsigned int textureUnit) const {
 
     context->PSSetShaderResources(textureUnit, 1, &this->shaderResourceView);
     context->PSSetSamplers(textureUnit, 1, &this->samplerState);
-
-    // HACKHACK: TEMP:
-    if(textureUnit == 0) dx11->setTexturing(true);  // enable texturing (the default shader only samples unit 0)
 }
 
 void DirectX11Image::unbind() const {

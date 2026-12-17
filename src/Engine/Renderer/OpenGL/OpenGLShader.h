@@ -42,7 +42,7 @@ class OpenGLShader final : public Shader {
     unsigned int iFragmentShader{0};
     unsigned int iProgram{0};
 
-    // the shader that was active before enable(), which disable() binds again
+    // the shader that was active before enable() (null = the default ones), which disable() binds again
     OpenGLShader *prevShader{nullptr};
 
     // every active uniform, by the name the engine sets it with

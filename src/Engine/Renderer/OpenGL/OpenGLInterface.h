@@ -97,7 +97,7 @@ class OpenGLInterface final : public Graphics {
     // numBlocks under the same name, or 0 if that fails
     GLuint reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks);
 
-    // makes draws go through this shader, or through the default shader if null
+    // makes draws go through this shader, or through the default shaders if null
     void bindShader(OpenGLShader *shader);
     [[nodiscard]] inline OpenGLShader *getActiveShader() const { return this->activeShader; }
 
@@ -125,8 +125,10 @@ class OpenGLInterface final : public Graphics {
         GLsizei stride{0};
     };
 
-    // points the vertex inputs at these sources and brings the bound shader up to date for a draw from them
+    // points the vertex inputs at these sources and binds the shader of a draw from them, up to date
     void setVertexInputs(std::span<const VertexSource, NUM_VERTEX_INPUTS> sources, bool textured);
+
+    void useProgram(GLuint program);
 
     SDL_Window *window;
 
@@ -134,12 +136,15 @@ class OpenGLInterface final : public Graphics {
     bool bInScene{false};
     vec2 vResolution{0.f};
 
-    // the shader whose program is bound: the default one unless a custom one is enabled
+    // the enabled shader, or null while draws go through the default ones
     OpenGLShader *activeShader{nullptr};
-    std::unique_ptr<OpenGLShader> defaultShader;
 
-    // whether the misc uniform of the default shader was last set to textured (linking starts it untextured)
-    bool defaultTextured{false};
+    // the default shaders, by whether the draw is textured. separate programs, since untextured draws would pay for
+    // the texture read of a shared one even behind a branch
+    std::array<std::unique_ptr<OpenGLShader>, 2> defaultShaders;
+
+    // tracked by name: a deleted program keeps it while bound, so no new program can get it behind this
+    GLuint boundProgram{0};
 
     // vertex inputs: whether each one points at its place in the stream buffer, whether it is enabled, and the
     // constant color while COLOR isn't

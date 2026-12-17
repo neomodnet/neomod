@@ -37,6 +37,8 @@
 
 #include "binary_embed.h"
 
+#include <array>
+#include <cstddef>
 #include <cstring>
 #include <iterator>
 #include <limits>
@@ -85,10 +87,8 @@ SDLGPUInterface::~SDLGPUInterface() {
         if(m_depthTexture) SDL_ReleaseGPUTexture(m_device, m_depthTexture);
         if(m_backbuffer) SDL_ReleaseGPUTexture(m_device, m_backbuffer);
         if(m_dummySampler) SDL_ReleaseGPUSampler(m_device, m_dummySampler);
-        if(m_whiteTexture) SDL_ReleaseGPUTexture(m_device, m_whiteTexture);
         if(m_dummyTexture) SDL_ReleaseGPUTexture(m_device, m_dummyTexture);
-        m_defaultShader.reset();
-        m_activeShader = nullptr;
+        for(auto &shader : m_defaultShaders) shader.reset();
 
         SDL_ReleaseWindowFromGPUDevice(m_device, m_window);
         SDL_DestroyGPUDevice(m_device);
@@ -223,19 +223,22 @@ bool SDLGPUInterface::init() {
             swapchainFormat, m_supportsSDRComposition, m_supportsImmediate, m_supportsMailbox);
     }
 
-    // create default shader
-    m_defaultShader.reset(static_cast<SDLGPUShader *>(createShaderFromSource(
-        std::string_view(reinterpret_cast<const char *>(VK_default_vsh), static_cast<uSz>(VK_default_vsh_size)),
-        std::string_view(reinterpret_cast<const char *>(VK_default_fsh), static_cast<uSz>(VK_default_fsh_size)))));
-    m_defaultShader->loadAsync();
-    m_defaultShader->load();
-
-    if(!m_defaultShader->isReady()) {
-        debugLog("SDLGPUInterface: Failed to create default shaders");
-        return false;
+    // create the default shaders, which draw everything that doesn't enable its own
+    const std::string_view vertexShader{reinterpret_cast<const char *>(VK_default_vsh), (uSz)VK_default_vsh_size};
+    const std::array<std::string_view, 2> fragmentShaders{
+        std::string_view{reinterpret_cast<const char *>(VK_default_untextured_fsh),
+                         (uSz)VK_default_untextured_fsh_size},
+        std::string_view{reinterpret_cast<const char *>(VK_default_textured_fsh), (uSz)VK_default_textured_fsh_size}};
+    for(size_t textured = 0; textured < 2; textured++) {
+        auto &shader = m_defaultShaders[textured];
+        shader.reset(static_cast<SDLGPUShader *>(createShaderFromSource(vertexShader, fragmentShaders[textured])));
+        shader->loadAsync();
+        shader->load();
+        if(!shader->isReady()) {
+            debugLog("SDLGPUInterface: Failed to create the default shaders");
+            return false;
+        }
     }
-
-    m_activeShader = m_defaultShader.get();
 
     // create the vertex and index buffers for immediate draws, plus the transfer buffers that fill them
     SDL_GPUBufferCreateInfo bufInfo{
@@ -266,8 +269,7 @@ bool SDLGPUInterface::init() {
     }
     m_indices = std::make_unique_for_overwrite<u32[]>(MAX_STAGING_INDICES);
 
-    // create the 1x1 transparent black and white textures (SDL_gpu requires all sampler bindings to be satisfied even
-    // when unused, and untextured immediate draws sample the white one)
+    // create the 1x1 transparent black texture (SDL_gpu requires all sampler bindings to be satisfied even when unused)
     {
         SDL_GPUTextureCreateInfo texInfo{
             .type = SDL_GPU_TEXTURETYPE_2D,
@@ -281,23 +283,22 @@ bool SDLGPUInterface::init() {
             .props = 0,
         };
         m_dummyTexture = SDL_CreateGPUTexture(m_device, &texInfo);
-        m_whiteTexture = SDL_CreateGPUTexture(m_device, &texInfo);
 
         SDL_GPUSamplerCreateInfo sampInfo{};
         sampInfo.min_filter = SDL_GPU_FILTER_NEAREST;
         sampInfo.mag_filter = SDL_GPU_FILTER_NEAREST;
         m_dummySampler = SDL_CreateGPUSampler(m_device, &sampInfo);
 
-        if(m_dummyTexture && m_whiteTexture && m_dummySampler) {
-            const Color pixels[2] = {Color{}, Colors::WHITE};
+        if(m_dummyTexture && m_dummySampler) {
+            const Color pixel{};
             SDL_GPUTransferBufferCreateInfo dummyTbInfo{
                 .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-                .size = sizeof(pixels),
+                .size = sizeof(pixel),
                 .props = 0,
             };
             if(auto *tb = SDL_CreateGPUTransferBuffer(m_device, &dummyTbInfo)) {
                 if(void *mapped = SDL_MapGPUTransferBuffer(m_device, tb, false)) {
-                    std::memcpy(mapped, &pixels[0], sizeof(pixels));
+                    std::memcpy(mapped, &pixel, sizeof(pixel));
                     SDL_UnmapGPUTransferBuffer(m_device, tb);
                 }
 
@@ -310,12 +311,7 @@ bool SDLGPUInterface::init() {
                         dst.w = 1;
                         dst.h = 1;
                         dst.d = 1;
-
-                        src.offset = 0;
                         dst.texture = m_dummyTexture;
-                        SDL_UploadToGPUTexture(cp, &src, &dst, false);
-                        src.offset = sizeof(pixels[0]);
-                        dst.texture = m_whiteTexture;
                         SDL_UploadToGPUTexture(cp, &src, &dst, false);
                         SDL_EndGPUCopyPass(cp);
                     }
@@ -329,10 +325,6 @@ bool SDLGPUInterface::init() {
 
     // create initial backbuffer and viewport
     onResolutionChange(env->getWindowSize());
-
-    // create initial pipeline
-    createPipeline();
-    m_isPipelineDirty = false;
 
     if(!SDL_SetGPUAllowedFramesInFlight(m_device, m_maxFrameLatency)) {
         debugLog("SDLGPUInterface: Failed to set max frames in flight to {}: {}", m_maxFrameLatency, SDL_GetError());
@@ -349,8 +341,8 @@ bool SDLGPUInterface::init() {
 
 void SDLGPUInterface::createPipeline() {
     PipelineKey key{
-        .vertexShader = m_activeShader->getVertexShader(),
-        .fragmentShader = m_activeShader->getFragmentShader(),
+        .vertexShader = m_pipelineShader->getVertexShader(),
+        .fragmentShader = m_pipelineShader->getFragmentShader(),
         .primitiveType = m_currentPrimitiveType,
         .blendMode = m_data->currentBlendMode,
         .sampleCount = m_curRTState.sampleCount,
@@ -361,6 +353,7 @@ void SDLGPUInterface::createPipeline() {
         .wireframe = m_wireframeEnabled,
         .cullingEnabled = m_cullingEnabled,
         .colorWriteMask = m_colorWriteMask,
+        .constantColor = m_pipelineConstantColor,
     };
 
     auto it = m_pipelineCache.find(key);
@@ -369,26 +362,35 @@ void SDLGPUInterface::createPipeline() {
         return;
     }
 
-    // vertex layout: pos(vec3) + col(rgba8) + tex(vec2) = 24 bytes
-    SDL_GPUVertexAttribute vertexAttributes[3] = {
+    // vertex layout: pos(vec3) + col(rgba8) + tex(vec2) = 24 bytes. with a constant color, col comes from the same
+    // layout in the second buffer instead, once per instance
+    const Uint32 colorSlot = key.constantColor ? 1 : 0;
+    const SDL_GPUVertexAttribute vertexAttributes[3] = {
         {.location = 0, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, .offset = 0},
-        {.location = 1, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, .offset = sizeof(vec3)},
+        {.location = 1,
+         .buffer_slot = colorSlot,
+         .format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM,
+         .offset = offsetof(SDLGPUSimpleVertex, col)},
         {.location = 2,
          .buffer_slot = 0,
          .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
-         .offset = sizeof(vec3) + sizeof(SDLGPUSimpleVertex::col)},
+         .offset = offsetof(SDLGPUSimpleVertex, tex)},
     };
 
-    SDL_GPUVertexBufferDescription vertexBufferDesc{
-        .slot = 0,
-        .pitch = sizeof(SDLGPUSimpleVertex),
-        .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
-        .instance_step_rate = 0,
+    const SDL_GPUVertexBufferDescription vertexBufferDescs[2] = {
+        {.slot = 0,
+         .pitch = sizeof(SDLGPUSimpleVertex),
+         .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
+         .instance_step_rate = 0},
+        {.slot = 1,
+         .pitch = sizeof(SDLGPUSimpleVertex),
+         .input_rate = SDL_GPU_VERTEXINPUTRATE_INSTANCE,
+         .instance_step_rate = 0},
     };
 
     SDL_GPUVertexInputState vertexInputState{
-        .vertex_buffer_descriptions = &vertexBufferDesc,
-        .num_vertex_buffers = 1,
+        .vertex_buffer_descriptions = &vertexBufferDescs[0],
+        .num_vertex_buffers = colorSlot + 1,
         .vertex_attributes = &vertexAttributes[0],
         .num_vertex_attributes = 3,
     };
@@ -522,7 +524,14 @@ void SDLGPUInterface::createPipeline() {
     }
 }
 
-void SDLGPUInterface::rebuildPipeline() {
+void SDLGPUInterface::rebuildPipeline(SDLGPUShader *shader, SDLGPUPrimitiveType primitiveType, bool constantColor) {
+    if(shader != m_pipelineShader || primitiveType != m_currentPrimitiveType ||
+       constantColor != m_pipelineConstantColor) {
+        m_pipelineShader = shader;
+        m_currentPrimitiveType = primitiveType;
+        m_pipelineConstantColor = constantColor;
+        m_isPipelineDirty = true;
+    }
     if(!m_isPipelineDirty || !m_device) return;
     createPipeline();
     m_isPipelineDirty = false;
@@ -598,7 +607,7 @@ void SDLGPUInterface::beginScene() {
         setBoundTexture(unit, nullptr);
         setBoundSampler(unit, nullptr);
     }
-    setActiveShader(m_defaultShader.get());
+    setActiveShader(nullptr);
     addRenderPassBoundary();
     m_renderPass = nullptr;
 
@@ -712,11 +721,8 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
 
     this->updateTransform();
 
-    const bool defaultShader = (m_activeShader == m_defaultShader.get());
-
     // if baked, record draw through the deferred system (vao->draw() calls recordBakedDraw)
     if(vao->isReady()) {
-        if(defaultShader) applyDefaultFragState(vao->hasTexcoords(), !vao->hasColors(), m_data->color);
         vao->draw();
         return;
     }
@@ -752,38 +758,17 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
     const bool hasTexcoords = !texcoords.empty();
     const bool hasVColors = !vcolors.empty();
 
-    if(const SDLGPUPrimitiveType gpuPrimitive = primitiveToSDLGPUPrimitive(outPrimitive);
-       gpuPrimitive != m_currentPrimitiveType) {
-        m_currentPrimitiveType = gpuPrimitive;
-        m_isPipelineDirty = true;
-    }
-    rebuildPipeline();
-
-    // with the default shader, immediate draws keep the fragment uniforms constant (always sampling, white col) and
-    // carry m_color in the vertices instead: textured draws multiply it into the vertex color, untextured draws sample
-    // m_whiteTexture. positions are pre-transformed on the cpu for 2d (affine) transforms so the mvp uniform can stay
-    // the identity, which is what lets consecutive draws merge in recordDraw(). custom shaders keep the legacy rules:
-    // white vertex color when textured, m_color when not, vertex colors as-is, per-draw mvp
+    // positions are pre-transformed on the cpu for 2d (affine) transforms through the default shaders, so that their
+    // mvp can stay the identity, which is what lets consecutive draws merge in recordDraw()
+    SDLGPUShader *shader = m_activeShader != nullptr ? m_activeShader : m_defaultShaders[hasTexcoords].get();
     const float *mp = m_data->MP.get();  // column-major
-    const bool preTransform = defaultShader && mp[3] == 0.f && mp[7] == 0.f && mp[11] == 0.f && mp[15] == 1.f;
-    Color constColor = hasTexcoords ? Colors::WHITE : m_data->color;
-    Color colorMul{Colors::WHITE};
-    if(defaultShader) {
-        applyDefaultFragState(true, false, Colors::WHITE);
-        constColor = m_data->color;
-        if(hasTexcoords) colorMul = m_data->color;
-        if(preTransform) {
-            if(!m_defaultMVPIsIdentity) {
-                m_defaultShader->setMVP(Matrix4{});
-                m_defaultMVPIsIdentity = true;
-            }
-        } else {
-            m_defaultShader->setMVP(m_data->MP);
-            m_defaultMVPIsIdentity = false;
-        }
-    } else {
-        m_activeShader->setMVP(m_data->MP);
-    }
+    const bool preTransform =
+        m_activeShader == nullptr && mp[3] == 0.f && mp[7] == 0.f && mp[11] == 0.f && mp[15] == 1.f;
+    shader->setMVP(preTransform ? Matrix4{} : m_data->MP);
+    rebuildPipeline(shader, primitiveToSDLGPUPrimitive(outPrimitive), false);
+
+    // vertices without colors of their own get the current color
+    const Color color = m_data->color;
     // fewer colors/texcoords than vertices is a "programmer error", but clamp instead of crashing
     const uSz maxColorIdx = hasVColors ? vcolors.size() - 1 : 0;
     const uSz maxTexIdx = hasTexcoords ? texcoords.size() - 1 : 0;
@@ -801,7 +786,7 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
             bounds.max = {Mc::max(bounds.max.x, p.x), Mc::max(bounds.max.y, p.y)};
         }
         dst->pos = p;
-        dst->col = hasVColors ? SDLGPUSimpleVertex::mulColor(vcolors[Mc::min(vi, maxColorIdx)], colorMul) : constColor;
+        dst->col = hasVColors ? vcolors[Mc::min(vi, maxColorIdx)] : color;
         dst->tex = hasTexcoords ? texcoords[Mc::min(vi, maxTexIdx)] : vec2{};
         ++dst;
     };
@@ -885,43 +870,57 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
         }
         m_indexCount = static_cast<u32>(ip - m_indices.get());
 
-        // custom shaders keep the bound texture (or the transparent dummy) even without texcoords, as before
-        recordDraw(nullptr, NO_BLOCK_INDICES, indexFirst, m_indexCount - indexFirst, hasTexcoords || !defaultShader,
+        recordDraw(nullptr, NO_BLOCK_INDICES, indexFirst, m_indexCount - indexFirst, NO_CONSTANT_COLOR,
                    preTransform ? &bounds : nullptr);
         unitIdx = unitEnd;
     }
 }
 
 void SDLGPUInterface::recordBakedDraw(SDL_GPUBuffer *buffer, u32 first, u32 count, DrawPrimitive primitive,
-                                      u32 blockIndices) {
+                                      u32 blockIndices, bool textured, bool colored) {
     if(unlikely(!m_cmdBuf || count == 0)) return;
 
-    const SDLGPUPrimitiveType gpuPrimitive = primitiveToSDLGPUPrimitive(primitive);
-
-    if(gpuPrimitive != m_currentPrimitiveType) {
-        m_currentPrimitiveType = gpuPrimitive;
-        m_isPipelineDirty = true;
+    // the current color goes in a vertex of its own, which the draw reads for every vertex as its instance
+    if(!colored && (m_constantColorVertex == NO_CONSTANT_COLOR || m_constantColor != m_data->color)) {
+        if(m_stagingCount == MAX_STAGING_VERTS) {
+            flushDrawCommands();
+            addRenderPassBoundary();
+        }
+        if(!m_stagingMapped && !(m_stagingMapped = static_cast<SDLGPUSimpleVertex *>(
+                                     SDL_MapGPUTransferBuffer(m_device, m_transferBuffer, true))))
+            return;
+        m_constantColor = m_data->color;
+        m_stagingMapped[m_stagingCount] = {.pos = {}, .col = m_constantColor, .tex = {}};
+        m_constantColorVertex = m_stagingCount++;
     }
-    rebuildPipeline();
 
     // baked vertices are in model space, so the shader needs the real mvp
-    m_activeShader->setMVP(m_data->MP);
-    if(m_activeShader == m_defaultShader.get()) m_defaultMVPIsIdentity = false;
+    SDLGPUShader *shader = m_activeShader != nullptr ? m_activeShader : m_defaultShaders[textured].get();
+    shader->setMVP(m_data->MP);
+    rebuildPipeline(shader, primitiveToSDLGPUPrimitive(primitive), !colored);
 
-    recordDraw(buffer, blockIndices, first, count, true, nullptr);
+    recordDraw(buffer, blockIndices, first, count, colored ? NO_CONSTANT_COLOR : m_constantColorVertex, nullptr);
 }
 
-void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u32 first, u32 count, bool textured,
+void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u32 first, u32 count, u32 constantColor,
                                  const Bounds *ndcBounds) {
     if(unlikely(!m_cmdBuf || count == 0)) return;
 
-    // snapshot the active shader's uniform blocks, unless nothing was written to them since the previous snapshot
-    if(m_activeShader != m_lastSnapshotShader || m_activeShader->getUniformGeneration() != m_lastSnapshotGeneration) {
-        m_lastSnapshotShader = m_activeShader;
-        m_lastSnapshotGeneration = m_activeShader->getUniformGeneration();
+    // snapshot the uniform blocks of the shader, unless the previous snapshot holds the same data. pushed uniforms stay
+    // in place across pipelines, so this holds through a change of shader too
+    const auto &blocks = m_pipelineShader->getUniformBlocks();
+    bool sameUniforms = blocks.size() == m_lastSnapshotCount;
+    for(u32 i = 0; sameUniforms && i < m_lastSnapshotCount; i++) {
+        const UniformSnapshot &snap = m_uniformSnapshots[m_lastSnapshotFirst + i];
+        const auto &block = blocks[i];
+        sameUniforms = snap.slot == block.binding && snap.isVertex == (block.set == 1) &&
+                       snap.size == block.buffer.size() &&
+                       std::memcmp(m_uniformData.data() + snap.dataOffset, block.buffer.data(), snap.size) == 0;
+    }
+    if(!sameUniforms) {
         m_lastSnapshotFirst = static_cast<u32>(m_uniformSnapshots.size());
         m_lastSnapshotCount = 0;
-        for(const auto &block : m_activeShader->getUniformBlocks()) {
+        for(const auto &block : blocks) {
             m_uniformSnapshots.push_back({.dataOffset = static_cast<u32>(m_uniformData.size()),
                                           .size = static_cast<u16>(block.buffer.size()),
                                           .slot = static_cast<u8>(block.binding),
@@ -931,17 +930,15 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u
         }
     }
 
-    // snapshot the texture bindings (single load per atomic to avoid TOCTOU). a unit without a bound texture (entirely
-    // transparent image) samples the transparent dummy, untextured draws sample white on unit 0
-    const auto boundOrDummy = [this](u32 unit) -> TextureBinding {
+    // snapshot the texture bindings of the units the shader samples (single load per atomic to avoid TOCTOU). a unit
+    // without a bound texture (entirely transparent image) samples the transparent dummy
+    std::array<TextureBinding, MAX_TEXTURE_UNITS> textures{};
+    for(u32 unit = 0; unit < m_pipelineShader->getNumFragmentSamplers(); unit++) {
         auto *boundTex = getBoundTexture(unit);
         auto *boundSam = getBoundSampler(unit);
-        if(boundTex && boundSam) return {.texture = boundTex, .sampler = boundSam};
-        return {.texture = m_dummyTexture, .sampler = m_dummySampler};
-    };
-    std::array<TextureBinding, MAX_TEXTURE_UNITS> textures{};
-    textures[0] = textured ? boundOrDummy(0) : TextureBinding{.texture = m_whiteTexture, .sampler = m_dummySampler};
-    for(u32 unit = 1; unit < m_activeShader->getNumFragmentSamplers(); unit++) textures[unit] = boundOrDummy(unit);
+        textures[unit] = boundTex && boundSam ? TextureBinding{.texture = boundTex, .sampler = boundSam}
+                                              : TextureBinding{.texture = m_dummyTexture, .sampler = m_dummySampler};
+    }
 
     // snapshot scissor
     Scissor scissor{};
@@ -1042,6 +1039,7 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u
         .bounds = bounds,
         .uniformFirst = m_lastSnapshotFirst,
         .uniformCount = m_lastSnapshotCount,
+        .constantColor = constantColor,
         .stencilRef = stencilRef,
         .scissorEnabled = m_scissorEnabled,
         .hasBounds = ndcBounds != nullptr,
@@ -1056,7 +1054,9 @@ void SDLGPUInterface::resetPendingDraws() {
     m_indexChunks.clear();
     m_uniformSnapshots.clear();
     m_uniformData.clear();
-    m_lastSnapshotShader = nullptr;
+    m_lastSnapshotFirst = 0;
+    m_lastSnapshotCount = 0;
+    m_constantColorVertex = NO_CONSTANT_COLOR;
 }
 
 void SDLGPUInterface::flushDrawCommands() {
@@ -1217,6 +1217,7 @@ void SDLGPUInterface::flushDrawCommands() {
         SDL_GPUGraphicsPipeline *lastPipeline = nullptr;
         std::array<TextureBinding, MAX_TEXTURE_UNITS> lastTextures{};
         SDL_GPUBuffer *lastVertexBuffer = nullptr;
+        bool constantColorsBound = false;
         SDL_GPUBuffer *lastIndexBuffer = nullptr;
         Viewport lastViewport{.pos = {-1.f, -1.f}, .size = {-1.f, -1.f}};
         bool lastScissorEnabled = false;
@@ -1285,8 +1286,8 @@ void SDLGPUInterface::flushDrawCommands() {
                 lastUniformFirst = cmd.uniformFirst;
             }
 
-            // bind textures/samplers
-            if(cmd.textures != lastTextures) {
+            // bind textures/samplers. a shader that samples none leaves the previous ones bound for the draws after it
+            if(cmd.textures[0].texture && cmd.textures != lastTextures) {
                 std::array<SDL_GPUTextureSamplerBinding, MAX_TEXTURE_UNITS> texBindings{};
                 u32 numTexBindings = 0;
                 for(; numTexBindings < MAX_TEXTURE_UNITS && cmd.textures[numTexBindings].texture; numTexBindings++) {
@@ -1305,9 +1306,20 @@ void SDLGPUInterface::flushDrawCommands() {
                 lastVertexBuffer = vb;
             }
 
+            // a constant color is the instance its draw starts at, in the staged vertices as the second buffer
+            u32 firstInstance = 0;
+            if(cmd.constantColor != NO_CONSTANT_COLOR) {
+                if(!constantColorsBound) {
+                    SDL_GPUBufferBinding colorBinding{.buffer = m_vertexBuffer, .offset = 0};
+                    SDL_BindGPUVertexBuffers(m_renderPass, 1, &colorBinding, 1);
+                    constantColorsBound = true;
+                }
+                firstInstance = cmd.constantColor;
+            }
+
             ++m_statsNumDrawCalls;
             if(cmd.bakedBuffer && cmd.blockIndices == NO_BLOCK_INDICES) {
-                SDL_DrawGPUPrimitives(m_renderPass, cmd.count, 1, cmd.first, 0);
+                SDL_DrawGPUPrimitives(m_renderPass, cmd.count, 1, cmd.first, firstInstance);
             } else {
                 SDL_GPUBuffer *ib = cmd.bakedBuffer ? m_blockIndexBuffers[cmd.blockIndices].buffer : m_indexBuffer;
                 if(ib != lastIndexBuffer) {
@@ -1315,7 +1327,7 @@ void SDLGPUInterface::flushDrawCommands() {
                     SDL_BindGPUIndexBuffer(m_renderPass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
                     lastIndexBuffer = ib;
                 }
-                SDL_DrawGPUIndexedPrimitives(m_renderPass, cmd.count, 1, cmd.first, 0, 0);
+                SDL_DrawGPUIndexedPrimitives(m_renderPass, cmd.count, 1, cmd.first, 0, firstInstance);
             }
         }
 
@@ -1645,29 +1657,15 @@ void SDLGPUInterface::onTransformUpdate() {
     // will be updated in draw() or when necessary
 }
 
-void SDLGPUInterface::applyDefaultFragState(bool texturing, bool colorless, Color col) {
-    const DefaultFragState state{.texturing = texturing, .colorless = colorless, .col = col};
-    if(state == m_defaultFragState) return;
-
-    if(state.texturing != m_defaultFragState.texturing || state.colorless != m_defaultFragState.colorless)
-        m_defaultShader->setUniform4f("misc", texturing ? 1.f : 0.f, 0.f, colorless ? 1.f : 0.f, 0.f);
-    if(state.col != m_defaultFragState.col) m_defaultShader->setUniform4f("col", col);
-
-    m_defaultFragState = state;
-}
-
 // shader switching
 
 void SDLGPUInterface::clearActiveShader(SDLGPUShader *shader) {
-    if(m_activeShader == shader) setActiveShader(m_defaultShader.get());
+    if(m_activeShader == shader) m_activeShader = nullptr;
+    // a shader created at the same address must not get the current pipeline
+    if(m_pipelineShader == shader) m_pipelineShader = nullptr;
 }
 
-void SDLGPUInterface::setActiveShader(SDLGPUShader *shader) {
-    if(m_activeShader != shader) {
-        m_activeShader = shader;
-        m_isPipelineDirty = true;
-    }
-}
+void SDLGPUInterface::setActiveShader(SDLGPUShader *shader) { m_activeShader = shader; }
 
 // factory
 

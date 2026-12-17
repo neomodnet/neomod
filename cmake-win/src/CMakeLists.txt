@@ -190,7 +190,7 @@ set(SHADER_GEN_DIR "${EMBED_OUTPUT_DIR}/shaders")
 set(DX11_SHADER_MANIFEST "${SHADER_GEN_DIR}/dx11_shaders.manifest")
 set(SDLGPU_SHADER_MANIFEST "${SHADER_GEN_DIR}/sdlgpu_shaders.manifest")
 set(GL_SHADER_MANIFEST "${SHADER_GEN_DIR}/gl_shaders.manifest")
-file(GLOB VK_SHADER_INPUTS "${SHADER_SRC_DIR}/VK_*_v.glsl" "${SHADER_SRC_DIR}/VK_*_f.glsl")
+file(GLOB VK_SHADER_INPUTS CONFIGURE_DEPENDS "${SHADER_SRC_DIR}/VK_*_v.glsl" "${SHADER_SRC_DIR}/VK_*_f.glsl")
 
 # one pack run produces every backend's outputs (dxc is only used for the shdpk's D3D12 DXIL section)
 add_custom_command(

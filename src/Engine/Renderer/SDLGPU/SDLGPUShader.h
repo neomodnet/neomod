@@ -86,8 +86,6 @@ class SDLGPUShader final : public Shader {
 
     // access uniform blocks for snapshotting into deferred draw commands
     [[nodiscard]] const FixedSizeArray<UniformBlock> &getUniformBlocks() const { return m_uniformBlocks; }
-    // bumped whenever a uniform value actually changes, so the interface can reuse its previous snapshot
-    [[nodiscard]] u32 getUniformGeneration() const { return m_uniformGeneration; }
 
    protected:
     void writeUniform(std::string_view name, UniformType type, const void *const data, u32 dataSize) override;
@@ -105,7 +103,8 @@ class SDLGPUShader final : public Shader {
     std::string_view m_sVsh;
     std::string_view m_sFsh;
 
-    SDLGPUShader *m_lastActiveShader{nullptr};  // for restore, to allow nested shaders to restore last enabled shader
+    // the shader that was active before enable() (null = the default ones), which disable() makes active again
+    SDLGPUShader *m_lastActiveShader{nullptr};
     SDL_GPUShader *m_gpuVertexShader{nullptr};
     SDL_GPUShader *m_gpuFragmentShader{nullptr};
     u32 m_numFragmentSamplers{0};
@@ -120,8 +119,6 @@ class SDLGPUShader final : public Shader {
         u32 varSize;
     };
     Hash::unstable_stringmap<UniformCacheEntry> m_uniformCache;
-
-    u32 m_uniformGeneration{0};
 };
 
 #endif

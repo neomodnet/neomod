@@ -28,10 +28,12 @@
 
 #include <SDL3/SDL_video.h>
 
+#include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #ifndef MCENGINE_PLATFORM_WASM
@@ -260,9 +262,7 @@ OpenGLInterface::OpenGLInterface(SDL_Window *window)
 {}
 
 OpenGLInterface::~OpenGLInterface() {
-    // nothing is drawn anymore, so destroying the default shader doesn't bind another one
-    this->activeShader = nullptr;
-    this->defaultShader.reset();
+    for(auto &shader : this->defaultShaders) shader.reset();
     if(this->streamBuffer != 0) glDeleteBuffers(1, &this->streamBuffer);
     if(this->transparentTexture != 0) glDeleteTextures(1, &this->transparentTexture);
     for(const BlockIndexBuffer &indices : this->blockIndexBuffers) glDeleteBuffers(1, &indices.buffer);
@@ -319,19 +319,23 @@ bool OpenGLInterface::init() {
     GLStateCache::initialize();
     GLStateCache::setViewport(0, 0, (int)this->vResolution.x, (int)this->vResolution.y);
 
-    // create the default shader, which draws everything that doesn't enable its own
-    this->defaultShader.reset(static_cast<OpenGLShader *>(this->createShaderFromSource(
-        std::string_view(reinterpret_cast<const char *>(GL_default_vsh), static_cast<uSz>(GL_default_vsh_size)),
-        std::string_view(reinterpret_cast<const char *>(GL_default_fsh), static_cast<uSz>(GL_default_fsh_size)))));
-    this->defaultShader->load();
-    if(!this->defaultShader->isReady()) {
-        debugLog("Failed to create the default shader");
-        return false;
+    // create the default shaders, which draw everything that doesn't enable its own. the current color reaches them
+    // as the vertex color (see setVertexInputs())
+    const std::string_view vertexShader{reinterpret_cast<const char *>(GL_default_vsh), (uSz)GL_default_vsh_size};
+    const std::array<std::string_view, 2> fragmentShaders{
+        std::string_view{reinterpret_cast<const char *>(GL_default_untextured_fsh),
+                         (uSz)GL_default_untextured_fsh_size},
+        std::string_view{reinterpret_cast<const char *>(GL_default_textured_fsh), (uSz)GL_default_textured_fsh_size}};
+    for(size_t textured = 0; textured < 2; textured++) {
+        auto &shader = this->defaultShaders[textured];
+        shader.reset(
+            static_cast<OpenGLShader *>(this->createShaderFromSource(vertexShader, fragmentShaders[textured])));
+        shader->load();
+        if(!shader->isReady()) {
+            debugLog("Failed to create the default shaders");
+            return false;
+        }
     }
-    this->defaultShader->enable();
-
-    // the current color reaches the default shader as the vertex color (see setVertexInputs()), so its own stays white
-    this->defaultShader->setUniform4f("col", Colors::WHITE);
 
     return true;
 }
@@ -376,7 +380,7 @@ void OpenGLInterface::beginScene() {
     this->bInScene = true;
 
     // in case a custom shader was left enabled
-    this->defaultShader->enable();
+    this->bindShader(nullptr);
 
     this->beginSceneTransform(Camera::buildMatrixOrtho2D(0, this->vResolution.x, this->vResolution.y, 0, -1.0f, 1.0f));
 
@@ -559,15 +563,11 @@ void OpenGLInterface::setVertexInputs(std::span<const VertexSource, NUM_VERTEX_I
         this->constColor = color;
     }
 
-    // uniform writes only reach the bound program, so shaders catch up on the draw state here. a shader that never
-    // draws with a transform doesn't get it uploaded (and setMVP() skips an unchanged one)
-    this->activeShader->setMVP(m_data->MP);
-    if(this->activeShader != this->defaultShader.get()) return;
-
-    if(textured != this->defaultTextured) {
-        this->defaultTextured = textured;
-        this->defaultShader->setUniform4f("misc", textured ? 1.f : 0.f, 0.f, 0.f, 0.f);
-    }
+    // uniform writes only reach the bound program, so the shader catches up on the transform here. a shader that
+    // never draws with one doesn't get it uploaded (and setMVP() skips an unchanged one)
+    OpenGLShader *shader = this->activeShader != nullptr ? this->activeShader : this->defaultShaders[textured].get();
+    this->useProgram(shader->getProgram());
+    shader->setMVP(m_data->MP);
 }
 
 void OpenGLInterface::setViewport(int x, int y, int width, int height) {
@@ -883,8 +883,16 @@ void OpenGLInterface::onTransformUpdate() {
 }
 
 void OpenGLInterface::bindShader(OpenGLShader *shader) {
-    this->activeShader = shader != nullptr ? shader : this->defaultShader.get();
-    glUseProgram(this->activeShader->getProgram());
+    this->activeShader = shader;
+    // uniform writes only reach the bound program, so an enabled shader is bound right away. the default ones are
+    // bound by the draws that go through them
+    if(shader != nullptr) this->useProgram(shader->getProgram());
+}
+
+void OpenGLInterface::useProgram(GLuint program) {
+    if(program == this->boundProgram) return;
+    glUseProgram(program);
+    this->boundProgram = program;
 }
 
 #endif

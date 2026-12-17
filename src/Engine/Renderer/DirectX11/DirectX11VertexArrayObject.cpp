@@ -190,11 +190,12 @@ void DirectX11VertexArrayObject::draw() {
 
         context->IASetVertexBuffers(0, 1, &this->vertexBuffer, &stride, &offset);
         context->IASetPrimitiveTopology((D3D_PRIMITIVE_TOPOLOGY)primitiveToDirectX(this->convertedPrimitive));
+        // one instance, which is what a constant color input reads (see DirectX11Interface::drawVAO())
         if(this->blockIndexSlot == DirectX11Interface::NO_BLOCK_INDICES) {
-            context->Draw(end - start, start);
+            context->DrawInstanced(end - start, 1, start, 0);
         } else {
             context->IASetIndexBuffer(dx11->getBlockIndexBuffer(this->blockIndexSlot), DXGI_FORMAT_R32_UINT, 0);
-            context->DrawIndexed(end - start, start, 0);
+            context->DrawIndexedInstanced(end - start, 1, start, 0, 0);
         }
     }
 }

@@ -215,7 +215,8 @@ void SDLGPUVertexArrayObject::draw() {
 
     if(start >= end) return;
 
-    m_gpu->recordBakedDraw(m_vertexBuffer, (u32)start, (u32)(end - start), m_convertedPrimitive, m_blockIndices);
+    m_gpu->recordBakedDraw(m_vertexBuffer, (u32)start, (u32)(end - start), m_convertedPrimitive, m_blockIndices,
+                           this->hasTexcoords(), this->hasColors());
 }
 
 #endif

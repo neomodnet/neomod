@@ -175,10 +175,8 @@ void SDLGPUShader::enable() {
 }
 
 void SDLGPUShader::disable() {
-    if(unlikely(!m_gpu || !m_device || !this->isReady())) return;
+    if(unlikely(!m_gpu || !m_device || !this->isReady()) || m_gpu->getActiveShader() != this) return;
 
-    // restore backup
-    assert(m_lastActiveShader);
     m_gpu->setActiveShader(m_lastActiveShader);
 }
 
@@ -213,10 +211,7 @@ void SDLGPUShader::writeUniform(std::string_view name, [[maybe_unused]] UniformT
         }
     }
 
-    const u32 size = Mc::min(dataSize, varSize);
-    if(std::memcmp(uniformVarDataPtr, data, size) == 0) return;
-    std::memcpy(uniformVarDataPtr, data, size);
-    m_uniformGeneration++;
+    std::memcpy(uniformVarDataPtr, data, Mc::min(dataSize, varSize));
 }
 
 // shader pack parsing
