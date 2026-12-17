@@ -1249,35 +1249,21 @@ void SDLMain::configureEvents() {
 
 static void sdl_log_callback(void * /*userdata*/, int category, SDL_LogPriority /*priority*/, const char *message) {
     const char *catStr = "???";
+    // clang-format off
     switch(category) {
-        case SDL_LOG_CATEGORY_APPLICATION:
-            catStr = "APP";
-            break;
-        case SDL_LOG_CATEGORY_ERROR:
-            catStr = "ERR";
-            break;
-        case SDL_LOG_CATEGORY_SYSTEM:
-            catStr = "SYS";
-            break;
-        case SDL_LOG_CATEGORY_AUDIO:
-            catStr = "AUD";
-            break;
-        case SDL_LOG_CATEGORY_VIDEO:
-            catStr = "VID";
-            break;
-        case SDL_LOG_CATEGORY_RENDER:
-            catStr = "REN";
-            break;
-        case SDL_LOG_CATEGORY_INPUT:
-            catStr = "INP";
-            break;
-        case SDL_LOG_CATEGORY_CUSTOM:
-            catStr = "USR";
-            break;
+        case SDL_LOG_CATEGORY_APPLICATION: catStr = "APP"; break;
+        case SDL_LOG_CATEGORY_ERROR:       catStr = "ERR"; break;
+        case SDL_LOG_CATEGORY_SYSTEM:      catStr = "SYS"; break;
+        case SDL_LOG_CATEGORY_AUDIO:       catStr = "AUD"; break;
+        case SDL_LOG_CATEGORY_VIDEO:       catStr = "VID"; break;
+        case SDL_LOG_CATEGORY_RENDER:      catStr = "REN"; break;
+        case SDL_LOG_CATEGORY_INPUT:       catStr = "INP"; break;
+        case SDL_LOG_CATEGORY_CUSTOM:      catStr = "USR"; break;
+        case SDL_LOG_CATEGORY_GPU:         catStr = "GPU"; break;
         default:
             break;
     }
-
+    // clang-format on
     // avoid stray newlines
     std::string formatted = fmt::format("SDL[{}]: {}", catStr, message);
     while(formatted.back() == '\r' || formatted.back() == '\n') {

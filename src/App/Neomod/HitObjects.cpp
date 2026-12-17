@@ -1221,7 +1221,8 @@ void addSliderBody(const PlayfieldView &view, const HitObjects &objects, uSz ind
         addSliderBody(view, objects, index, 1.0f - s.endSliderBodyFadeAnimation, 0, 1, batch);
         return;
     }
-    if(!cv::slider_body_lazer_fadeout_style.getBool()) return;
+    // immediate fadeout
+    if(cv::slider_body_lazer_fadeout_style.getBool()) return;
 
     const vec2 curPoint = view.osuCoords2Pixels(s.pointAt(s.slidePct));
     batch.add((u32)index, SliderRenderer::Body{.alwaysPoints = {&curPoint, 1},

@@ -921,8 +921,7 @@ CONVAR(slider_body_alpha_multiplier, 1.0f, CLIENT | SKINS | SERVER, CFUNC(Slider
 CONVAR(slider_body_color_saturation, 1.0f, CLIENT | SKINS | SERVER, CFUNC(SliderRenderer::onUniformConfigChanged));
 CONVAR(slider_body_fade_out_time_multiplier, 1.0f, CLIENT | SKINS | SERVER, "multiplies hitobject_fade_out_time");
 CONVAR(slider_body_lazer_fadeout_style, true, CLIENT | SKINS | SERVER,
-       "if snaking out sliders are enabled (aka shrinking sliders), smoothly fade "
-       "out the last remaining part of the body (instead of vanishing instantly)");
+       "if snaking out sliders are enabled, don't fade out the slider body (make it vanish instantly)");
 CONVAR(slider_body_smoothsnake, true, CLIENT | SKINS | SERVER,
        "draw 1 extra interpolated circle mesh at the start & end of every slider for extra smooth snaking/shrinking");
 CONVAR(slider_border_feather, 0.0f, CLIENT | SKINS | SERVER, CFUNC(SliderRenderer::onUniformConfigChanged));
