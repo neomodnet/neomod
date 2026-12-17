@@ -1,9 +1,9 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "ConsoleWindow.h"
 
-#include "CBaseUIButton.h"
-#include "CBaseUIContainer.h"
+#include "CBaseUIBox.h"
 #include "CBaseUISelectableTextView.h"
+#include "CBaseUIStyledButton.h"
 #include "ContainerRanges.h"
 #include "ConVar.h"
 #include "Console.h"
@@ -16,6 +16,7 @@
 #include "KeyboardEvent.h"
 #include "Mouse.h"
 #include "MakeDelegateWrapper.h"
+#include "UIStyle.h"
 #include "Algorithms.h"
 
 #include <cmath>
@@ -27,11 +28,12 @@
 class ConsoleLogView final : public CBaseUISelectableTextView {
     NOCOPY_NOMOVE(ConsoleLogView)
    public:
-    ConsoleLogView(float xPos, float yPos, float xSize, float ySize, std::string name)
-        : CBaseUISelectableTextView(xPos, yPos, xSize, ySize, std::move(name)),
-          font(engine->getConsoleFont()),
-          fLastHeight(ySize) {
-        this->setDrawBackground(false);  // the window body shows through, the base only adds the frame + scrollbar
+    explicit ConsoleLogView(std::string name)
+        : CBaseUISelectableTextView(0, 0, 0, 0, std::move(name)), font(engine->getConsoleFont()) {
+        // the text lies on the window body, which shows through; the style draws the scrollbar
+        this->setDrawBackground(false);
+        this->setDrawFrame(false);
+        this->setDrawScrollbars(false);
         this->setHorizontalScrolling(false);
         this->setVerticalScrolling(true);
     }
@@ -72,11 +74,12 @@ class ConsoleLogView final : public CBaseUISelectableTextView {
     [[nodiscard]] Anchor captureAnchor(f64 viewHeight) const;
     void applyAnchor(const Anchor &anchor);
 
-    [[nodiscard]] float getTextScale() const { return Mc::consoleLogScale(env->getDPIScale()); }
+    [[nodiscard]] float getTextScale() const { return Mc::consoleLogScale(uiStyle().getScale()); }
     [[nodiscard]] float getLineHeight() const {
         return std::round((this->font->getHeight() + 3.f) * this->getTextScale());
     }
-    [[nodiscard]] float getPadding() const { return 2.f * this->getTextScale(); }
+    // the same inset as the input box's text
+    [[nodiscard]] float getPadding() const { return uiStyle().px(uiStyle().metrics.fieldPadding); }
     [[nodiscard]] float getTextLeft() const { return this->getContentOrigin().x + this->getPadding(); }
     // screen y of the first line
     [[nodiscard]] float getContentTop() const { return this->getContentOrigin().y + this->getPadding(); }
@@ -84,7 +87,7 @@ class ConsoleLogView final : public CBaseUISelectableTextView {
     std::deque<Line> lines;
     McFont *font;
     float fWrapWidth{-1.f};
-    f64 fLastHeight;
+    f64 fLastHeight{0.};
     Console::LogRange logRange{.first = 0, .next = 0};  // the scrollback range the lines were built from
     bool bRewrapPending{true};
     Anchor pendingAnchor{.atBottom = true, .entrySeq = 0, .subLine = 0, .fraction = 0.};
@@ -103,6 +106,7 @@ void ConsoleLogView::draw() {
     const size_t lastLine =
         Mc::min(this->lines.size(), static_cast<size_t>(Mc::max(0.f, (this->getSize().y - scrollY) / lineHeight)) + 1);
 
+    this->setSelectionColor(uiStyle().palette.accent);
     this->drawSelection();
 
     g->pushClipRect(this->getClipRect());
@@ -124,6 +128,7 @@ void ConsoleLogView::draw() {
     g->popClipRect();
 
     CBaseUIScrollView::draw();
+    this->drawStyledScrollbar();
 }
 
 void ConsoleLogView::tick() {
@@ -190,7 +195,8 @@ void ConsoleLogView::append(Console::LogRange range) {
 void ConsoleLogView::wrapInto(u64 fromSeq, u64 toSeq) {
     const float scale = this->getTextScale();
     const f64 maxWidth =
-        Mc::max(1.f, this->getSize().x - 4 * scale - cv::ui_scrollview_scrollbarwidth.getFloat()) / scale;
+        Mc::max(1.f, this->getSize().x - 2.f * this->getPadding() - cv::ui_scrollview_scrollbarwidth.getFloat()) /
+        scale;
     for(u64 seq = fromSeq; seq < toSeq; seq++) {
         const Console::LogEntry &entry = Console::getLogEntry(seq);
         for(auto &text : this->font->wrap(entry.text, maxWidth)) {
@@ -259,33 +265,21 @@ ConsoleLogView::TextRun ConsoleLogView::getRun(size_t index) const {
             .separator = continues ? " " : "\n"};
 }
 
-ConsoleWindow::ConsoleWindow() : CBaseUIWindow(0, 0, 100, 100, "consolewindow") {
+ConsoleWindow::ConsoleWindow() : CBaseUIWindow("consolewindow") {
     this->setTitle("Console");
 
-    CBaseUIContainer *content = this->getContainer();
+    this->logView = new ConsoleLogView("consolewindow_log");
+    this->suggestions = new ConsoleSuggestionList("consolewindow_suggestions");
+    this->input = new ConsoleTextbox("consolewindow_input", this->suggestions);
+    auto *submitButton = new CBaseUIStyledButton("Submit", "consolewindow_submit");
+    submitButton->setClickCallback([this]() -> void { this->input->submit(); });
 
-    // added in draw order: the suggestion popup overlaps the log and must draw (and hit-test) above everything.
-    // the window body is the only background under them (translucent, see tick()); only the popup, which overlays
-    // the log text, fills its own
-    this->logView = new ConsoleLogView(0, 0, 0, 0, "consolewindow_log");
-    content->addBaseUIElement(this->logView);
+    auto *inputRow = (new CBaseUIBox(CBaseUIBox::Axis::ROW, "consolewindow_inputrow"))->setGap(uiStyle().metrics.gap);
+    inputRow->add(this->input, BoxItem::flex())->add(submitButton, BoxItem::fit());
+    this->getContent()->add(this->logView, BoxItem::flex())->add(inputRow, BoxItem::fit());
 
-    this->suggestions = new ConsoleSuggestionList(0, 0, 0, 0, "consolewindow_suggestions");
-    this->suggestions->setBackgroundColor(argb(217, 0, 0, 0));  // the log lines it covers stay readable through it
-
-    this->input = new ConsoleTextbox(0, 0, 0, 0, "consolewindow_input", this->suggestions);
-    this->input->setFont(engine->getDefaultFont());
-    this->input->setDrawBackground(false);
-    content->addBaseUIElement(this->input);
-
-    this->submitButton = new CBaseUIButton(0, 0, 0, 0, "consolewindow_submit", "Submit");
-    this->submitButton->setDrawBackground(false);
-    this->submitButton->setClickCallback([this]() -> void { this->input->submit(); });
-    content->addBaseUIElement(this->submitButton);
-
-    content->addBaseUIElement(this->suggestions);
-
-    this->layout();
+    // not in the content: the popup hangs out of the window below the input box, and draws and hit-tests above it
+    this->addBaseUIElement(this->suggestions);
 
     cv::console_window_alpha.setCallback(SA::MakeDelegate<&ConsoleWindow::onAlphaChangedCallback>(this));
     this->onAlphaChangedCallback(cv::console_window_alpha.getFloat());
@@ -294,8 +288,8 @@ ConsoleWindow::ConsoleWindow() : CBaseUIWindow(0, 0, 100, 100, "consolewindow") 
 ConsoleWindow::~ConsoleWindow() { cv::console_window_alpha.removeAllCallbacks(); }
 
 void ConsoleWindow::onAlphaChangedCallback(float newValue) {
-    // the body's opacity is the user's (the text, the frames and the popup are not affected)
-    this->setBackgroundColor(rgba(0x000000, newValue));
+    // the surfaces' opacity is the user's (the text, the frames, the controls and the popup are not affected)
+    this->setOpacity(newValue);
 }
 
 void ConsoleWindow::tick() {
@@ -303,7 +297,7 @@ void ConsoleWindow::tick() {
 
     CBaseUIWindow::tick();
 
-    // the popup's height follows the matches as they are typed, its bottom edge stays above the input box
+    // the popup follows the input box, which the boxes may have laid out anew in this tick
     this->placeSuggestions();
 }
 
@@ -328,7 +322,8 @@ void ConsoleWindow::onKeyDown(KeyboardEvent &e) {
         return;
     }
 
-    // the focused textbox consumes every key it sees, which only stops the listener chain, not the checks below
+    // the focused textbox consumes the keys it types or edits with, which only stops the listener chain, not the
+    // checks below
     const bool focused = this->input->isFocused();
     CBaseUIWindow::onKeyDown(e);
     if(!focused) return;
@@ -340,11 +335,6 @@ void ConsoleWindow::onKeyDown(KeyboardEvent &e) {
         this->logView->page(e == KEY_PAGEDOWN ? 1 : -1);
         e.consume();
     }
-}
-
-void ConsoleWindow::onResized() {
-    CBaseUIWindow::onResized();
-    this->layout();
 }
 
 void ConsoleWindow::toggle() {
@@ -370,39 +360,14 @@ void ConsoleWindow::show() {
 
 void ConsoleWindow::onClosed() { this->input->stealFocus(); }
 
-void ConsoleWindow::layout() {
-    const float dpiScale = env->getDPIScale();
-    const float margin = 5 * dpiScale;
-    const float gap = 4 * dpiScale;
-    const float inputHeight = 26 * dpiScale;
-    const vec2 size = this->getContainer()->getSize();
-
-    const float buttonWidth = this->submitButton->getFont()->getStringWidth("Submit") + 20 * dpiScale;
-
-    const float inputY = size.y - margin - inputHeight;
-    const float inputWidth = Mc::max(1.f, size.x - 2 * margin - buttonWidth - gap);
-
-    this->input->setRelPos(margin, inputY);
-    this->input->setSize(inputWidth, inputHeight);
-    this->submitButton->setRelPos(margin + inputWidth + gap, inputY);
-    this->submitButton->setSize(buttonWidth, inputHeight);
-
-    this->logView->setRelPos(margin, margin);
-    this->logView->setSize(size.x - 2 * margin, Mc::max(1.f, inputY - gap - margin));
-
-    this->suggestions->setRelPosX(margin);
-    this->suggestions->setSizeX(inputWidth);
-    this->getContainer()->update_pos();
-
-    this->placeSuggestions();
-}
-
 void ConsoleWindow::placeSuggestions() {
-    // right above the input box, growing upward over the bottom of the log (a no-op unless the popup's height or
-    // the input box moved, so calling this every tick costs a compare)
-    const float gap = 4 * env->getDPIScale();
-    const float y = this->input->getRelPos().y - gap - this->suggestions->getSize().y;
-    if(y == this->suggestions->getRelPos().y) return;
-    this->suggestions->setRelPosY(y);
-    this->getContainer()->update_pos();
+    // right below the input box and as wide, so that it covers none of the log (a no-op unless the input box moved or
+    // changed its width, so calling this every tick costs a few compares)
+    const UIStyle &style = uiStyle();
+    this->suggestions->setSizeX(this->input->getSize().x);
+    const vec2 relPos =
+        this->input->getPos() - this->getPos() + vec2{0.f, this->input->getSize().y + style.px(style.metrics.gap)};
+    if(relPos == this->suggestions->getRelPos()) return;
+    this->suggestions->setRelPos(relPos);
+    this->update_pos();
 }

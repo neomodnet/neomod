@@ -115,7 +115,7 @@ constexpr KEYMOD CTRL_SHIFT{(KEYMOD)(KEYMOD_LCONTROL | KEYMOD_LSHIFT)};
 
 ToolUITest::ToolUITest() { logRaw("ToolUITest created"); }
 
-ToolUITest::~ToolUITest() { uiStyle().setScale(1.f); }
+ToolUITest::~ToolUITest() = default;
 
 void ToolUITest::update() {
     if(m_done) return;

@@ -470,6 +470,7 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/GUI/CBaseUISelectableTextView.cpp \
 	src/GUI/CBaseUISlider.cpp src/GUI/CBaseUIStyledButton.cpp \
 	src/GUI/CBaseUIStyledLabel.cpp \
+	src/GUI/CBaseUIStyledTextEntry.cpp \
 	src/GUI/CBaseUIStyledTextbox.cpp src/GUI/CBaseUITabBar.cpp \
 	src/GUI/CBaseUITextbox.cpp src/GUI/CBaseUIWindow.cpp \
 	src/GUI/UIStyle.cpp src/GUI/Windows/ConsoleBox.cpp \
@@ -875,6 +876,7 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	src/GUI/neomod-CBaseUISlider.$(OBJEXT) \
 	src/GUI/neomod-CBaseUIStyledButton.$(OBJEXT) \
 	src/GUI/neomod-CBaseUIStyledLabel.$(OBJEXT) \
+	src/GUI/neomod-CBaseUIStyledTextEntry.$(OBJEXT) \
 	src/GUI/neomod-CBaseUIStyledTextbox.$(OBJEXT) \
 	src/GUI/neomod-CBaseUITabBar.$(OBJEXT) \
 	src/GUI/neomod-CBaseUITextbox.$(OBJEXT) \
@@ -1267,6 +1269,7 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/GUI/$(DEPDIR)/neomod-CBaseUISlider.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUIStyledButton.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUIStyledLabel.Po \
+	src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextbox.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUITabBar.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUITextbox.Po \
@@ -1989,6 +1992,7 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/GUI/CBaseUISelectableTextView.cpp \
 	src/GUI/CBaseUISlider.cpp src/GUI/CBaseUIStyledButton.cpp \
 	src/GUI/CBaseUIStyledLabel.cpp \
+	src/GUI/CBaseUIStyledTextEntry.cpp \
 	src/GUI/CBaseUIStyledTextbox.cpp src/GUI/CBaseUITabBar.cpp \
 	src/GUI/CBaseUITextbox.cpp src/GUI/CBaseUIWindow.cpp \
 	src/GUI/UIStyle.cpp src/GUI/Windows/ConsoleBox.cpp \
@@ -2026,10 +2030,10 @@ CLEANFILES = $(EMBED_OUTPUT) $(EMBED_HEADER) $(EMBED_DEPFILE) \
 	$(TRANSLATIONS_HEADER) $(TRANSLATIONS_LOCALE_MANIFEST) \
 	$(MO_FILES) $(am__append_66) $(am__append_67) $(am__append_79) \
 	$(am__append_81) $(am__append_84)
-SDL3_VERSION := b733aef37d2f4f48d201a2a98603160dde8b797e
+SDL3_VERSION := ec670b64bbf2224a45cbe2dda14119de1bdac446
 SDL3_MIN_VERSION := 3.4.0
 SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
-SDL3_SHA256 := 1eb4f9f6d28bc17c24bfeb3493156199ac6424dce259b39a1dd2e2b6bc02c22b
+SDL3_SHA256 := d701fec85406a74549c7c3717afea3954e15a27b0dede5b1b60bd2fba0007081
 BROTLI_VERSION := 1.2.1
 BROTLI_MIN_VERSION := 1.1.0
 BROTLI_URL := https://github.com/google/brotli/archive/refs/tags/v$(BROTLI_VERSION).tar.gz
@@ -3631,6 +3635,8 @@ src/GUI/neomod-CBaseUIStyledButton.$(OBJEXT): src/GUI/$(am__dirstamp) \
 	src/GUI/$(DEPDIR)/$(am__dirstamp)
 src/GUI/neomod-CBaseUIStyledLabel.$(OBJEXT): src/GUI/$(am__dirstamp) \
 	src/GUI/$(DEPDIR)/$(am__dirstamp)
+src/GUI/neomod-CBaseUIStyledTextEntry.$(OBJEXT):  \
+	src/GUI/$(am__dirstamp) src/GUI/$(DEPDIR)/$(am__dirstamp)
 src/GUI/neomod-CBaseUIStyledTextbox.$(OBJEXT):  \
 	src/GUI/$(am__dirstamp) src/GUI/$(DEPDIR)/$(am__dirstamp)
 src/GUI/neomod-CBaseUITabBar.$(OBJEXT): src/GUI/$(am__dirstamp) \
@@ -4488,6 +4494,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUISlider.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIStyledButton.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIStyledLabel.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextbox.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUITabBar.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUITextbox.Po@am__quote@ # am--include-marker
@@ -8002,6 +8009,20 @@ src/GUI/neomod-CBaseUIStyledLabel.obj: src/GUI/CBaseUIStyledLabel.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/GUI/neomod-CBaseUIStyledLabel.obj `if test -f 'src/GUI/CBaseUIStyledLabel.cpp'; then $(CYGPATH_W) 'src/GUI/CBaseUIStyledLabel.cpp'; else $(CYGPATH_W) '$(srcdir)/src/GUI/CBaseUIStyledLabel.cpp'; fi`
 
+src/GUI/neomod-CBaseUIStyledTextEntry.o: src/GUI/CBaseUIStyledTextEntry.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/GUI/neomod-CBaseUIStyledTextEntry.o -MD -MP -MF src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Tpo -c -o src/GUI/neomod-CBaseUIStyledTextEntry.o `test -f 'src/GUI/CBaseUIStyledTextEntry.cpp' || echo '$(srcdir)/'`src/GUI/CBaseUIStyledTextEntry.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Tpo src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/GUI/CBaseUIStyledTextEntry.cpp' object='src/GUI/neomod-CBaseUIStyledTextEntry.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/GUI/neomod-CBaseUIStyledTextEntry.o `test -f 'src/GUI/CBaseUIStyledTextEntry.cpp' || echo '$(srcdir)/'`src/GUI/CBaseUIStyledTextEntry.cpp
+
+src/GUI/neomod-CBaseUIStyledTextEntry.obj: src/GUI/CBaseUIStyledTextEntry.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/GUI/neomod-CBaseUIStyledTextEntry.obj -MD -MP -MF src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Tpo -c -o src/GUI/neomod-CBaseUIStyledTextEntry.obj `if test -f 'src/GUI/CBaseUIStyledTextEntry.cpp'; then $(CYGPATH_W) 'src/GUI/CBaseUIStyledTextEntry.cpp'; else $(CYGPATH_W) '$(srcdir)/src/GUI/CBaseUIStyledTextEntry.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Tpo src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/GUI/CBaseUIStyledTextEntry.cpp' object='src/GUI/neomod-CBaseUIStyledTextEntry.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/GUI/neomod-CBaseUIStyledTextEntry.obj `if test -f 'src/GUI/CBaseUIStyledTextEntry.cpp'; then $(CYGPATH_W) 'src/GUI/CBaseUIStyledTextEntry.cpp'; else $(CYGPATH_W) '$(srcdir)/src/GUI/CBaseUIStyledTextEntry.cpp'; fi`
+
 src/GUI/neomod-CBaseUIStyledTextbox.o: src/GUI/CBaseUIStyledTextbox.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/GUI/neomod-CBaseUIStyledTextbox.o -MD -MP -MF src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextbox.Tpo -c -o src/GUI/neomod-CBaseUIStyledTextbox.o `test -f 'src/GUI/CBaseUIStyledTextbox.cpp' || echo '$(srcdir)/'`src/GUI/CBaseUIStyledTextbox.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextbox.Tpo src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextbox.Po
@@ -10497,6 +10518,7 @@ distclean: distclean-am
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUISlider.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIStyledButton.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIStyledLabel.Po
+	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextbox.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUITabBar.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUITextbox.Po
@@ -10911,6 +10933,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUISlider.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIStyledButton.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIStyledLabel.Po
+	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextEntry.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIStyledTextbox.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUITabBar.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUITextbox.Po

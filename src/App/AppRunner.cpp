@@ -10,12 +10,17 @@
 #include "Font.h"
 #include "Logging.h"
 #include "KeyBindings.h"
+#include "ResourceManager.h"
+#include "UIStyle.h"
 
 #include <cstring>
 
 using namespace Mc;
 
-AppRunner::AppRunner(bool testMode, const AppDescriptor *appDesc) : m_bTestMode(testMode) {
+AppRunner::AppRunner(bool testMode, const AppDescriptor *appDesc)
+    : m_engineStyleScale(uiStyle().getScale()),
+      m_engineFontDPI(engine->getDefaultFont()->getDPI()),
+      m_bTestMode(testMode) {
     mouse->addListener(this);
 
     if(appDesc) launchApp(*appDesc);
@@ -40,6 +45,13 @@ void AppRunner::returnToMenu() {
     if(m_activeApp->onShutdown()) {
         m_activeApp.reset();
         m_iHoveredIndex = -1;
+
+        // the engine runs on without the app, so it gets back what the app changed (at shutdown nothing would see it)
+        uiStyle().setScale(m_engineStyleScale);
+        if(McFont *font = engine->getDefaultFont(); font->getDPI() != m_engineFontDPI) {
+            font->setDPI(m_engineFontDPI);
+            resourceManager->reloadResource(font);
+        }
     }
 }
 

@@ -1,457 +1,181 @@
-// Copyright (c) 2014, PG, All rights reserved.
+// Copyright (c) 2014, PG & 2026, WH, All rights reserved.
 #include "CBaseUIWindow.h"
+
+#include "CBaseUIBox.h"
+#include "CBaseUIButton.h"
+#include "CBaseUIStyledLabel.h"
+#include "Engine.h"
+#include "MakeDelegateWrapper.h"
+#include "Mouse.h"
+#include "UIStyle.h"
 #include "Algorithms.h"
 
 #include <utility>
 
-#include "CBaseUIButton.h"
-#include "CBaseUIContainer.h"
-#include "Cursors.h"
-#include "Engine.h"
-#include "Environment.h"
-#include "Mouse.h"
-#include "ResourceManager.h"
-#include "Font.h"
-#include "MakeDelegateWrapper.h"
-#include "Graphics.h"
+namespace {
+// (units)
+constexpr float GRIP{4.f};  // how far in from its edges a press resizes it
+constexpr vec2 MIN_SIZE{100.f, 90.f};
 
-CBaseUIWindow::CBaseUIWindow(float xPos, float yPos, float xSize, float ySize, std::string name)
-    : CBaseUIElement(xPos, yPos, xSize, ySize, std::move(name)) {
-    const float dpiScale = env->getDPIScale();
+class CloseButton final : public CBaseUIButton {
+    NOCOPY_NOMOVE(CloseButton)
+   public:
+    explicit CloseButton(std::string name) : CBaseUIButton(0, 0, 0, 0, std::move(name), {}) {}
+    ~CloseButton() override = default;
 
-    int titleBarButtonSize = 13 * dpiScale;
+    void draw() override {
+        if(!this->isVisible()) return;
 
-    // titlebar
-    this->bDrawTitleBarLine = true;
-    this->titleFont = resourceManager->loadFont("weblysleekuisb", "FONT_WINDOW_TITLE", 13.0f, true, env->getDPI());
-    this->iTitleBarHeight = this->titleFont->getHeight() + 12 * dpiScale;
-    if(this->iTitleBarHeight < titleBarButtonSize) this->iTitleBarHeight = titleBarButtonSize + 4 * dpiScale;
-
-    this->titleBarContainer = std::make_unique<CBaseUIContainer>(this->getPos().x, this->getPos().y, this->getSize().x,
-                                                                 this->iTitleBarHeight, "titlebarcontainer");
-
-    this->closeButton = new CBaseUIButton(
-        this->getSize().x - titleBarButtonSize - (this->iTitleBarHeight - titleBarButtonSize) / 2.0f,
-        this->iTitleBarHeight / 2.0f - titleBarButtonSize / 2.0f, titleBarButtonSize, titleBarButtonSize, "", "");
-    this->closeButton->setClickCallback(SA::MakeDelegate<&CBaseUIWindow::close>(this));
-    this->closeButton->setDrawFrame(false);
-
-    this->titleBarContainer->addBaseUIElement(this->closeButton);
-
-    // main container
-    this->container = std::make_unique<CBaseUIContainer>(
-        this->getPos().x, this->getPos().y + this->titleBarContainer->getSize().y, this->getSize().x,
-        this->getSize().y - this->titleBarContainer->getSize().y, "maincontainer");
-    this->children = {this->titleBarContainer.get(), this->container.get()};
-
-    // colors
-    this->frameColor = Colors::WHITE;
-    this->backgroundColor = Colors::BLACK;
-    this->frameBrightColor = {};
-    this->frameDarkColor = {};
-    this->titleColor = Colors::WHITE;
-
-    // events
-    this->vResizeLimit = vec2(100, 90) * dpiScale;
-    this->bMoving = false;
-    this->bResizing = false;
-    this->iResizeType = RESIZETYPE::UNKNOWN;
-
-    // window properties
-    this->bResizeable = true;
-
-    this->bDrawFrame = true;
-    this->bDrawBackground = true;
-    this->bRoundedRectangle = false;
-
-    this->setTitle(this->sName);
-    this->setVisible(false);
-
-    // for very small resolutions on engine start
-    if(this->getPos().y + this->getSize().y > engine->getScreenHeight()) {
-        this->setSizeY(engine->getScreenHeight() - 12 * dpiScale);
+        using enum UIStyle::ControlState;
+        const UIStyle::ControlState state = this->bActive && this->bMouseInside ? PRESSED
+                                            : this->bMouseInside                ? HOVERED
+                                                                                : NORMAL;
+        const UIStyle &style = uiStyle();
+        style.drawRow(this->getRect(), state);
+        style.drawMark(this->getRect(), UIStyle::Mark::CLOSE, state);
     }
+};
+}  // namespace
+
+CBaseUIWindow::CBaseUIWindow(std::string name) : CBaseUIContainer(0, 0, 0, 0, name) {
+    // presses on its title bar and its edges move and resize it
+    this->bClickThroughSelf = false;
+
+    const UIStyle &style = uiStyle();
+
+    // its parts are named after it, for scripts
+    this->title = new CBaseUIStyledLabel({}, name + "_title");
+    this->title->setJustification(TEXT_JUSTIFICATION::CENTERED);
+    auto *closeButton = new CloseButton(name + "_close");
+    closeButton->setClickCallback(SA::MakeDelegate<&CBaseUIWindow::close>(this));
+
+    // the title bar keeps the grip around its close button free
+    this->titleBar =
+        (new CBaseUIBox(CBaseUIBox::Axis::ROW, name + "_titlebar"))->setPadding(GRIP)->setGap(style.metrics.gap);
+    this->titleBar->add(this->title, BoxItem::flex())
+        ->add(closeButton, BoxItem::fixed(style.metrics.controlHeight - 2.f * GRIP));
+
+    this->content = (new CBaseUIBox(CBaseUIBox::Axis::COLUMN, name + "_content"))
+                        ->setPadding(style.metrics.padding)
+                        ->setGap(style.metrics.gap);
+
+    this->frame = new CBaseUIBox(CBaseUIBox::Axis::COLUMN, name + "_frame");
+    this->frame->add(this->titleBar, BoxItem::fixed(style.metrics.controlHeight))->add(this->content, BoxItem::flex());
+    this->addBaseUIElement(this->frame);
+
+    this->setVisible(false);
 }
 
 CBaseUIWindow::~CBaseUIWindow() = default;
 
-void CBaseUIWindow::draw() {
-    if(!this->bVisible) return;
-
-    // draw background
-    if(this->bDrawBackground) {
-        g->setColor(this->backgroundColor);
-
-        if(this->bRoundedRectangle) {
-            g->fillRoundedRect(this->getPos(), this->getSize() + 1.f, 6);
-        } else
-            g->fillRect(this->getPos(), this->getSize() + 1.f);
-    }
-
-    // draw frame
-    if(this->bDrawFrame) {
-        if(this->frameDarkColor != Color{} || this->frameBrightColor != Color{})
-            g->drawRect(this->getPos(), this->getSize(), this->frameDarkColor, this->frameBrightColor,
-                        this->frameBrightColor, this->frameDarkColor);
-        else {
-            g->setColor(this->frameColor);
-            g->drawRect(this->getPos(), this->getSize());
-        }
-    }
-
-    // draw window contents
-    g->pushClipRect(McRect(this->getPos().x + 1, this->getPos().y + 2, this->getSize().x - 1, this->getSize().y - 1));
-    {
-        // draw main container (clipped to below the title bar: the background is filled once, above, so that it
-        // can be translucent)
-        g->pushClipRect(McRect(this->getPos().x + 1, this->getPos().y + this->iTitleBarHeight, this->getSize().x - 1,
-                               this->getSize().y - this->iTitleBarHeight));
-        {
-            this->container->draw();
-            this->drawCustomContent();
-        }
-        g->popClipRect();
-
-        // draw title bar line
-        if(this->bDrawTitleBarLine) {
-            g->setColor(this->frameColor);
-            g->drawLine(this->getPos().x, this->getPos().y + this->iTitleBarHeight,
-                        this->getPos().x + this->getSize().x, this->getPos().y + this->iTitleBarHeight);
-        }
-
-        // draw title
-        g->setColor(this->titleColor);
-        g->pushTransform();
-        {
-            g->translate((int)(this->getPos().x + this->getSize().x / 2.0f - this->fTitleFontWidth / 2.0f),
-                         (int)(this->getPos().y + this->fTitleFontHeight / 2.0f + this->iTitleBarHeight / 2.0f));
-            g->drawString(this->titleFont, this->sTitle);
-        }
-        g->popTransform();
-
-        // draw title bar container
-        g->pushClipRect(
-            McRect(this->getPos().x + 1, this->getPos().y + 2, this->getSize().x - 1, this->iTitleBarHeight));
-        {
-            this->titleBarContainer->draw();
-        }
-        g->popClipRect();
-
-        // draw close button 'x'
-        g->setColor(this->closeButton->getFrameColor());
-        g->drawLine(this->closeButton->getPos().x + 1, this->closeButton->getPos().y + 1,
-                    this->closeButton->getPos().x + this->closeButton->getSize().x,
-                    this->closeButton->getPos().y + this->closeButton->getSize().y);
-        g->drawLine(this->closeButton->getPos().x + 1,
-                    this->closeButton->getPos().y + this->closeButton->getSize().y - 1,
-                    this->closeButton->getPos().x + this->closeButton->getSize().x, this->closeButton->getPos().y);
-    }
-    g->popClipRect();
-}
-
-void CBaseUIWindow::tick() {
-    CBaseUIElement::tick();
-    this->titleBarContainer->tick();
-    this->container->tick();
-}
-
-void CBaseUIWindow::updateInput(CBaseUIEventCtx &c) {
-    if(!this->bVisible) return;
-    CBaseUIElement::updateInput(c);
-
-    // window logic comes first
-    if(!this->titleBarContainer->isBusy() && !this->container->isBusy() && this->bEnabled && this->isMouseInside())
-        this->updateWindowLogic();
-
-    // the main two containers
-    {
-        CBaseUIEventCtx::HitPathScope scope(c, this);
-        this->titleBarContainer->updateInput(c);
-        this->container->updateInput(c);
-    }
-}
-
-void CBaseUIWindow::onCapturedMouseMove() {
-    if(!this->bActive) return;
-
-    // moving
-    if(this->bMoving) this->setPos(this->vLastPos + (mouse->getPos() - this->vMousePosBackup));
-
-    // resizing
-    if(this->bResizing) {
-        switch(this->iResizeType) {
-            case RESIZETYPE::UNKNOWN:
-                break;
-            case RESIZETYPE::TOPLEFT:
-                this->setPos(
-                    Mc::clamp<float>(this->vLastPos.x + (mouse->getPos().x - this->vMousePosBackup.x),
-                                     -this->getSize().x, this->vLastPos.x + this->vLastSize.x - this->vResizeLimit.x),
-                    Mc::clamp<float>(this->vLastPos.y + (mouse->getPos().y - this->vMousePosBackup.y),
-                                     -this->getSize().y, this->vLastPos.y + this->vLastSize.y - this->vResizeLimit.y));
-                this->setSize(Mc::clamp<float>(this->vLastSize.x + (this->vMousePosBackup.x - mouse->getPos().x),
-                                               this->vResizeLimit.x, engine->getScreenWidth()),
-                              Mc::clamp<float>(this->vLastSize.y + (this->vMousePosBackup.y - mouse->getPos().y),
-                                               this->vResizeLimit.y, engine->getScreenHeight()));
-                break;
-
-            case RESIZETYPE::LEFT:
-                this->setPosX(Mc::clamp<float>(this->vLastPos.x + (mouse->getPos().x - this->vMousePosBackup.x),
-                                               -this->getSize().x,
-                                               this->vLastPos.x + this->vLastSize.x - this->vResizeLimit.x));
-                this->setSizeX(Mc::clamp<float>(this->vLastSize.x + (this->vMousePosBackup.x - mouse->getPos().x),
-                                                this->vResizeLimit.x, engine->getScreenWidth()));
-                break;
-
-            case RESIZETYPE::BOTLEFT:
-                this->setPosX(Mc::clamp<float>(this->vLastPos.x + (mouse->getPos().x - this->vMousePosBackup.x),
-                                               -this->getSize().x,
-                                               this->vLastPos.x + this->vLastSize.x - this->vResizeLimit.x));
-                this->setSizeX(Mc::clamp<float>(this->vLastSize.x + (this->vMousePosBackup.x - mouse->getPos().x),
-                                                this->vResizeLimit.x, engine->getScreenWidth()));
-                this->setSizeY(Mc::clamp<float>(this->vLastSize.y + (mouse->getPos().y - this->vMousePosBackup.y),
-                                                this->vResizeLimit.y, engine->getScreenHeight()));
-                break;
-
-            case RESIZETYPE::BOT:
-                this->setSizeY(Mc::clamp<float>(this->vLastSize.y + (mouse->getPos().y - this->vMousePosBackup.y),
-                                                this->vResizeLimit.y, engine->getScreenHeight()));
-                break;
-
-            case RESIZETYPE::BOTRIGHT:
-                this->setSize(Mc::clamp<float>(this->vLastSize.x + (mouse->getPos().x - this->vMousePosBackup.x),
-                                               this->vResizeLimit.x, engine->getScreenWidth()),
-                              Mc::clamp<float>(this->vLastSize.y + (mouse->getPos().y - this->vMousePosBackup.y),
-                                               this->vResizeLimit.y, engine->getScreenHeight()));
-                break;
-
-            case RESIZETYPE::RIGHT:
-                this->setSizeX(Mc::clamp<float>(this->vLastSize.x + (mouse->getPos().x - this->vMousePosBackup.x),
-                                                this->vResizeLimit.x, engine->getScreenWidth()));
-                break;
-
-            case RESIZETYPE::TOPRIGHT:
-                this->setPosY(Mc::clamp<float>(this->vLastPos.y + (mouse->getPos().y - this->vMousePosBackup.y),
-                                               -this->getSize().y,
-                                               this->vLastPos.y + this->vLastSize.y - this->vResizeLimit.y));
-                this->setSizeY(Mc::clamp<float>(this->vLastSize.y + (this->vMousePosBackup.y - mouse->getPos().y),
-                                                this->vResizeLimit.y, engine->getScreenHeight()));
-                this->setSizeX(Mc::clamp<float>(this->vLastSize.x + (mouse->getPos().x - this->vMousePosBackup.x),
-                                                this->vResizeLimit.x, engine->getScreenWidth()));
-                break;
-
-            case RESIZETYPE::TOP:
-                this->setPosY(Mc::clamp<float>(this->vLastPos.y + (mouse->getPos().y - this->vMousePosBackup.y),
-                                               -this->getSize().y,
-                                               this->vLastPos.y + this->vLastSize.y - this->vResizeLimit.y));
-                this->setSizeY(Mc::clamp<float>(this->vLastSize.y + (this->vMousePosBackup.y - mouse->getPos().y),
-                                                this->vResizeLimit.y, engine->getScreenHeight()));
-                break;
-        }
-    }
-}
-
-void CBaseUIWindow::onKeyDown(KeyboardEvent &e) {
-    if(!this->bVisible) return;
-    this->container->onKeyDown(e);
-}
-
-void CBaseUIWindow::onKeyUp(KeyboardEvent &e) {
-    if(!this->bVisible) return;
-    this->container->onKeyUp(e);
-}
-
-CBaseUIWindow *CBaseUIWindow::setTitle(std::string text) {
-    this->sTitle = std::move(text);
-    this->updateTitleBarMetrics();
-    return this;
-}
-
-void CBaseUIWindow::updateWindowLogic() {
-    // handle resize & move cursor
-    if(!this->titleBarContainer->isBusy() && !this->container->isBusy() && !this->bResizing && !this->bMoving) {
-        if(!mouse->isLeftDown()) this->updateResizeAndMoveLogic(false);
-    }
-}
-
-CBaseUIWindow::RESIZETYPE CBaseUIWindow::resizeHandleAt(vec2 pos) const {
-    int resizeHandleSize = 5;
-    McRect resizeTopLeft = McRect(this->getPos().x, this->getPos().y, resizeHandleSize, resizeHandleSize);
-    McRect resizeLeft = McRect(this->getPos().x, this->getPos().y, resizeHandleSize, this->getSize().y);
-    McRect resizeBottomLeft = McRect(this->getPos().x, this->getPos().y + this->getSize().y - resizeHandleSize,
-                                     resizeHandleSize, resizeHandleSize);
-    McRect resizeBottom = McRect(this->getPos().x, this->getPos().y + this->getSize().y - resizeHandleSize,
-                                 this->getSize().x, resizeHandleSize);
-    McRect resizeBottomRight =
-        McRect(this->getPos().x + this->getSize().x - resizeHandleSize,
-               this->getPos().y + this->getSize().y - resizeHandleSize, resizeHandleSize, resizeHandleSize);
-    McRect resizeRight = McRect(this->getPos().x + this->getSize().x - resizeHandleSize, this->getPos().y,
-                                resizeHandleSize, this->getSize().y);
-    McRect resizeTopRight = McRect(this->getPos().x + this->getSize().x - resizeHandleSize, this->getPos().y,
-                                   resizeHandleSize, resizeHandleSize);
-    McRect resizeTop = McRect(this->getPos().x, this->getPos().y, this->getSize().x, resizeHandleSize);
-
-    if(resizeTopLeft.contains(pos)) return RESIZETYPE::TOPLEFT;
-    if(resizeBottomLeft.contains(pos)) return RESIZETYPE::BOTLEFT;
-    if(resizeBottomRight.contains(pos)) return RESIZETYPE::BOTRIGHT;
-    if(resizeTopRight.contains(pos)) return RESIZETYPE::TOPRIGHT;
-    if(resizeLeft.contains(pos)) return RESIZETYPE::LEFT;
-    if(resizeRight.contains(pos)) return RESIZETYPE::RIGHT;
-    if(resizeBottom.contains(pos)) return RESIZETYPE::BOT;
-    if(resizeTop.contains(pos)) return RESIZETYPE::TOP;
-    return RESIZETYPE::UNKNOWN;
-}
-
-std::optional<CURSORTYPE> CBaseUIWindow::getCursorShape() {
-    // over a handle of the frame, and the handle's while a resize goes on
-    switch(this->bResizing     ? (RESIZETYPE)this->iResizeType
-           : this->bResizeable ? this->resizeHandleAt(mouse->getPos())
-                               : RESIZETYPE::UNKNOWN) {
-        case RESIZETYPE::TOPLEFT:
-        case RESIZETYPE::BOTRIGHT:
-            return CURSORTYPE::CURSOR_SIZE_VH;
-        case RESIZETYPE::BOTLEFT:
-        case RESIZETYPE::TOPRIGHT:
-            return CURSORTYPE::CURSOR_SIZE_HV;
-        case RESIZETYPE::LEFT:
-        case RESIZETYPE::RIGHT:
-            return CURSORTYPE::CURSOR_SIZE_H;
-        case RESIZETYPE::BOT:
-        case RESIZETYPE::TOP:
-            return CURSORTYPE::CURSOR_SIZE_V;
-        case RESIZETYPE::UNKNOWN:
-            return std::nullopt;
-    }
-    return std::nullopt;
-}
-
-void CBaseUIWindow::updateResizeAndMoveLogic(bool captureMouse) {
-    // backup
-    this->vLastSize = this->getSize();
-    this->vMousePosBackup = mouse->getPos();
-    this->vLastPos = this->getPos();
-
-    if(this->bResizeable) {
-        this->iResizeType = captureMouse ? this->resizeHandleAt(this->vMousePosBackup) : RESIZETYPE::UNKNOWN;
-    }
-
-    // handle resizing
-    if(this->iResizeType > RESIZETYPE::UNKNOWN)
-        this->bResizing = true;
-    else if(captureMouse) {
-        // handle moving
-        McRect titleBarGrab = McRect(this->getPos().x, this->getPos().y, this->getSize().x, this->iTitleBarHeight);
-        if(titleBarGrab.contains(this->vMousePosBackup)) this->bMoving = true;
-    }
+void CBaseUIWindow::open() {
+    if(this->isVisible()) return;
+    this->setVisible(true);
+    // a hidden container leaves its children where they were
+    this->update_pos();
 }
 
 void CBaseUIWindow::close() {
-    if(!this->bVisible) return;
-
+    if(!this->isVisible()) return;
     this->setVisible(false);
+    this->endDrag();
     this->onClosed();
 }
 
-void CBaseUIWindow::open() {
-    if(this->bVisible) return;
-
-    this->setVisible(true);
+CBaseUIWindow *CBaseUIWindow::setTitle(std::string text) {
+    this->title->setText(std::move(text));
+    return this;
 }
 
-CBaseUIWindow *CBaseUIWindow::setSizeToContent(int horizontalBorderSize, int verticalBorderSize) {
-    const std::vector<CBaseUIElement *> &elements = this->container->getElements();
-    if(elements.size() < 1) return this;
-
-    vec2 newSize = vec2(horizontalBorderSize, verticalBorderSize);
-
-    for(auto el : elements) {
-        int xReach = el->getRelPos().x + el->getSize().x + horizontalBorderSize;
-        int yReach = el->getRelPos().y + el->getSize().y + verticalBorderSize;
-        if(xReach > newSize.x) newSize.x = xReach;
-        if(yReach > newSize.y) newSize.y = yReach;
-    }
-    newSize.y = newSize.y + this->titleBarContainer->getSize().y;
-
-    this->setSize(newSize);
-
+CBaseUIWindow *CBaseUIWindow::setOpacity(float opacity) {
+    this->opacity = opacity;
     return this;
+}
+
+void CBaseUIWindow::onResolutionChange(vec2 newResolution) {
+    this->setSize(Mc::min(this->getSize().x, newResolution.x), Mc::min(this->getSize().y, newResolution.y));
+    this->setPos(Mc::clamp(this->getPos().x, 0.f, newResolution.x - this->getSize().x),
+                 Mc::clamp(this->getPos().y, 0.f, newResolution.y - this->getSize().y));
+}
+
+void CBaseUIWindow::draw() {
+    if(!this->isVisible()) return;
+    uiStyle().drawWindow(this->getRect(), this->titleBar->getSize().y, this->opacity);
+    CBaseUIContainer::draw();
+}
+
+void CBaseUIWindow::onResized() {
+    this->frame->setSize(this->getSize());
+    CBaseUIContainer::onResized();
+}
+
+bool CBaseUIWindow::isBusy() { return this->isVisible() && (this->bBusy || CBaseUIContainer::isBusy()); }
+
+CBaseUIWindow::Edges CBaseUIWindow::edgesAt(vec2 pos) const {
+    const float grip = uiStyle().px(GRIP);
+    const McRect &rect = this->getRect();
+    return {.left = pos.x < rect.getX() + grip,
+            .top = pos.y < rect.getY() + grip,
+            .right = pos.x >= rect.getX() + rect.getWidth() - grip,
+            .bottom = pos.y >= rect.getY() + rect.getHeight() - grip};
+}
+
+std::optional<CURSORTYPE> CBaseUIWindow::getCursorShape() {
+    // over an edge, and the dragged one's while a resize goes on
+    const Edges edges = this->dragEdges.any() ? this->dragEdges
+                        : this->bMoving       ? Edges{}
+                                              : this->edgesAt(mouse->getPos());
+    if((edges.left && edges.top) || (edges.right && edges.bottom)) return CURSORTYPE::CURSOR_SIZE_VH;
+    if((edges.left && edges.bottom) || (edges.right && edges.top)) return CURSORTYPE::CURSOR_SIZE_HV;
+    if(edges.left || edges.right) return CURSORTYPE::CURSOR_SIZE_H;
+    if(edges.top || edges.bottom) return CURSORTYPE::CURSOR_SIZE_V;
+    return std::nullopt;
 }
 
 void CBaseUIWindow::onMouseDownInside(MouseButtonFlags /*buttons*/) {
     this->bBusy = true;
-    this->updateResizeAndMoveLogic(true);
-    // a started move/resize follows the cursor via captured moves and may leave the rect freely
-    if(this->bResizing || this->bMoving) this->lockCapture();
+    this->grabRect = this->getRect();
+    this->grabPos = mouse->getPos();
+    this->dragEdges = this->edgesAt(this->grabPos);
+    this->bMoving = !this->dragEdges.any() && this->grabPos.y < this->getPos().y + this->titleBar->getSize().y;
+    // a started move or resize follows the cursor through captured moves, also outside the window
+    if(this->bMoving || this->dragEdges.any()) this->lockCapture();
 }
 
-void CBaseUIWindow::onMouseUpInside(MouseButtonFlags /*buttons*/) {
+void CBaseUIWindow::onMouseUpInside(MouseButtonFlags /*buttons*/) { this->endDrag(); }
+void CBaseUIWindow::onMouseUpOutside(MouseButtonFlags /*buttons*/) { this->endDrag(); }
+void CBaseUIWindow::onMouseCancel() { this->endDrag(); }
+
+void CBaseUIWindow::endDrag() {
     this->bBusy = false;
-    this->bResizing = false;
     this->bMoving = false;
+    this->dragEdges = {};
 }
 
-void CBaseUIWindow::onMouseUpOutside(MouseButtonFlags /*buttons*/) {
-    this->bBusy = false;
-    this->bResizing = false;
-    this->bMoving = false;
-}
+void CBaseUIWindow::onCapturedMouseMove() {
+    const vec2 delta = mouse->getPos() - this->grabPos;
+    if(this->bMoving) {
+        this->setPos(this->grabRect.getMin() + delta);
+        return;
+    }
+    if(!this->dragEdges.any()) return;
 
-void CBaseUIWindow::onMouseCancel() {
-    this->bBusy = false;
-    this->bResizing = false;
-    this->bMoving = false;
+    // the dragged edges follow the cursor, as far as the window stays between its smallest size and the screen
+    const UIStyle &style = uiStyle();
+    const vec2 min{style.px(MIN_SIZE.x), style.px(MIN_SIZE.y)};
+    const vec2 max = engine->getScreenSize();
+    vec2 topLeft = this->grabRect.getMin();
+    vec2 bottomRight = this->grabRect.getMax();
+    if(this->dragEdges.left) topLeft.x = Mc::clamp(topLeft.x + delta.x, bottomRight.x - max.x, bottomRight.x - min.x);
+    if(this->dragEdges.right) bottomRight.x = Mc::clamp(bottomRight.x + delta.x, topLeft.x + min.x, topLeft.x + max.x);
+    if(this->dragEdges.top) topLeft.y = Mc::clamp(topLeft.y + delta.y, bottomRight.y - max.y, bottomRight.y - min.y);
+    if(this->dragEdges.bottom) bottomRight.y = Mc::clamp(bottomRight.y + delta.y, topLeft.y + min.y, topLeft.y + max.y);
+    this->setPos(topLeft);
+    this->setSize(bottomRight - topLeft);
 }
 
 bool CBaseUIWindow::onWheel(WheelDelta /*vertical*/, WheelDelta /*horizontal*/) {
     // a window is an opaque surface: a wheel over its frame must not scroll whatever lies beneath
     // (scrollable children are visited after us, so they still get first refusal)
     return true;
-}
-
-void CBaseUIWindow::updateTitleBarMetrics() {
-    this->closeButton->setRelPos(this->getSize().x - this->closeButton->getSize().x -
-                                     (this->iTitleBarHeight - this->closeButton->getSize().x) / 2.0f,
-                                 this->iTitleBarHeight / 2.0f - this->closeButton->getSize().y / 2.0f);
-
-    this->fTitleFontWidth = this->titleFont->getStringWidth(this->sTitle);
-    this->fTitleFontHeight = this->titleFont->getHeight();
-    this->titleBarContainer->setSize(this->getSize().x, this->iTitleBarHeight);
-}
-
-void CBaseUIWindow::onMoved() {
-    this->titleBarContainer->setPos(this->getPos());
-    this->container->setPos(this->getPos().x, this->getPos().y + this->titleBarContainer->getSize().y);
-
-    this->updateTitleBarMetrics();
-}
-
-void CBaseUIWindow::onResized() {
-    this->updateTitleBarMetrics();
-
-    this->container->setSize(this->getSize().x, this->getSize().y - this->titleBarContainer->getSize().y);
-}
-
-void CBaseUIWindow::onResolutionChange(vec2 newResolution) {
-    // keep the window on screen
-    this->setSize(Mc::min(this->getSize().x, newResolution.x), Mc::min(this->getSize().y, newResolution.y));
-    this->setPos(Mc::clamp(this->getPos().x, 0.f, newResolution.x - this->getSize().x),
-                 Mc::clamp(this->getPos().y, 0.f, newResolution.y - this->getSize().y));
-}
-
-void CBaseUIWindow::onEnabled() {
-    this->container->setEnabled(true);
-    this->titleBarContainer->setEnabled(true);
-}
-
-void CBaseUIWindow::onDisabled() {
-    this->bBusy = false;
-    this->container->setEnabled(false);
-    this->titleBarContainer->setEnabled(false);
-}
-
-bool CBaseUIWindow::isBusy() {
-    return (this->bBusy || this->titleBarContainer->isBusy() || this->container->isBusy()) && this->bVisible;
-}
-
-bool CBaseUIWindow::isActive() {
-    return (this->titleBarContainer->isActive() || this->container->isActive()) && this->bVisible;
 }

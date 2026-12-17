@@ -56,6 +56,9 @@ class AppRunner final : public App, public MouseListener {
     void returnToMenu();
 
     std::unique_ptr<App> m_activeApp;
+    // the style's scale and the default font's DPI before any app set its own UI scale, given back when one goes away
+    float m_engineStyleScale;
+    int m_engineFontDPI;
     int m_iHoveredIndex{-1};
     // let's launch the app when we release the mouse button instead of when initially pressing it
     // prevents window focus fuckery

@@ -1,185 +1,69 @@
 #pragma once
-// Copyright (c) 2014, PG, All rights reserved.
-#include "CBaseUIElement.h"
-#include "Color.h"
+// Copyright (c) 2014, PG & 2026, WH, All rights reserved.
+#include "CBaseUIContainer.h"
 
-#include <array>
-#include <memory>
+#include <optional>
+#include <string>
 
-class CBaseUIButton;
-class CBaseUIContainer;
+class CBaseUIBox;
+class CBaseUIStyledLabel;
 
-class McFont;
-
-class CBaseUIWindow : public CBaseUIElement {
+// a window drawn by the style (see UIStyle): a title bar with a close button over a column of content (getContent()),
+// moved by its title bar and resized by its edges. it starts out closed. a subclass fills the content, adds elements to
+// the window itself to draw them over the content (placed by the subclass), and hears of it closing in onClosed()
+class CBaseUIWindow : public CBaseUIContainer {
     NOCOPY_NOMOVE(CBaseUIWindow)
    public:
-    CBaseUIWindow(float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0, std::string name = {});
+    explicit CBaseUIWindow(std::string name = {});
     ~CBaseUIWindow() override;
 
-    void draw() override;
-    virtual void drawCustomContent() { ; }
-    void tick() override;
-    void updateInput(CBaseUIEventCtx &c) override;
-
-    void onKeyDown(KeyboardEvent &e) override;
-    void onKeyUp(KeyboardEvent &e) override;
-
-    // actions
-    void close();
     void open();
+    void close();
 
-    // set
-    CBaseUIWindow *setSizeToContent(int horizontalBorderSize = 1, int verticalBorderSize = 1);
-    CBaseUIWindow *setTitleBarHeight(int height) {
-        this->iTitleBarHeight = height;
-        this->updateTitleBarMetrics();
-        return this;
-    }
     CBaseUIWindow *setTitle(std::string text);
-    CBaseUIWindow *setTitleFont(McFont *titleFont) {
-        this->titleFont = titleFont;
-        this->updateTitleBarMetrics();
-        return this;
-    }
-    CBaseUIWindow *setResizeLimit(int maxWidth, int maxHeight) {
-        this->vResizeLimit = vec2(maxWidth, maxHeight);
-        return this;
-    }
-    CBaseUIWindow *setResizeable(bool resizeable) {
-        this->bResizeable = resizeable;
-        return this;
-    }
-    CBaseUIWindow *setDrawTitleBarLine(bool drawTitleBarLine) {
-        this->bDrawTitleBarLine = drawTitleBarLine;
-        return this;
-    }
-    CBaseUIWindow *setDrawFrame(bool drawFrame) {
-        this->bDrawFrame = drawFrame;
-        return this;
-    }
-    CBaseUIWindow *setDrawBackground(bool drawBackground) {
-        this->bDrawBackground = drawBackground;
-        return this;
-    }
-    CBaseUIWindow *setRoundedRectangle(bool roundedRectangle) {
-        this->bRoundedRectangle = roundedRectangle;
-        return this;
-    }
+    // of its surfaces (see UIStyle::drawWindow())
+    CBaseUIWindow *setOpacity(float opacity);
+    // a column under the title bar, padded and spaced by the style
+    [[nodiscard]] CBaseUIBox *getContent() const { return this->content; }
 
-    CBaseUIWindow *setBackgroundColor(Color backgroundColor) {
-        this->backgroundColor = backgroundColor;
-        return this;
-    }
-    CBaseUIWindow *setFrameColor(Color frameColor) {
-        this->frameColor = frameColor;
-        return this;
-    }
-    CBaseUIWindow *setFrameBrightColor(Color frameBrightColor) {
-        this->frameBrightColor = frameBrightColor;
-        return this;
-    }
-    CBaseUIWindow *setFrameDarkColor(Color frameDarkColor) {
-        this->frameDarkColor = frameDarkColor;
-        return this;
-    }
-    CBaseUIWindow *setTitleColor(Color titleColor) {
-        this->titleColor = titleColor;
-        return this;
-    }
+    // keeps it on a screen of this size
+    void onResolutionChange(vec2 newResolution);
 
-    // get
-    bool isBusy() override;
-    bool isActive() override;
-    [[nodiscard]] inline bool isMoving() const { return this->bMoving; }
-    [[nodiscard]] inline bool isResizing() const { return this->bResizing; }
-    [[nodiscard]] inline CBaseUIContainer *getContainer() const { return this->container.get(); }
-    [[nodiscard]] inline CBaseUIContainer *getTitleBarContainer() const { return this->titleBarContainer.get(); }
-    inline int getTitleBarHeight() { return this->iTitleBarHeight; }
-
-    // events
-    void onMouseDownInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
-    void onMouseUpInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
-    void onMouseUpOutside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
-    void onMouseCancel() override;
-    void onCapturedMouseMove() override;
-    [[nodiscard]] std::optional<CURSORTYPE> getCursorShape() override;
-    bool onWheel(WheelDelta vertical, WheelDelta horizontal) override;
-
-    void onMoved() override;
+    void draw() override;
     void onResized() override;
-
-    virtual void onResolutionChange(vec2 newResolution);
-
-    void onEnabled() override;
-    void onDisabled() override;
-
-    [[nodiscard]] std::span<CBaseUIElement *const> getAllChildren() const override { return this->children; }
+    bool isBusy() override;
+    [[nodiscard]] std::optional<CURSORTYPE> getCursorShape() override;
 
    protected:
-    void updateTitleBarMetrics();
-    void updateResizeAndMoveLogic(bool captureMouse);
-    void updateWindowLogic();
+    virtual void onClosed() {}
 
-    virtual void onClosed() { ; }
-
-    inline CBaseUIButton *getCloseButton() { return this->closeButton; }
+    void onMouseDownInside(MouseButtonFlags buttons) override;
+    void onMouseUpInside(MouseButtonFlags buttons) override;
+    void onMouseUpOutside(MouseButtonFlags buttons) override;
+    void onMouseCancel() override;
+    void onCapturedMouseMove() override;
+    bool onWheel(WheelDelta vertical, WheelDelta horizontal) override;
 
    private:
-    // title bar
-    std::unique_ptr<CBaseUIContainer> titleBarContainer;
-    CBaseUIButton *closeButton;  // owned by the title bar container
-    McFont *titleFont;
-    std::string sTitle;
-    float fTitleFontWidth;
-    float fTitleFontHeight;
-    int iTitleBarHeight;
-
-    // main container
-    std::unique_ptr<CBaseUIContainer> container;
-
-    // title bar + main container, for tree walkers
-    std::array<CBaseUIElement *, 2> children{};
-
-    // resizing
-    vec2 vResizeLimit{0.f};
-    vec2 vLastSize{0.f};
-
-    // moving
-    vec2 vMousePosBackup{0.f};
-    vec2 vLastPos{0.f};
-
-    // colors
-    Color frameColor;
-    Color frameBrightColor;
-    Color frameDarkColor;
-    Color backgroundColor;
-    Color titleColor;
-
-    enum class RESIZETYPE : uint8_t {
-        UNKNOWN = 0,
-        TOPLEFT = 1,
-        LEFT = 2,
-        BOTLEFT = 3,
-        BOT = 4,
-        BOTRIGHT = 5,
-        RIGHT = 6,
-        TOPRIGHT = 7,
-        TOP = 8,
+    // the edges a press resizes it by
+    struct Edges {
+        bool left, top, right, bottom;
+        [[nodiscard]] bool any() const { return this->left || this->top || this->right || this->bottom; }
     };
+    [[nodiscard]] Edges edgesAt(vec2 pos) const;
+    void endDrag();
 
-    // the frame's handle at a position, if one is there
-    [[nodiscard]] RESIZETYPE resizeHandleAt(vec2 pos) const;
+    // owned by the window. the frame is as big as the window and holds the title bar over the content
+    CBaseUIBox *frame;
+    CBaseUIBox *titleBar;
+    CBaseUIStyledLabel *title;
+    CBaseUIBox *content;
 
-    RESIZETYPE iResizeType : 4;
+    float opacity{1.f};
 
-    bool bResizeable;
-
-    bool bDrawFrame;
-    bool bDrawBackground;
-    bool bRoundedRectangle;
-    bool bResizing;
-
-    bool bDrawTitleBarLine;
-    bool bMoving;
+    // a drag in progress: the window and the mouse where it was pressed, what it moves
+    McRect grabRect;
+    vec2 grabPos{0.f};
+    Edges dragEdges{};
+    bool bMoving{false};
 };

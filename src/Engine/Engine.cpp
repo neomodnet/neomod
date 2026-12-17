@@ -27,6 +27,7 @@
 #include "SoundEngine.h"
 #include "Touch.h"
 #include "Timing.h"
+#include "UIStyle.h"
 #include "Logging.h"
 #include "VisualProfiler.h"
 #include "SString.h"
@@ -212,6 +213,8 @@ bool Engine::loadApp() {
     debugLog("Engine: Loading default resources ...");
     this->defaultFont = resourceManager->loadFont("weblysleekuisb", "FONT_DEFAULT", 15, true, env->getDPI());
     this->consoleFont = resourceManager->loadFont("tahoma", "FONT_CONSOLE", 8, false, 96);
+    // the style's lengths go with the default font (an app with a UI scale of its own sets both)
+    uiStyle().setScale(env->getDPIScale());
 
     // load other default resources and things which are not strictly necessary
     {

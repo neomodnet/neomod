@@ -3,28 +3,15 @@
 
 #include "KeyBindings.h"
 #include "KeyboardEvent.h"
-#include "UIStyle.h"
 #include "UniString.h"
 
-#include <cmath>
 #include <string>
 #include <string_view>
 #include <utility>
 
-CBaseUIStyledTextbox::CBaseUIStyledTextbox(std::string name) : CBaseUITextbox(0, 0, 0, 0, std::move(name)) {
-    // (the style draws them)
-    this->setDrawBackground(false);
-    this->setDrawFrame(false);
-}
+CBaseUIStyledTextbox::CBaseUIStyledTextbox(std::string name) : CBaseUIStyledTextEntry(std::move(name)) {}
 
 CBaseUIStyledTextbox::~CBaseUIStyledTextbox() = default;
-
-CBaseUIStyledTextbox *CBaseUIStyledTextbox::setNaturalWidth(float units) {
-    if(units == this->naturalWidth) return this;
-    this->naturalWidth = units;
-    this->requestLayout();
-    return this;
-}
 
 CBaseUIStyledTextbox *CBaseUIStyledTextbox::setChangeCallback(std::function<void(std::string_view)> callback) {
     this->changeCallback = std::move(callback);
@@ -53,23 +40,6 @@ void CBaseUIStyledTextbox::revert() {
     if(!this->visitText) return;
     this->setText(*this->visitText);
     this->visitText.reset();
-}
-
-void CBaseUIStyledTextbox::draw() {
-    if(!this->isVisible()) return;
-
-    using enum UIStyle::ControlState;
-    const UIStyle::ControlState state = !this->isEnabled() ? DISABLED : this->bMouseInside ? HOVERED : NORMAL;
-    const UIStyle &style = uiStyle();
-    style.drawField(this->getRect(), state, this->isFocused());
-
-    // the text, the selection and the caret (which keeps its blinking) in the style's colours
-    this->textColor = state == DISABLED ? style.palette.textDisabled : style.palette.text;
-    this->selectionColor = style.palette.accent;
-    const float caretAlpha = this->caretColor.Af();
-    this->caretColor = style.palette.text;
-    this->caretColor.setA(caretAlpha);
-    CBaseUITextbox::draw();
 }
 
 void CBaseUIStyledTextbox::onKeyDown(KeyboardEvent &e) {
@@ -116,17 +86,6 @@ void CBaseUIStyledTextbox::onTextComposition(const TextComposition &composition)
 void CBaseUIStyledTextbox::onFocusStolen() {
     CBaseUITextbox::onFocusStolen();
     this->commit();
-}
-
-vec2 CBaseUIStyledTextbox::getNaturalSize() {
-    const UIStyle &style = uiStyle();
-    return {style.px(this->naturalWidth), style.px(style.metrics.controlHeight)};
-}
-
-void CBaseUIStyledTextbox::onResized() {
-    const UIStyle &style = uiStyle();
-    this->iTextOffsetX = (int)std::round(style.px(style.metrics.fieldPadding));
-    CBaseUITextbox::onResized();
 }
 
 bool CBaseUIStyledTextbox::takes(char32_t character) const {

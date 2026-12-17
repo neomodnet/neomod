@@ -80,7 +80,7 @@ sendkey Left Ctrl up
 sendtext console_sty
 @wait 3
 ui_assert visible consolewindow_suggestions 1
-mouse_to 300 510
+mouse_to 300 569
 @wait 3
 ui_assert hovered console_style 1
 mouse_down

@@ -121,10 +121,7 @@ CrashReporter::CrashReporter() {
     this->comment->visit();
 }
 
-CrashReporter::~CrashReporter() {
-    this->uploadCancel.request_stop();
-    uiStyle().setScale(1.f);
-}
+CrashReporter::~CrashReporter() { this->uploadCancel.request_stop(); }
 
 void CrashReporter::draw() {
     const vec2 size = engine->getScreenSize();

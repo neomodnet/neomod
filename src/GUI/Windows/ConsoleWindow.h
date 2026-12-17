@@ -2,7 +2,6 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "CBaseUIWindow.h"
 
-class CBaseUIButton;
 class ConsoleLogView;
 class ConsoleSuggestionList;
 class ConsoleTextbox;
@@ -19,8 +18,6 @@ class ConsoleWindow final : public CBaseUIWindow {
 
     void onKeyDown(KeyboardEvent &e) override;
 
-    void onResized() override;
-
     void toggle();
     void show();
 
@@ -28,14 +25,12 @@ class ConsoleWindow final : public CBaseUIWindow {
     void onClosed() override;
 
    private:
-    void layout();
     void placeSuggestions();
     void onAlphaChangedCallback(float newValue);
 
-    // owned by the window's content container
+    // owned by the window
     ConsoleLogView *logView;
     ConsoleTextbox *input;
-    CBaseUIButton *submitButton;
     ConsoleSuggestionList *suggestions;
 
     bool bPlaced{false};  // the default geometry is derived from the screen size on first show

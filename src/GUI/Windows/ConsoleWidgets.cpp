@@ -5,11 +5,11 @@
 #include "ConVar.h"
 #include "Console.h"
 #include "Engine.h"
-#include "Environment.h"
 #include "Font.h"
 #include "Graphics.h"
 #include "Keyboard.h"
 #include "Mouse.h"
+#include "UIStyle.h"
 
 #include "fmt/format.h"
 #include "Algorithms.h"
@@ -17,22 +17,21 @@
 #include <cmath>
 
 namespace Mc {
-float consoleLogScale(float dpiScale) { return std::round(dpiScale + 0.255f) * cv::console_overlay_scale.getFloat(); }
+float consoleLogScale(float scale) { return std::round(scale + 0.255f) * cv::console_overlay_scale.getFloat(); }
 }  // namespace Mc
 
-ConsoleTextbox::ConsoleTextbox(float xPos, float yPos, float xSize, float ySize, std::string name,
-                               ConsoleSuggestionList *suggestions)
-    : CBaseUITextbox(xPos, yPos, xSize, ySize, std::move(name)), suggestions(suggestions) {
+ConsoleTextbox::ConsoleTextbox(std::string name, ConsoleSuggestionList *suggestions)
+    : CBaseUIStyledTextEntry(std::move(name)), suggestions(suggestions) {
     suggestions->setCommandCallback(SA::MakeDelegate<&ConsoleTextbox::onSuggestionPicked>(this));
 }
 
 void ConsoleTextbox::drawText() {
-    // the top match in grey behind the text, as long as the text is still a prefix of it (and nothing's being composed)
+    // the top match dimmed behind the text, as long as the text is still a prefix of it (and nothing's being composed)
     if(cv::consolebox_draw_preview.getBool() && this->suggestions->isVisible() && !this->text.empty() &&
        keyboard->getComposition(this) == nullptr) {
         const std::string_view top = this->suggestions->getTopCommand();
         if(top.starts_with(this->text)) {
-            g->setColor(rgb(0x666666));
+            g->setColor(uiStyle().palette.textDim);
             g->pushTransform();
             {
                 g->translate((int)(this->getPos().x + this->iTextAddX + this->fTextScrollAddX),
@@ -43,14 +42,14 @@ void ConsoleTextbox::drawText() {
         }
     }
 
-    CBaseUITextbox::drawText();
+    CBaseUIStyledTextEntry::drawText();
 }
 
 void ConsoleTextbox::onKeyDown(KeyboardEvent &e) {
     if(!this->isFocused() || !this->bVisible) return;
 
-    // consumes every key; an edit ends up in setText, which syncs the suggestions
-    CBaseUITextbox::onKeyDown(e);
+    // an edit ends up in setText, which syncs the suggestions
+    CBaseUIStyledTextEntry::onKeyDown(e);
 
     if(this->hitEnter()) {
         this->submit();
@@ -66,7 +65,7 @@ void ConsoleTextbox::onKeyDown(KeyboardEvent &e) {
 }
 
 void ConsoleTextbox::onFocusStolen() {
-    CBaseUITextbox::onFocusStolen();
+    CBaseUIStyledTextEntry::onFocusStolen();
 
     // the popup goes with the keyboard, as the source engine's does (a press elsewhere, escape, the console closing)
     this->suggestions->clear();
@@ -76,11 +75,11 @@ void ConsoleTextbox::onMouseDownOutside(MouseButtonFlags buttons) {
     // a press on the popup keeps the keyboard here, the click on a suggestion needs the popup to stay
     if(this->suggestions->isVisible() && this->suggestions->getRect().contains(mouse->getPos())) return;
 
-    CBaseUITextbox::onMouseDownOutside(buttons);
+    CBaseUIStyledTextEntry::onMouseDownOutside(buttons);
 }
 
 CBaseUITextbox *ConsoleTextbox::setText(std::string text) {
-    CBaseUITextbox::setText(std::move(text));
+    CBaseUIStyledTextEntry::setText(std::move(text));
 
     // every way the text changes (typing, deleting, pasting, clearing) goes through here, complete() excepted
     if(this->text != this->sSuggestionsInput) {
@@ -112,106 +111,115 @@ void ConsoleTextbox::onSuggestionPicked(std::string command) {
 }
 
 namespace {
-class ConsoleSuggestionButton final : public CBaseUIButton {
-    NOCOPY_NOMOVE(ConsoleSuggestionButton)
+constexpr uSz VISIBLE_ROWS{4};
+
+// one match: the command with its value and, dimmed, its help text. a hovered row and the one the keyboard cycled to
+// are highlighted
+class ConsoleSuggestionRow final : public CBaseUIButton {
+    NOCOPY_NOMOVE(ConsoleSuggestionRow)
    public:
-    ConsoleSuggestionButton(float xPos, float yPos, float xSize, float ySize, std::string name, std::string text,
-                            std::string helpText, const CBaseUIElement *const list)
-        : CBaseUIButton(xPos, yPos, xSize, ySize, std::move(name), std::move(text)),
+    ConsoleSuggestionRow(std::string command, std::string text, std::string helpText, const ConsoleSuggestionList &list,
+                         int index)
+        : CBaseUIButton(0, 0, 0, 0, std::move(command), std::move(text)),
           list(list),
-          sHelpText(std::move(helpText)) {}
-    ~ConsoleSuggestionButton() override = default;
+          sHelpText(std::move(helpText)),
+          iIndex(index) {}
+    ~ConsoleSuggestionRow() override = default;
 
-   protected:
-    void drawText() override {
-        if(this->font == nullptr || this->getText().length() < 1) return;
+    void draw() override {
+        using enum UIStyle::ControlState;
+        const UIStyle::ControlState state = this->bActive && this->bMouseInside ? PRESSED
+                                            : this->bMouseInside                ? HOVERED
+                                                                                : NORMAL;
+        const UIStyle &style = uiStyle();
+        style.drawRow(this->getRect(), state, this->list.getSelected() == this->iIndex);
 
-        if(cv::consolebox_draw_helptext.getBool()) {
-            if(this->sHelpText.length() > 0) {
-                constexpr std::string_view helpTextSeparator = "-";
-                const int helpTextOffset = std::round(2.0f * this->font->getStringWidth(helpTextSeparator) *
-                                                      ((float)this->font->getDPI() / 96.0f));  // NOTE: abusing font dpi
-                const int helpTextSeparatorStringWidth = Mc::max(1, (int)this->font->getStringWidth(helpTextSeparator));
-                const int helpTextStringWidth = Mc::max(1, (int)this->font->getStringWidth(this->sHelpText));
+        const float padding = style.px(style.metrics.fieldPadding);
+        McRect text{this->getPos().x + padding, this->getPos().y, this->getSize().x - 2.f * padding, this->getSize().y};
+        style.drawText(text, this->getText(), TEXT_JUSTIFICATION::LEFT, state);
+        if(!cv::consolebox_draw_helptext.getBool() || this->sHelpText.empty()) return;
 
-                g->pushTransform();
-                {
-                    const float scale =
-                        Mc::min(1.0f, (Mc::max(1.0f, this->list->getSize().x - this->fStringWidth -
-                                                         helpTextOffset * 1.5f - helpTextSeparatorStringWidth * 1.5f)) /
-                                          (float)helpTextStringWidth);
-
-                    g->scale(scale, scale);
-                    g->translate((int)(this->getPos().x + this->fStringWidth + helpTextOffset * scale / 2 +
-                                       helpTextSeparatorStringWidth * scale),
-                                 (int)(this->getPos().y + this->getSize().y / 2.0f + this->fStringHeight / 2.0f -
-                                       this->font->getHeight() * (1.0f - scale) / 2.0f));
-                    g->setColor(rgb(0x666666));
-                    g->drawString(this->font, helpTextSeparator);
-                    g->translate(helpTextOffset * scale, 0);
-                    g->drawString(this->font, this->sHelpText);
-                }
-                g->popTransform();
-            }
+        // the help text goes after the command, cut to the room the row leaves it (only rows that are drawn need it)
+        if(this->getSize().x != this->fFittedWidth) {
+            this->fFittedWidth = this->getSize().x;
+            const McFont *font = style.font();
+            this->fHelpOffset = font->getStringWidth(this->getText()) + style.px(2.f * style.metrics.gap);
+            const float room = text.getWidth() - this->fHelpOffset;
+            this->sShownHelp = room > 0.f ? font->ellipsize(this->sHelpText, room) : std::string{};
         }
-
-        CBaseUIButton::drawText();
+        text.setMinX(text.getX() + this->fHelpOffset);
+        style.drawText(text, this->sShownHelp, TEXT_JUSTIFICATION::LEFT, state, true);
     }
 
    private:
-    const CBaseUIElement *const list;
+    const ConsoleSuggestionList &list;
     std::string sHelpText;
+    std::string sShownHelp;    // as much of it as fits
+    float fFittedWidth{-1.f};  // the row's width sShownHelp was cut for
+    float fHelpOffset{0.f};
+    int iIndex;
 };
 }  // namespace
 
-ConsoleSuggestionList::ConsoleSuggestionList(float xPos, float yPos, float xSize, float ySize, std::string name)
-    : CBaseUIScrollView(xPos, yPos, xSize, ySize, std::move(name)) {
-    this->setDrawBackground(true);
-    this->setBackgroundColor(argb(255, 0, 0, 0));
-    this->setFrameColor(argb(255, 255, 255, 255));
+ConsoleSuggestionList::ConsoleSuggestionList(std::string name) : CBaseUIScrollView(0, 0, 0, 0, std::move(name)) {
+    // the style draws them, see draw()
+    this->setDrawBackground(false);
+    this->setDrawFrame(false);
+    this->setDrawScrollbars(false);
     this->setHorizontalScrolling(false);
     this->setVerticalScrolling(true);
     this->setVisible(false);
 }
 
-float ConsoleSuggestionList::getDPIScale() const {
-    return ((float)Mc::max(env->getDPI(), engine->getDefaultFont()->getDPI()) / 96.0f);  // NOTE: abusing font dpi
+void ConsoleSuggestionList::draw() {
+    if(!this->isVisible()) return;
+    uiStyle().drawPopup(this->getRect());
+    // a row scrolled partly out stays off the frame
+    g->pushClipRect({this->getPos() + 1.f, this->getSize() - 2.f});
+    CBaseUIScrollView::draw();
+    g->popClipRect();
+    this->drawStyledScrollbar();
 }
 
-float ConsoleSuggestionList::getRowHeight() const {
-    return static_cast<float>(static_cast<int>(22 * this->getDPIScale()));
+void ConsoleSuggestionList::onResized() {
+    CBaseUIScrollView::onResized();
+    this->layoutRows();
+}
+
+void ConsoleSuggestionList::layoutRows() {
+    // the rows fill it inside its 1px frame, which the scroll origin is inset by (a padding would show the next row
+    // through it)
+    const float rowHeight = uiStyle().px(uiStyle().metrics.rowHeight);
+    const auto &rows = this->container.getElements();
+    const float scrollbar = rows.size() > VISIBLE_ROWS ? cv::ui_scrollview_scrollbarwidth.getFloat() : 0.f;
+    const float width = Mc::max(0.f, this->getSize().x - 2.f - scrollbar);
+    for(uSz i = 0; i < rows.size(); i++) {
+        rows[i]->setRelPos(0.f, (float)i * rowHeight);
+        rows[i]->setSize(width, rowHeight);
+    }
+    this->container.update_pos();
+    this->setScrollSizeToContent(2);
 }
 
 void ConsoleSuggestionList::rebuild(std::string_view input) {
     this->clear();
 
-    const float dpiScale = this->getDPIScale();
-    const float rowHeight = this->getRowHeight();
-    const int bottomAdd = 3 * dpiScale;
-    const int buttonHeight = (17 + 8) * dpiScale;
-
     std::vector<Console::Suggestion> suggestions = Console::getSuggestions(input);
-    for(size_t i = 0; i < suggestions.size(); i++) {
+    for(uSz i = 0; i < suggestions.size(); i++) {
         auto &suggestion = suggestions[i];
-        auto *button = new ConsoleSuggestionButton(3 * dpiScale, i * rowHeight + 2 * dpiScale, 100, buttonHeight,
-                                                   std::string{suggestion.command}, std::move(suggestion.display),
-                                                   std::string{suggestion.help}, this);
-        {
-            button->setDrawFrame(false);
-            button->setSizeX(button->getFont()->getStringWidth(button->getText()));
-            button->setClickCallback(SA::MakeDelegate<&ConsoleSuggestionList::onSuggestionClicked>(this));
-            button->setDrawBackground(false);
-        }
-        this->container.addBaseUIElement(button);
+        auto *row = new ConsoleSuggestionRow(std::string{suggestion.command}, std::move(suggestion.display),
+                                             std::string{suggestion.help}, *this, (int)i);
+        row->setClickCallback(SA::MakeDelegate<&ConsoleSuggestionList::onSuggestionClicked>(this));
+        this->container.addBaseUIElement(row);
     }
 
-    const int count = static_cast<int>(suggestions.size());
-    if(count > 0) {
-        this->setSizeY(Mc::min(count, 4) * rowHeight + bottomAdd);
-        this->setScrollSizeToContent();
-        this->scrollToElement(this->container.getElements()[0], 0, 0, false);  // new content, no scroll-in from the old
+    if(!suggestions.empty()) {
+        this->setSizeY((float)Mc::min(suggestions.size(), VISIBLE_ROWS) * uiStyle().px(uiStyle().metrics.rowHeight) +
+                       2.f);
+        this->layoutRows();
+        this->scrollToElement(this->container.getElements()[0], 0, 1, false);  // new content, no scroll-in from the old
     }
-    this->setVisible(count > 0);
+    this->setVisible(!suggestions.empty());
 }
 
 void ConsoleSuggestionList::clear() {
@@ -221,8 +229,8 @@ void ConsoleSuggestionList::clear() {
 }
 
 std::string ConsoleSuggestionList::cycle(int dir) {
-    const auto &buttons = this->container.getElements();
-    const int count = static_cast<int>(buttons.size());
+    const auto &rows = this->container.getElements();
+    const int count = static_cast<int>(rows.size());
     if(count < 1) return {};
 
     if(dir > 0)
@@ -230,22 +238,14 @@ std::string ConsoleSuggestionList::cycle(int dir) {
     else
         this->iSelected = (this->iSelected <= 0) ? count - 1 : this->iSelected - 1;
 
-    for(int i = 0; i < count; i++) {
-        auto *button = static_cast<CBaseUIButton *>(buttons[i]);
-        if(i == this->iSelected) {
-            button->setTextColor(Colors::GREEN);
-            button->setTextDarkColor(Colors::BLACK);
-        } else
-            button->setTextColor(Colors::WHITE);
-    }
-    this->scrollToElement(buttons[this->iSelected]);
+    this->scrollToElement(rows[this->iSelected], 0, 1);
 
-    return fmt::format("{:s} ", buttons[this->iSelected]->getName());
+    return fmt::format("{:s} ", rows[this->iSelected]->getName());
 }
 
 std::string_view ConsoleSuggestionList::getTopCommand() const {
-    const auto &buttons = this->container.getElements();
-    return buttons.empty() ? std::string_view{} : buttons[0]->getName();
+    const auto &rows = this->container.getElements();
+    return rows.empty() ? std::string_view{} : rows[0]->getName();
 }
 
 void ConsoleSuggestionList::onSuggestionClicked(CBaseUIButton *button) {

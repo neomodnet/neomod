@@ -15,26 +15,16 @@
 #include "Graphics.h"
 #include "KeyBindings.h"
 #include "Mouse.h"
+#include "UIStyle.h"
 
 ConsoleBox::ConsoleBox() : CBaseUIElement(0, 0, 0, 0, ""), fConsoleDelay(engine->getTime() + 0.2f) {
-    const float dpiScale = env->getDPIScale();
-
     this->logFont = engine->getConsoleFont();
 
-    this->suggestion = std::make_unique<ConsoleSuggestionList>(5.f * dpiScale, (float)engine->getScreenHeight(),
-                                                               engine->getScreenWidth() - 10.f * dpiScale,
-                                                               90.f * dpiScale, "consoleboxsuggestion");
-
-    this->textbox = std::make_unique<ConsoleTextbox>(5.f * dpiScale, (float)engine->getScreenHeight(),
-                                                     engine->getScreenWidth() - 10.f * dpiScale, 26.f,
-                                                     "consoleboxtextbox", this->suggestion.get());
-    {
-        this->textbox->setSizeY(this->textbox->getRelSize().y * dpiScale);
-        this->textbox->setFont(engine->getDefaultFont());
-        this->textbox->setDrawBackground(true);
-        this->textbox->setVisible(false);
-        this->textbox->setBusy(true);
-    }
+    this->suggestion = std::make_unique<ConsoleSuggestionList>("consoleboxsuggestion");
+    this->textbox = std::make_unique<ConsoleTextbox>("consoleboxtextbox", this->suggestion.get());
+    this->textbox->setVisible(false);
+    this->textbox->setBusy(true);
+    this->onResolutionChange(engine->getScreenSize());
 
     this->children = {this->textbox.get(), this->suggestion.get()};
 }
@@ -182,9 +172,9 @@ void ConsoleBox::tick() {
 
     // the popup sits right above the textbox, as tall as its (up to 4) rows of matches
     if(this->suggestion->isVisible()) {
-        const int gap = 10 * this->getDPIScale();
-        this->suggestion->setPosY(this->textbox->getPos().y - gap -
-                                  Mc::min(this->suggestion->getCount(), 4) * this->suggestion->getRowHeight());
+        const UIStyle &style = uiStyle();
+        this->suggestion->setPosY(this->textbox->getPos().y - style.px(style.metrics.gap) -
+                                  this->suggestion->getSize().y);
     }
 
     // handle overlay animation and timeout, as long as there are entries left to fade out
@@ -211,15 +201,15 @@ void ConsoleBox::onKeyDown(KeyboardEvent &e) {
 }
 
 void ConsoleBox::onResolutionChange(vec2 newResolution) {
-    const float dpiScale = this->getDPIScale();
+    const UIStyle &style = uiStyle();
+    const float margin = style.px(style.metrics.gap);
 
-    this->textbox->setSize(newResolution.x - 10 * dpiScale, this->textbox->getRelSize().y * dpiScale);
-    this->textbox->setPos(5 * dpiScale, this->textbox->isVisible()
-                                            ? newResolution.y - this->textbox->getSize().y - 6 * dpiScale
-                                            : newResolution.y);
+    this->textbox->setSize(newResolution.x - 2.f * margin, style.px(style.metrics.controlHeight));
+    this->textbox->setPos(margin,
+                          this->textbox->isVisible() ? newResolution.y - this->getAnimTargetY() : newResolution.y);
 
-    this->suggestion->setPosX(5 * dpiScale);  // its y follows the textbox in tick()
-    this->suggestion->setSizeX(newResolution.x - 10 * dpiScale);
+    this->suggestion->setPosX(margin);  // its y follows the textbox in tick()
+    this->suggestion->setSizeX(this->textbox->getSize().x);
 }
 
 bool ConsoleBox::isBusy() {
@@ -268,7 +258,11 @@ bool ConsoleBox::toggle() {
     return toggled;
 }
 
-float ConsoleBox::getAnimTargetY() { return 32.0f * this->getDPIScale(); }
+float ConsoleBox::getAnimTargetY() {
+    // the textbox with a margin below it
+    const UIStyle &style = uiStyle();
+    return style.px(style.metrics.controlHeight + style.metrics.gap);
+}
 
 float ConsoleBox::getDPIScale() {
     return ((float)Mc::max(env->getDPI(), this->textbox->getFont()->getDPI()) / 96.0f);  // NOTE: abusing font dpi

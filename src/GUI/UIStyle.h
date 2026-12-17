@@ -52,6 +52,9 @@ class UIStyle {
     enum class ControlState : u8 { NORMAL, HOVERED, PRESSED, DISABLED };
 
     void drawPanel(const McRect &rect) const;
+    // a window: its title bar (the top titleBarHeight pixels) and its body. opacity is that of both surfaces, the frame
+    // stays opaque
+    void drawWindow(const McRect &rect, float titleBarHeight, float opacity = 1.f) const;
     // checked: the chosen one of a group, or a toggle that's on
     void drawControl(const McRect &rect, ControlState state, bool checked = false) const;
     // what a field to type in is drawn on; focused: it has the keyboard
@@ -66,8 +69,11 @@ class UIStyle {
     void drawRow(const McRect &rect, ControlState state, bool selected = false) const;
     // a line across the middle of rect
     void drawSeparator(const McRect &rect) const;
-    enum class Mark : u8 { CHECK, SUBMENU, DROPDOWN };
-    // a mark in the middle of rect, in the text colour of state: a checked item's tick, a submenu's arrow, a dropdown's
+    // the thumb of a scrollbar whose track is as wide as rect
+    void drawThumb(const McRect &rect, ControlState state) const;
+    enum class Mark : u8 { CHECK, SUBMENU, DROPDOWN, CLOSE };
+    // a mark in the middle of rect, in the text colour of state: a checked item's tick, a submenu's arrow, a dropdown's,
+    // a window's close button's
     void drawMark(const McRect &rect, Mark mark, ControlState state) const;
 
    private:

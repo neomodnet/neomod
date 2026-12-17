@@ -362,6 +362,7 @@ neomod_SOURCES = \
 	src/GUI/CBaseUISlider.cpp \
 	src/GUI/CBaseUIStyledButton.cpp \
 	src/GUI/CBaseUIStyledLabel.cpp \
+	src/GUI/CBaseUIStyledTextEntry.cpp \
 	src/GUI/CBaseUIStyledTextbox.cpp \
 	src/GUI/CBaseUITabBar.cpp \
 	src/GUI/CBaseUITextbox.cpp \

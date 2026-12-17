@@ -195,8 +195,8 @@ void CBaseUIList::draw() {
 
     if(const auto thumb = this->getThumb()) {
         const float x = rows.getX() + rows.getWidth();
-        style.drawControl({x + 2.f, rows.getY() + thumb->first, style.px(TRACK_WIDTH) - 4.f, thumb->second},
-                          this->grabbed ? PRESSED : NORMAL);
+        style.drawThumb({x, rows.getY() + thumb->first, style.px(TRACK_WIDTH), thumb->second},
+                        this->grabbed ? PRESSED : NORMAL);
     }
 }
 

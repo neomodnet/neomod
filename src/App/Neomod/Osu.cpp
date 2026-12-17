@@ -492,7 +492,6 @@ Osu::~Osu() {
         mouse->setAppCursorConfined(false);
         mouse->setRawInputOverride(false);
     }
-    uiStyle().setScale(1.f);
 
     touch->removeListener(this);
 

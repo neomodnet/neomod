@@ -23,6 +23,17 @@ void UIStyle::drawPanel(const McRect &rect) const {
     g->drawRect(rect);
 }
 
+void UIStyle::drawWindow(const McRect &rect, float titleBarHeight, float opacity) const {
+    const auto translucent = [opacity](Color color) { return color.setA(color.Af() * opacity); };
+    g->setColor(translucent(this->palette.background));
+    g->fillRectf(rect.getX(), rect.getY(), rect.getWidth(), titleBarHeight);
+    g->setColor(translucent(this->palette.panel));
+    g->fillRectf(rect.getX(), rect.getY() + titleBarHeight, rect.getWidth(), rect.getHeight() - titleBarHeight);
+    g->setColor(this->palette.border);
+    g->drawRect(rect);
+    g->fillRectf(rect.getX(), rect.getY() + titleBarHeight, rect.getWidth(), 1.f);
+}
+
 void UIStyle::drawControl(const McRect &rect, ControlState state, bool checked) const {
     switch(state) {
         case ControlState::NORMAL:
@@ -95,6 +106,12 @@ void UIStyle::drawSeparator(const McRect &rect) const {
     g->fillRectf(rect.getX(), std::round(rect.getY() + rect.getHeight() / 2.f), rect.getWidth(), 1.f);
 }
 
+void UIStyle::drawThumb(const McRect &rect, ControlState state) const {
+    // a step brighter than a control at rest, which is what a popup is made of
+    this->drawControl({rect.getX() + 2.f, rect.getY(), rect.getWidth() - 4.f, rect.getHeight()},
+                      state == ControlState::NORMAL ? ControlState::HOVERED : state);
+}
+
 void UIStyle::drawMark(const McRect &rect, Mark mark, ControlState state) const {
     g->setColor(state == ControlState::DISABLED ? this->palette.textDisabled : this->palette.text);
     const vec2 c = rect.getCenter();
@@ -113,6 +130,10 @@ void UIStyle::drawMark(const McRect &rect, Mark mark, ControlState state) const 
             case Mark::DROPDOWN:
                 g->drawLinef(c.x - r, c.y - r / 2.f + o, c.x, c.y + r / 2.f + o);
                 g->drawLinef(c.x, c.y + r / 2.f + o, c.x + r, c.y - r / 2.f + o);
+                break;
+            case Mark::CLOSE:
+                g->drawLinef(c.x - r + o, c.y - r, c.x + r + o, c.y + r);
+                g->drawLinef(c.x + r + o, c.y - r, c.x - r + o, c.y + r);
                 break;
         }
     }

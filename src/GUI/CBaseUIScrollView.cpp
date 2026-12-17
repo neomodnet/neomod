@@ -12,6 +12,7 @@
 #include "Mouse.h"
 #include "Graphics.h"
 #include "CBaseUIDispatch.h"
+#include "UIStyle.h"
 #include "Algorithms.h"
 
 // #include "ResourceManager.h"
@@ -236,6 +237,16 @@ void CBaseUIScrollView::draw() {
     if(this->bHorizontalClipping || this->bVerticalClipping) {
         g->popClipRect();
     }
+}
+
+void CBaseUIScrollView::drawStyledScrollbar() const {
+    if(!this->bVerticalScrolling || this->vScrollSize.y <= this->getSize().y) return;
+
+    using enum UIStyle::ControlState;
+    uiStyle().drawThumb(this->verticalScrollbar,
+                        this->bScrollbarScrolling && this->bScrollbarIsVerticalScrolling         ? PRESSED
+                        : this->verticalScrollbar.contains(mouse->getPos()) && !this->bScrolling ? HOVERED
+                                                                                                 : NORMAL);
 }
 
 void CBaseUIScrollView::tick() {
