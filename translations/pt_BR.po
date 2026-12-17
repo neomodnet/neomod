@@ -1944,7 +1944,7 @@ msgstr "Seu navegador não suporta WebAssembly multithread, então o desempenho 
 msgid "You must log in to join Multiplayer!"
 msgstr "Você precisa entrar para jogar no multijogador!"
 
-#: src/App/Neomod/MainMenu.cpp
+#: src/App/Neomod/MainMenu.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "You must log in to download beatmaps!"
 msgstr "Você precisa entrar para baixar beatmaps!"
 

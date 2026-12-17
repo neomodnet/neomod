@@ -1944,7 +1944,7 @@ msgstr "你的浏览器不支持多线程 WebAssembly，因此性能会比平时
 msgid "You must log in to join Multiplayer!"
 msgstr "你必须登录才能加入多人游戏！"
 
-#: src/App/Neomod/MainMenu.cpp
+#: src/App/Neomod/MainMenu.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "You must log in to download beatmaps!"
 msgstr "你必须登录才能下载谱面！"
 

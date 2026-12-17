@@ -1946,7 +1946,7 @@ msgstr "Ваш браузер не поддерживает многопоточ
 msgid "You must log in to join Multiplayer!"
 msgstr "Необходимо войти в аккаунт, чтобы зайти в мультиплеер!"
 
-#: src/App/Neomod/MainMenu.cpp
+#: src/App/Neomod/MainMenu.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "You must log in to download beatmaps!"
 msgstr "Необходимо войти в аккаунт, чтобы скачивать карты!"
 

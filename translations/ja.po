@@ -1946,7 +1946,7 @@ msgstr "お使いのブラウザはマルチスレッドの WebAssembly に対�
 msgid "You must log in to join Multiplayer!"
 msgstr "マルチプレイヤーに参加するにはログインが必要です！"
 
-#: src/App/Neomod/MainMenu.cpp
+#: src/App/Neomod/MainMenu.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "You must log in to download beatmaps!"
 msgstr "ビートマップをダウンロードするにはログインが必要です！"
 

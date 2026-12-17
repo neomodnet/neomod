@@ -1944,7 +1944,7 @@ msgstr "Tarayıcın çok iş parçacıklı WebAssembly'yi desteklemiyor, bu yüz
 msgid "You must log in to join Multiplayer!"
 msgstr "Çok oyunculuya katılmak için giriş yapmalısın!"
 
-#: src/App/Neomod/MainMenu.cpp
+#: src/App/Neomod/MainMenu.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "You must log in to download beatmaps!"
 msgstr "Beatmap indirmek için giriş yapmalısın!"
 

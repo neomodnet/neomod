@@ -1924,7 +1924,7 @@ msgstr ""
 msgid "You must log in to join Multiplayer!"
 msgstr ""
 
-#: src/App/Neomod/MainMenu.cpp
+#: src/App/Neomod/MainMenu.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "You must log in to download beatmaps!"
 msgstr ""
 

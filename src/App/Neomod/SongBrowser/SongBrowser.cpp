@@ -1422,6 +1422,11 @@ void SongBrowserImpl::selectMissingMaps(u32 group, SelOpts opts) {
     const bool start = this->getQueuedMissingCollectionMapsCount(group) == 0;
     this->stopMissingDownloads();
     if(start) {
+        if(!BanchoState::is_online()) {
+            ui->getNotificationOverlay()->addNotification(_("You must log in to download beatmaps!"));
+            ui->getOptionsOverlay()->askForLoginDetails();
+            return;
+        }
         this->missingQueue.insert(collection.downloadableMaps.begin(), collection.downloadableMaps.end());
         this->missingQueueCollection = collection.name;
     }

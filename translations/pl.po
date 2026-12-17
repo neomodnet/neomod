@@ -1946,7 +1946,7 @@ msgstr "Twoja przeglądarka nie obsługuje wielowątkowego WebAssembly, więc wy
 msgid "You must log in to join Multiplayer!"
 msgstr "Musisz się zalogować, aby grać w trybie wieloosobowym!"
 
-#: src/App/Neomod/MainMenu.cpp
+#: src/App/Neomod/MainMenu.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "You must log in to download beatmaps!"
 msgstr "Musisz się zalogować, aby pobierać beatmapy!"
 

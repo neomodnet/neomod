@@ -1944,7 +1944,7 @@ msgstr "Tu navegador no admite WebAssembly multihilo, por lo que el rendimiento 
 msgid "You must log in to join Multiplayer!"
 msgstr "¡Debes iniciar sesión para unirte al multijugador!"
 
-#: src/App/Neomod/MainMenu.cpp
+#: src/App/Neomod/MainMenu.cpp src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "You must log in to download beatmaps!"
 msgstr "¡Debes iniciar sesión para descargar beatmaps!"
 
