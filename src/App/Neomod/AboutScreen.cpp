@@ -395,8 +395,15 @@ void AboutScreen::onChangeClicked(CBaseUIButton *button) {
 void AboutScreen::buildChangelog() {
     std::vector<CHANGELOG> changelogs;
 
+    CHANGELOG v45_05;
+    v45_05.title = "45.05 (" CHANGELOG_TIMESTAMP ")";
+    v45_05.changes = {
+        R"()",
+    };
+    changelogs.push_back(std::move(v45_05));
+
     CHANGELOG v45_04;
-    v45_04.title = "45.04 (" CHANGELOG_TIMESTAMP ")";
+    v45_04.title = "45.04 (2026-12-18)";
     v45_04.changes = {
         R"(- Added direct mouse reading for raw input on macOS (Input Monitoring), so high polling rate mice don't lose motion)",
         R"(- Added a performance tester for tearing, frame pacing and input latency (Options > Miscellaneous > Testing))",
