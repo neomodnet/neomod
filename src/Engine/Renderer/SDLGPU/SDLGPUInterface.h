@@ -317,7 +317,7 @@ class SDLGPUInterface final : public Graphics {
     // m_vertexBuffer, bound as the second vertex buffer. consecutive draws with the same color share one
     static constexpr u32 NO_CONSTANT_COLOR{~0u};
     u32 m_constantColorVertex{NO_CONSTANT_COLOR};
-    Color m_constantColor;
+    Color m_constantColor{};
 
     SDL_GPUBuffer *m_vertexBuffer{nullptr};
     SDL_GPUTransferBuffer *m_transferBuffer{nullptr};
