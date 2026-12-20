@@ -63,7 +63,6 @@ class MainMenu final : public UIScreen, public MouseListener {
     friend class MainButton;
     float buttonSoundCooldown{0.f};
 
-    void drawVersionInfo();
     void drawMainButton();
     void drawLogoImage(const McRect &mainButtonRect);
     void drawFriend(const McRect &mainButtonRect, float pulse, bool haveTimingpoints);

@@ -13,7 +13,6 @@
 #include "Osu.h"
 #include "Graphics.h"
 #include "Environment.h"
-#include "MakeDelegateWrapper.h"
 #include "UI.h"
 #include "ConVar.h"
 
@@ -34,17 +33,18 @@ constexpr const float TAB_HEIGHT = 30.0f;
 class ChangelogLabel final : public CBaseUIButton {
     NOCOPY_NOMOVE(ChangelogLabel)
    public:
-    ChangelogLabel(std::string text) : CBaseUIButton(0, 0, 0, 0, "", std::move(text)) {}
-    ~ChangelogLabel() override = default;
+    ChangelogLabel(std::string text) : CBaseUIButton(0, 0, 0, 0, "", std::move(text)) {
+        this->setDrawBackground(false);
+        this->setDrawFrame(false);
+    }
 
     void draw() override {
         if(this->bVisible && this->isMouseInside()) {
             g->setColor(rgba(0xffffff, 0x3f));
 
-            const int margin = 0;
-            const int marginX = margin + 10;
-            g->fillRect(this->getPos().x - marginX, this->getPos().y - margin, this->getSize().x + marginX * 2,
-                        this->getSize().y + margin * 2);
+            const int marginX = 10;
+            g->fillRect(this->getPos().x - marginX, this->getPos().y, this->getSize().x + marginX * 2,
+                        this->getSize().y);
         }
 
         if(!this->bVisible) return;
@@ -57,6 +57,22 @@ class ChangelogLabel final : public CBaseUIButton {
             g->drawString(this->font, this->getText());
         }
         g->popTransform();
+    }
+
+    void onClicked(MouseButtonFlags /*buttons*/) override {
+        const std::string_view changeTextMaybeContainingClickableURL{this->getText()};
+
+        const auto maybeURLBeginIndex = changeTextMaybeContainingClickableURL.find("http");
+        if(maybeURLBeginIndex != std::string::npos &&
+           changeTextMaybeContainingClickableURL.find("://") != std::string::npos) {
+            std::string_view url = changeTextMaybeContainingClickableURL.substr(maybeURLBeginIndex);
+            const auto urlEnd = url.find_first_of(")>");
+            if(urlEnd != std::string::npos) url = url.substr(0, urlEnd);
+
+            debugLog("url = {:s}", url);
+
+            osu->openURLWithNotification(url);
+        }
     }
 };
 
@@ -99,8 +115,6 @@ class ChangelogTitleLabel final : public CBaseUILabel {
         }
     }
 
-    ~ChangelogTitleLabel() override = default;
-
     void draw() override {
         if(this->bVisible && this->isMouseInside() && !this->clickableURL.empty()) {
             // highlight if we have a clickable url
@@ -134,7 +148,7 @@ void layoutLines(const std::vector<CBaseUIButton *> &lines, float &yCounter) {
         line->onResized();  // HACKHACK: framework, setSizeToContent() does not update string metrics
         line->setSizeToContent();
         line->setSizeY(line->getSize().y * 2.0f);
-        yCounter += line->getSize().y /* + 13 * dpiScale*/;
+        yCounter += line->getSize().y;
         line->setRelPos(35 * dpiScale, yCounter);
     }
 }
@@ -248,10 +262,7 @@ void AboutScreen::buildTextLines(TabPage &page, std::string_view embedKey) {
     page.lines.reserve(textLines.size());
     for(auto &line : textLines) {
         CBaseUIButton *btn = new ChangelogLabel(std::move(line));
-        btn->setClickCallback(SA::MakeDelegate<&AboutScreen::onChangeClicked>(this));
         btn->setSizeToContent();
-        btn->setDrawBackground(false);
-        btn->setDrawFrame(false);
         page.lines.push_back(btn);
         page.view->container.addBaseUIElement(btn);
     }
@@ -267,11 +278,7 @@ void AboutScreen::addAllChangelogs(std::vector<CHANGELOG> &&logtexts) {
         // title label
         changelog.title =
             new ChangelogTitleLabel(changelogs[i].title, i < changelogs.size() - 1 ? changelogs[i + 1].title : "");
-        if(i == 0)
-            changelog.title->setTextColor(Colors::GREEN);
-        else
-            changelog.title->setTextColor(rgb(0x888888));
-
+        changelog.title->setTextColor(i == 0 ? Colors::GREEN : rgb(0x888888));
         changelog.title->setSizeToContent();
         changelog.title->setDrawBackground(false);
         changelog.title->setDrawFrame(false);
@@ -281,13 +288,8 @@ void AboutScreen::addAllChangelogs(std::vector<CHANGELOG> &&logtexts) {
         // changes
         for(auto &&changeText : changelogs[i].changes) {
             CBaseUIButton *change = new ChangelogLabel(std::move(changeText));
-            change->setClickCallback(SA::MakeDelegate<&AboutScreen::onChangeClicked>(this));
-
             if(i > 0) change->setTextColor(rgb(0x888888));
-
             change->setSizeToContent();
-            change->setDrawBackground(false);
-            change->setDrawFrame(false);
 
             changelog.changes.push_back(change);
 
@@ -354,7 +356,6 @@ void AboutScreen::layoutTab(Tab tab) {
 
             yCounter += changelog.title->getSize().y;
             changelog.title->setRelPos(15 * dpiScale, yCounter);
-            /// yCounter += 10 * dpiScale;
 
             layoutLines(changelog.changes, yCounter);
 
@@ -374,22 +375,6 @@ void AboutScreen::layoutTab(Tab tab) {
 }
 
 void AboutScreen::onBack() { ui->setScreen(ui->getMainMenuBase()); }
-
-void AboutScreen::onChangeClicked(CBaseUIButton *button) {
-    const std::string_view changeTextMaybeContainingClickableURL{button->getText()};
-
-    const auto maybeURLBeginIndex = changeTextMaybeContainingClickableURL.find("http");
-    if(maybeURLBeginIndex != std::string::npos &&
-       changeTextMaybeContainingClickableURL.find("://") != std::string::npos) {
-        std::string_view url = changeTextMaybeContainingClickableURL.substr(maybeURLBeginIndex);
-        const auto urlEnd = url.find_first_of(")>");
-        if(urlEnd != std::string::npos) url = url.substr(0, urlEnd);
-
-        debugLog("url = {:s}", url);
-
-        osu->openURLWithNotification(url);
-    }
-}
 
 // NOTE: kept at the bottom of the file, it's just a wall of text
 void AboutScreen::buildChangelog() {

@@ -97,17 +97,13 @@ class OvrSliderDescButton final : public CBaseUIButton {
 
             float xPosAdd = this->getSize().x / 2.0f - this->fStringWidth / 2.0f;
 
-            // g->pushClipRect(McRect(this->getPos(), this->getSize()));
+            g->pushTransform();
             {
-                g->pushTransform();
-                {
-                    g->translate((int)(this->getPos().x + (xPosAdd)),
-                                 (int)(this->getPos().y + this->getSize().y / 2.0f + this->fStringHeight / 2.0f));
-                    g->drawString(this->font, this->getText(), this->tfx);
-                }
-                g->popTransform();
+                g->translate((int)(this->getPos().x + (xPosAdd)),
+                             (int)(this->getPos().y + this->getSize().y / 2.0f + this->fStringHeight / 2.0f));
+                g->drawString(this->font, this->getText(), this->tfx);
             }
-            // g->popClipRect();
+            g->popTransform();
         }
     }
 
@@ -120,8 +116,6 @@ class OvrSliderLockButton final : public CBaseUICheckbox {
    public:
     OvrSliderLockButton(float xPos, float yPos, float xSize, float ySize, std::string name, std::string text)
         : CBaseUICheckbox(xPos, yPos, xSize, ySize, std::move(name), std::move(text)) {
-        this->fAnim = 1.0f;
-
         constexpr bool CHECKED = true;
         constexpr char32_t UNLOCKED_CHARRAY[]{Icons::UNLOCK, U'\0'};
         constexpr char32_t LOCKED_CHARRAY[]{Icons::LOCK, U'\0'};
@@ -155,16 +149,13 @@ class OvrSliderLockButton final : public CBaseUICheckbox {
         CBaseUICheckbox::onPressed();
         soundEngine->play(this->isChecked() ? osu->getSkin()->s_check_on : osu->getSkin()->s_check_off);
 
-        if(this->isChecked()) {
-            // anim::moveQuadOut(&m_fAnim, 1.5f, 0.060f, true);
-            // anim::moveQuadIn(&m_fAnim, 1.0f, 0.250f, 0.150f, false);
-        } else {
+        if(!this->isChecked()) {
             this->fAnim.stop();
             this->fAnim = 1.0f;
         }
     }
 
-    AnimFloat fAnim;
+    AnimFloat fAnim{1.f};
     std::string sIconStrings[2];
 };
 
@@ -240,11 +231,9 @@ ModSelector::ModSelector() : UIScreen() {
     this->ARSlider = overrideAR.slider;
     this->ODSlider = overrideOD.slider;
     this->HPSlider = overrideHP.slider;
-    this->ARLock = overrideAR.lock;
-    this->ODLock = overrideOD.lock;
 
-    overrideAR.desc->setClickCallback(SA::MakeDelegate<&OvrSliderLockButton::click>(this->ARLock));
-    overrideOD.desc->setClickCallback(SA::MakeDelegate<&OvrSliderLockButton::click>(this->ODLock));
+    overrideAR.desc->setClickCallback(SA::MakeDelegate<&OvrSliderLockButton::click>(overrideAR.lock));
+    overrideOD.desc->setClickCallback(SA::MakeDelegate<&OvrSliderLockButton::click>(overrideOD.lock));
 
     this->CSSlider->setName("modsel_cs");
     this->ARSlider->setName("modsel_ar");
@@ -366,36 +355,29 @@ ModSelector::ModSelector() : UIScreen() {
 void ModSelector::updateButtons(bool initial) {
     using SkinImageGetter = UIModSelectorModButton::SkinImageGetter;
     static auto setGridModbtn = [](UIModSelectorModButton *modButton, int state, bool initialState, ConVar *modCvar,
-                                   std::string modName, std::string_view tooltipText,
-                                   SkinImageGetter skinImageGetter) -> UIModSelectorModButton * {
+                                   std::string_view tooltipText, SkinImageGetter skinImageGetter) {
         if(modButton != nullptr) {
-            modButton->setState(state, initialState, modCvar, std::move(modName), tooltipText,
-                                std::move(skinImageGetter));
+            modButton->setState(state, initialState, modCvar, tooltipText, std::move(skinImageGetter));
             modButton->setVisible(true);
         }
-
-        return modButton;
     };
 
 #define MKIMGGETR(sipmr) SA::MakeDelegate([](const Skin *skin) -> const SkinImage * { return &(skin->*&Skin::sipmr); })
 
-    this->modButtonEZ = setGridModbtn(
-        this->getGridButton(EZ_POS), 0, initial && osu->getModEZ(), &cv::mod_easy, "ez",
-        _("Reduces overall difficulty - larger circles, more forgiving HP drain, less accuracy required."),
-        MKIMGGETR(i_modselect_ez));
-    this->modButtonNF =
-        setGridModbtn(this->getGridButton(NF_POS), 0, initial && osu->getModNF(), &cv::mod_nofail, "nf",
-                      _("You can't fail. No matter what.\nNOTE: To disable drain completely:\nOptions > Gameplay > "
-                        "Mechanics > \"Disable HP Drain\"."),
-                      MKIMGGETR(i_modselect_nf));
+    setGridModbtn(this->getGridButton(EZ_POS), 0, initial && osu->getModEZ(), &cv::mod_easy,
+                  _("Reduces overall difficulty - larger circles, more forgiving HP drain, less accuracy required."),
+                  MKIMGGETR(i_modselect_ez));
+    setGridModbtn(this->getGridButton(NF_POS), 0, initial && osu->getModNF(), &cv::mod_nofail,
+                  _("You can't fail. No matter what.\nNOTE: To disable drain completely:\nOptions > Gameplay > "
+                    "Mechanics > \"Disable HP Drain\"."),
+                  MKIMGGETR(i_modselect_nf));
 
-    this->modButtonHR = setGridModbtn(this->getGridButton(HR_POS), 0, initial && osu->getModHR(), &cv::mod_hardrock,
-                                      "hr", _("Everything just got a bit harder..."), MKIMGGETR(i_modselect_hr));
-    this->modButtonSDPF =
-        setGridModbtn(this->getGridButton(SDPF_POS), 0, initial && osu->getModSD(), &cv::mod_suddendeath, "sd",
-                      _("Miss a note and fail."), MKIMGGETR(i_modselect_sd));
-    setGridModbtn(this->getGridButton(SDPF_POS), 1, initial && osu->getModSS(), &cv::mod_perfect, "ss",
-                  _("SS or quit."), MKIMGGETR(i_modselect_pf));
+    setGridModbtn(this->getGridButton(HR_POS), 0, initial && osu->getModHR(), &cv::mod_hardrock,
+                  _("Everything just got a bit harder..."), MKIMGGETR(i_modselect_hr));
+    setGridModbtn(this->getGridButton(SDPF_POS), 0, initial && osu->getModSD(), &cv::mod_suddendeath,
+                  _("Miss a note and fail."), MKIMGGETR(i_modselect_sd));
+    setGridModbtn(this->getGridButton(SDPF_POS), 1, initial && osu->getModSS(), &cv::mod_perfect, _("SS or quit."),
+                  MKIMGGETR(i_modselect_pf));
 
     {
         const bool nce = cv::nightcore_enjoyer.getBool();
@@ -403,7 +385,6 @@ void ModSelector::updateButtons(bool initial) {
         // TRANSLATORS: Half Time tooltips. "Less zoom." means the song plays slower (not a camera zoom).
         // "A E S T H E T I C" is a vaporwave aesthetic meme, shown instead when Nightcore enjoyer mode is on.
         std::string_view HTTooltip     = nce ? _("A E S T H E T I C") : _("Less zoom.");
-        std::string_view HTName        = nce ? "dc"                : "ht";
         const SkinImageGetter HTMember = nce ?
                                          MKIMGGETR(i_modselect_dc) :
                                          MKIMGGETR(i_modselect_ht);
@@ -411,52 +392,46 @@ void ModSelector::updateButtons(bool initial) {
         // TRANSLATORS: Double Time tooltips. "Zoooooooooom." is the sound of going fast (not a camera zoom).
         // "uguuuuuuuu" is an anime-style meme sound, shown instead when Nightcore enjoyer mode is on.
         std::string_view DTTooltip     = nce ? _("uguuuuuuuu")     : _("Zoooooooooom.");
-        std::string_view DTName        = nce ? "nc"             : "dt";
         const SkinImageGetter DTMember = nce ?
                                          MKIMGGETR(i_modselect_nc) :
                                          MKIMGGETR(i_modselect_dt);
         // clang-format on
-        this->modButtonHT = setGridModbtn(this->getGridButton(HT_POS), 0, initial && cv::mod_halftime_dummy.getBool(),
-                                          &cv::mod_halftime_dummy, std::string{HTName}, HTTooltip, HTMember);
-        this->modButtonDT = setGridModbtn(this->getGridButton(DT_POS), 0, initial && cv::mod_doubletime_dummy.getBool(),
-                                          &cv::mod_doubletime_dummy, std::string{DTName}, DTTooltip, DTMember);
+        setGridModbtn(this->getGridButton(HT_POS), 0, initial && cv::mod_halftime_dummy.getBool(),
+                      &cv::mod_halftime_dummy, HTTooltip, HTMember);
+        setGridModbtn(this->getGridButton(DT_POS), 0, initial && cv::mod_doubletime_dummy.getBool(),
+                      &cv::mod_doubletime_dummy, DTTooltip, DTMember);
     }
 
-    this->modButtonHD = setGridModbtn(this->getGridButton(HD_POS), 0, initial && osu->getModHD(), &cv::mod_hidden, "hd",
-                                      _("Play with no approach circles and fading notes for a slight score advantage."),
-                                      MKIMGGETR(i_modselect_hd));
+    setGridModbtn(this->getGridButton(HD_POS), 0, initial && osu->getModHD(), &cv::mod_hidden,
+                  _("Play with no approach circles and fading notes for a slight score advantage."),
+                  MKIMGGETR(i_modselect_hd));
 
-    this->modButtonFL = setGridModbtn(this->getGridButton(FL_POS), 0, initial && osu->getModFlashlight(),
-                                      &cv::mod_flashlight, "fl", _("Restricted view area."), MKIMGGETR(i_modselect_fl));
+    setGridModbtn(this->getGridButton(FL_POS), 0, initial && osu->getModFlashlight(), &cv::mod_flashlight,
+                  _("Restricted view area."), MKIMGGETR(i_modselect_fl));
 
-    this->modButtonRX =
-        setGridModbtn(this->getGridButton(RX_POS), 0, initial && osu->getModRelax(), &cv::mod_relax, "relax",
-                      _("You don't need to click.\nGive your clicking/tapping fingers a break from the heat of "
-                        "things.\n** UNRANKED **"),
-                      MKIMGGETR(i_modselect_rx));
-    this->modButtonAP = setGridModbtn(
-        this->getGridButton(AP_POS), 0, initial && osu->getModAutopilot(), &cv::mod_autopilot, "autopilot",
-        _("Automatic cursor movement - just follow the rhythm.\n** UNRANKED **"), MKIMGGETR(i_modselect_ap));
-    this->modButtonSO =
-        setGridModbtn(this->getGridButton(SO_POS), 0, initial && osu->getModSpunout(), &cv::mod_spunout, "spunout",
-                      _("Spinners will be automatically completed."), MKIMGGETR(i_modselect_so));
-    this->modButtonAUTO =
-        setGridModbtn(this->getGridButton(AUTO_POS), 0, initial && osu->getModAuto(), &cv::mod_autoplay, "auto",
-                      _("Watch a perfect automated play through the song."), MKIMGGETR(i_modselect_auto));
-    this->modButtonSV2 =
-        setGridModbtn(this->getGridButton(SV2_POS), 0, initial && osu->getModScorev2(), &cv::mod_scorev2, "v2",
-                      _("Try the future scoring system.\n** UNRANKED **"), MKIMGGETR(i_modselect_sv2));
+    setGridModbtn(this->getGridButton(RX_POS), 0, initial && osu->getModRelax(), &cv::mod_relax,
+                  _("You don't need to click.\nGive your clicking/tapping fingers a break from the heat of "
+                    "things.\n** UNRANKED **"),
+                  MKIMGGETR(i_modselect_rx));
+    setGridModbtn(this->getGridButton(AP_POS), 0, initial && osu->getModAutopilot(), &cv::mod_autopilot,
+                  _("Automatic cursor movement - just follow the rhythm.\n** UNRANKED **"), MKIMGGETR(i_modselect_ap));
+    setGridModbtn(this->getGridButton(SO_POS), 0, initial && osu->getModSpunout(), &cv::mod_spunout,
+                  _("Spinners will be automatically completed."), MKIMGGETR(i_modselect_so));
+    setGridModbtn(this->getGridButton(AUTO_POS), 0, initial && osu->getModAuto(), &cv::mod_autoplay,
+                  _("Watch a perfect automated play through the song."), MKIMGGETR(i_modselect_auto));
+    setGridModbtn(this->getGridButton(SV2_POS), 0, initial && osu->getModScorev2(), &cv::mod_scorev2,
+                  _("Try the future scoring system.\n** UNRANKED **"), MKIMGGETR(i_modselect_sv2));
 
     const bool isMulti = BanchoState::is_in_a_multi_room();
     const bool isHostEquivalent = !isMulti || BanchoState::room.is_host();
 
     // Only enable these in singleplayer or if we're the host of a multi lobby
-    this->modButtonHT->setAvailable(isHostEquivalent);
-    this->modButtonDT->setAvailable(isHostEquivalent);
+    this->getGridButton(HT_POS)->setAvailable(isHostEquivalent);
+    this->getGridButton(DT_POS)->setAvailable(isHostEquivalent);
 
     // Only enable these in singleplayer
-    this->modButtonSV2->setAvailable(!isMulti);  // we use win condition instead in multi
-    this->modButtonAUTO->setAvailable(!isMulti);
+    this->getGridButton(SV2_POS)->setAvailable(!isMulti);  // we use win condition instead in multi
+    this->getGridButton(AUTO_POS)->setAvailable(!isMulti);
 
     // of the override sliders and experimental mods, only what no server or skin decides. in a room (where they show
     // only if its mods carry more than the grid's) only what its mods carry: not the speed, timewarp and target
@@ -529,7 +504,7 @@ void ModSelector::draw() {
         g->fillRect(0, 0, osu->getVirtScreenWidth(), osu->getVirtScreenHeight());
     }
 
-    if(this->showsGridOnly()) {
+    const auto drawModGrid = [&] {
         // get mod button element bounds
         vec2 modGridButtonsStart = vec2(osu->getVirtScreenWidth(), osu->getVirtScreenHeight());
         vec2 modGridButtonsSize = vec2(0, osu->getVirtScreenHeight());
@@ -553,6 +528,10 @@ void ModSelector::draw() {
             UIScreen::draw();
         }
         g->popTransform();
+    };
+
+    if(this->showsGridOnly()) {
+        drawModGrid();
     } else if(this->isInCompactMode()) {
         // if we are in compact mode, draw some backgrounds under the override sliders & mod grid buttons
 
@@ -572,29 +551,7 @@ void ModSelector::draw() {
         }
         overrideSlidersSize.x -= overrideSlidersStart.x;
 
-        // get mod button element bounds
-        vec2 modGridButtonsStart = vec2(osu->getVirtScreenWidth(), osu->getVirtScreenHeight());
-        vec2 modGridButtonsSize = vec2(0, osu->getVirtScreenHeight());
-        for(auto *button : this->modButtons) {
-            if(button->getPos().x < modGridButtonsStart.x) modGridButtonsStart.x = button->getPos().x;
-            if(button->getPos().y < modGridButtonsStart.y) modGridButtonsStart.y = button->getPos().y;
-
-            if(button->getPos().x + button->getSize().x > modGridButtonsSize.x)
-                modGridButtonsSize.x = button->getPos().x + button->getSize().x;
-            if(button->getPos().y < modGridButtonsSize.y) modGridButtonsSize.y = button->getPos().y;
-        }
-        modGridButtonsSize.x -= modGridButtonsStart.x;
-
-        // draw mod grid buttons
-        g->pushTransform();
-        {
-            g->translate(0, (1.0f - this->fAnimation) * modGridButtonsSize.y);
-            g->setColor(backgroundColor);
-            g->fillRect(modGridButtonsStart.x - margin, modGridButtonsStart.y - margin,
-                        modGridButtonsSize.x + 2 * margin, modGridButtonsSize.y + 2 * margin);
-            UIScreen::draw();
-        }
-        g->popTransform();
+        drawModGrid();
 
         // draw override sliders
         g->pushTransform();
@@ -797,19 +754,19 @@ void ModSelector::onKeyDown(KeyboardEvent &key) {
     } else {
         // mod hotkeys
         // clang-format off
-        if(scanCode == binds::MOD_EASY) this->modButtonEZ->click();
-        else if(scanCode == binds::MOD_NOFAIL) this->modButtonNF->click();
-        else if(scanCode == binds::MOD_HARDROCK) this->modButtonHR->click();
-        else if(scanCode == binds::MOD_SUDDENDEATH) this->modButtonSDPF->click();
-        else if(scanCode == binds::MOD_HIDDEN) this->modButtonHD->click();
-        else if(scanCode == binds::MOD_FLASHLIGHT) this->modButtonFL->click();
-        else if(scanCode == binds::MOD_RELAX) this->modButtonRX->click();
-        else if(scanCode == binds::MOD_AUTOPILOT) this->modButtonAP->click();
-        else if(scanCode == binds::MOD_SPUNOUT) this->modButtonSO->click();
-        else if(scanCode == binds::MOD_AUTO) this->modButtonAUTO->click();
-        else if(scanCode == binds::MOD_SCOREV2) this->modButtonSV2->click();
-        else if(scanCode == binds::MOD_HALFTIME) this->modButtonHT->click();
-        else if(scanCode == binds::MOD_DOUBLETIME) this->modButtonDT->click();
+        if(scanCode == binds::MOD_EASY) this->getGridButton(EZ_POS)->click();
+        else if(scanCode == binds::MOD_NOFAIL) this->getGridButton(NF_POS)->click();
+        else if(scanCode == binds::MOD_HARDROCK) this->getGridButton(HR_POS)->click();
+        else if(scanCode == binds::MOD_SUDDENDEATH) this->getGridButton(SDPF_POS)->click();
+        else if(scanCode == binds::MOD_HIDDEN) this->getGridButton(HD_POS)->click();
+        else if(scanCode == binds::MOD_FLASHLIGHT) this->getGridButton(FL_POS)->click();
+        else if(scanCode == binds::MOD_RELAX) this->getGridButton(RX_POS)->click();
+        else if(scanCode == binds::MOD_AUTOPILOT) this->getGridButton(AP_POS)->click();
+        else if(scanCode == binds::MOD_SPUNOUT) this->getGridButton(SO_POS)->click();
+        else if(scanCode == binds::MOD_AUTO) this->getGridButton(AUTO_POS)->click();
+        else if(scanCode == binds::MOD_SCOREV2) this->getGridButton(SV2_POS)->click();
+        else if(scanCode == binds::MOD_HALFTIME) this->getGridButton(HT_POS)->click();
+        else if(scanCode == binds::MOD_DOUBLETIME) this->getGridButton(DT_POS)->click();
         // clang-format on
     }
     // leave the bare arrow keys unconsumed so the global volume sink still gets them: arrow-volume
@@ -885,9 +842,6 @@ bool ModSelector::isMouseInside() {
                Mc::ranges::contains(this->vElements, true,                                                       //
                                     [](const auto &elem) -> bool { return elem->isMouseInside(); })              //
                ||                                                                                                //
-               Mc::ranges::contains(this->modButtons, true,                                                      //
-                                    [](const auto &modButton) -> bool { return modButton->isMouseInside(); })    //
-               ||                                                                                                //
                Mc::ranges::contains(this->overrideSliders, true,                                                 //
                                     [](const auto &overrideSlider) -> bool {                                     //
                                         return (overrideSlider.lock && overrideSlider.lock->isMouseInside()) ||  //
@@ -903,6 +857,51 @@ void ModSelector::updateLayout() {
 
     const float dpiScale = Osu::getUIScale();
     const float uiScale = Osu::getRawUIScale();
+    const int margin = 10 * dpiScale;
+
+    const auto layoutModGrid = [&](vec2 start, vec2 size, vec2 offset) {
+        for(int x = 0; x < GRID_WIDTH; x++) {
+            for(int y = 0; y < GRID_HEIGHT; y++) {
+                UIModSelectorModButton *button = this->getGridButton({x, y});
+
+                if(button != nullptr) {
+                    button->setPos(start + vec2(size.x * x + offset.x * x, size.y * y + offset.y * y));
+                    button->setBaseScale(1.0f * uiScale, 1.0f * uiScale);
+                    button->setSize(size);
+                }
+            }
+        }
+    };
+
+    const auto layoutOverrideSliders = [&](vec2 start, int width, int height, int offsetY, bool compact) {
+        for(int i = -1; const auto &ovsl : this->overrideSliders) {
+            ++i;
+
+            ovsl.desc->setSizeToContent(5 * dpiScale, 0);
+            ovsl.desc->setSizeY(height);
+
+            if(!compact) ovsl.slider->setBlockSize(20 * dpiScale, 20 * dpiScale);
+            ovsl.slider->setPos(start.x, start.y + i * height + i * offsetY);
+            if(compact)
+                ovsl.slider->setSizeX(width);
+            else
+                ovsl.slider->setSize(width, height);
+            ovsl.slider->setLineOutlineSize((int)std::round(1.f * dpiScale));
+
+            ovsl.desc->setPos(ovsl.slider->getPos().x - ovsl.desc->getSize().x - margin, ovsl.slider->getPos().y);
+
+            if(ovsl.lock != nullptr && this->overrideSliders.size() > 1) {
+                ovsl.lock->setPos(
+                    this->overrideSliders[1].desc->getPos().x - ovsl.lock->getSize().x - margin - 3 * dpiScale,
+                    ovsl.desc->getPos().y);
+                ovsl.lock->setSizeY(height);
+            }
+
+            ovsl.label->setPos(ovsl.slider->getPos().x + ovsl.slider->getSize().x + margin, ovsl.slider->getPos().y);
+            ovsl.label->setSizeToContent(0, 0);
+            ovsl.label->setSizeY(height);
+        }
+    };
 
     if(!this->isInCompactMode())  // normal layout
     {
@@ -913,7 +912,6 @@ void ModSelector::updateLayout() {
                           center.y - (size.y * GRID_HEIGHT) / 2.0f - (offset.y * (GRID_HEIGHT - 1)) / 2.0f);
 
         // override sliders above the mod grid
-        const int margin = 10 * dpiScale;
         const int overrideSliderWidth = Osu::getUIScale(250.0f);
         const int overrideSliderHeight = 25 * dpiScale;
         const int nbOverrideSliders = static_cast<int>(this->overrideSliders.size());
@@ -933,44 +931,9 @@ void ModSelector::updateLayout() {
                       (nbOverrideSliders - 1) * overrideSliderOffsetY + margin;
         }
 
-        // mod grid buttons
-        for(int x = 0; x < GRID_WIDTH; x++) {
-            for(int y = 0; y < GRID_HEIGHT; y++) {
-                UIModSelectorModButton *button = this->getGridButton({x, y});
-
-                if(button != nullptr) {
-                    button->setPos(start + vec2(size.x * x + offset.x * x, size.y * y + offset.y * y));
-                    button->setBaseScale(1.0f * uiScale, 1.0f * uiScale);
-                    button->setSize(size);
-                }
-            }
-        }
-
-        for(int i = -1; const auto &ovsl : this->overrideSliders) {
-            ++i;
-
-            ovsl.desc->setSizeToContent(5 * dpiScale, 0);
-            ovsl.desc->setSizeY(overrideSliderHeight);
-
-            ovsl.slider->setBlockSize(20 * dpiScale, 20 * dpiScale);
-            ovsl.slider->setPos(overrideSliderStart.x,
-                                overrideSliderStart.y + i * overrideSliderHeight + i * overrideSliderOffsetY);
-            ovsl.slider->setSize(overrideSliderWidth, overrideSliderHeight);
-            ovsl.slider->setLineOutlineSize((int)std::round(1.f * dpiScale));
-
-            ovsl.desc->setPos(ovsl.slider->getPos().x - ovsl.desc->getSize().x - margin, ovsl.slider->getPos().y);
-
-            if(ovsl.lock != nullptr && this->overrideSliders.size() > 1) {
-                ovsl.lock->setPos(
-                    this->overrideSliders[1].desc->getPos().x - ovsl.lock->getSize().x - margin - 3 * dpiScale,
-                    ovsl.desc->getPos().y);
-                ovsl.lock->setSizeY(overrideSliderHeight);
-            }
-
-            ovsl.label->setPos(ovsl.slider->getPos().x + ovsl.slider->getSize().x + margin, ovsl.slider->getPos().y);
-            ovsl.label->setSizeToContent(0, 0);
-            ovsl.label->setSizeY(overrideSliderHeight);
-        }
+        layoutModGrid(start, size, offset);
+        layoutOverrideSliders(overrideSliderStart, overrideSliderWidth, overrideSliderHeight, overrideSliderOffsetY,
+                              false);
 
         // action buttons below the mod grid (side by side at the bottom of the screen when stacked)
         float actionMinY =
@@ -1027,48 +990,12 @@ void ModSelector::updateLayout() {
         center.y = osu->getVirtScreenHeight() - size.y / 2 - offset.y * 3.0f;
         vec2 start = vec2(center.x - size.x / 2.0f, center.y - size.y / 2.0f);
 
-        for(int x = 0; x < GRID_WIDTH; x++) {
-            for(int y = 0; y < GRID_HEIGHT; y++) {
-                UIModSelectorModButton *button = this->getGridButton({x, y});
-
-                if(button != nullptr) {
-                    button->setPos(start + vec2(blockSize.x * x + offset.x * x, blockSize.y * y + offset.y * y));
-                    button->setBaseScale(1 * uiScale, 1 * uiScale);
-                    button->setSize(blockSize);
-                }
-            }
-        }
+        layoutModGrid(start, blockSize, offset);
 
         // override sliders (down here because they depend on the mod grid button alignment)
-        const int margin = 10 * dpiScale;
-        int overrideSliderWidth = Osu::getUIScale(250.0f);
-        int overrideSliderHeight = 25 * dpiScale;
-        int overrideSliderOffsetY = 5 * dpiScale;
-        vec2 overrideSliderStart = vec2(osu->getVirtScreenWidth() / 2 - overrideSliderWidth / 2, 5 * dpiScale);
-        for(int i = -1; const auto &ovsl : this->overrideSliders) {
-            ++i;
-
-            ovsl.desc->setSizeToContent(5 * dpiScale, 0);
-            ovsl.desc->setSizeY(overrideSliderHeight);
-
-            ovsl.slider->setPos(overrideSliderStart.x,
-                                overrideSliderStart.y + i * overrideSliderHeight + i * overrideSliderOffsetY);
-            ovsl.slider->setSizeX(overrideSliderWidth);
-            ovsl.slider->setLineOutlineSize((int)std::round(1.f * dpiScale));
-
-            ovsl.desc->setPos(ovsl.slider->getPos().x - ovsl.desc->getSize().x - margin, ovsl.slider->getPos().y);
-
-            if(ovsl.lock != nullptr && this->overrideSliders.size() > 1) {
-                ovsl.lock->setPos(
-                    this->overrideSliders[1].desc->getPos().x - ovsl.lock->getSize().x - margin - 3 * dpiScale,
-                    ovsl.desc->getPos().y);
-                ovsl.lock->setSizeY(overrideSliderHeight);
-            }
-
-            ovsl.label->setPos(ovsl.slider->getPos().x + ovsl.slider->getSize().x + margin, ovsl.slider->getPos().y);
-            ovsl.label->setSizeToContent(0, 0);
-            ovsl.label->setSizeY(overrideSliderHeight);
-        }
+        const int overrideSliderWidth = Osu::getUIScale(250.0f);
+        layoutOverrideSliders(vec2(osu->getVirtScreenWidth() / 2 - overrideSliderWidth / 2, 5 * dpiScale),
+                              overrideSliderWidth, 25 * dpiScale, 5 * dpiScale, true);
 
         // action buttons
         for(auto *actionButton : this->actionButtons) {
@@ -1122,8 +1049,6 @@ void ModSelector::updateExperimentalLayout() {
     for(int i = 0; i < this->experimentalMods.size(); i++) {
         CBaseUIElement *e = this->experimentalMods[i].element;
         e->setRelPosY(yCounter);
-
-        if(e->getSize().x > experimentalMaxWidth) experimentalMaxWidth = e->getSize().x;
 
         yCounter += e->getSize().y + experimentalOffsetY;
 
@@ -1200,24 +1125,17 @@ UIButton *ModSelector::addActionButton(const std::string &text) {
     return actionButton;
 }
 
-CBaseUILabel *ModSelector::addExperimentalLabel(const std::string &text) {
+void ModSelector::addExperimentalLabel(const std::string &text) {
     auto *label = new CBaseUILabel(0, 0, 0, 25, text, text);
     label->setFont(osu->getSubTitleFont());
     label->setWidthToContent(0);
     label->setDrawBackground(false);
     label->setDrawFrame(false);
     this->experimentalContainer->container.addBaseUIElement(label);
-
-    EXPERIMENTAL_MOD em;
-    em.element = label;
-    em.cvar = nullptr;
-    this->experimentalMods.push_back(em);
-
-    return label;
+    this->experimentalMods.push_back({.element = label});
 }
 
-UICheckbox *ModSelector::addExperimentalCheckbox(const std::string &text, const std::string &tooltipText,
-                                                 ConVar *cvar) {
+void ModSelector::addExperimentalCheckbox(const std::string &text, const std::string &tooltipText, ConVar *cvar) {
     auto *checkbox = new UICheckbox(0, 0, 0, 35, text, text);
     checkbox->setTooltipText(tooltipText);
     checkbox->setWidthToContent(0);
@@ -1227,13 +1145,7 @@ UICheckbox *ModSelector::addExperimentalCheckbox(const std::string &text, const 
         checkbox->setChangeCallback(SA::MakeDelegate<&ModSelector::onCheckboxChange>(this));
     }
     this->experimentalContainer->container.addBaseUIElement(checkbox);
-
-    EXPERIMENTAL_MOD em;
-    em.element = checkbox;
-    em.cvar = cvar;
-    this->experimentalMods.push_back(em);
-
-    return checkbox;
+    this->experimentalMods.push_back({.element = checkbox, .cvar = cvar});
 }
 
 void ModSelector::resetModsUserInitiated() {
@@ -1327,10 +1239,8 @@ void ModSelector::useCurrentMods() {
         modButton->setOn(state >= 0, true, false);
     }
 
-    this->ARLock->setChecked(cv::ar_override_lock.getBool(), false);
-    this->ODLock->setChecked(cv::od_override_lock.getBool(), false);
-
     for(const auto &overrideSlider : this->overrideSliders) {
+        if(overrideSlider.lock != nullptr) overrideSlider.lock->setChecked(overrideSlider.lockCvar->getBool(), false);
         overrideSlider.slider->setValue(overrideSlider.slider->getMin(), false, false);
     }
     // ('+ 1.f' to compensate for turn-off area of the override sliders)
@@ -1418,16 +1328,11 @@ void ModSelector::onOverrideSliderLockChange(CBaseUICheckbox *checkbox) {
 
     // usability: if we just got locked, and the override slider value is < 0.0f (disabled), then set override
     // to current value
-    if(locked && !wasLocked) {
-        if(checkbox == this->ARLock) {
-            if(this->ARSlider->getFloat() < 1.0f)
-                this->ARSlider->setValue(mapIface->getRawAR() + 1.0f,
-                                         false);  // '+1' to compensate for turn-off area of the override sliders
-        } else if(checkbox == this->ODLock) {
-            if(this->ODSlider->getFloat() < 1.0f)
-                this->ODSlider->setValue(mapIface->getRawOD() + 1.0f,
-                                         false);  // '+1' to compensate for turn-off area of the override sliders
-        }
+    if(locked && !wasLocked && overrideSliderLock.slider->getFloat() < 1.0f) {
+        const float rawValue =
+            overrideSliderLock.type == OvrSliderType::AR ? mapIface->getRawAR() : mapIface->getRawOD();
+        // '+1' to compensate for turn-off area of the override sliders
+        overrideSliderLock.slider->setValue(rawValue + 1.0f, false);
     }
 
     // HACKHACK: since updateOverrideSliderLabels depends on mods currently applied to beatmap, we need to apply them from cvars here
@@ -1547,10 +1452,10 @@ std::string ModSelector::getOverrideSliderLabelText(const ModSelector::OVERRIDE_
 }
 
 void ModSelector::enableAuto() {
-    if(!this->modButtonAUTO->isOn()) this->modButtonAUTO->click();
+    if(!this->getGridButton(AUTO_POS)->isOn()) this->getGridButton(AUTO_POS)->click();
 }
 
-void ModSelector::toggleAuto() { this->modButtonAUTO->click(); }
+void ModSelector::toggleAuto() { this->getGridButton(AUTO_POS)->click(); }
 
 void ModSelector::onCheckboxChange(CBaseUICheckbox *checkbox) {
     auto it = Mc::ranges::find(this->experimentalMods, checkbox, &EXPERIMENTAL_MOD::element);

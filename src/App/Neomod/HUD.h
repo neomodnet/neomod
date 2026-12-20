@@ -20,6 +20,7 @@ struct Skin;
 class McFont;
 class ConVar;
 class Image;
+class SkinImage;
 class BeatmapInterface;
 class Shader;
 class VertexArrayObject;
@@ -100,8 +101,6 @@ class HUD final : public UIScreen {
     void updateScoreboard(bool animate);
 
     void drawScorebarBg(f32 alpha, f32 breakAnim);
-    void drawSectionPass(f32 alpha);
-    void drawSectionFail(f32 alpha);
 
     void animateCombo();
     void addHitError(i32 delta, bool miss = false, bool misaim = false);
@@ -154,24 +153,14 @@ class HUD final : public UIScreen {
        public:
         CursorTrail();
 
-        [[nodiscard]] uSz size() const;
-        [[nodiscard]] bool empty() const;
-        [[nodiscard]] uSz capacity() const;
+        [[nodiscard]] uSz size() const { return count; }
 
-        void push_back(const CursorTrailElement &elem);
         void pop_front();
-        CursorTrailElement &front();
-        [[nodiscard]] const CursorTrailElement &front() const;
-
-        CursorTrailElement &back();
-        [[nodiscard]] const CursorTrailElement &back() const;
-
+        CursorTrailElement &front() { return buffer[head]; }
+        CursorTrailElement &back() { return buffer[(tail + buffer.size() - 1) % buffer.size()]; }
         CursorTrailElement &next();
         // index 0 = oldest (front), index size()-1 = newest (back)
-        CursorTrailElement &operator[](uSz i);
-        const CursorTrailElement &operator[](uSz i) const;
-
-        void clear();
+        CursorTrailElement &operator[](uSz i) { return buffer[(head + i) % buffer.size()]; }
     };
 
     struct CursorRippleElement {
@@ -223,7 +212,8 @@ class HUD final : public UIScreen {
     void drawCombo(i32 combo);
     static void drawScore(u64 score);
     void drawHPBar(double health, f32 alpha, f32 breakAnim);
-    static void drawWarningArrows(f32 hitcircleDiameter = 0.0f);
+    static void drawSection(const SkinImage &image, f32 alpha);
+    static void drawWarningArrows();
     void drawHitErrorBar(f32 hitWindow300, f32 hitWindow100, f32 hitWindow50, f32 hitWindowMiss, i32 ur);
     void drawHitErrorBarInt(f32 hitWindow300, f32 hitWindow100, f32 hitWindow50, f32 hitWindowMiss);
     static void drawHitErrorBarInt2(vec2 center, i32 ur);
@@ -250,20 +240,18 @@ class HUD final : public UIScreen {
 
     static i32 gameplayKeyToInputOverlayIndex(GameplayKeys key);
 
-    McFont *tempFont;
-
     // shit code
-    f32 fAccuracyXOffset;
-    f32 fAccuracyYOffset;
-    f32 fScoreHeight;
+    f32 fAccuracyXOffset{0.f};
+    f32 fAccuracyYOffset{0.f};
+    f32 fScoreHeight{0.f};
 
     AnimFloat fComboAnim1;
     AnimFloat fComboAnim2;
 
     // fps counter
-    f32 fCurFps;
-    f32 fCurFpsSmooth;
-    f32 fFpsUpdate;
+    f32 fCurFps{60.f};
+    f32 fCurFpsSmooth{60.f};
+    f32 fFpsUpdate{0.f};
 
     // hit error bar
     std::vector<HITERROR> hiterrors;
@@ -307,12 +295,10 @@ class HUD final : public UIScreen {
     InputOverlayDemo inputOverlayDemo;
 
     // cursor & trail & ripples
-    AnimFloat fCursorExpandAnim;
+    AnimFloat fCursorExpandAnim{1.f};
     bool bHardwareCursor{false};
     CursorTrail cursorTrail;
     CursorTrail cursorTrail2;
-    CursorTrail cursorTrailSpectator1;
-    CursorTrail cursorTrailSpectator2;
     Shader *cursorTrailShader;
     std::unique_ptr<VertexArrayObject> cursorTrailVAO;
     std::unique_ptr<VertexArrayObject> inputOverlayTrailVAO;
@@ -322,7 +308,7 @@ class HUD final : public UIScreen {
     std::vector<TARGET> targets;
 
     // health
-    double fHealth;
+    double fHealth{1.0};
     AnimFloat fScoreBarBreakAnim;
-    AnimFloat fKiScaleAnim;
+    AnimFloat fKiScaleAnim{0.8f};
 };

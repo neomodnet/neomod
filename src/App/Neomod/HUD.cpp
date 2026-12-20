@@ -51,36 +51,11 @@ using namespace neomod;
 
 HUD::CursorTrail::CursorTrail() : buffer(Mc::clamp(cv::cursor_trail_max_size.getInt() * 2, 1, 32768)) {}
 
-size_t HUD::CursorTrail::size() const { return count; }
-bool HUD::CursorTrail::empty() const { return count == 0; }
-size_t HUD::CursorTrail::capacity() const { return buffer.size(); }
-
-void HUD::CursorTrail::push_back(const CursorTrailElement &elem) {
-    if(buffer.empty()) return;
-
-    buffer[tail] = elem;
-    tail = (tail + 1) % buffer.size();
-
-    if(count < buffer.size()) {
-        count++;
-    } else {
-        head = (head + 1) % buffer.size();
-    }
-}
-
 void HUD::CursorTrail::pop_front() {
     if(count > 0) {
         head = (head + 1) % buffer.size();
         count--;
     }
-}
-
-HUD::CursorTrailElement &HUD::CursorTrail::front() { return buffer[head]; }
-const HUD::CursorTrailElement &HUD::CursorTrail::front() const { return buffer[head]; }
-
-HUD::CursorTrailElement &HUD::CursorTrail::back() { return buffer[(tail + buffer.size() - 1) % buffer.size()]; }
-const HUD::CursorTrailElement &HUD::CursorTrail::back() const {
-    return buffer[(tail + buffer.size() - 1) % buffer.size()];
 }
 
 HUD::CursorTrailElement &HUD::CursorTrail::next() {
@@ -97,22 +72,12 @@ HUD::CursorTrailElement &HUD::CursorTrail::next() {
     return ret;
 }
 
-// index 0 = oldest (front), index size()-1 = newest (back)
-HUD::CursorTrailElement &HUD::CursorTrail::operator[](size_t i) { return buffer[(head + i) % buffer.size()]; }
-const HUD::CursorTrailElement &HUD::CursorTrail::operator[](size_t i) const {
-    return buffer[(head + i) % buffer.size()];
-}
-
-void HUD::CursorTrail::clear() { head = tail = count = 0; }
-
 // cv::cursor_trail_max_size callback
 void HUD::onCursorTrailMaxChange() {
     this->cursorTrailVAO->clear();
 
     this->cursorTrail = CursorTrail{};
     this->cursorTrail2 = CursorTrail{};
-    this->cursorTrailSpectator1 = CursorTrail{};
-    this->cursorTrailSpectator2 = CursorTrail{};
 }
 
 // the whole screen while seeking: a left press/drag seeks to the time under the cursor, a right press/drag picks the
@@ -169,7 +134,6 @@ void HUD::updateInput(CBaseUIEventCtx &c) {
 
 HUD::HUD() : UIScreen() {
     // resources
-    this->tempFont = engine->getDefaultFont();
     this->cursorTrailShader = resourceManager->createShaderAuto("cursortrail");
 
     cv::cursor_trail_max_size.setCallback(SA::MakeDelegate<&HUD::onCursorTrailMaxChange>(this));
@@ -177,23 +141,6 @@ HUD::HUD() : UIScreen() {
     this->cursorTrailVAO.reset(g->createVertexArrayObject(DrawPrimitive::QUADS, DrawUsageType::DYNAMIC, false));
     this->inputOverlayTrailVAO.reset(
         g->createVertexArrayObject(DrawPrimitive::TRIANGLES, DrawUsageType::DYNAMIC, false));
-
-    this->fCurFps = 60.0f;
-    this->fCurFpsSmooth = 60.0f;
-    this->fFpsUpdate = 0.0f;
-
-    this->fAccuracyXOffset = 0.0f;
-    this->fAccuracyYOffset = 0.0f;
-    this->fScoreHeight = 0.0f;
-
-    this->fComboAnim1 = 0.0f;
-    this->fComboAnim2 = 0.0f;
-
-    this->fCursorExpandAnim = 1.0f;
-
-    this->fHealth = 1.0f;
-    this->fScoreBarBreakAnim = 0.0f;
-    this->fKiScaleAnim = 0.8f;
 
     this->seekArea = new SeekArea();
     this->addBaseUIElement(this->seekArea);
@@ -205,13 +152,14 @@ void HUD::draw() {
     auto *pf = osu->getMapInterface();
     const auto *score = osu->getScore();
 
+    const auto drawInputOverlayIfClicking = [this, score] {
+        if(!cv::draw_inputoverlay.getBool() || osu->getModAuto() || osu->getModRelax()) return;
+        this->drawInputOverlay(score->getKeyCount(GameplayKeys::K1), score->getKeyCount(GameplayKeys::K2),
+                               score->getKeyCount(GameplayKeys::M1), score->getKeyCount(GameplayKeys::M2));
+    };
+
     if(cv::draw_hud.getBool()) {
-        if(cv::draw_inputoverlay.getBool()) {
-            const bool isAutoClicking = (osu->getModAuto() || osu->getModRelax());
-            if(!isAutoClicking)
-                this->drawInputOverlay(score->getKeyCount(GameplayKeys::K1), score->getKeyCount(GameplayKeys::K2),
-                                       score->getKeyCount(GameplayKeys::M1), score->getKeyCount(GameplayKeys::M2));
-        }
+        drawInputOverlayIfClicking();
 
         if(this->shouldDrawScoreboard()) {
             for(const auto &slot : this->slots) {
@@ -301,12 +249,7 @@ void HUD::draw() {
 
         if(osu->getModTarget() && cv::draw_target_heatmap.getBool()) this->drawTargetHeatmap(pf->fHitcircleDiameter);
     } else if(!cv::hud_shift_tab_toggles_everything.getBool()) {
-        if(cv::draw_inputoverlay.getBool()) {
-            const bool isAutoClicking = (osu->getModAuto() || osu->getModRelax());
-            if(!isAutoClicking)
-                this->drawInputOverlay(score->getKeyCount(GameplayKeys::K1), score->getKeyCount(GameplayKeys::K2),
-                                       score->getKeyCount(GameplayKeys::M1), score->getKeyCount(GameplayKeys::M2));
-        }
+        drawInputOverlayIfClicking();
 
         // NOTE: moved to draw behind hitobjects in Beatmap::draw()
         if(cv::mod_fposu.getBool()) this->drawHitErrorBar(pf);
@@ -314,11 +257,11 @@ void HUD::draw() {
 
     // don't overlap pass/fail over press to continue
     if(!pf->shouldDrawContinue()) {
-        if(pf->shouldFlashSectionPass()) this->drawSectionPass(pf->shouldFlashSectionPass());
-        if(pf->shouldFlashSectionFail()) this->drawSectionFail(pf->shouldFlashSectionFail());
+        if(pf->shouldFlashSectionPass()) HUD::drawSection(osu->getSkin()->i_section_pass, pf->shouldFlashSectionPass());
+        if(pf->shouldFlashSectionFail()) HUD::drawSection(osu->getSkin()->i_section_fail, pf->shouldFlashSectionFail());
     }
 
-    if(pf->shouldFlashWarningArrows()) HUD::drawWarningArrows(pf->fHitcircleDiameter);
+    if(pf->shouldFlashWarningArrows()) HUD::drawWarningArrows();
 
     if(cv::draw_scrubbing_timeline.getBool() && osu->isSeeking()) {
         static std::vector<BREAK> breaks;
@@ -767,7 +710,7 @@ void HUD::drawFps() {
         this->fCurFps = (1.0f / engine->getFrameTime());
     }
 
-    auto font = this->tempFont;
+    McFont *font = engine->getDefaultFont();
     auto fps = this->fCurFps;
 
     static double old_worst_frametime = 0.0;
@@ -863,10 +806,10 @@ void HUD::drawPlayfieldBorder(vec2 playfieldCenter, vec2 playfieldSize, f32 hitc
 void HUD::drawPlayfieldBorder(vec2 playfieldCenter, vec2 playfieldSize, f32 hitcircleDiameter, f32 borderSize) {
     if(borderSize <= 0.0f) return;
 
-    vec2 playfieldBorderTopLeft =
+    const vec2 topLeft =
         vec2((i32)(playfieldCenter.x - playfieldSize.x / 2 - hitcircleDiameter / 2 - borderSize),
              (i32)(playfieldCenter.y - playfieldSize.y / 2 - hitcircleDiameter / 2 - borderSize));
-    vec2 playfieldBorderSize =
+    const vec2 size =
         vec2((i32)(playfieldSize.x + hitcircleDiameter), (i32)(playfieldSize.y + hitcircleDiameter));
 
     const Color innerColor = rgba(0xffffff, 0x44);
@@ -876,73 +819,38 @@ void HUD::drawPlayfieldBorder(vec2 playfieldCenter, vec2 playfieldSize, f32 hitc
     {
         g->translate(0, 0, 0.2f);
 
-        // top
-        {
+        const auto drawQuad = [](const std::array<std::pair<vec2, Color>, 4> &corners) {
             auto quadVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
-
-            quadVAO->addVertex(playfieldBorderTopLeft);
-            quadVAO->addColor(outerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + borderSize * 2, 0));
-            quadVAO->addColor(outerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + borderSize, borderSize));
-            quadVAO->addColor(innerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(borderSize, borderSize));
-            quadVAO->addColor(innerColor);
-
+            for(const auto &[pos, color] : corners) {
+                quadVAO->addVertex(pos);
+                quadVAO->addColor(color);
+            }
             g->drawVAO(quadVAO.get());
-        }
+        };
+
+        // top
+        drawQuad({{{topLeft, outerColor},
+                   {topLeft + vec2(size.x + borderSize * 2, 0), outerColor},
+                   {topLeft + vec2(size.x + borderSize, borderSize), innerColor},
+                   {topLeft + vec2(borderSize, borderSize), innerColor}}});
 
         // left
-        {
-            auto quadVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
-
-            quadVAO->addVertex(playfieldBorderTopLeft);
-            quadVAO->addColor(outerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(borderSize, borderSize));
-            quadVAO->addColor(innerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(borderSize, playfieldBorderSize.y + borderSize));
-            quadVAO->addColor(innerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(0, playfieldBorderSize.y + 2 * borderSize));
-            quadVAO->addColor(outerColor);
-
-            g->drawVAO(quadVAO.get());
-        }
+        drawQuad({{{topLeft, outerColor},
+                   {topLeft + vec2(borderSize, borderSize), innerColor},
+                   {topLeft + vec2(borderSize, size.y + borderSize), innerColor},
+                   {topLeft + vec2(0, size.y + 2 * borderSize), outerColor}}});
 
         // right
-        {
-            auto quadVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
-
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + 2 * borderSize, 0));
-            quadVAO->addColor(outerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft +
-                               vec2(playfieldBorderSize.x + 2 * borderSize, playfieldBorderSize.y + 2 * borderSize));
-            quadVAO->addColor(outerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft +
-                               vec2(playfieldBorderSize.x + borderSize, playfieldBorderSize.y + borderSize));
-            quadVAO->addColor(innerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(playfieldBorderSize.x + borderSize, borderSize));
-            quadVAO->addColor(innerColor);
-
-            g->drawVAO(quadVAO.get());
-        }
+        drawQuad({{{topLeft + vec2(size.x + 2 * borderSize, 0), outerColor},
+                   {topLeft + vec2(size.x + 2 * borderSize, size.y + 2 * borderSize), outerColor},
+                   {topLeft + vec2(size.x + borderSize, size.y + borderSize), innerColor},
+                   {topLeft + vec2(size.x + borderSize, borderSize), innerColor}}});
 
         // bottom
-        {
-            auto quadVAO = VertexArrayObject::temp(DrawPrimitive::QUADS);
-
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(borderSize, playfieldBorderSize.y + borderSize));
-            quadVAO->addColor(innerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft +
-                               vec2(playfieldBorderSize.x + borderSize, playfieldBorderSize.y + borderSize));
-            quadVAO->addColor(innerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft +
-                               vec2(playfieldBorderSize.x + 2 * borderSize, playfieldBorderSize.y + 2 * borderSize));
-            quadVAO->addColor(outerColor);
-            quadVAO->addVertex(playfieldBorderTopLeft + vec2(0, playfieldBorderSize.y + 2 * borderSize));
-            quadVAO->addColor(outerColor);
-
-            g->drawVAO(quadVAO.get());
-        }
+        drawQuad({{{topLeft + vec2(borderSize, size.y + borderSize), innerColor},
+                   {topLeft + vec2(size.x + borderSize, size.y + borderSize), innerColor},
+                   {topLeft + vec2(size.x + 2 * borderSize, size.y + 2 * borderSize), outerColor},
+                   {topLeft + vec2(0, size.y + 2 * borderSize), outerColor}}});
     }
     g->popTransform();
 }
@@ -1052,14 +960,7 @@ void HUD::drawCombo(i32 combo) {
         {
             g->scale(scale, scale);
             g->translate(offset, osu->getVirtScreenHeight() - combo0Img->getHeight() * scale / 2.0f, 0.0f);
-            HUD::drawNumberWithSkinDigits({.number = (u64)combo, .scale = scale, .combo = true});
-
-            // draw 'x' at the end
-            const auto &comboX = osu->getSkin()->i_combo_x;
-            if(comboX != MISSING_TEXTURE) {
-                g->translate(comboX.getWidth() * 0.5f * scale, 0);
-                g->drawImage(comboX);
-            }
+            HUD::drawComboSimple(combo, scale);
         }
         g->popTransform();
     }
@@ -1074,14 +975,7 @@ void HUD::drawCombo(i32 combo) {
     {
         g->scale(scale, scale);
         g->translate(offset, osu->getVirtScreenHeight() - combo0Img->getHeight() * scale / 2.0f, 0.0f);
-        HUD::drawNumberWithSkinDigits({.number = (u64)combo, .scale = scale, .combo = true});
-
-        // draw 'x' at the end
-        const auto &comboX = osu->getSkin()->i_combo_x;
-        if(comboX != MISSING_TEXTURE) {
-            g->translate(comboX.getWidth() * 0.5f * scale, 0);
-            g->drawImage(comboX);
-        }
+        HUD::drawComboSimple(combo, scale);
     }
     g->popTransform();
 }
@@ -1118,20 +1012,10 @@ void HUD::drawScorebarBg(f32 alpha, f32 breakAnim) {
         (osu->getSkin()->i_scorebar_bg.getSize() / 2.0f) * scale + (breakAnimOffset * scale), scale);
 }
 
-void HUD::drawSectionPass(f32 alpha) {
-    if(!osu->getSkin()->i_section_pass.isMissingTexture()) {
-        g->setColor(rgba(0xffffff, alpha));
-
-        osu->getSkin()->i_section_pass.draw(osu->getVirtScreenSize() / 2.f);
-    }
-}
-
-void HUD::drawSectionFail(f32 alpha) {
-    if(!osu->getSkin()->i_section_fail.isMissingTexture()) {
-        g->setColor(rgba(0xffffff, alpha));
-
-        osu->getSkin()->i_section_fail.draw(osu->getVirtScreenSize() / 2.f);
-    }
+void HUD::drawSection(const SkinImage &image, f32 alpha) {
+    if(image.isMissingTexture()) return;
+    g->setColor(rgba(0xffffff, alpha));
+    image.draw(osu->getVirtScreenSize() / 2.f);
 }
 
 void HUD::drawHPBar(double health, f32 alpha, f32 breakAnim) {
@@ -1300,25 +1184,17 @@ void HUD::drawWarningArrow(vec2 pos, bool flipVertically, bool originLeft) {
     g->popTransform();
 }
 
-void HUD::drawWarningArrows(f32 /*hitcircleDiameter*/) {
+void HUD::drawWarningArrows() {
     const f32 divider = 18.0f;
     const f32 part = GameRules::getPlayfieldSize().y * (1.0f / divider);
+    const f32 top = GameRules::getPlayfieldCenter().y - GameRules::getPlayfieldSize().y / 2 + part * 2;
+    const f32 bottom = top + part * 13;
 
     g->setColor(Colors::WHITE);
-    HUD::drawWarningArrow(
-        vec2(Osu::getUIScale(28), GameRules::getPlayfieldCenter().y - GameRules::getPlayfieldSize().y / 2 + part * 2),
-        false);
-    HUD::drawWarningArrow(vec2(Osu::getUIScale(28), GameRules::getPlayfieldCenter().y -
-                                                        GameRules::getPlayfieldSize().y / 2 + part * 2 + part * 13),
-                          false);
-
-    HUD::drawWarningArrow(vec2(osu->getVirtScreenWidth() - Osu::getUIScale(28),
-                               GameRules::getPlayfieldCenter().y - GameRules::getPlayfieldSize().y / 2 + part * 2),
-                          true);
-    HUD::drawWarningArrow(
-        vec2(osu->getVirtScreenWidth() - Osu::getUIScale(28),
-             GameRules::getPlayfieldCenter().y - GameRules::getPlayfieldSize().y / 2 + part * 2 + part * 13),
-        true);
+    HUD::drawWarningArrow(vec2(Osu::getUIScale(28), top), false);
+    HUD::drawWarningArrow(vec2(Osu::getUIScale(28), bottom), false);
+    HUD::drawWarningArrow(vec2(osu->getVirtScreenWidth() - Osu::getUIScale(28), top), true);
+    HUD::drawWarningArrow(vec2(osu->getVirtScreenWidth() - Osu::getUIScale(28), bottom), true);
 }
 
 bool HUD::shouldDrawScoreboard() const {
@@ -1847,29 +1723,23 @@ void HUD::drawStatistics(const HUDStats &s) {
             addStatistic(tformat("BPM: {:d}", s.bpm), cv::hud_statistics_bpm_offset_x.getInt(),
                          cv::hud_statistics_bpm_offset_y.getInt());
 
-        if(cv::draw_statistics_ar.getBool()) {
-            f32 AR = std::round(s.ar * 100.0f) / 100.0f;
-            addStatistic(tformat("AR: {:g}", AR), cv::hud_statistics_ar_offset_x.getInt(),
+        const auto round2 = [](f32 value) -> f32 { return std::round(value * 100.0f) / 100.0f; };
+
+        if(cv::draw_statistics_ar.getBool())
+            addStatistic(tformat("AR: {:g}", round2(s.ar)), cv::hud_statistics_ar_offset_x.getInt(),
                          cv::hud_statistics_ar_offset_y.getInt());
-        }
 
-        if(cv::draw_statistics_cs.getBool()) {
-            f32 CS = std::round(s.cs * 100.0f) / 100.0f;
-            addStatistic(tformat("CS: {:g}", CS), cv::hud_statistics_cs_offset_x.getInt(),
+        if(cv::draw_statistics_cs.getBool())
+            addStatistic(tformat("CS: {:g}", round2(s.cs)), cv::hud_statistics_cs_offset_x.getInt(),
                          cv::hud_statistics_cs_offset_y.getInt());
-        }
 
-        if(cv::draw_statistics_od.getBool()) {
-            f32 OD = std::round(s.od * 100.0f) / 100.0f;
-            addStatistic(tformat("OD: {:g}", OD), cv::hud_statistics_od_offset_x.getInt(),
+        if(cv::draw_statistics_od.getBool())
+            addStatistic(tformat("OD: {:g}", round2(s.od)), cv::hud_statistics_od_offset_x.getInt(),
                          cv::hud_statistics_od_offset_y.getInt());
-        }
 
-        if(cv::draw_statistics_hp.getBool()) {
-            f32 HP = std::round(s.hp * 100.0f) / 100.0f;
-            addStatistic(tformat("HP: {:g}", HP), cv::hud_statistics_hp_offset_x.getInt(),
+        if(cv::draw_statistics_hp.getBool())
+            addStatistic(tformat("HP: {:g}", round2(s.hp)), cv::hud_statistics_hp_offset_x.getInt(),
                          cv::hud_statistics_hp_offset_y.getInt());
-        }
 
         if(cv::draw_statistics_hitwindow300.getBool())
             addStatistic(tformat("300: +-{:d}ms", (i32)s.hitWindow300),
@@ -1991,6 +1861,16 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
 
     McFont *timeFont = osu->getSubTitleFont();
 
+    // a black shadow one pixel down and right, then the element itself
+    const auto drawWithShadow = [galpha](Color color, const auto &draw) {
+        g->setColor(rgba(0x000000, galpha));
+        draw();
+        g->translate(-1, -1);
+        g->setColor(color.setA(galpha));
+        draw();
+    };
+    const auto drawTriangle = [] { g->drawImage(osu->getSkin()->i_seek_triangle); };
+
     const f32 breakHeight = 15 * dpiScale;
     const f32 currentTimeTopTextOffset = 7 * dpiScale;
     const f32 currentTimeLeftRightTextOffset = 5 * dpiScale;
@@ -2052,13 +1932,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
     g->pushTransform();
     {
         g->translate(triangleTip.x + 1, triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() / 2.0f + 1);
-        g->setColor(rgba(0x000000, galpha));
-
-        g->drawImage(osu->getSkin()->i_seek_triangle);
-        g->translate(-1, -1);
-        g->setColor(Color(green).setA(galpha));
-
-        g->drawImage(osu->getSkin()->i_seek_triangle);
+        drawWithShadow(green, drawTriangle);
     }
     g->popTransform();
 
@@ -2072,13 +1946,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
                                         currentTimeLeftRightTextOffset) +
                          1,
                      triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() - currentTimeTopTextOffset + 1);
-        g->setColor(rgba(0x000000, galpha));
-
-        g->drawString(timeFont, currentTimeText);
-        g->translate(-1, -1);
-        g->setColor(Color(green).setA(galpha));
-
-        g->drawString(timeFont, currentTimeText);
+        drawWithShadow(green, [&] { g->drawString(timeFont, currentTimeText); });
     }
     g->popTransform();
 
@@ -2089,13 +1957,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
     {
         g->translate((i32)(startAndEndTimeTextOffset + 1),
                      (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight() + 1));
-        g->setColor(rgba(0x000000, galpha));
-
-        g->drawString(timeFont, startTimeText);
-        g->translate(-1, -1);
-        g->setColor(Color(greyDark).setA(galpha));
-
-        g->drawString(timeFont, startTimeText);
+        drawWithShadow(greyDark, [&] { g->drawString(timeFont, startTimeText); });
     }
     g->popTransform();
 
@@ -2106,13 +1968,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
         g->translate(
             (i32)(osu->getVirtScreenWidth() - timeFont->getStringWidth(endTimeText) - startAndEndTimeTextOffset + 1),
             (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight() + 1));
-        g->setColor(rgba(0x000000, galpha));
-
-        g->drawString(timeFont, endTimeText);
-        g->translate(-1, -1);
-        g->setColor(Color(greyDark).setA(galpha));
-
-        g->drawString(timeFont, endTimeText);
+        drawWithShadow(greyDark, [&] { g->drawString(timeFont, endTimeText); });
     }
     g->popTransform();
 
@@ -2124,13 +1980,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
         {
             g->rotate(180);
             g->translate(triangleTip.x + 1, triangleTip.y + osu->getSkin()->i_seek_triangle.getHeight() / 2.0f + 1);
-            g->setColor(rgba(0x000000, galpha));
-
-            g->drawImage(osu->getSkin()->i_seek_triangle);
-            g->translate(-1, -1);
-            g->setColor(Color(grey).setA(galpha));
-
-            g->drawImage(osu->getSkin()->i_seek_triangle);
+            drawWithShadow(grey, drawTriangle);
         }
         g->popTransform();
 
@@ -2149,13 +1999,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
                                currentTimeTopTextOffset *
                                    Mc::max(1.0f, HUD::getCursorScaleFactor() * cv::cursor_scale.getFloat()) *
                                    cv::hud_scrubbing_timeline_hover_tooltip_offset_multiplier.getFloat()));
-            g->setColor(rgba(0x000000, galpha));
-
-            g->drawString(timeFont, endTimeText);
-            g->translate(-1, -1);
-            g->setColor(Color(grey).setA(galpha));
-
-            g->drawString(timeFont, endTimeText);
+            drawWithShadow(grey, [&] { g->drawString(timeFont, endTimeText); });
         }
         g->popTransform();
     }
@@ -2176,13 +2020,7 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
                   currentTimeTopTextOffset * Mc::max(1.0f, HUD::getCursorScaleFactor() * cv::cursor_scale.getFloat()) *
                       cv::hud_scrubbing_timeline_hover_tooltip_offset_multiplier.getFloat() * 2.0f -
                   1));
-        g->setColor(rgba(0x000000, galpha));
-
-        g->drawString(timeFont, hoverTimeText);
-        g->translate(-1, -1);
-        g->setColor(rgba(0x666666, galpha));
-
-        g->drawString(timeFont, hoverTimeText);
+        drawWithShadow(rgb(0x666666), [&] { g->drawString(timeFont, hoverTimeText); });
     }
     g->popTransform();
 }
@@ -2556,11 +2394,7 @@ void HUD::animateInputOverlay(GameplayKeys key_flag, bool down, std::optional<i3
 }
 
 void HUD::addCursorRipple(vec2 pos) {
-    CursorRippleElement ripple;
-    ripple.pos = pos;
-    ripple.time = engine->getTime() + cv::cursor_ripple_duration.getFloat();
-
-    this->cursorRipples.push_back(ripple);
+    this->cursorRipples.push_back({.pos = pos, .time = (f32)(engine->getTime() + cv::cursor_ripple_duration.getFloat())});
 }
 
 void HUD::animateCursorExpand() {

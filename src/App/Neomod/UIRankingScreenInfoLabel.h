@@ -16,14 +16,9 @@ class UIRankingScreenInfoLabel final : public CBaseUIElement {
 
     void setFromBeatmap(const DatabaseBeatmap *map);
 
-    void setArtist(std::string_view artist);
-    void setTitle(std::string_view title);
-    void setDiff(std::string_view diff);
-    void setMapper(std::string_view mapper);
     void setPlayer(std::string_view player);
     void setDate(std::string_view date);
 
-    [[nodiscard]] f32 getMinimumWidth() const;
     [[nodiscard]] f32 getMinimumHeight() const;
 
    private:
@@ -31,13 +26,13 @@ class UIRankingScreenInfoLabel final : public CBaseUIElement {
 
     McFont *font;
 
-    int iMargin;
-    f32 fSubTitleScale;
+    int iMargin{10};
+    f32 fSubTitleScale{0.6f * 1.3f};
 
-    std::string sArtist;
-    std::string sTitle;
-    std::string sDiff;
-    std::string sMapper;
-    std::string sPlayer;
-    std::string sDate;
+    std::string sArtist{"Artist"};
+    std::string sTitle{"Title"};
+    std::string sDiff{"Difficulty"};
+    std::string sMapper{"Mapper"};
+    std::string sPlayer{"Guest"};
+    std::string sDate{"?"};
 };

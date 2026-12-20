@@ -34,7 +34,6 @@ class RankingScreen final : public ScreenBackable {
 
     // just_played: the score is from a play of the player that just ended, so it can be retried
     void setScore(const FinishedScore &score, bool just_played = false);
-    const FinishedScore &getScore();
 
     // shows the online ranking of the score, if it is the one on screen
     void onScoreSubmitted(const FinishedScore &score, const BANCHO::Net::SubmissionResult &result);

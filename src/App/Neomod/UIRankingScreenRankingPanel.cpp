@@ -12,17 +12,6 @@
 UIRankingScreenRankingPanel::UIRankingScreenRankingPanel() : CBaseUIImage("", 0, 0, 0, 0, "") {
     this->setImage(osu->getSkin()->i_ranking_panel);
     this->setDrawFrame(true);
-
-    this->iScore = 0;
-    this->iNum300s = 0;
-    this->iNum300gs = 0;
-    this->iNum100s = 0;
-    this->iNum100ks = 0;
-    this->iNum50s = 0;
-    this->iNumMisses = 0;
-    this->iCombo = 0;
-    this->fAccuracy = 0.0f;
-    this->bPerfect = false;
 }
 
 void UIRankingScreenRankingPanel::draw() {
@@ -58,12 +47,12 @@ void UIRankingScreenRankingPanel::draw() {
     const vec2 hitGridOffsetX = vec2(200, 0);
     const vec2 hitGridOffsetY = vec2(0, 60);
 
-    this->drawHitImage(skin->i_hit300, scale, hitImageStartPos);
-    this->drawHitImage(skin->i_hit100, scale, hitImageStartPos + hitGridOffsetY);
-    this->drawHitImage(skin->i_hit50, scale, hitImageStartPos + hitGridOffsetY * 2.f);
-    this->drawHitImage(skin->i_hit300g, scale, hitImageStartPos + hitGridOffsetX);
-    this->drawHitImage(skin->i_hit100k, scale, hitImageStartPos + hitGridOffsetX + hitGridOffsetY);
-    this->drawHitImage(skin->i_hit0, scale, hitImageStartPos + hitGridOffsetX + hitGridOffsetY * 2.f);
+    this->drawHitImage(skin->i_hit300, hitImageStartPos);
+    this->drawHitImage(skin->i_hit100, hitImageStartPos + hitGridOffsetY);
+    this->drawHitImage(skin->i_hit50, hitImageStartPos + hitGridOffsetY * 2.f);
+    this->drawHitImage(skin->i_hit300g, hitImageStartPos + hitGridOffsetX);
+    this->drawHitImage(skin->i_hit100k, hitImageStartPos + hitGridOffsetX + hitGridOffsetY);
+    this->drawHitImage(skin->i_hit0, hitImageStartPos + hitGridOffsetX + hitGridOffsetY * 2.f);
 
     // draw numHits
     const vec2 numHitStartPos = hitImageStartPos + vec2(40, skin->version > 1.0f ? -16 : -25);
@@ -142,7 +131,7 @@ void UIRankingScreenRankingPanel::draw() {
     }
 }
 
-void UIRankingScreenRankingPanel::drawHitImage(const SkinImage &img, float /*scale*/, vec2 pos) const {
+void UIRankingScreenRankingPanel::drawHitImage(const SkinImage &img, vec2 pos) const {
     const float uiScale = /*cv::ui_scale.getFloat()*/ 1.0f;  // NOTE: commented for now, doesn't really work due to
                                                              // legacy layout expectations
 
@@ -165,19 +154,6 @@ void UIRankingScreenRankingPanel::drawNumHits(int numHits, float scale, vec2 pos
         HUD::drawComboSimple(numHits, scale);
     }
     g->popTransform();
-}
-
-void UIRankingScreenRankingPanel::setScore(LiveScore *score) {
-    this->iScore = score->getScore();
-    this->iNum300s = score->getNum300s();
-    this->iNum300gs = score->getNum300gs();
-    this->iNum100s = score->getNum100s();
-    this->iNum100ks = score->getNum100ks();
-    this->iNum50s = score->getNum50s();
-    this->iNumMisses = score->getNumMisses();
-    this->iCombo = score->getComboMax();
-    this->fAccuracy = score->getAccuracy();
-    this->bPerfect = (score->getComboFull() > 0 && this->iCombo >= score->getComboFull());
 }
 
 void UIRankingScreenRankingPanel::setScore(const FinishedScore &score) {

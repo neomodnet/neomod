@@ -5,7 +5,6 @@
 
 #include "StaticPImpl.h"
 
-class UIContextMenu;
 struct OptionsOverlayImpl;
 
 class OptionsOverlay final : public ScreenBackable {
@@ -27,8 +26,6 @@ class OptionsOverlay final : public ScreenBackable {
     CBaseUIContainer *setVisible(bool visible) override;
 
     void save();
-
-    void openAndScrollToSkinSection();
 
     bool isMouseInside() override;
     bool isBusy() override;
@@ -55,9 +52,6 @@ class OptionsOverlay final : public ScreenBackable {
 
     // used by WindowsMain for osk handling (this needs to be moved...)
     void updateSkinNameLabel();
-
-    // used by VolumeOverlay
-    UIContextMenu *getContextMenu();
 
    private:
     void updateLayout() override;

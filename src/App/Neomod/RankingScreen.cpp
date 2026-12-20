@@ -61,9 +61,7 @@ constexpr vec2 RANKING_PANEL_STATS_SIZE{622, 505};
 
 class RankingScreenIndexLabel final : public CBaseUILabel {
    public:
-    RankingScreenIndexLabel() : CBaseUILabel(-1, 0, 0, 0, "", _("You achieved the #1 score on local rankings!")) {
-        this->bVisible2 = false;
-    }
+    RankingScreenIndexLabel() : CBaseUILabel(-1, 0, 0, 0, "", _("You achieved the #1 score on local rankings!")) {}
 
     void draw() override {
         if(!this->bVisible || !this->bVisible2) return;
@@ -94,15 +92,13 @@ class RankingScreenIndexLabel final : public CBaseUILabel {
 
     void setVisible2(bool visible2) { this->bVisible2 = visible2; }
 
-    [[nodiscard]] inline bool isVisible2() const { return this->bVisible2; }
-
    private:
-    bool bVisible2;
+    bool bVisible2{false};
 };
 
 class RankingScreenBottomElement final : public CBaseUILabel {
    public:
-    RankingScreenBottomElement() : CBaseUILabel(-1, 0, 0, 0, "", "") { this->bVisible2 = false; }
+    RankingScreenBottomElement() : CBaseUILabel(-1, 0, 0, 0, "", "") {}
 
     void draw() override {
         if(!this->bVisible || !this->bVisible2) return;
@@ -115,10 +111,8 @@ class RankingScreenBottomElement final : public CBaseUILabel {
 
     void setVisible2(bool visible2) { this->bVisible2 = visible2; }
 
-    [[nodiscard]] inline bool isVisible2() const { return this->bVisible2; }
-
    private:
-    bool bVisible2;
+    bool bVisible2{false};
 };
 
 // the online ranking below the score: a status line, the stat changes, and the map rating
@@ -250,12 +244,6 @@ struct RankingScreen::RankingScreenImpl {
 
         parent->setGrade(ScoreGrade::D);
         parent->setIndex(0);  // TEMP
-
-        this->fUnstableRate = 0.0f;
-        this->fHitErrorAvgMin = 0.0f;
-        this->fHitErrorAvgMax = 0.0f;
-
-        this->bIsUnranked = false;
     }
     CBaseUIScrollView *rankings;
 
@@ -282,9 +270,9 @@ struct RankingScreen::RankingScreenImpl {
     Sync::stop_source ratingCancel;
 
     ScoreGrade grade{ScoreGrade::D};  // TEMP
-    float fUnstableRate;
-    float fHitErrorAvgMin;
-    float fHitErrorAvgMax;
+    float fUnstableRate{0.0f};
+    float fHitErrorAvgMin{0.0f};
+    float fHitErrorAvgMax{0.0f};
 
     std::string sMods;
     std::vector<SkinImage Skin::*> modImages;
@@ -292,7 +280,6 @@ struct RankingScreen::RankingScreenImpl {
 
     // custom
     FinishedScore storedScore;
-    bool bIsUnranked;
     bool songInfoPending{false};  // the score's map wasn't in the database yet (a play's changed file)
 };
 
@@ -531,7 +518,6 @@ void RankingScreen::setScore(const FinishedScore &newscore, bool just_played) {
     }
 
     m_impl->watch_btn->bVisible2 = !BanchoState::is_in_a_multi_room();
-    m_impl->bIsUnranked = false;
 
     struct tm tm;
     std::time_t timestamp = sc.unix_timestamp;
@@ -688,8 +674,6 @@ void RankingScreen::setOnlinePanelText() {
     m_impl->dislike_btn->setVisible(m_impl->rating == Rating::CAN_RATE);
 }
 
-const FinishedScore &RankingScreen::getScore() { return m_impl->storedScore; }
-
 void RankingScreen::updateLayout() {
     ScreenBackable::updateLayout();
 
@@ -784,10 +768,7 @@ void RankingScreen::setGrade(ScoreGrade grade) {
     const vec2 hardcodedOsuRankingGradeImageSize = vec2(369, 422) * gradeImage.scale();
     m_impl->rankingGrade->setImage(gradeImage);
 
-    const float uiScale = /*Osu::getRawUIScale()*/ 1.0f;  // NOTE: no uiScale for rankingPanel and rankingGrade,
-                                                          // doesn't really work due to legacy layout expectations
-
-    const float rankingGradeImageScale = Osu::getRectScale(hardcodedOsuRankingGradeImageSize, 230.0f) * uiScale;
+    const float rankingGradeImageScale = Osu::getRectScale(hardcodedOsuRankingGradeImageSize, 230.0f);
     m_impl->rankingGrade->setScale(rankingGradeImageScale, rankingGradeImageScale);
     m_impl->rankingGrade->setSize(m_impl->rankingGrade->getImage()->getWidth() * m_impl->rankingGrade->getScale().x,
                                   m_impl->rankingGrade->getImage()->getHeight() * m_impl->rankingGrade->getScale().y);
@@ -799,16 +780,10 @@ void RankingScreen::setGrade(ScoreGrade grade) {
 }
 
 void RankingScreen::setIndex(int index) {
-    if(!cv::scores_enabled.getBool()) index = -1;
-
-    if(index > -1) {
-        m_impl->rankingIndex->setText(tformat("You achieved the #{} score on local rankings!", (index + 1)));
-        m_impl->rankingIndex->setVisible2(true);
-        m_impl->rankingBottom->setVisible2(true);
-    } else {
-        m_impl->rankingIndex->setVisible2(false);
-        m_impl->rankingBottom->setVisible2(false);
-    }
+    const bool visible = cv::scores_enabled.getBool() && index > -1;
+    if(visible) m_impl->rankingIndex->setText(tformat("You achieved the #{} score on local rankings!", (index + 1)));
+    m_impl->rankingIndex->setVisible2(visible);
+    m_impl->rankingBottom->setVisible2(visible);
 }
 
 std::string RankingScreen::getPPString() const {

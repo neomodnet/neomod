@@ -20,7 +20,6 @@ class CBaseUICheckbox;
 
 class UIModSelectorModButton;
 class UIButton;
-class UICheckbox;
 
 class ConVar;
 
@@ -94,9 +93,8 @@ class ModSelector final : public UIScreen {
     void onOverrideSliderLockChange(CBaseUICheckbox *checkbox);
     std::string getOverrideSliderLabelText(const OVERRIDE_SLIDER &s, bool active) const;
 
-    CBaseUILabel *addExperimentalLabel(const std::string &text);
-    UICheckbox *addExperimentalCheckbox(const std::string &text, const std::string &tooltipText,
-                                        ConVar *cvar = nullptr);
+    void addExperimentalLabel(const std::string &text);
+    void addExperimentalCheckbox(const std::string &text, const std::string &tooltipText, ConVar *cvar = nullptr);
     void onCheckboxChange(CBaseUICheckbox *checkbox);
 
     UIButton *addActionButton(const std::string &text);
@@ -125,20 +123,14 @@ class ModSelector final : public UIScreen {
 
     std::array<UIModSelectorModButton *, GRID_WIDTH * GRID_HEIGHT> modButtons{};
 
-#define MKMODBTN(name, x, y)                          \
-    UIModSelectorModButton *modButton##name{nullptr}; \
-                                                      \
-   public:                                            \
-    static inline ivec2 name##_POS{x, y};             \
-                                                      \
-   private:
+   public:
     // clang-format off
-    MKMODBTN(EZ,0,0); MKMODBTN(NF,  1,0);MKMODBTN(HT,2,0);
-    MKMODBTN(HR,0,1); MKMODBTN(SDPF,1,1);MKMODBTN(DT,2,1);MKMODBTN(HD,  3,1);MKMODBTN(FL, 4,1);
-    MKMODBTN(RX,0,2); MKMODBTN(AP,  1,2);MKMODBTN(SO,2,2);MKMODBTN(AUTO,3,2);MKMODBTN(SV2,4,2);
+    static inline ivec2 EZ_POS{0,0}, NF_POS{1,0}, HT_POS{2,0};
+    static inline ivec2 HR_POS{0,1}, SDPF_POS{1,1}, DT_POS{2,1}, HD_POS{3,1}, FL_POS{4,1};
+    static inline ivec2 RX_POS{0,2}, AP_POS{1,2}, SO_POS{2,2}, AUTO_POS{3,2}, SV2_POS{4,2};
     // clang-format on
-#undef MKMODBTN
 
+   private:
     // experimental mods
     std::vector<EXPERIMENTAL_MOD> experimentalMods;
 
@@ -167,6 +159,4 @@ class ModSelector final : public UIScreen {
     CBaseUISlider *ODSlider;
     CBaseUISlider *HPSlider;
     CBaseUISlider *speedSlider{nullptr};
-    CBaseUICheckbox *ARLock;
-    CBaseUICheckbox *ODLock;
 };

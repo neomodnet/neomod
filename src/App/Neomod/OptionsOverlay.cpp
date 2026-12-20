@@ -73,18 +73,14 @@
 #include "Algorithms.h"
 
 #include <atomic>
-#include <utility>
-
-#include <atomic>
+#include <initializer_list>
 #include <utility>
 
 namespace {
 using namespace neomod;
 
 class SliderPreviewElement;
-class SkinPreviewElement;
 class CategoryButton;
-class KeyBindButton;
 class ResetButton;
 
 enum class ElementType : int8_t {
@@ -130,7 +126,6 @@ struct OptionsOverlayImpl final {
 
     void save();
 
-    void openAndScrollToSkinSection();
     bool isMouseInside();
     bool isBusy();
 
@@ -142,7 +137,6 @@ struct OptionsOverlayImpl final {
     void setServer(std::string_view server);
     void update_login_button(bool loggedIn = false);
     void updateSkinNameLabel();
-    UIContextMenu *getContextMenu();
 
     void updateLayout();
     void onBack();
@@ -153,8 +147,8 @@ struct OptionsOverlayImpl final {
     void setVisibleInt(bool visible, bool fromOnBack = false);
     void scheduleSearchUpdate();
 
-    void updateFposuDPI();
-    void updateFposuCMper360();
+    // commas in the text count as decimal points
+    void applyFposuTextbox(CBaseUITextbox *textbox, ConVar *cvar);
     void updateNotelockSelectLabel();
 
     // options
@@ -208,13 +202,14 @@ struct OptionsOverlayImpl final {
     void onChoiceSelected(std::string_view name, int id);
     void updateChoiceLabel(OptionsElement *element);
     [[nodiscard]] bool isAnyStatisticDrawn() const;
+    // writes value to the slider convar and shows labelText(convar) next to the slider
+    template <typename LabelText>
+    void setSliderValue(CBaseUISlider *slider, float value, LabelText &&labelText);
+    // shows text next to the slider and returns its reset button
+    ResetButton *setSliderLabel(CBaseUISlider *slider, const std::string &text);
     void onSliderChange(CBaseUISlider *slider);
-    void onSliderChangeOneDecimalPlace(CBaseUISlider *slider);
-    void onSliderChangeTwoDecimalPlaces(CBaseUISlider *slider);
-    void onSliderChangeOneDecimalPlaceMeters(CBaseUISlider *slider);
     void onSliderChangeInt(CBaseUISlider *slider);
     void onSliderChangeIntMS(CBaseUISlider *slider);
-    void onSliderChangeFloatMS(CBaseUISlider *slider);
     void onSliderChangePercent(CBaseUISlider *slider);
     void onFPSSliderChange(CBaseUISlider *slider);
 
@@ -252,18 +247,19 @@ struct OptionsOverlayImpl final {
     CategoryButton *addCategory(CBaseUIElement *section, char32_t icon);
 
     // elements
+    // registers the widgets of one row, in layout order
+    OptionsElement *addElement(ElementType type, std::initializer_list<CBaseUIElement *> widgets,
+                               ConVar *cvar = nullptr, bool withResetButton = false);
+    UIButton *newButton(const std::string &text);
     void addSpacer();
     CBaseUILabel *addSection(const std::string &text);
     CBaseUILabel *addSubSection(const std::string &text, const std::string &searchTags = {});
     CBaseUILabel *addLabel(const std::string &text);
-    UIButton *addButton(const std::string &text, ConVar *cvar = nullptr);
+    UIButton *addButton(const std::string &text);
     OptionsElement *addButton(const std::string &text, const std::string &labelText, bool withResetButton = false,
                               ConVar *cvar = nullptr);
     OptionsElement *addButtonButton(const std::string &text1, const std::string &text2, ConVar *cvar = nullptr);
-    OptionsElement *addButtonButtonLabel(const std::string &text1, const std::string &text2,
-                                         const std::string &labelText, bool withResetButton = false,
-                                         ConVar *cvar = nullptr);
-    KeyBindButton *addKeyBindButton(const std::string &text, OsuKeyBinds::Bind *bind);
+    UIButton *addKeyBindButton(const std::string &text, OsuKeyBinds::Bind *bind);
     CBaseUICheckbox *addCheckbox(const std::string &text, ConVar *cvar);
     CBaseUICheckbox *addCheckbox(const std::string &text, const std::string &tooltipText = {}, ConVar *cvar = nullptr);
     // a row for related checkboxes: its button opens them in a menu, its label lists the checked ones
@@ -278,9 +274,6 @@ struct OptionsOverlayImpl final {
     CBaseUITextbox *addTextbox(const std::string &text, ConVar *cvar = nullptr);
     template <typename Textbox = CBaseUITextbox>
     Textbox *addTextbox(const std::string &text, const std::string &labelText, ConVar *cvar = nullptr);
-
-    SkinPreviewElement *addSkinPreview();
-    SliderPreviewElement *addSliderPreview();
 
     // vars
     CBaseUIScrollView *categories{nullptr};
@@ -297,23 +290,8 @@ struct OptionsOverlayImpl final {
     CBaseUICheckbox *fullscreenCheckbox{nullptr};
     CBaseUISlider *backgroundDimSlider{nullptr};
     CBaseUISlider *backgroundBrightnessSlider{nullptr};
-    CBaseUISlider *hudSizeSlider{nullptr};
-    CBaseUISlider *hudComboScaleSlider{nullptr};
-    CBaseUISlider *hudScoreScaleSlider{nullptr};
-    CBaseUISlider *hudAccuracyScaleSlider{nullptr};
-    CBaseUISlider *hudHiterrorbarScaleSlider{nullptr};
-    CBaseUISlider *hudHiterrorbarURScaleSlider{nullptr};
-    CBaseUISlider *hudProgressbarScaleSlider{nullptr};
-    CBaseUISlider *hudScoreBarScaleSlider{nullptr};
-    CBaseUISlider *hudScoreBoardScaleSlider{nullptr};
-    CBaseUISlider *hudInputoverlayScaleSlider{nullptr};
-    CBaseUISlider *hudInputoverlayTrailSpeedSlider{nullptr};
-    CBaseUISlider *hudInputoverlayTrailFadeSlider{nullptr};
-    CBaseUISlider *hudInputoverlayTrailOpacitySlider{nullptr};
     CBaseUISlider *playfieldBorderSizeSlider{nullptr};
-    CBaseUISlider *statisticsOverlayScaleSlider{nullptr};
-    CBaseUISlider *statisticsOverlayXOffsetSlider{nullptr};
-    CBaseUISlider *statisticsOverlayYOffsetSlider{nullptr};
+    std::vector<CBaseUISlider *> hudPreviewSliders;  // the HUD preview is drawn while one of these is dragged
     CBaseUISlider *cursorSizeSlider{nullptr};
     CBaseUILabel *skinLabel{nullptr};
     UIButton *skinSelectLocalButton{nullptr};
@@ -326,9 +304,6 @@ struct OptionsOverlayImpl final {
     CBaseUISlider *wasapiBufferSizeSlider{nullptr};
     CBaseUISlider *wasapiPeriodSizeSlider{nullptr};
     CBaseUISlider *asioBufferSizeSlider{nullptr};
-    ResetButton *asioBufferSizeResetButton{nullptr};
-    ResetButton *wasapiBufferSizeResetButton{nullptr};
-    ResetButton *wasapiPeriodSizeResetButton{nullptr};
     CBaseUISlider *sliderQualitySlider{nullptr};
     CBaseUISlider *letterboxingOffsetXSlider{nullptr};
     CBaseUISlider *letterboxingOffsetYSlider{nullptr};
@@ -338,14 +313,12 @@ struct OptionsOverlayImpl final {
     CBaseUITextbox *cm360Textbox{nullptr};
     CBaseUIElement *skinSection{nullptr};
     CBaseUISlider *uiScaleSlider{nullptr};
-    ResetButton *uiScaleResetButton{nullptr};
     CBaseUIElement *notelockSelectButton{nullptr};
     CBaseUILabel *notelockSelectLabel{nullptr};
     ResetButton *notelockSelectResetButton{nullptr};
 
     CBaseUIElement *sectionGeneral{nullptr};
     UIDropdownTextbox *serverTextbox{nullptr};
-    CBaseUICheckbox *submitScoresCheckbox{nullptr};
     CBaseUITextbox *nameTextbox{nullptr};
     CBaseUITextbox *passwordTextbox{nullptr};
     UIButton *logInButton{nullptr};
@@ -397,7 +370,6 @@ CBaseUIElement *OptionsOverlay::getTextTarget(CBaseUIElement *focus) { return pI
 void OptionsOverlay::onResolutionChange(vec2 newResolution) { return pImpl->onResolutionChange(newResolution); }
 CBaseUIContainer *OptionsOverlay::setVisible(bool visible) { return pImpl->setVisible(visible); }
 void OptionsOverlay::save() { return pImpl->save(); }
-void OptionsOverlay::openAndScrollToSkinSection() { return pImpl->openAndScrollToSkinSection(); }
 bool OptionsOverlay::isMouseInside() { return pImpl->isMouseInside(); }
 bool OptionsOverlay::isBusy() { return pImpl->isBusy(); }
 void OptionsOverlay::scheduleLayoutUpdate() { return pImpl->scheduleLayoutUpdate(); }
@@ -410,7 +382,6 @@ void OptionsOverlay::askForLoginDetails() { return pImpl->askForLoginDetails(); 
 void OptionsOverlay::setServer(std::string_view server) { return pImpl->setServer(server); }
 void OptionsOverlay::update_login_button(bool loggedIn) { return pImpl->update_login_button(loggedIn); }
 void OptionsOverlay::updateSkinNameLabel() { return pImpl->updateSkinNameLabel(); }
-UIContextMenu *OptionsOverlay::getContextMenu() { return pImpl->getContextMenu(); }
 void OptionsOverlay::updateLayout() { return pImpl->updateLayout(); }
 void OptionsOverlay::onBack() { return pImpl->onBack(); }
 
@@ -427,15 +398,8 @@ struct RenderCondition {
     RenderCondition(r rc) : rc(rc) {}
     RenderCondition(RenderConditionFunc shouldrender) : shouldrender(std::move(shouldrender)) {}
 
-    ~RenderCondition() = default;
-    RenderCondition &operator=(const RenderCondition &) = default;
-    RenderCondition &operator=(RenderCondition &&) = default;
-    RenderCondition(const RenderCondition &) = default;
-    RenderCondition(RenderCondition &&) = default;
-
     auto operator()() { return this->shouldrender != nullptr ? this->shouldrender() : true; }
 
-    bool operator==(const RenderCondition &other) const { return this->rc != NONE && this->rc == other.rc; };
     bool operator==(r cond) const { return this->rc != NONE && this->rc == cond; };
 };
 
@@ -534,10 +498,7 @@ bool ResetButton::isAvailable() {
 
 class SkinPreviewElement final : public CBaseUIElement {
    public:
-    SkinPreviewElement(float xPos, float yPos, float xSize, float ySize, std::string name)
-        : CBaseUIElement(xPos, yPos, xSize, ySize, std::move(name)) {
-        this->iMode = 0;
-    }
+    using CBaseUIElement::CBaseUIElement;
 
     void draw() override {
         if(!this->bVisible) return;
@@ -609,13 +570,12 @@ class SkinPreviewElement final : public CBaseUIElement {
     }
 
    private:
-    int iMode;
+    int iMode{0};
 };
 
 class SliderPreviewElement final : public CBaseUIElement {
    public:
-    SliderPreviewElement(float xPos, float yPos, float xSize, float ySize, std::string name)
-        : CBaseUIElement(xPos, yPos, xSize, ySize, std::move(name)) {}
+    using CBaseUIElement::CBaseUIElement;
 
     void draw() override {
         if(!this->bVisible) return;
@@ -728,9 +688,6 @@ class OptionsMenuKeyBindLabel final : public CBaseUILabel {
         this->bind = bind;
         this->scanCode = -1;
         this->bindButton = bindButton;
-
-        this->textColorBound = rgb(0xffd700);
-        this->textColorUnbound = rgb(0xbb0000);
     }
 
     void tick() override {
@@ -756,14 +713,11 @@ class OptionsMenuKeyBindLabel final : public CBaseUILabel {
             }
         }
 
-        this->setTextColor(isUnbound ? this->textColorUnbound : this->textColorBound);
+        this->setTextColor(isUnbound ? rgb(0xbb0000) : rgb(0xffd700));
 
         // update text
         this->setText(labelText);
     }
-
-    void setTextColorBound(Color textColorBound) { this->textColorBound = textColorBound; }
-    void setTextColorUnbound(Color textColorUnbound) { this->textColorUnbound = textColorUnbound; }
 
    protected:
     void onMouseUpInside(MouseButtonFlags buttons) override {
@@ -774,27 +728,7 @@ class OptionsMenuKeyBindLabel final : public CBaseUILabel {
    private:
     OsuKeyBinds::Bind *bind;
     CBaseUIButton *bindButton;
-
-    Color textColorBound;
-    Color textColorUnbound;
     SCANCODE scanCode;
-};
-
-class KeyBindButton final : public UIButton {
-   public:
-    KeyBindButton(float xPos, float yPos, float xSize, float ySize, std::string name, std::string text)
-        : UIButton(xPos, yPos, xSize, ySize, std::move(name), std::move(text)) {
-        this->bDisallowLeftMouseClickBinding = false;
-    }
-
-    void setDisallowLeftMouseClickBinding(bool disallowLeftMouseClickBinding) {
-        this->bDisallowLeftMouseClickBinding = disallowLeftMouseClickBinding;
-    }
-
-    [[nodiscard]] inline bool isLeftMouseClickBindingAllowed() const { return !this->bDisallowLeftMouseClickBinding; }
-
-   private:
-    bool bDisallowLeftMouseClickBinding;
 };
 
 class CategoryButton final : public CBaseUIButton {
@@ -926,7 +860,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
 
     // Only renders if server submission policy is unknown
     {
-        this->submitScoresCheckbox = this->addCheckbox(_("Submit scores"), &cv::submit_scores);
+        this->addCheckbox(_("Submit scores"), &cv::submit_scores);
         this->elemContainers.back()->render_condition = RenderCondition::SCORE_SUBMISSION_POLICY;
     }
 
@@ -1239,19 +1173,22 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         this->outputDeviceLabel = (CBaseUILabel *)outputDeviceSelect->baseElems[1].get();
 
         {
-            OptionsElement *soloudBackendSelect =
-                this->addButtonButtonLabel(_("MiniAudio"), _("SDL"), _("Backend"), false, &cv::snd_soloud_backend);
-            const auto &MAButton = static_cast<UIButton *>(soloudBackendSelect->baseElems[0].get());
-            const auto &SDLButton = static_cast<UIButton *>(soloudBackendSelect->baseElems[1].get());
+            UIButton *MAButton = this->newButton(_("MiniAudio"));
+            UIButton *SDLButton = this->newButton(_("SDL"));
             static auto MAButton_static = MAButton;
             static auto SDLButton_static = SDLButton;
             MAButton_static = MAButton;  // always update
             SDLButton_static = SDLButton;
 
-            const auto &backendLabel = static_cast<UILabel *>(soloudBackendSelect->baseElems[2].get());
+            const std::string backendText = _("Backend");
+            auto *backendLabel = new UILabel(0, 0, this->options->getSize().x, 50, backendText, backendText);
+            backendLabel->setDrawFrame(false);
+            backendLabel->setDrawBackground(false);
             backendLabel->setVisible(true);
             backendLabel->setTooltipText(
                 _("Pick the one you feel works best,\nthere should be very little difference."));
+            OptionsElement *soloudBackendSelect =
+                this->addElement(BTN, {MAButton, SDLButton, backendLabel}, &cv::snd_soloud_backend);
 
             soloudBackendSelect->render_condition = {[]() -> bool {
                 bool ret =
@@ -1442,7 +1379,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->skinSection = this->addSection(_("Skin"));
 
     this->addSubSection(_("Skin"));
-    this->addSkinPreview();
+    this->addElement(SKNPRVW, {new SkinPreviewElement(0, 0, 0, 200, "skincirclenumberhitresultpreview")});
     {
         if constexpr(Env::cfg(OS::WASM)) {
             this->addLabel(_("To import a skin, just drop the .osk file on this window!"))->setTextColor(rgb(0x666666));
@@ -1555,7 +1492,8 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addCheckbox(_("Automatic cursor size"), _("Cursor size will adjust based on the CS of the current beatmap."),
                       &cv::automatic_cursor_size);
     this->addSpacer();
-    this->sliderPreviewElement = this->addSliderPreview();
+    this->sliderPreviewElement = new SliderPreviewElement(0, 0, 0, 200, "skinsliderpreview");
+    this->addElement(SLDRPRVW, {this->sliderPreviewElement});
     this->addSlider(_("Slider border size"), 0.0f, 9.0f, &cv::slider_border_size_multiplier)->setKeyDelta(0.01f);
     this->addSlider(_("Slider opacity"), 0.0f, 1.0f, &cv::slider_alpha_multiplier, 200.0f);
     this->addSlider(_("Slider body opacity"), 0.0f, 1.0f, &cv::slider_body_alpha_multiplier, 200.0f, true);
@@ -1650,7 +1588,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->elemContainers.back()->searchTags = "right click tap mouse";
     this->addKeyBindButton(_("Disable mouse buttons"), &binds::DISABLE_MOUSE_BUTTONS);
     this->addKeyBindButton(_("Smoke"), &binds::SMOKE);
-    this->addKeyBindButton(_("Game pause"), &binds::GAME_PAUSE)->setDisallowLeftMouseClickBinding(true);
+    this->addKeyBindButton(_("Game pause"), &binds::GAME_PAUSE);
     this->addKeyBindButton(_("Skip"), &binds::SKIP_CUTSCENE);
     this->addKeyBindButton(_("Toggle scoreboard"), &binds::TOGGLE_SCOREBOARD);
     this->addKeyBindButton(_("Seek (hold and drag)"), &binds::SEEK_TIME);
@@ -1797,24 +1735,21 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         static const RenderCondition trailOptionsCondition{
             []() -> bool { return cv::draw_inputoverlay.getBool() && cv::draw_inputoverlay_trail.getBool(); }};
 
-        this->hudInputoverlayTrailOpacitySlider =
-            this->addSlider(_("Trail opacity:"), 0.01f, 1.0f, &cv::hud_inputoverlay_trail_alpha, 165.0f);
+        this->hudPreviewSliders.push_back(
+            this->addSlider(_("Trail opacity:"), 0.01f, 1.0f, &cv::hud_inputoverlay_trail_alpha, 165.0f)
+                ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this))
+                ->setKeyDelta(0.01f));
         this->elemContainers.back()->render_condition = trailOptionsCondition;
-        this->hudInputoverlayTrailOpacitySlider->setChangeCallback(
-            SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-        this->hudInputoverlayTrailOpacitySlider->setKeyDelta(0.01f);
-        this->hudInputoverlayTrailSpeedSlider =
-            this->addSlider(_("Trail speed:"), 20.0f, 500.0f, &cv::hud_inputoverlay_trail_speed, 165.0f);
+        this->hudPreviewSliders.push_back(
+            this->addSlider(_("Trail speed:"), 20.0f, 500.0f, &cv::hud_inputoverlay_trail_speed, 165.0f)
+                ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this))
+                ->setKeyDelta(1.0f));
         this->elemContainers.back()->render_condition = trailOptionsCondition;
-        this->hudInputoverlayTrailSpeedSlider->setChangeCallback(
-            SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
-        this->hudInputoverlayTrailSpeedSlider->setKeyDelta(1.0f);
-        this->hudInputoverlayTrailFadeSlider =
-            this->addSlider(_("Trail fade distance:"), 25.0f, 500.0f, &cv::hud_inputoverlay_trail_length, 165.0f);
+        this->hudPreviewSliders.push_back(
+            this->addSlider(_("Trail fade distance:"), 25.0f, 500.0f, &cv::hud_inputoverlay_trail_length, 165.0f)
+                ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this))
+                ->setKeyDelta(1.0f));
         this->elemContainers.back()->render_condition = trailOptionsCondition;
-        this->hudInputoverlayTrailFadeSlider->setChangeCallback(
-            SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
-        this->hudInputoverlayTrailFadeSlider->setKeyDelta(1.0f);
     }
     this->addSpacer();
 
@@ -1891,74 +1826,40 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
 
     // TRANSLATORS: Section of option sliders to set the scale of in-game UI elements
     this->addSubSection(_("Scaling"));
-    this->hudSizeSlider = this->addSlider(_("HUD:"), 0.01f, 3.0f, &cv::hud_scale, 165.0f);
-    this->hudSizeSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudSizeSlider->setKeyDelta(0.01f);
-    this->hudScoreScaleSlider = this->addSlider(_("Score:"), 0.01f, 3.0f, &cv::hud_score_scale, 165.0f);
-    this->hudScoreScaleSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudScoreScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = {[]() { return cv::draw_score.getBool(); }};
-    this->hudComboScaleSlider = this->addSlider(_("Combo:"), 0.01f, 3.0f, &cv::hud_combo_scale, 165.0f);
-    this->hudComboScaleSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudComboScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = {[]() { return cv::draw_combo.getBool(); }};
-    this->hudAccuracyScaleSlider = this->addSlider(_("Accuracy:"), 0.01f, 3.0f, &cv::hud_accuracy_scale, 165.0f);
-    this->hudAccuracyScaleSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudAccuracyScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = {[]() { return cv::draw_accuracy.getBool(); }};
-    this->hudHiterrorbarScaleSlider =
-        this->addSlider(_("Hit error bar:"), 0.01f, 3.0f, &cv::hud_hiterrorbar_scale, 165.0f);
-    this->hudHiterrorbarScaleSlider->setChangeCallback(
-        SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudHiterrorbarScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = {[]() { return cv::draw_hiterrorbar.getBool(); }};
-    this->hudHiterrorbarURScaleSlider =
-        this->addSlider(_("Hit error bar UR:"), 0.01f, 3.0f, &cv::hud_hiterrorbar_ur_scale, 165.0f);
-    this->hudHiterrorbarURScaleSlider->setChangeCallback(
-        SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudHiterrorbarURScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = {[]() { return cv::draw_hiterrorbar_ur.getBool(); }};
-    this->hudProgressbarScaleSlider = this->addSlider(_("Clock:"), 0.01f, 3.0f, &cv::hud_progressbar_scale, 165.0f);
-    this->hudProgressbarScaleSlider->setChangeCallback(
-        SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudProgressbarScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = {[]() { return cv::draw_progressbar.getBool(); }};
-    this->hudScoreBarScaleSlider = this->addSlider(_("Score bar:"), 0.01f, 3.0f, &cv::hud_scorebar_scale, 165.0f);
-    this->hudScoreBarScaleSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudScoreBarScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = {[]() { return cv::draw_scorebar.getBool(); }};
-    this->hudScoreBoardScaleSlider = this->addSlider(_("Scoreboard:"), 0.01f, 3.0f, &cv::hud_scoreboard_scale, 165.0f);
-    this->hudScoreBoardScaleSlider->setChangeCallback(
-        SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudScoreBoardScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = {
-        []() { return cv::draw_scoreboard.getBool() || cv::draw_scoreboard_mp.getBool(); }};
-    this->hudInputoverlayScaleSlider =
-        this->addSlider(_("Key overlay:"), 0.01f, 3.0f, &cv::hud_inputoverlay_scale, 165.0f);
-    this->hudInputoverlayScaleSlider->setChangeCallback(
-        SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->hudInputoverlayScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = {[]() { return cv::draw_inputoverlay.getBool(); }};
-    this->statisticsOverlayScaleSlider =
-        this->addSlider(_("Statistics:"), 0.01f, 3.0f, &cv::hud_statistics_scale, 165.0f);
-    this->statisticsOverlayScaleSlider->setChangeCallback(
-        SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this));
-    this->statisticsOverlayScaleSlider->setKeyDelta(0.01f);
-    this->elemContainers.back()->render_condition = statisticsCondition;
+    const auto addHudScaleSlider = [this](const std::string &text, ConVar *cvar, RenderCondition condition) {
+        this->hudPreviewSliders.push_back(
+            this->addSlider(text, 0.01f, 3.0f, cvar, 165.0f)
+                ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this))
+                ->setKeyDelta(0.01f));
+        this->elemContainers.back()->render_condition = std::move(condition);
+    };
+    addHudScaleSlider(_("HUD:"), &cv::hud_scale, {});
+    addHudScaleSlider(_("Score:"), &cv::hud_score_scale, {[]() { return cv::draw_score.getBool(); }});
+    addHudScaleSlider(_("Combo:"), &cv::hud_combo_scale, {[]() { return cv::draw_combo.getBool(); }});
+    addHudScaleSlider(_("Accuracy:"), &cv::hud_accuracy_scale, {[]() { return cv::draw_accuracy.getBool(); }});
+    addHudScaleSlider(_("Hit error bar:"), &cv::hud_hiterrorbar_scale,
+                      {[]() { return cv::draw_hiterrorbar.getBool(); }});
+    addHudScaleSlider(_("Hit error bar UR:"), &cv::hud_hiterrorbar_ur_scale,
+                      {[]() { return cv::draw_hiterrorbar_ur.getBool(); }});
+    addHudScaleSlider(_("Clock:"), &cv::hud_progressbar_scale, {[]() { return cv::draw_progressbar.getBool(); }});
+    addHudScaleSlider(_("Score bar:"), &cv::hud_scorebar_scale, {[]() { return cv::draw_scorebar.getBool(); }});
+    addHudScaleSlider(_("Scoreboard:"), &cv::hud_scoreboard_scale,
+                      {[]() { return cv::draw_scoreboard.getBool() || cv::draw_scoreboard_mp.getBool(); }});
+    addHudScaleSlider(_("Key overlay:"), &cv::hud_inputoverlay_scale,
+                      {[]() { return cv::draw_inputoverlay.getBool(); }});
+    addHudScaleSlider(_("Statistics:"), &cv::hud_statistics_scale, statisticsCondition);
     this->addSpacer();
     this->addSubSection(_("Statistics offset"));
     this->elemContainers.back()->render_condition = statisticsCondition;
-    this->statisticsOverlayXOffsetSlider =
-        this->addSlider(_("X offset:"), 0.0f, 2000.0f, &cv::hud_statistics_offset_x, 165.0f, true);
-    this->statisticsOverlayXOffsetSlider->setChangeCallback(
-        SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
-    this->statisticsOverlayXOffsetSlider->setKeyDelta(1.0f);
+    this->hudPreviewSliders.push_back(
+        this->addSlider(_("X offset:"), 0.0f, 2000.0f, &cv::hud_statistics_offset_x, 165.0f, true)
+            ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this))
+            ->setKeyDelta(1.0f));
     this->elemContainers.back()->render_condition = statisticsCondition;
-    this->statisticsOverlayYOffsetSlider =
-        this->addSlider(_("Y offset:"), 0.0f, 1000.0f, &cv::hud_statistics_offset_y, 165.0f, true);
-    this->statisticsOverlayYOffsetSlider->setChangeCallback(
-        SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this));
-    this->statisticsOverlayYOffsetSlider->setKeyDelta(1.0f);
+    this->hudPreviewSliders.push_back(
+        this->addSlider(_("Y offset:"), 0.0f, 1000.0f, &cv::hud_statistics_offset_y, 165.0f, true)
+            ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeInt>(this))
+            ->setKeyDelta(1.0f));
     this->elemContainers.back()->render_condition = statisticsCondition;
 
     this->addSubSection(_("Playfield"));
@@ -1999,11 +1900,11 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addCheckbox(_("Vertical FOV"), _("If enabled: Vertical FOV.\nIf disabled: Horizontal FOV (default)."),
                       &cv::fposu_vertical_fov);
     CBaseUISlider *fovSlider = this->addSlider(_("FOV:"), 10.0f, 160.0f, &cv::fposu_fov, -1.0f, true, true);
-    fovSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeTwoDecimalPlaces>(this));
+    fovSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChange>(this));
     fovSlider->setKeyDelta(0.01f);
     CBaseUISlider *zoomedFovSlider =
         this->addSlider(_("FOV (zoom):"), 10.0f, 160.0f, &cv::fposu_zoom_fov, -1.0f, true, true);
-    zoomedFovSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeTwoDecimalPlaces>(this));
+    zoomedFovSlider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChange>(this));
     zoomedFovSlider->setKeyDelta(0.01f);
     this->addCheckbox(_("Zoom key toggle"),
                       _("Enabled: Zoom key toggles zoom.\nDisabled: Zoom while zoom key is held."),
@@ -2213,14 +2114,7 @@ void OptionsOverlayImpl::draw() {
 
     parent->ScreenBackable::draw();
 
-    if(this->hudSizeSlider->isActive() || this->hudComboScaleSlider->isActive() ||
-       this->hudScoreScaleSlider->isActive() || this->hudAccuracyScaleSlider->isActive() ||
-       this->hudHiterrorbarScaleSlider->isActive() || this->hudHiterrorbarURScaleSlider->isActive() ||
-       this->hudProgressbarScaleSlider->isActive() || this->hudScoreBarScaleSlider->isActive() ||
-       this->hudScoreBoardScaleSlider->isActive() || this->hudInputoverlayScaleSlider->isActive() ||
-       this->hudInputoverlayTrailOpacitySlider->isActive() || this->hudInputoverlayTrailSpeedSlider->isActive() ||
-       this->hudInputoverlayTrailFadeSlider->isActive() || this->statisticsOverlayScaleSlider->isActive() ||
-       this->statisticsOverlayXOffsetSlider->isActive() || this->statisticsOverlayYOffsetSlider->isActive()) {
+    if(Mc::ranges::any_of(this->hudPreviewSliders, [](CBaseUISlider *slider) { return slider->isActive(); })) {
         if(!isPlayingBeatmap) ui->getHUD()->drawDummy();
     } else if(this->playfieldBorderSizeSlider->isActive()) {
         ui->getHUD()->drawPlayfieldBorder(GameRules::getPlayfieldCenter(), GameRules::getPlayfieldSize(), 100);
@@ -2368,7 +2262,7 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
             const float newUIScale = Osu::getUIScale();
 
             // and update reset buttons as usual
-            this->onResetUpdate(this->uiScaleResetButton);
+            this->onResetUpdate(this->uiToOptElemMap[this->uiScaleSlider]->resetButton.get());
 
             // additionally compensate scroll pos (but delay 1 frame)
             if(oldUIScale != newUIScale) this->bUIScaleScrollToSliderScheduled = true;
@@ -2383,7 +2277,7 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
             setFromWidget(&cv::asio_buffer_size, this->asioBufferSizeSlider->getFloat());
 
             // and update reset buttons as usual
-            this->onResetUpdate(this->asioBufferSizeResetButton);
+            this->onResetUpdate(this->uiToOptElemMap[this->asioBufferSizeSlider]->resetButton.get());
         }
     }
 
@@ -2395,7 +2289,7 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
                 setFromWidget(&cv::win_snd_wasapi_buffer_size, this->wasapiBufferSizeSlider->getFloat());
 
                 // and update reset buttons as usual
-                this->onResetUpdate(this->wasapiBufferSizeResetButton);
+                this->onResetUpdate(this->uiToOptElemMap[this->wasapiBufferSizeSlider]->resetButton.get());
             }
         }
 
@@ -2407,7 +2301,7 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
                 setFromWidget(&cv::win_snd_wasapi_period_size, this->wasapiPeriodSizeSlider->getFloat());
 
                 // and update reset buttons as usual
-                this->onResetUpdate(this->wasapiPeriodSizeResetButton);
+                this->onResetUpdate(this->uiToOptElemMap[this->wasapiPeriodSizeSlider]->resetButton.get());
             }
         }
     }
@@ -2433,8 +2327,8 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
         this->logInButton->click();
     }
 
-    if(this->dpiTextbox != nullptr && this->dpiTextbox->hitEnter()) this->updateFposuDPI();
-    if(this->cm360Textbox != nullptr && this->cm360Textbox->hitEnter()) this->updateFposuCMper360();
+    if(this->dpiTextbox->hitEnter()) this->applyFposuTextbox(this->dpiTextbox, &cv::fposu_mouse_dpi);
+    if(this->cm360Textbox->hitEnter()) this->applyFposuTextbox(this->cm360Textbox, &cv::fposu_mouse_cm_360);
 }
 
 void OptionsOverlayImpl::onKeyDown(KeyboardEvent &e) {
@@ -2731,6 +2625,19 @@ void OptionsOverlayImpl::updateLayout() {
     bool sectionTitleMatch = false;
     bool subSectionTitleMatch = false;
     const std::string search = SString::to_lower(this->search->getSearchString());
+    const auto matchesSearch = [&search](const OptionsElement &e) {
+        return SString::to_lower(e.searchTags).find(search) != std::string::npos ||
+               Mc::ranges::any_of(e.baseElems, [&search](const auto &widget) {
+                   return SString::to_lower(widget->getName()).find(search) != std::string::npos;
+               });
+    };
+    // whether an element after index i matches, up to the next one of the given type
+    const auto matchesUntil = [&](int i, ElementType stop) {
+        for(int s = i + 1; s < this->elemContainers.size() && this->elemContainers[s]->type != stop; s++) {
+            if(matchesSearch(*this->elemContainers[s])) return true;
+        }
+        return false;
+    };
     for(int i = 0; i < this->elemContainers.size(); i++) {
         if(!this->elemContainers[i]->render_condition()) continue;
         if(this->elemContainers[i]->render_condition == RenderCondition::ASIO_ENABLED && !soundEngine->isASIO())
@@ -2759,108 +2666,30 @@ void OptionsOverlayImpl::updateLayout() {
         // matcher is run through all remaining elements at every section + subsection
 
         if(!search.empty()) {
-            const std::string searchTags{SString::to_lower(this->elemContainers[i]->searchTags)};
-
             // if this is a section
             if(this->elemContainers[i]->type == SECT) {
-                bool sectionMatch = false;
-
                 const std::string sectionTitle{SString::to_lower(this->elemContainers[i]->baseElems[0]->getName())};
                 sectionTitleMatch = sectionTitle.find(search) != std::string::npos;
-
                 subSectionTitleMatch = false;
-                if(inSkipSection) inSkipSection = false;
 
-                for(int s = i + 1; s < this->elemContainers.size(); s++) {
-                    if(this->elemContainers[s]->type == SECT)  // stop at next section
-                        break;
-
-                    if(!this->elemContainers[s]->searchTags.empty()) {
-                        const std::string sTags{SString::to_lower(this->elemContainers[s]->searchTags)};
-                        if(sTags.find(search) != std::string::npos) {
-                            sectionMatch = true;
-                            break;
-                        }
-                    }
-
-                    for(const auto &element : this->elemContainers[s]->baseElems) {
-                        if(!element->getName().empty()) {
-                            const std::string tags{SString::to_lower(element->getName())};
-
-                            if(tags.find(search) != std::string::npos) {
-                                sectionMatch = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                inSkipSection = !sectionMatch;
+                inSkipSection = !matchesUntil(i, SECT);
                 if(!inSkipSection) inSkipSubSection = false;
             }
 
             // if this is a subsection
             if(this->elemContainers[i]->type == SUBSECT) {
-                bool subSectionMatch = false;
-
                 const std::string subSectionTitle{SString::to_lower(this->elemContainers[i]->baseElems[0]->getName())};
                 subSectionTitleMatch =
-                    subSectionTitle.find(search) != std::string::npos || searchTags.find(search) != std::string::npos;
+                    subSectionTitle.find(search) != std::string::npos ||
+                    SString::to_lower(this->elemContainers[i]->searchTags).find(search) != std::string::npos;
 
-                if(inSkipSubSection) inSkipSubSection = false;
-
-                for(int s = i + 1; s < this->elemContainers.size(); s++) {
-                    if(this->elemContainers[s]->type == SUBSECT)  // stop at next subsection
-                        break;
-
-                    if(!this->elemContainers[s]->searchTags.empty()) {
-                        const std::string sTags{SString::to_lower(this->elemContainers[s]->searchTags)};
-                        if(sTags.find(search) != std::string::npos) {
-                            subSectionMatch = true;
-                            break;
-                        }
-                    }
-
-                    for(const auto &element : this->elemContainers[s]->baseElems) {
-                        if(!element->getName().empty()) {
-                            const std::string tags{SString::to_lower(element->getName())};
-
-                            if(tags.find(search) != std::string::npos) {
-                                subSectionMatch = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                inSkipSubSection = !subSectionMatch;
+                inSkipSubSection = !matchesUntil(i, SUBSECT);
             }
 
-            bool inSkipContent = false;
-            if(!inSkipSection && !inSkipSubSection) {
-                bool contentMatch = false;
-
-                if(this->elemContainers[i]->type > SUBSECT) {
-                    for(const auto &element : this->elemContainers[i]->baseElems) {
-                        if(!element) continue;
-                        if(!element->getName().empty()) {
-                            const std::string tags{SString::to_lower(element->getName())};
-
-                            if(tags.find(search) != std::string::npos) {
-                                contentMatch = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    if(!contentMatch && !searchTags.empty() && searchTags.find(search) != std::string::npos) {
-                        contentMatch = true;
-                    }
-                    // if section or subsection titles match, then include all content of that (sub)section (even if
-                    // content doesn't match)
-                    inSkipContent = !contentMatch;
-                }
-            }
+            // if section or subsection titles match, then include all content of that (sub)section (even if content
+            // doesn't match)
+            const bool inSkipContent = !inSkipSection && !inSkipSubSection && this->elemContainers[i]->type > SUBSECT &&
+                                       !matchesSearch(*this->elemContainers[i]);
 
             if((inSkipSection || inSkipSubSection || inSkipContent) && !sectionTitleMatch && !subSectionTitleMatch)
                 continue;
@@ -3115,8 +2944,6 @@ void OptionsOverlayImpl::updateLayout() {
     this->updating_layout = false;
 }
 
-UIContextMenu *OptionsOverlayImpl::getContextMenu() { return this->contextMenu; }
-
 void OptionsOverlayImpl::onBack() {
     ui->getNotificationOverlay()->stopWaitingForKey();
     this->save();
@@ -3144,39 +2971,14 @@ void OptionsOverlayImpl::updateOsuFolderTextbox(std::string_view newFolder) {
     }
 }
 
-void OptionsOverlayImpl::updateFposuDPI() {
-    if(this->dpiTextbox == nullptr) return;
+void OptionsOverlayImpl::applyFposuTextbox(CBaseUITextbox *textbox, ConVar *cvar) {
+    textbox->stealFocus();
 
-    this->dpiTextbox->stealFocus();
-
-    const std::string_view text = this->dpiTextbox->getText();
-    std::string value;
-    for(int i = 0; i < text.length(); i++) {
-        if(text[i] == ',')
-            value.push_back('.');
-        else
-            value.push_back(text[i]);
-    }
+    std::string value{textbox->getText()};
+    Mc::replace(value.begin(), value.end(), ',', '.');
 
     // not a number (or not the player's to set right now): show what it still is instead
-    if(!setFromWidget(&cv::fposu_mouse_dpi, value)) this->dpiTextbox->setText(cv::fposu_mouse_dpi.getString());
-}
-
-void OptionsOverlayImpl::updateFposuCMper360() {
-    if(this->cm360Textbox == nullptr) return;
-
-    this->cm360Textbox->stealFocus();
-
-    const std::string_view text = this->cm360Textbox->getText();
-    std::string value;
-    for(int i = 0; i < text.length(); i++) {
-        if(text[i] == ',')
-            value.push_back('.');
-        else
-            value.push_back(text[i]);
-    }
-
-    if(!setFromWidget(&cv::fposu_mouse_cm_360, value)) this->cm360Textbox->setText(cv::fposu_mouse_cm_360.getString());
+    if(!setFromWidget(cvar, value)) textbox->setText(cvar->getString());
 }
 
 void OptionsOverlayImpl::updateSkinNameLabel() {
@@ -3777,12 +3579,6 @@ void OptionsOverlayImpl::onCheckboxChangeWithLayoutUpdate(CBaseUICheckbox *check
     if(!this->updating_layout) this->scheduleLayoutUpdate();
 }
 
-#define DO_UPDATE_LAYOUT_CHECK(slider__)                               \
-    if(!this->updating_layout && !(slider__)->isBusy() &&              \
-       static_cast<UISlider *>(slider__)->getUpdateRelPosOnChange()) { \
-        this->scheduleLayoutUpdate();                                  \
-    }
-
 void OptionsOverlayImpl::onCheckboxChange(CBaseUICheckbox *checkbox) {
     OptionsElement *element = nullptr;
     if(const auto &it = this->uiToOptElemMap.find(checkbox);
@@ -3795,154 +3591,56 @@ void OptionsOverlayImpl::onCheckboxChange(CBaseUICheckbox *checkbox) {
     }
 }
 
-void OptionsOverlayImpl::onSliderChange(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        setFromWidget(element->cvar,
-                      std::round(slider->getFloat() * 100.0f) / 100.0f);  // round to 2 decimal places
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            labelPointer->setText(element->cvar->getString());
-        }
+template <typename LabelText>
+void OptionsOverlayImpl::setSliderValue(CBaseUISlider *slider, float value, LabelText &&labelText) {
+    const auto it = this->uiToOptElemMap.find(slider);
+    if(it == this->uiToOptElemMap.end()) return;
+    setFromWidget(it->second->cvar, value);
+    this->onResetUpdate(this->setSliderLabel(slider, labelText(it->second->cvar)));
+}
 
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+ResetButton *OptionsOverlayImpl::setSliderLabel(CBaseUISlider *slider, const std::string &text) {
+    const auto it = this->uiToOptElemMap.find(slider);
+    if(it == this->uiToOptElemMap.end()) return nullptr;
+    OptionsElement *element = it->second;
+    if(element->baseElems.size() == 3) static_cast<CBaseUILabel *>(element->baseElems[2].get())->setText(text);
+    if(!this->updating_layout && !slider->isBusy() && static_cast<UISlider *>(slider)->getUpdateRelPosOnChange())
+        this->scheduleLayoutUpdate();
+    return element->resetButton.get();
+}
+
+void OptionsOverlayImpl::onSliderChange(CBaseUISlider *slider) {
+    // round to 2 decimal places
+    this->setSliderValue(slider, std::round(slider->getFloat() * 100.0f) / 100.0f,
+                         [](const ConVar *cvar) { return cvar->getString(); });
 }
 
 void OptionsOverlayImpl::onFPSSliderChange(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        if(slider->getFloat() < 60.f) {
-            setFromWidget(element->cvar, 0.f);
-            if(element->baseElems.size() == 3) {
-                auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-                labelPointer->setText("∞"s);
-            }
-        } else {
-            setFromWidget(element->cvar, std::round(slider->getFloat()));  // round to int
-            if(element->baseElems.size() == 3) {
-                auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-                labelPointer->setText(element->cvar->getString());
-            }
-        }
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
-}
-
-void OptionsOverlayImpl::onSliderChangeOneDecimalPlace(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        setFromWidget(element->cvar, std::round(slider->getFloat() * 10.0f) / 10.0f);  // round to 1 decimal place
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            labelPointer->setText(element->cvar->getString());
-        }
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
-}
-
-void OptionsOverlayImpl::onSliderChangeTwoDecimalPlaces(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        setFromWidget(element->cvar,
-                      std::round(slider->getFloat() * 100.0f) / 100.0f);  // round to 2 decimal places
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            labelPointer->setText(element->cvar->getString());
-        }
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
-}
-
-void OptionsOverlayImpl::onSliderChangeOneDecimalPlaceMeters(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        setFromWidget(element->cvar, std::round(slider->getFloat() * 10.0f) / 10.0f);  // round to 1 decimal place
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            labelPointer->setText(fmt::format("{:.1f} m", element->cvar->getFloat()));
-        }
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    const bool unlimited = slider->getFloat() < 60.f;
+    this->setSliderValue(slider, unlimited ? 0.f : std::round(slider->getFloat()),
+                         [unlimited](const ConVar *cvar) { return unlimited ? "∞"s : cvar->getString(); });
 }
 
 void OptionsOverlayImpl::onSliderChangeInt(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        setFromWidget(element->cvar, std::round(slider->getFloat()));  // round to int
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            labelPointer->setText(element->cvar->getString());
-        }
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    this->setSliderValue(slider, std::round(slider->getFloat()), [](const ConVar *cvar) { return cvar->getString(); });
 }
 
 void OptionsOverlayImpl::onSliderChangeIntMS(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        setFromWidget(element->cvar, std::round(slider->getFloat()));  // round to int
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            std::string text = element->cvar->getString();
-            text.append(" ms");
-            labelPointer->setText(std::move(text));
-        }
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
-}
-
-void OptionsOverlayImpl::onSliderChangeFloatMS(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        setFromWidget(element->cvar, slider->getFloat());
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            std::string text = fmt::format("{}", (int)std::round(element->cvar->getFloat() * 1000.0f));
-            text.append(" ms");
-            labelPointer->setText(std::move(text));
-        }
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    this->setSliderValue(slider, std::round(slider->getFloat()),
+                         [](const ConVar *cvar) { return cvar->getString() + " ms"; });
 }
 
 void OptionsOverlayImpl::onSliderChangePercent(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        setFromWidget(element->cvar, std::round(slider->getFloat() * 100.0f) / 100.0f);
-        if(element->baseElems.size() == 3) {
-            int percent = std::round(element->cvar->getFloat() * 100.0f);
-
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            labelPointer->setText(fmt::format("{}%", percent));
-        }
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    this->setSliderValue(slider, std::round(slider->getFloat() * 100.0f) / 100.0f, [](const ConVar *cvar) {
+        return fmt::format("{}%", (int)std::round(cvar->getFloat() * 100.0f));
+    });
 }
 
 void OptionsOverlayImpl::onKeyBindingButtonPressed(CBaseUIButton *button) {
     OptionsElement *element = nullptr;
     if(const auto &it = this->uiToOptElemMap.find(button); it != this->uiToOptElemMap.end() && (element = it->second)) {
         this->waitingKey = element->cvar;
-        this->bWaitingKeyDisallowsLeftClick =
-            !(dynamic_cast<KeyBindButton *>(button)->isLeftMouseClickBindingAllowed());
+        this->bWaitingKeyDisallowsLeftClick = element->cvar == binds::GAME_PAUSE.cvar;
 
         const bool waitForKey = true;
         auto notificationText = tformat("Press new key for {}:", button->getText());
@@ -3986,63 +3684,28 @@ void OptionsOverlayImpl::onKeyBindingsResetAllPressed(CBaseUIButton * /*button*/
 }
 
 void OptionsOverlayImpl::onSliderChangeSliderQuality(CBaseUISlider *slider) {
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        setFromWidget(element->cvar,
-                      std::round(slider->getFloat() * 100.0f) / 100.0f);  // round to 2 decimal places
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-
-            int percent = std::round((slider->getPercent()) * 100.0f);
-            labelPointer->setText(fmt::format("{}{}", percent, percent > 49 ? " !" : ""));
-        }
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    this->setSliderValue(slider, std::round(slider->getFloat() * 100.0f) / 100.0f, [slider](const ConVar *) {
+        const int percent = std::round((slider->getPercent()) * 100.0f);
+        return fmt::format("{}{}", percent, percent > 49 ? " !" : "");
+    });
 }
 
 void OptionsOverlayImpl::onSliderChangeLetterboxingOffset(CBaseUISlider *slider) {
     this->bLetterboxingOffsetUpdateScheduled = true;
 
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        const float newValue = std::round(slider->getFloat() * 100.0f) / 100.0f;
-
-        if(element->baseElems.size() == 3) {
-            const int percent = std::round(newValue * 100.0f);
-
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            labelPointer->setText(fmt::format("{}%", percent));
-        }
-
-        this->letterboxingOffsetResetButton = element->resetButton.get();  // HACKHACK: disgusting
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    const float newValue = std::round(slider->getFloat() * 100.0f) / 100.0f;
+    const int percent = std::round(newValue * 100.0f);
+    this->letterboxingOffsetResetButton = this->setSliderLabel(slider, fmt::format("{}%", percent));
+    this->onResetUpdate(this->letterboxingOffsetResetButton);
 }
 
 void OptionsOverlayImpl::onSliderChangeUIScale(CBaseUISlider *slider) {
     // a forced value only shows on the (locked) slider: written later, it would become the client's own
     if(cv::ui_scale.getMaster() == CvarEditor::CLIENT) this->bUIScaleChangeScheduled = true;
 
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        const float newValue = std::round(slider->getFloat() * 100.0f) / 100.0f;
-
-        if(element->baseElems.size() == 3) {
-            const int percent = std::round(newValue * 100.0f);
-
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            labelPointer->setText(fmt::format("{}%", percent));
-        }
-
-        this->uiScaleResetButton = element->resetButton.get();  // HACKHACK: disgusting
-
-        this->onResetUpdate(element->resetButton.get());
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    const float newValue = std::round(slider->getFloat() * 100.0f) / 100.0f;
+    const int percent = std::round(newValue * 100.0f);
+    this->onResetUpdate(this->setSliderLabel(slider, fmt::format("{}%", percent)));
 }
 
 void OptionsOverlayImpl::onASIOBufferChange(CBaseUISlider *slider) {
@@ -4057,57 +3720,17 @@ void OptionsOverlayImpl::onASIOBufferChange(CBaseUISlider *slider) {
        frames.has_value() && slider->getInt() == cv::asio_buffer_size.getInt())
         latency = 1000.0 * frames.value() / rate;
 
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            if(labelPointer) {
-                std::string text = fmt::format("{:.1f} ms", latency);
-                labelPointer->setText(std::move(text));
-            }
-        }
-
-        this->asioBufferSizeResetButton = element->resetButton.get();  // HACKHACK: disgusting
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    this->setSliderLabel(slider, fmt::format("{:.1f} ms", latency));
 }
 
 void OptionsOverlayImpl::onWASAPIBufferChange(CBaseUISlider *slider) {
     if(!this->updating_layout) this->bWASAPIBufferChangeScheduled = true;
-
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            if(labelPointer) {
-                std::string text = fmt::format("{}", (int)std::round(slider->getFloat() * 1000.0f));
-                text.append(" ms");
-                labelPointer->setText(std::move(text));
-            }
-        }
-
-        this->wasapiBufferSizeResetButton = element->resetButton.get();  // HACKHACK: disgusting
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    this->setSliderLabel(slider, fmt::format("{} ms", (int)std::round(slider->getFloat() * 1000.0f)));
 }
 
 void OptionsOverlayImpl::onWASAPIPeriodChange(CBaseUISlider *slider) {
     if(!this->updating_layout) this->bWASAPIPeriodChangeScheduled = true;
-
-    OptionsElement *element = nullptr;
-    if(const auto &it = this->uiToOptElemMap.find(slider); it != this->uiToOptElemMap.end() && (element = it->second)) {
-        if(element->baseElems.size() == 3) {
-            auto *labelPointer = dynamic_cast<CBaseUILabel *>(element->baseElems[2].get());
-            if(labelPointer) {
-                std::string text = fmt::format("{}", (int)std::round(slider->getFloat() * 1000.0f));
-                text.append(" ms");
-                labelPointer->setText(std::move(text));
-            }
-        }
-
-        this->wasapiPeriodSizeResetButton = element->resetButton.get();  // HACKHACK: disgusting
-        DO_UPDATE_LAYOUT_CHECK(slider);
-    }
+    this->setSliderLabel(slider, fmt::format("{} ms", (int)std::round(slider->getFloat() * 1000.0f)));
 }
 
 void OptionsOverlayImpl::onLoudnessNormalizationToggle(CBaseUICheckbox *checkbox) {
@@ -4297,23 +3920,39 @@ void OptionsOverlayImpl::onResetEverythingClicked(CBaseUIButton * /*button*/) {
     }
 }
 
+OptionsElement *OptionsOverlayImpl::addElement(ElementType type, std::initializer_list<CBaseUIElement *> widgets,
+                                               ConVar *cvar, bool withResetButton) {
+    auto &e = *this->elemContainers.emplace_back(std::make_unique<OptionsElement>(type));
+    e.cvar = cvar;
+    if(withResetButton) {
+        e.resetButton = std::make_unique<ResetButton>(&e, 0.f, 0.f, 35.f, 50.f, "", "");
+        e.resetButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onResetClicked>(this));
+    }
+    for(CBaseUIElement *widget : widgets) {
+        this->options->container.addBaseUIElement(widget);
+        e.baseElems.emplace_back(widget);
+        this->uiToOptElemMap[widget] = &e;
+    }
+    return &e;
+}
+
+UIButton *OptionsOverlayImpl::newButton(const std::string &text) {
+    auto *button = new UIButton(0, 0, this->options->getSize().x, 50, text, text);
+    button->setColor(rgb(0x0c7c99));
+    button->setUseDefaultSkin();
+    return button;
+}
+
 void OptionsOverlayImpl::addSpacer() { this->elemContainers.emplace_back(new OptionsElement{SPCR}); }
 
 CBaseUILabel *OptionsOverlayImpl::addSection(const std::string &text) {
     auto *label = new CBaseUILabel(0, 0, this->options->getSize().x, 25, text, text);
-    // label->setTextColor(rgb(0x58dafe));
     label->setFont(osu->getTitleFont());
     label->setSizeToContent(0, 0);
     label->setTextJustification(TEXT_JUSTIFICATION::RIGHT);
     label->setDrawFrame(false);
     label->setDrawBackground(false);
-    this->options->container.addBaseUIElement(label);
-
-    auto e = std::make_unique<OptionsElement>(SECT);
-    e->baseElems.emplace_back(label);
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[label] = last.get();
-
+    this->addElement(SECT, {label});
     return label;
 }
 
@@ -4323,14 +3962,7 @@ CBaseUILabel *OptionsOverlayImpl::addSubSection(const std::string &text, const s
     label->setSizeToContent(0, 0);
     label->setDrawFrame(false);
     label->setDrawBackground(false);
-    this->options->container.addBaseUIElement(label);
-
-    auto e = std::make_unique<OptionsElement>(SUBSECT);
-    e->baseElems.emplace_back(label);
-    e->searchTags = searchTags;
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[label] = last.get();
-
+    this->addElement(SUBSECT, {label})->searchTags = searchTags;
     return label;
 }
 
@@ -4339,146 +3971,44 @@ CBaseUILabel *OptionsOverlayImpl::addLabel(const std::string &text) {
     label->setSizeToContent(0, 0);
     label->setDrawFrame(false);
     label->setDrawBackground(false);
-    this->options->container.addBaseUIElement(label);
-
-    auto e = std::make_unique<OptionsElement>(LABEL);
-    e->baseElems.emplace_back(label);
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[label] = last.get();
-
+    this->addElement(LABEL, {label});
     return label;
 }
 
-UIButton *OptionsOverlayImpl::addButton(const std::string &text, ConVar *cvar) {
-    auto *button = new UIButton(0, 0, this->options->getSize().x, 50, text, text);
-    button->setColor(rgb(0x0c7c99));
-    button->setUseDefaultSkin();
-    this->options->container.addBaseUIElement(button);
-
-    auto e = std::make_unique<OptionsElement>(BTN);
-    e->baseElems.emplace_back(button);
-    e->cvar = cvar;
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[button] = last.get();
-
+UIButton *OptionsOverlayImpl::addButton(const std::string &text) {
+    UIButton *button = this->newButton(text);
+    this->addElement(BTN, {button});
     return button;
 }
 
 OptionsElement *OptionsOverlayImpl::addButton(const std::string &text, const std::string &labelText,
                                               bool withResetButton, ConVar *cvar) {
-    auto *button = new UIButton(0, 0, this->options->getSize().x, 50, text, text);
-    button->setColor(rgb(0x0c7c99));
-    button->setUseDefaultSkin();
-    this->options->container.addBaseUIElement(button);
-
+    UIButton *button = this->newButton(text);
     auto *label = new CBaseUILabel(0, 0, this->options->getSize().x, 50, labelText, labelText);
     label->setDrawFrame(false);
     label->setDrawBackground(false);
-    this->options->container.addBaseUIElement(label);
-
-    auto e = std::make_unique<OptionsElement>(BTN);
-    if(withResetButton) {
-        e->resetButton = std::make_unique<ResetButton>(e.get(), 0.f, 0.f, 35.f, 50.f, "", "");
-    }
-    e->cvar = cvar;
-    e->baseElems.emplace_back(button);
-    e->baseElems.emplace_back(label);
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[button] = last.get();
-    this->uiToOptElemMap[label] = last.get();
-
-    return this->elemContainers.back().get();
+    return this->addElement(BTN, {button, label}, cvar, withResetButton);
 }
 
 OptionsElement *OptionsOverlayImpl::addButtonButton(const std::string &text1, const std::string &text2, ConVar *cvar) {
-    auto *button = new UIButton(0, 0, this->options->getSize().x, 50, text1, text1);
-    button->setColor(rgb(0x0c7c99));
-    button->setUseDefaultSkin();
-    this->options->container.addBaseUIElement(button);
-
-    auto *button2 = new UIButton(0, 0, this->options->getSize().x, 50, text2, text2);
-    button2->setColor(rgb(0x0c7c99));
-    button2->setUseDefaultSkin();
-    this->options->container.addBaseUIElement(button2);
-
-    auto e = std::make_unique<OptionsElement>(BTN);
-    e->cvar = cvar;
-    e->baseElems.emplace_back(button);
-    e->baseElems.emplace_back(button2);
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[button] = last.get();
-    this->uiToOptElemMap[button2] = last.get();
-
-    return this->elemContainers.back().get();
+    return this->addElement(BTN, {this->newButton(text1), this->newButton(text2)}, cvar);
 }
 
-OptionsElement *OptionsOverlayImpl::addButtonButtonLabel(const std::string &text1, const std::string &text2,
-                                                         const std::string &labelText, bool withResetButton,
-                                                         ConVar *cvar) {
-    auto *button = new UIButton(0, 0, this->options->getSize().x, 50, text1, text1);
-    button->setColor(rgb(0x0c7c99));
-    button->setUseDefaultSkin();
-    this->options->container.addBaseUIElement(button);
-
-    auto *button2 = new UIButton(0, 0, this->options->getSize().x, 50, text2, text2);
-    button2->setColor(rgb(0x0c7c99));
-    button2->setUseDefaultSkin();
-    this->options->container.addBaseUIElement(button2);
-
-    auto *label = new UILabel(0, 0, this->options->getSize().x, 50, labelText, labelText);
-    label->setDrawFrame(false);
-    label->setDrawBackground(false);
-    this->options->container.addBaseUIElement(label);
-
-    auto e = std::make_unique<OptionsElement>(BTN);
-    if(withResetButton) {
-        e->resetButton = std::make_unique<ResetButton>(e.get(), 0.f, 0.f, 35.f, 50.f, "", "");
-    }
-    e->cvar = cvar;
-    e->baseElems.emplace_back(button);
-    e->baseElems.emplace_back(button2);
-    e->baseElems.emplace_back(label);
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[button] = last.get();
-    this->uiToOptElemMap[button2] = last.get();
-    this->uiToOptElemMap[label] = last.get();
-
-    return this->elemContainers.back().get();
-}
-
-KeyBindButton *OptionsOverlayImpl::addKeyBindButton(const std::string &text, OsuKeyBinds::Bind *bind) {
-    /// UString unbindIconString; unbindIconString.insert(0, Icons::UNDO);
+UIButton *OptionsOverlayImpl::addKeyBindButton(const std::string &text, OsuKeyBinds::Bind *bind) {
     auto *unbindButton = new UIButton(0, 0, this->options->getSize().x, 50, text, "");
     unbindButton->setTooltipText(_("Unbind"));
     unbindButton->setColor(rgba(0xd90000, 0x77));
     unbindButton->setUseDefaultSkin();
     unbindButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onKeyUnbindButtonPressed>(this));
-    /// unbindButton->setFont(osu->getFontIcons());
-    this->options->container.addBaseUIElement(unbindButton);
 
-    auto *bindButton = new KeyBindButton(0, 0, this->options->getSize().x, 50, text, text);
-    bindButton->setColor(rgb(0x0c7c99));
-    bindButton->setUseDefaultSkin();
+    UIButton *bindButton = this->newButton(text);
     bindButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onKeyBindingButtonPressed>(this));
-    this->options->container.addBaseUIElement(bindButton);
 
     auto *label = new OptionsMenuKeyBindLabel(0, 0, this->options->getSize().x, 50, "", "", bind, bindButton);
     label->setDrawFrame(false);
     label->setDrawBackground(false);
-    this->options->container.addBaseUIElement(label);
 
-    auto e = std::make_unique<OptionsElement>(BINDBTN);
-    e->resetButton = std::make_unique<ResetButton>(e.get(), 0.f, 0.f, 35.f, 50.f, "", "");
-    e->resetButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onResetClicked>(this));
-    e->baseElems.emplace_back(unbindButton);
-    e->baseElems.emplace_back(bindButton);
-    e->baseElems.emplace_back(label);
-    e->cvar = bind->cvar;
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[unbindButton] = last.get();
-    this->uiToOptElemMap[bindButton] = last.get();
-    this->uiToOptElemMap[label] = last.get();
-
+    this->addElement(BINDBTN, {unbindButton, bindButton, label}, bind->cvar, true);
     return bindButton;
 }
 
@@ -4499,16 +4029,7 @@ CBaseUICheckbox *OptionsOverlayImpl::addCheckbox(const std::string &text, const 
     checkbox->setChecked(cvar->getBool());
     checkbox->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxChange>(this));
 
-    this->options->container.addBaseUIElement(checkbox);
-
-    auto e = std::make_unique<OptionsElement>(CBX);
-    e->resetButton = std::make_unique<ResetButton>(e.get(), 0.f, 0.f, 35.f, 50.f, "", "");
-    e->resetButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onResetClicked>(this));
-    e->baseElems.emplace_back(checkbox);
-    e->cvar = cvar;
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[checkbox] = last.get();
-
+    this->addElement(CBX, {checkbox}, cvar, true);
     return checkbox;
 }
 
@@ -4516,7 +4037,6 @@ OptionsElement *OptionsOverlayImpl::addCheckboxGroup(const std::string &text, co
                                                      std::vector<CheckboxGroupItem> items) {
     OptionsElement *element = this->addButton(text, "", true);
     element->type = CBX_GROUP;
-    element->resetButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onResetClicked>(this));
 
     auto *button = static_cast<UIButton *>(element->baseElems[0].get());
     button->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onCheckboxGroupSelect>(this));
@@ -4536,7 +4056,6 @@ void OptionsOverlayImpl::addChoice(const std::string &text, const std::string &t
                                    std::vector<Mc::Startup::Choice> choices) {
     OptionsElement *element = this->addButton(text, "", true, cvar);
     element->type = CHOICE;
-    element->resetButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onResetClicked>(this));
 
     auto *button = static_cast<UIButton *>(element->baseElems[0].get());
     button->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onChoiceSelect>(this));
@@ -4547,27 +4066,14 @@ void OptionsOverlayImpl::addChoice(const std::string &text, const std::string &t
 }
 
 OptionsElement *OptionsOverlayImpl::addButtonCheckbox(const std::string &buttontext, const std::string &cbxtooltip) {
-    auto *button = new UIButton(0, 0, this->options->getSize().x, 50, buttontext, buttontext);
-    button->setColor(rgb(0x0c7c99));
-    button->setUseDefaultSkin();
-    this->options->container.addBaseUIElement(button);
-
+    UIButton *button = this->newButton(buttontext);
     auto *checkbox =
         new UICheckbox(button->getSize().x, 0, this->options->getSize().x - button->getSize().x, 50, "", "");
     checkbox->setTooltipText(cbxtooltip);
     checkbox->setWidthToContent(0);
     checkbox->setDrawFrame(false);
     checkbox->setDrawBackground(false);
-    this->options->container.addBaseUIElement(checkbox);
-
-    auto e = std::make_unique<OptionsElement>(CBX_BTN);
-    e->baseElems.emplace_back(button);
-    e->baseElems.emplace_back(checkbox);
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[button] = last.get();
-    this->uiToOptElemMap[checkbox] = last.get();
-
-    return this->elemContainers.back().get();
+    return this->addElement(CBX_BTN, {button, checkbox});
 }
 
 UISlider *OptionsOverlayImpl::addSlider(const std::string &text, float min, float max, ConVar *cvar, float label1Width,
@@ -4580,7 +4086,6 @@ UISlider *OptionsOverlayImpl::addSlider(const std::string &text, float min, floa
     slider->setLiveUpdate(true);
     slider->setValue(cvar->getFloat(), false);
     slider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChange>(this));
-    this->options->container.addBaseUIElement(slider);
 
     // UILabel vs CBaseUILabel: UILabel allows tooltips
     auto *label1 = new UILabel(0, 0, this->options->getSize().x, 50, text, text);
@@ -4589,45 +4094,25 @@ UISlider *OptionsOverlayImpl::addSlider(const std::string &text, float min, floa
     label1->setWidthToContent();
     if(label1Width > 1) label1->setSizeX(label1Width);
     label1->setRelSizeX(label1->getSize().x);
-    this->options->container.addBaseUIElement(label1);
 
     auto *label2 = new UILabel(0, 0, this->options->getSize().x, 50, "", "8.81");
     label2->setDrawFrame(false);
     label2->setDrawBackground(false);
     label2->setWidthToContent();
     label2->setRelSizeX(label2->getSize().x);
-    this->options->container.addBaseUIElement(label2);
 
-    auto e = std::make_unique<OptionsElement>(SLDR);
-    e->resetButton = std::make_unique<ResetButton>(e.get(), 0.f, 0.f, 35.f, 50.f, "", "");
-    e->resetButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onResetClicked>(this));
-    e->baseElems.emplace_back(label1);
-    e->baseElems.emplace_back(slider);
-    e->baseElems.emplace_back(label2);
-    e->cvar = cvar;
+    OptionsElement *e = this->addElement(SLDR, {label1, slider, label2}, cvar, true);
     e->label1Width = label1Width;
     e->relSizeDPI = label1->getFont()->getDPI();
     e->allowOverscale = allowOverscale;
     e->allowUnderscale = allowUnderscale;
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[label1] = last.get();
-    this->uiToOptElemMap[slider] = last.get();
-    this->uiToOptElemMap[label2] = last.get();
-
     return slider;
 }
 
 CBaseUITextbox *OptionsOverlayImpl::addTextbox(const std::string &text, ConVar *cvar) {
     auto *textbox = new CBaseUITextbox(0, 0, this->options->getSize().x, 40, "");
     textbox->setText(text);
-    this->options->container.addBaseUIElement(textbox);
-
-    auto e = std::make_unique<OptionsElement>(TBX);
-    e->baseElems.emplace_back(textbox);
-    e->cvar = cvar;
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[textbox] = last.get();
-
+    this->addElement(TBX, {textbox}, cvar);
     return textbox;
 }
 
@@ -4637,7 +4122,6 @@ Textbox *OptionsOverlayImpl::addTextbox(const std::string &text, const std::stri
 
     auto *textbox = new Textbox(0, 0, this->options->getSize().x, 40, "");
     textbox->setText(text);
-    this->options->container.addBaseUIElement(textbox);
 
     auto *label = new CBaseUILabel(0, 0, this->options->getSize().x, 35, labelText, labelText);
     label->setDrawFrame(false);
@@ -4645,41 +4129,9 @@ Textbox *OptionsOverlayImpl::addTextbox(const std::string &text, const std::stri
     label->setTextColor(rgb(200, 200, 200));
     label->setWidthToContent();
     label->setScale(0.9f);
-    this->options->container.addBaseUIElement(label);
 
-    auto e = std::make_unique<OptionsElement>(TBX);
-    e->baseElems.emplace_back(label);
-    e->baseElems.emplace_back(textbox);
-    e->cvar = cvar;
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[label] = last.get();
-    this->uiToOptElemMap[textbox] = last.get();
-
+    this->addElement(TBX, {label, textbox}, cvar);
     return textbox;
-}
-
-SkinPreviewElement *OptionsOverlayImpl::addSkinPreview() {
-    auto *skinPreview = new SkinPreviewElement(0, 0, 0, 200, "skincirclenumberhitresultpreview");
-    this->options->container.addBaseUIElement(skinPreview);
-
-    auto e = std::make_unique<OptionsElement>(SKNPRVW);
-    e->baseElems.emplace_back(skinPreview);
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[skinPreview] = last.get();
-
-    return skinPreview;
-}
-
-SliderPreviewElement *OptionsOverlayImpl::addSliderPreview() {
-    auto *sliderPreview = new SliderPreviewElement(0, 0, 0, 200, "skinsliderpreview");
-    this->options->container.addBaseUIElement(sliderPreview);
-
-    auto e = std::make_unique<OptionsElement>(SLDRPRVW);
-    e->baseElems.emplace_back(sliderPreview);
-    const auto &last = this->elemContainers.emplace_back(std::move(e));
-    this->uiToOptElemMap[sliderPreview] = last.get();
-
-    return sliderPreview;
 }
 
 CategoryButton *OptionsOverlayImpl::addCategory(CBaseUIElement *section, char32_t icon) {
@@ -4703,8 +4155,8 @@ void OptionsOverlayImpl::save() {
     }
 
     cv::osu_folder.setValue(this->osuFolderTextbox->getText());
-    this->updateFposuDPI();
-    this->updateFposuCMper360();
+    this->applyFposuTextbox(this->dpiTextbox, &cv::fposu_mouse_dpi);
+    this->applyFposuTextbox(this->cm360Textbox, &cv::fposu_mouse_cm_360);
 
     // Update windowed resolution now, so we're always saving the correct window size
     // (this function is also called on shutdown)
@@ -4753,14 +4205,6 @@ void OptionsOverlayImpl::save() {
 
     // let the nested write callback handle any error message
     io->read(cfg_name, rd_callback).detach();
-}
-
-void OptionsOverlayImpl::openAndScrollToSkinSection() {
-    const bool wasVisible = parent->isVisible();
-    if(!wasVisible) parent->setVisible(true);
-
-    if(!this->skinSelectLocalButton->isVisible() || !wasVisible)
-        this->options->scrollToElement(this->skinSection, 100 * Osu::getUIScale());
 }
 
 bool OptionsOverlayImpl::should_use_oauth_login() const {

@@ -22,24 +22,7 @@
 
 UIModSelectorModButton::UIModSelectorModButton(ModSelector *osuModSelector, float xPos, float yPos, float xSize,
                                                float ySize, std::string name)
-    : CBaseUIButton(xPos, yPos, xSize, ySize, std::move(name), "") {
-    this->osuModSelector = osuModSelector;
-    this->iState = 0;
-    this->vBaseScale = vec2(1, 1);
-    this->fScaleX = 1.f;
-    this->fScaleY = 1.f;
-
-    this->fEnabledScaleMultiplier = 1.25f;
-    this->fEnabledRotationDeg = 6.0f;
-    this->bAvailable = true;
-    this->bOn = false;
-
-    this->currentSkinImageGetFunc = nullptr;
-
-    this->bFocusStolenDelay = false;
-}
-
-UIModSelectorModButton::~UIModSelectorModButton() = default;
+    : CBaseUIButton(xPos, yPos, xSize, ySize, std::move(name), ""), osuModSelector(osuModSelector) {}
 
 void UIModSelectorModButton::draw() {
     if(!this->bVisible) return;
@@ -98,12 +81,7 @@ void UIModSelectorModButton::onClicked(MouseButtonFlags /*buttons*/) {
     // increase state, wrap around, switch on and off
     if(this->bOn) {
         this->iState = (this->iState + 1) % this->states.size();
-
-        if(this->iState == 0) {
-            this->setOn(false);
-        } else {
-            this->setOn(true);
-        }
+        this->setOn(this->iState != 0);
     } else {
         this->setOn(true);
     }
@@ -194,19 +172,16 @@ void UIModSelectorModButton::setOn(bool on, bool silent, bool write_cvars) {
     if(this->bOn) {
         if(prevState) {
             // swap effect
-            constexpr float swapDurationMultiplier = 0.65f;
-            this->fRot.set(0.0f, animationDuration * swapDurationMultiplier, anim::Linear);
-            this->fScaleX.set(this->vBaseScale.x, animationDuration * swapDurationMultiplier, anim::Linear);
-            this->fScaleY.set(this->vBaseScale.y, animationDuration * swapDurationMultiplier, anim::Linear);
+            constexpr float swapDuration = animationDuration * 0.65f;
+            this->fRot.set(0.0f, swapDuration, anim::Linear);
+            this->fScaleX.set(this->vBaseScale.x, swapDuration, anim::Linear);
+            this->fScaleY.set(this->vBaseScale.y, swapDuration, anim::Linear);
 
-            this->fRot.append(this->fEnabledRotationDeg, animationDuration * swapDurationMultiplier, anim::Linear,
-                              animationDuration * swapDurationMultiplier);
-            this->fScaleX.append(this->vBaseScale.x * this->fEnabledScaleMultiplier,
-                                 animationDuration * swapDurationMultiplier, anim::Linear,
-                                 animationDuration * swapDurationMultiplier);
-            this->fScaleY.append(this->vBaseScale.y * this->fEnabledScaleMultiplier,
-                                 animationDuration * swapDurationMultiplier, anim::Linear,
-                                 animationDuration * swapDurationMultiplier);
+            this->fRot.append(this->fEnabledRotationDeg, swapDuration, anim::Linear, swapDuration);
+            this->fScaleX.append(this->vBaseScale.x * this->fEnabledScaleMultiplier, swapDuration, anim::Linear,
+                                 swapDuration);
+            this->fScaleY.append(this->vBaseScale.y * this->fEnabledScaleMultiplier, swapDuration, anim::Linear,
+                                 swapDuration);
         } else {
             this->fRot.set(this->fEnabledRotationDeg, animationDuration, anim::Linear);
             this->fScaleX.set(this->vBaseScale.x * this->fEnabledScaleMultiplier, animationDuration, anim::Linear);
@@ -239,16 +214,11 @@ void UIModSelectorModButton::setState(int state) {
     this->osuModSelector->updateOverrideSliderLabels();
 }
 
-void UIModSelectorModButton::setState(unsigned int state, bool initialState, ConVar *cvar, std::string modName,
-                                      std::string_view tooltipText, SkinImageGetter skinImageGetter) {
+void UIModSelectorModButton::setState(unsigned int state, bool initialState, ConVar *cvar, std::string_view tooltipText,
+                                      SkinImageGetter skinImageGetter) {
     // dynamically add new state
-    while(this->states.size() < state + 1) {
-        STATE t{};
-        t.skinImageGetFunc = nullptr;
-        this->states.push_back(t);
-    }
+    if(this->states.size() < state + 1) this->states.resize(state + 1);
     this->states[state].cvar = cvar;
-    this->states[state].modName = std::move(modName);
     this->states[state].tooltipTextLines = SString::split_newlines<std::string>(tooltipText);
     this->states[state].skinImageGetFunc = std::move(skinImageGetter);
 
@@ -263,13 +233,6 @@ void UIModSelectorModButton::setState(unsigned int state, bool initialState, Con
         this->setState(state);
         this->setOn(true, true);
     }
-}
-
-std::string_view UIModSelectorModButton::getActiveModName() const {
-    if(this->states.size() > 0 && this->iState < this->states.size())
-        return this->states[this->iState].modName;
-    else
-        return {};
 }
 
 const SkinImage *UIModSelectorModButton::getActiveSkinImage() const {

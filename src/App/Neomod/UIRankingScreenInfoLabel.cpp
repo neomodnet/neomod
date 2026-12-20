@@ -16,21 +16,7 @@
 #include "UI.h"
 
 UIRankingScreenInfoLabel::UIRankingScreenInfoLabel(f32 xPos, f32 yPos, f32 xSize, f32 ySize, std::string name)
-    : CBaseUIElement(xPos, yPos, xSize, ySize, std::move(name)) {
-    this->font = osu->getSubTitleFont();
-
-    this->iMargin = 10;
-
-    f32 globalScaler = 1.3f;
-    this->fSubTitleScale = 0.6f * globalScaler;
-
-    this->sArtist = "Artist";
-    this->sTitle = "Title";
-    this->sDiff = "Difficulty";
-    this->sMapper = "Mapper";
-    this->sPlayer = "Guest";
-    this->sDate = "?";
-}
+    : CBaseUIElement(xPos, yPos, xSize, ySize, std::move(name)), font(osu->getSubTitleFont()) {}
 
 void UIRankingScreenInfoLabel::draw() {
     // build strings
@@ -88,10 +74,10 @@ void UIRankingScreenInfoLabel::draw() {
 }
 
 void UIRankingScreenInfoLabel::setFromBeatmap(const DatabaseBeatmap *map) {
-    this->setArtist(map ? map->getArtist() : "");
-    this->setTitle(map ? map->getTitle() : "");
-    this->setDiff(map ? map->getDifficultyName() : "");
-    this->setMapper(map ? map->getCreator() : "");
+    this->sArtist = SString::trimmed(map ? map->getArtist() : "");
+    this->sTitle = SString::trimmed(map ? map->getTitle() : "");
+    this->sDiff = SString::trimmed(map ? map->getDifficultyName() : "");
+    this->sMapper = SString::trimmed(map ? map->getCreator() : "");
 
     std::time_t now_c = Timing::getUnixTime();
 
@@ -101,46 +87,12 @@ void UIRankingScreenInfoLabel::setFromBeatmap(const DatabaseBeatmap *map) {
     SString::trim_inplace(this->sDate);  // remove embedded \n or \r\n
 }
 
-void UIRankingScreenInfoLabel::setArtist(std::string_view artist) {
-    SString::trim_inplace(artist);
-    this->sArtist.assign(artist);
-}
+void UIRankingScreenInfoLabel::setPlayer(std::string_view player) { this->sPlayer = SString::trimmed(player); }
 
-void UIRankingScreenInfoLabel::setTitle(std::string_view title) {
-    SString::trim_inplace(title);
-    this->sTitle.assign(title);
-}
-
-void UIRankingScreenInfoLabel::setDiff(std::string_view diff) {
-    SString::trim_inplace(diff);
-    this->sDiff.assign(diff);
-}
-
-void UIRankingScreenInfoLabel::setMapper(std::string_view mapper) {
-    SString::trim_inplace(mapper);
-    this->sMapper.assign(mapper);
-}
-
-void UIRankingScreenInfoLabel::setPlayer(std::string_view player) {
-    SString::trim_inplace(player);
-    this->sPlayer.assign(player);
-}
-
-void UIRankingScreenInfoLabel::setDate(std::string_view date) {
-    SString::trim_inplace(date);
-    this->sDate.assign(date);
-}
+void UIRankingScreenInfoLabel::setDate(std::string_view date) { this->sDate = SString::trimmed(date); }
 
 std::string UIRankingScreenInfoLabel::buildPlayerString() const {
     return tformat("Played by {} on {}", this->sPlayer, this->sDate);
-}
-
-f32 UIRankingScreenInfoLabel::getMinimumWidth() const {
-    const f32 titleWidth = 0;
-    const f32 subTitleWidth = 0;
-    const f32 playerWidth = this->font->getStringWidth(this->buildPlayerString()) * this->fSubTitleScale;
-
-    return Mc::max({titleWidth, subTitleWidth, playerWidth});
 }
 
 f32 UIRankingScreenInfoLabel::getMinimumHeight() const {

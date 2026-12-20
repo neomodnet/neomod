@@ -30,8 +30,6 @@ class AboutScreen final : public ScreenBackable {
     bool onWheel(WheelDelta vertical, WheelDelta horizontal) override;
 
    private:
-    void onChangeClicked(CBaseUIButton *button);
-
     struct CHANGELOG {
         std::string title;
         std::vector<std::string> changes;

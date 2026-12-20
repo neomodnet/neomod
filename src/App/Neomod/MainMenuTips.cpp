@@ -22,9 +22,6 @@ extern ConVar main_menu_last_tip_index;
 
 namespace neomod::mainmenu {
 namespace {
-// using std::string_literals::operator""s;
-// using std::string_view_literals::operator""sv;
-
 // allow dynamic and static tips
 using DynamicTipFunc = std::function<std::string()>;
 struct Tip {
@@ -85,13 +82,6 @@ WrappedText::WrappedText(McFont *font, float xPos, float yPos, float xSize, floa
     // the container itself is the click surface (onMouseUpInside callback): opt back into
     // hit candidacy; the wrapped line labels are decoration and must not win the click
     this->bClickThroughSelf = false;
-}
-
-WrappedText::~WrappedText() = default;
-
-WrappedText *WrappedText::setFont(McFont *font) {
-    this->font = font;
-    return this;
 }
 
 WrappedText *WrappedText::setOnMouseUpInsideCallback(std::function<void(MouseButtonFlags)> cb) {
@@ -164,17 +154,8 @@ void cycleTip(int addIndex) {
         cv::main_menu_last_tip_index.setValue(s_currentIdx);
         foundNonEmpty = !getAllTips()[s_currentIdx].get().empty();
     }
-    return;
 }
 
-void cycleToPreviousTip() {
-    cycleTip(-1);
-    return;
-}
-
-void cycleToNextTip() {
-    cycleTip(1);
-    return;
-}
+void cycleToNextTip() { cycleTip(1); }
 
 }  // namespace neomod::mainmenu
