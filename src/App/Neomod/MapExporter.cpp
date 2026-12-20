@@ -138,7 +138,7 @@ Async::CancellableHandle<void> submit_export(std::set<ExportContext> contexts, A
                 for(const auto &folder : real_mapfolders) {
                     if(tok.stop_requested()) return finish();
                     Archive::Writer ar(ARCHIVE_CHARSET);
-                    if(!ar.addPath(folder, "", tok)) {
+                    if(!ar.addPath(folder, tok)) {
                         update_progress_stage1(folder);
                         continue;
                     }
@@ -182,7 +182,7 @@ Async::CancellableHandle<void> submit_export(std::set<ExportContext> contexts, A
                     size_t num_added = 0;
                     for(const auto &exported_entry : exported) {
                         if(tok.stop_requested()) return finish();
-                        num_added += ar.addPath(exported_entry, "", tok);
+                        num_added += ar.addPath(exported_entry, tok);
                         update_progress_stage2(exported_entry);
                     }
                     if(num_added) {

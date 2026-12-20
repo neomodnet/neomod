@@ -43,14 +43,10 @@ inline constexpr const uSz WRITE_BUFFER_SIZE{4ULL * 1024 * 1024};
 inline constexpr const uSz DIRECT_READ_THRESHOLD{16ULL * 1024};
 
 class FastIFStream final {
+    NOCOPY_NOMOVE(FastIFStream)
    public:
     FastIFStream() noexcept = default;
     ~FastIFStream() noexcept;
-
-    FastIFStream(const FastIFStream &) = delete;
-    FastIFStream &operator=(const FastIFStream &) = delete;
-    FastIFStream(FastIFStream &&) noexcept = default;
-    FastIFStream &operator=(FastIFStream &&) noexcept = default;
 
     // open + size the file, and read `n` bytes at an absolute `offset` into `out`,
     // returning the count actually read (0 = EOF).
@@ -71,7 +67,6 @@ class FastIFStream final {
 class Reader {
     NOCOPY_NOMOVE(Reader)
    public:
-    Reader() = delete;
     Reader(std::string_view readPath) noexcept;
     ~Reader() noexcept;
 
@@ -213,9 +208,6 @@ class Reader {
     bool read_string(std::string &inout) noexcept;
     [[nodiscard]] std::string read_string() noexcept;
 
-    bool read_cstring(std::unique_ptr<char[]> &inout) noexcept;
-    [[nodiscard]] std::unique_ptr<char[]> read_cstring() noexcept;
-
     [[nodiscard]] u32 read_uleb128() noexcept;
 
     void skip_string() noexcept;
@@ -252,7 +244,6 @@ class Reader {
 class Writer {
     NOCOPY_NOMOVE(Writer)
    public:
-    Writer() = delete;
     // writes to <writePath>.tmp, which replaces the file at writePath in one step when the writer is committed (WASM
     // writes in place). folders in the path that aren't there are made
     Writer(std::string_view writePath);
@@ -272,18 +263,7 @@ class Writer {
     void write_hash_chars(const MD5String &hash_str) noexcept;
     void write_hash_digest(const MD5Hash &hash_digest) noexcept;
     void write_uleb128(u32 num) noexcept;
-    void write_string(const char *str) noexcept {
-        if(this->write_string_isnull(str)) return;
-        this->write_string_nonnull(str, strlen(str));
-    }
-    void write_string(std::string_view strview) noexcept {
-        if(strview.empty()) {
-            const u8 zero = 0;
-            this->write<u8>(zero);
-            return;
-        }
-        this->write_string_nonnull(strview.data(), strview.length());
-    }
+    void write_string(std::string_view str) noexcept;
 
     template <typename T>
     void write(T t) noexcept {
@@ -291,11 +271,6 @@ class Writer {
     }
 
    private:
-    // check for null, if it is, write 0 and return true
-    bool write_string_isnull(const char *str) noexcept;
-    // unchecked
-    void write_string_nonnull(const char *str, uSz len) noexcept;
-
     void set_error(const std::string &error_msg) noexcept;
 
     std::unique_ptr<u8[]> buffer;

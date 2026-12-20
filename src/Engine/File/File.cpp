@@ -16,7 +16,6 @@
 #include "SyncOnce.h"
 #include "Timing.h"
 #include "UniString.h"
-#include "Algorithms.h"
 
 #include <cassert>
 #include <cerrno>
@@ -36,8 +35,6 @@ namespace {  // static namespace
 //------------------------------------------------------------------------------
 class DirectoryCache final {
    public:
-    DirectoryCache() = default;
-
     // what a lookup resolves to: the entry's actual name on disk, and its type
     struct EntryPair {
         std::string name;
@@ -111,13 +108,6 @@ class DirectoryCache final {
 
     // evict least recently used entries when cache is full
     void evictOldEntries() {
-        const uSz entriesToRemove = Mc::min(DIR_CACHE_EVICT_COUNT, this->cache.size());
-
-        if(entriesToRemove == this->cache.size()) {
-            this->cache.clear();
-            return;
-        }
-
         // collect entries with their access times
         std::vector<std::pair<u64, decltype(this->cache)::iterator>> entries;
         entries.reserve(this->cache.size());
@@ -129,7 +119,7 @@ class DirectoryCache final {
         Mc::ranges::sort(entries, [](const auto &a, const auto &b) { return a.first < b.first; });
 
         // remove the oldest entries
-        for(uSz i = 0; i < entriesToRemove; ++i) this->cache.erase(entries[i].second);
+        for(uSz i = 0; i < DIR_CACHE_EVICT_COUNT; ++i) this->cache.erase(entries[i].second);
     }
 
     // cache storage
@@ -985,41 +975,42 @@ bool File::createDirectoryRecursive(std::string_view dir) {
     return !ec;  // true if it's there already
 }
 
-#ifndef MCENGINE_PLATFORM_WINDOWS
-#define adjust_path(dummy__) dummy__
-#endif
-
 //------------------------------------------------------------------------------
 // path resolution methods
 //------------------------------------------------------------------------------
 namespace {
-File::FILETYPE pathExists(std::string_view filePath, const fs::path &path);
-File::FILETYPE pathExistsCaseInsensitive(std::string &filePath, fs::path &path);
-}  // namespace
+File::FILETYPE pathExists(const fs::path &path) {
+    using enum File::FILETYPE;
+    if(path.empty()) return NONE;
 
-// public static
-File::FILETYPE File::existsCaseInsensitive(std::string &filePath) {
-    if(filePath.empty()) return FILETYPE::NONE;
+#ifdef MCENGINE_PLATFORM_WINDOWS
+    // this is faster than stat on windows
+    if(DWORD attrs = GetFileAttributesW(path.wstring().c_str()); attrs != INVALID_FILE_ATTRIBUTES) {
+        return (attrs & FILE_ATTRIBUTE_DIRECTORY) ? FOLDER : FILE /* assume file */;
+    } else {
+        return NONE;
+    }
+#else
+    struct stat64 tempst{};
+    const int statRet = stat64(path.string().c_str(), &tempst);
 
-    auto fsPath = Mc::getFsPath(filePath);
-    return pathExistsCaseInsensitive(filePath, fsPath);
+    if(statRet != 0) {
+        // path not found, try case-insensitive lookup
+        return MAYBE_INSENSITIVE;
+    }
+
+    return type_from_stat(tempst);
+#endif
 }
 
-File::FILETYPE File::exists(std::string_view filePath) {
-    if(filePath.empty()) return FILETYPE::NONE;
-
-    return pathExists(filePath, Mc::getFsPath(filePath));
-}
-
-namespace {
 // like File::existsCaseInsensitive, with the fs::path already made
 File::FILETYPE pathExistsCaseInsensitive(std::string &filePath, fs::path &path) {
     // windows is already case insensitive
     if constexpr(Env::cfg(OS::WINDOWS)) {
-        return pathExists(filePath, path);
+        return pathExists(path);
     }
 
-    auto retType = pathExists(filePath, path);
+    auto retType = pathExists(path);
 
     if(retType == File::FILETYPE::NONE)
         return File::FILETYPE::NONE;
@@ -1050,31 +1041,21 @@ File::FILETYPE pathExistsCaseInsensitive(std::string &filePath, fs::path &path) 
     path = fs::path(resolvedPath);
     return fileType;
 }
-
-File::FILETYPE pathExists(std::string_view filePath, const fs::path &path) {
-    using enum File::FILETYPE;
-    if(filePath.empty()) return NONE;
-
-#ifdef MCENGINE_PLATFORM_WINDOWS
-    // this is faster than stat on windows
-    if(DWORD attrs = GetFileAttributesW(path.wstring().c_str()); attrs != INVALID_FILE_ATTRIBUTES) {
-        return (attrs & FILE_ATTRIBUTE_DIRECTORY) ? FOLDER : FILE /* assume file */;
-    } else {
-        return NONE;
-    }
-#else
-    struct stat64 tempst{};
-    const int statRet = stat64(path.string().c_str(), &tempst);
-
-    if(statRet != 0) {
-        // path not found, try case-insensitive lookup
-        return MAYBE_INSENSITIVE;
-    }
-
-    return type_from_stat(tempst);
-#endif
-}
 }  // namespace
+
+// public static
+File::FILETYPE File::existsCaseInsensitive(std::string &filePath) {
+    if(filePath.empty()) return FILETYPE::NONE;
+
+    auto fsPath = Mc::getFsPath(filePath);
+    return pathExistsCaseInsensitive(filePath, fsPath);
+}
+
+File::FILETYPE File::exists(std::string_view filePath) {
+    if(filePath.empty()) return FILETYPE::NONE;
+
+    return pathExists(Mc::getFsPath(filePath));
+}
 
 void File::normalizeSlashes(std::string &str, unsigned char oldSlash, unsigned char newSlash) noexcept {
     Mc::ranges::replace(str, oldSlash, newSlash);
@@ -1341,35 +1322,6 @@ std::string File::readToString() {
     return "";
 }
 
-uSz File::readBytes(uSz start, uSz amount, std::unique_ptr<u8[]> &out) {
-    if(!canRead()) return 0;
-    assert(out.get() != this->vFullBuffer.get() && "can't overwrite own buffer");
-
-    if(start > this->getFileSize()) {
-        logIfCV(debug_file, "tried to read {} starting from {}, but total size is only {}", this->sFilePath, start,
-                this->getFileSize());
-        return 0;
-    }
-
-    uSz end = (start + amount);
-    if(end > this->getFileSize()) {
-        end = this->getFileSize();
-    }
-
-    const uSz toRead = end - start;
-
-    // return cached data if we have it
-    if(!!this->vFullBuffer) {
-        std::memcpy(out.get(), this->vFullBuffer.get() + start, toRead);
-        return toRead;
-    }
-
-    this->ifstream->seekg(static_cast<std::streamsize>(start), std::ios::beg);
-    this->ifstream->read(reinterpret_cast<char *>(out.get()), static_cast<std::streamsize>(toRead));
-
-    return this->ifstream->gcount();
-}
-
 const std::unique_ptr<u8[]> &File::readFile() {
     logIfCV(debug_file, "{:s} (canRead: {})", this->sFilePath, this->bReady && canRead());
 
@@ -1397,29 +1349,7 @@ const std::unique_ptr<u8[]> &File::readFile() {
 }
 
 std::unique_ptr<u8[]> &&File::takeFileBuffer() {
-    logIfCV(debug_file, "{:s} (canRead: {})", this->sFilePath, this->bReady && canRead());
-
-    // if buffer is already populated, move it out
-    if(!!this->vFullBuffer) return std::move(this->vFullBuffer);
-
-    if(!this->bReady || !this->canRead()) {
-        this->vFullBuffer.reset();
-        return std::move(this->vFullBuffer);
-    }
-
-    // allocate buffer for file contents
-    this->vFullBuffer = std::make_unique_for_overwrite<u8[]>(this->getFileSize());
-
-    // read entire file
-    this->ifstream->seekg(0, std::ios::beg);
-    if(this->ifstream
-           ->read(reinterpret_cast<char *>(this->vFullBuffer.get()), static_cast<std::streamsize>(this->getFileSize()))
-           .good()) {
-        return std::move(this->vFullBuffer);
-    }
-
-    // read failed, clear buffer and return empty vector
-    this->vFullBuffer.reset();
+    this->readFile();
     return std::move(this->vFullBuffer);
 }
 

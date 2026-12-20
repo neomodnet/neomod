@@ -7,7 +7,6 @@
 #include "File.h"
 
 #include <cassert>
-#include <cstring>
 #include <string>
 #include <utility>
 
@@ -26,11 +25,9 @@ struct PendingCallbacks {
         bool success;
     };
 
+    NOCOPY_NOMOVE(PendingCallbacks)
+   public:
     PendingCallbacks() = default;
-    PendingCallbacks(const PendingCallbacks &) = delete;
-    PendingCallbacks &operator=(const PendingCallbacks &) = delete;
-    PendingCallbacks(PendingCallbacks &&) = delete;
-    PendingCallbacks &operator=(PendingCallbacks &&) = delete;
     ~PendingCallbacks() {
         assert(Mc::ranges::all_of(this->entries, &Entry::detached) &&
                "an i/o callback's Registration outlived the AsyncIOHandler");
@@ -211,7 +208,6 @@ class AsyncIOHandler::InternalIOContext final {
     }
 
     struct OperationContext {
-        OperationContext() = delete;
         OperationContext(std::string path) : path(std::move(path)) {}
         std::string path;
         SDL_AsyncIO* handle{nullptr};  // contains the handle that made the request, NULL for close completion
@@ -220,16 +216,9 @@ class AsyncIOHandler::InternalIOContext final {
 
         u64 id{0};  // its callback in `callbacks`
 
-        // for reads:
-        // if partial, the returned buffer will be smaller than the actual file contents
-        // if complete, the buffer will contain the full contents
-
-        // for writes: only pending/complete are valid states, partial counts as a fail
-        // only useful for knowing whether read/write was a success after closing and calling callbacks
-        // NOLINTNEXTLINE(cppcoreguidelines-use-enum-class)
-        enum OpStatus : u8 { OP_FAIL, OP_PARTIAL, OP_COMPLETE };
-
-        OpStatus status{OP_FAIL};
+        // whether the read/write transferred everything, for the callback after closing
+        // (a partial read hands over a buffer smaller than the file)
+        bool complete{false};
 
         bool commitsTmp{false};
     };
@@ -366,8 +355,6 @@ class AsyncIOHandler::InternalIOContext final {
         assert(!!m_queue);
         if(!context) return;  // nothing to do
 
-        OperationContext::OpStatus status = OperationContext::OP_COMPLETE;
-
         // always resize to how much we actually got
         context->operationBuffer.resize(outcome.bytes_transferred);
 
@@ -384,16 +371,14 @@ class AsyncIOHandler::InternalIOContext final {
         } else if(outcome.result == SDL_ASYNCIO_CANCELED) {
             logIfCV(debug_file, "WARNING: only read {}/{} bytes from {}!", outcome.bytes_transferred,
                     outcome.bytes_requested, context->path);
-            status = OperationContext::OP_PARTIAL;
         } else if(outcome.result == SDL_ASYNCIO_FAILURE) {
             debugLog("ERROR: read failed for {}: {}", context->path, SDL_GetError());
-            status = OperationContext::OP_FAIL;
         }
 
         // initiate close operation
         auto* closeContext = new OperationContext(context->path);
         // null handle for close
-        closeContext->status = status;
+        closeContext->complete = outcome.result == SDL_ASYNCIO_COMPLETE;
         closeContext->id = context->id;
         closeContext->operationBuffer = std::move(context->operationBuffer);
 
@@ -404,7 +389,7 @@ class AsyncIOHandler::InternalIOContext final {
             debugLog("ERROR: failed to close {}: {}", closeContext->path, SDL_GetError());
             m_activeFiles.erase(closeContext->path);
             PERFORM_CALLBACK(this->callbacks.deliver(closeContext->id, std::move(closeContext->operationBuffer),
-                                                     status == OperationContext::OP_COMPLETE));
+                                                     closeContext->complete));
             delete closeContext;
         }
 
@@ -416,21 +401,17 @@ class AsyncIOHandler::InternalIOContext final {
         assert(!!m_queue);
         if(!context) return;  // nothing to do
 
-        OperationContext::OpStatus status = OperationContext::OP_COMPLETE;
-
         if(outcome.result == SDL_ASYNCIO_CANCELED) {
             logIfCV(debug_file, "WARNING: partially wrote {}/{} bytes for {}!", outcome.bytes_requested,
                     outcome.bytes_transferred, context->path);
-            status = OperationContext::OP_FAIL;
         } else if(outcome.result == SDL_ASYNCIO_FAILURE) {
             debugLog("ERROR: write failed for {}: {}", context->path, SDL_GetError());
-            status = OperationContext::OP_FAIL;
         }
 
         // initiate close operation
         auto* closeContext = new OperationContext(context->path);
         // null handle for close
-        closeContext->status = status;
+        closeContext->complete = outcome.result == SDL_ASYNCIO_COMPLETE;
         closeContext->id = context->id;
         closeContext->commitsTmp = true;
 
@@ -457,7 +438,7 @@ class AsyncIOHandler::InternalIOContext final {
             logIfCV(debug_file, "WARNING: close failed for {}: {}", context->path, SDL_GetError());
         }
 
-        bool success = context->status == OperationContext::OP_COMPLETE;
+        bool success = context->complete;
         if(context->commitsTmp) {
             success = File::commitTmp(context->path, success && outcome.result == SDL_ASYNCIO_COMPLETE);
         }

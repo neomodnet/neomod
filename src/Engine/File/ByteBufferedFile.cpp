@@ -11,12 +11,11 @@
 #include "Algorithms.h"
 
 #include <cerrno>
-#include <cstdio>
 #include <fstream>
 #include <memory>
 #include <system_error>
 #include <cassert>
-#include <vector>
+#include <array>
 
 #ifdef MCENGINE_PLATFORM_WINDOWS
 #include "WinDebloatDefs.h"
@@ -306,48 +305,6 @@ std::string Reader::read_string() noexcept {
     return str;
 }
 
-bool Reader::read_cstring(std::unique_ptr<char[]> &inout) noexcept {
-    bool success = false;
-    u8 empty_check = 0;
-    u32 len = 0;
-    uSz read = 0;
-    if(this->error_flag) {
-        goto out;
-    }
-
-    empty_check = this->read<u8>();
-    if(empty_check == 0) goto out;
-
-    len = this->read_uleb128();
-    if(len > READ_BUFFER_SIZE) {
-        // reject before allocating: len+1 would wrap a u32 at UINT32_MAX (0-byte alloc, then
-        // an oversized read_bytes overruns it), and read_bytes can't return more than the buffer.
-        this->set_oversized_error(len);
-        goto out;
-    }
-    inout = std::make_unique_for_overwrite<char[]>(static_cast<uSz>(len) + 1);
-    read = this->read_bytes(reinterpret_cast<u8 *>(inout.get()), len);
-
-    inout[len] = '\0';
-
-    if(read != len) {
-        this->set_error(fmt::format("Failed to read {:d} bytes for string", len));
-        goto out;
-    }
-    success = true;
-out:
-    if(!success) {
-        inout = std::make_unique<char[]>(1);
-    }
-    return success;
-}
-
-std::unique_ptr<char[]> Reader::read_cstring() noexcept {
-    std::unique_ptr<char[]> str;
-    this->read_cstring(str);
-    return str;
-}
-
 u32 Reader::read_uleb128() noexcept {
     if(this->error_flag) {
         return 0;
@@ -505,25 +462,17 @@ void Writer::write_uleb128(u32 num) noexcept {
     }
 }
 
-bool Writer::write_string_isnull(const char *str) noexcept {
-    if(this->error_flag) {
-        return true;
-    }
-
-    if(!str || str[0] == '\0') {
+void Writer::write_string(std::string_view str) noexcept {
+    if(str.empty()) {
         const u8 zero = 0;
         this->write<u8>(zero);
-        return true;
+        return;
     }
 
-    return false;
-}
-
-void Writer::write_string_nonnull(const char *str, uSz len) noexcept {
-    u8 empty_check = 0x0B;
+    const u8 empty_check = 0x0B;
     this->write<u8>(empty_check);
 
-    this->write_uleb128(len);
-    this->write_bytes(reinterpret_cast<const u8 *>(str), len);
+    this->write_uleb128(str.length());
+    this->write_bytes(reinterpret_cast<const u8 *>(str.data()), str.length());
 }
 }  // namespace ByteBufferedFile

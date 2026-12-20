@@ -1,25 +1,21 @@
 #include "Archival.h"
 
 #include "BaseEnvironment.h"
-#include "Environment.h"
 #include "File.h"
 #include "Logging.h"
-#include "SString.h"
 #include "UniString.h"
 #include "ConVar.h"
 #include "Thread.h"
-#include "ContainerRanges.h"
 #include "Algorithms.h"
 
 #include <archive.h>
 #include <archive_entry.h>
 
-#include <cstring>
 #include <ctime>
+#include <utility>
 
 #ifndef _WIN32
 #include <sys/stat.h>
-#include <utility>
 #endif
 
 //------------------------------------------------------------------------------
@@ -27,16 +23,6 @@
 //------------------------------------------------------------------------------
 
 Archive::Entry::Entry(struct archive* archive, struct archive_entry* entry) {
-    if(!entry) {
-        // create empty entry
-        this->sFilename = "";
-        this->iUncompressedSize = 0;
-        this->iCompressedSize = 0;
-        this->iPermissions = 0;
-        this->bIsDirectory = false;
-        return;
-    }
-
     // prefer the UTF-8 accessor: with hdrcharset set it decodes legacy names (e.g. Shift-JIS) to UTF-8
     // independent of the current locale; fall back to the locale-charset name if it has no UTF-8 form
     if(const char* utf8_name = archive_entry_pathname_utf8(entry)) {
@@ -45,15 +31,14 @@ Archive::Entry::Entry(struct archive* archive, struct archive_entry* entry) {
         this->sFilename = archive_entry_pathname(entry);
     }
 
-    this->iUncompressedSize = archive_entry_size(entry);
-    this->iCompressedSize = 0;  // libarchive doesn't always provide compressed size
+    const size_t uncompressedSize = archive_entry_size(entry);
     this->iPermissions = archive_entry_perm(entry);
     this->bIsDirectory = archive_entry_filetype(entry) == AE_IFDIR;
 
     // extract data immediately while archive is positioned correctly
-    if(!this->bIsDirectory && archive) {
-        if(this->iUncompressedSize > 0) {
-            this->data.reserve(this->iUncompressedSize);
+    if(!this->bIsDirectory) {
+        if(uncompressedSize > 0) {
+            this->data.reserve(uncompressedSize);
         }
 
         const void* buff;
@@ -75,18 +60,6 @@ Archive::Entry::Entry(struct archive* archive, struct archive_entry* entry) {
         }
     }
 }
-
-const std::string& Archive::Entry::getFilename() const { return this->sFilename; }
-
-size_t Archive::Entry::getUncompressedSize() const { return this->iUncompressedSize; }
-
-size_t Archive::Entry::getCompressedSize() const { return this->iCompressedSize; }
-
-bool Archive::Entry::isDirectory() const { return this->bIsDirectory; }
-
-bool Archive::Entry::isFile() const { return !this->bIsDirectory; }
-
-const std::vector<u8>& Archive::Entry::getUncompressedData() const { return this->data; }
 
 bool Archive::Entry::extractToFile(std::string_view outputPath) const {
     if(this->bIsDirectory) return false;
@@ -118,273 +91,74 @@ bool Archive::Entry::extractToFile(std::string_view outputPath) const {
 }
 
 //------------------------------------------------------------------------------
-// Archive::Reader implementation
+// Archive::readEntries implementation
 //------------------------------------------------------------------------------
 
-Archive::Reader::Reader(const std::string& filePath, std::string_view hdrCharset)
-    : archive(nullptr), bValid(false), bIterationStarted(false), sHdrCharset(hdrCharset) {
-    initFromFile(filePath);
-}
+namespace {
 
-Archive::Reader::Reader(std::span<const u8> data, std::string_view hdrCharset)
-    : archive(nullptr), bValid(false), bIterationStarted(false), sHdrCharset(hdrCharset) {
-    initFromMemory(data);
-}
-
-Archive::Reader::~Reader() { cleanup(); }
-
-void Archive::Reader::initFromFile(const std::string& filePath) {
-    this->archive = archive_read_new();
-    if(!this->archive) {
+struct archive* openArchiveReader(std::string_view hdrCharset) {
+    struct archive* a = archive_read_new();
+    if(!a) {
         logIfCV(debug_file, "failed to create archive reader");
-        return;
+        return nullptr;
     }
 
-    archive_read_support_format_zip(this->archive);
+    archive_read_support_format_zip(a);
 
-    if(!this->sHdrCharset.empty()) {
-        const std::string opt = fmt::format("hdrcharset={:s}", this->sHdrCharset);
-        if(archive_read_set_options(this->archive, opt.c_str()) != ARCHIVE_OK)
-            logIfCV(debug_file, "hdrcharset={:s} not applied: {:s}", this->sHdrCharset,
-                    archive_error_string(this->archive));
+    if(!hdrCharset.empty()) {
+        const std::string opt = fmt::format("hdrcharset={:s}", hdrCharset);
+        if(archive_read_set_options(a, opt.c_str()) != ARCHIVE_OK)
+            logIfCV(debug_file, "hdrcharset={:s} not applied: {:s}", hdrCharset, archive_error_string(a));
     }
 
-    int r = archive_read_open_filename(this->archive, filePath.c_str(), 10240);
-    if(r != ARCHIVE_OK) {
-        logIfCV(debug_file, "failed to open file {:s}: {:s}", filePath.c_str(), archive_error_string(this->archive));
-        cleanup();
-        return;
-    }
-
-    this->bValid = true;
+    return a;
 }
 
-void Archive::Reader::initFromMemory(std::span<const u8> data) {
-    if(data.empty()) {
-        logIfCV(debug_file, "invalid memory buffer");
-        return;
-    }
-
-    // copy data to our own buffer to ensure it stays alive
-    Mc::ranges::assign(this->vMemoryBuffer, data);
-
-    this->archive = archive_read_new();
-    if(!this->archive) {
-        logIfCV(debug_file, "failed to create archive reader");
-        return;
-    }
-
-    archive_read_support_format_zip(this->archive);
-
-    if(!this->sHdrCharset.empty()) {
-        const std::string opt = fmt::format("hdrcharset={:s}", this->sHdrCharset);
-        if(archive_read_set_options(this->archive, opt.c_str()) != ARCHIVE_OK)
-            logIfCV(debug_file, "hdrcharset={:s} not applied: {:s}", this->sHdrCharset,
-                    archive_error_string(this->archive));
-    }
-
-    int r = archive_read_open_memory(this->archive, this->vMemoryBuffer.data(), this->vMemoryBuffer.size());
-    if(r != ARCHIVE_OK) {
-        logIfCV(debug_file, "failed to open memory buffer: {:s}", archive_error_string(this->archive));
-        cleanup();
-        return;
-    }
-
-    this->bValid = true;
-}
-
-void Archive::Reader::cleanup() {
-    this->currentEntry.reset();
-    if(this->archive) {
-        archive_read_free(this->archive);
-        this->archive = nullptr;
-    }
-    this->bValid = false;
-    this->bIterationStarted = false;
-}
-
-std::vector<Archive::Entry> Archive::Reader::getAllEntries() {
-    std::vector<Entry> entries;
-    if(!this->bValid) return entries;
-
-    // restart iteration if needed
-    if(this->bIterationStarted) {
-        cleanup();
-        if(!this->vMemoryBuffer.empty()) {
-            initFromMemory(this->vMemoryBuffer);
-        } else {
-            logIfCV(debug_file, "cannot restart iteration on file-based archive");
-            return entries;
-        }
-    }
-
+std::vector<Archive::Entry> readAllEntries(struct archive* a) {
+    std::vector<Archive::Entry> entries;
     struct archive_entry* entry{};
-    while(archive_read_next_header(this->archive, &entry) == ARCHIVE_OK) {
-        entries.emplace_back(this->archive, entry);
+    while(archive_read_next_header(a, &entry) == ARCHIVE_OK) {
+        entries.emplace_back(a, entry);
         // skip file data to move to next entry
-        archive_read_data_skip(this->archive);
+        archive_read_data_skip(a);
     }
-
-    this->bIterationStarted = true;
+    archive_read_free(a);
     return entries;
 }
 
-bool Archive::Reader::hasNext() {
-    if(!this->bValid) return false;
+}  // namespace
 
-    if(!this->bIterationStarted) {
-        struct archive_entry* entry{};
-        int r = archive_read_next_header(this->archive, &entry);
-        if(r == ARCHIVE_OK) {
-            this->currentEntry = std::make_unique<Entry>(this->archive, entry);
-            this->bIterationStarted = true;
-            return true;
-        } else if(r == ARCHIVE_EOF) {
-            return false;
-        } else {
-            logIfCV(debug_file, "error reading next header: {:s}", archive_error_string(this->archive));
-            return false;
-        }
+std::optional<std::vector<Archive::Entry>> Archive::readEntries(const std::string& filePath,
+                                                                std::string_view hdrCharset) {
+    struct archive* a = openArchiveReader(hdrCharset);
+    if(!a) return std::nullopt;
+
+    if(archive_read_open_filename(a, filePath.c_str(), 10240) != ARCHIVE_OK) {
+        logIfCV(debug_file, "failed to open file {:s}: {:s}", filePath.c_str(), archive_error_string(a));
+        archive_read_free(a);
+        return std::nullopt;
     }
 
-    return this->currentEntry != nullptr;
+    return readAllEntries(a);
 }
 
-Archive::Entry Archive::Reader::getCurrentEntry() {
-    if(!hasNext()) {
-        // return empty entry if none available
-        struct archive_entry* dummy = archive_entry_new();
-        Entry empty(nullptr, dummy);
-        archive_entry_free(dummy);
-        return empty;
+std::optional<std::vector<Archive::Entry>> Archive::readEntries(std::span<const u8> data, std::string_view hdrCharset) {
+    if(data.empty()) {
+        logIfCV(debug_file, "invalid memory buffer");
+        return std::nullopt;
     }
 
-    return *this->currentEntry;
+    struct archive* a = openArchiveReader(hdrCharset);
+    if(!a) return std::nullopt;
+
+    if(archive_read_open_memory(a, data.data(), data.size()) != ARCHIVE_OK) {
+        logIfCV(debug_file, "failed to open memory buffer: {:s}", archive_error_string(a));
+        archive_read_free(a);
+        return std::nullopt;
+    }
+
+    return readAllEntries(a);
 }
-
-bool Archive::Reader::moveNext() {
-    if(!this->bValid) return false;
-
-    // skip current entry data
-    if(this->currentEntry) {
-        archive_read_data_skip(this->archive);
-        this->currentEntry.reset();
-    }
-
-    struct archive_entry* entry{};
-    int r = archive_read_next_header(this->archive, &entry);
-    if(r == ARCHIVE_OK) {
-        this->currentEntry = std::make_unique<Entry>(this->archive, entry);
-        return true;
-    } else if(r == ARCHIVE_EOF) {
-        return false;
-    } else {
-        logIfCV(debug_file, "error reading next header: {:s}", archive_error_string(this->archive));
-        return false;
-    }
-}
-
-Archive::Entry* Archive::Reader::findEntry(std::string_view filename) {
-    auto entries = getAllEntries();
-
-    auto it = Mc::ranges::find_if(entries, [&filename](const Entry& entry) { return entry.getFilename() == filename; });
-
-    if(it != entries.end()) {
-        // note: this returns a pointer to a temporary object
-        // caller should use immediately or copy the entry
-        static Entry found = *it;
-        found = *it;
-        return &found;
-    }
-
-    return nullptr;
-}
-
-bool Archive::Reader::extractAll(std::string_view outputDir, const std::vector<std::string>& ignorePaths,
-                                 bool skipDirectories, const Sync::stop_token& stopToken) {
-    if(!this->bValid) return false;
-
-    auto entries = getAllEntries();
-    if(entries.empty()) return false;
-
-    // separate directories and files
-    std::vector<Entry> directories, files;
-    for(const auto& entry : entries) {
-        if(entry.isDirectory()) {
-            directories.push_back(entry);
-        } else {
-            files.push_back(entry);
-        }
-    }
-
-    // create directories first (unless skipping)
-    if(!skipDirectories) {
-        for(const auto& dir : directories) {
-            if(stopToken.stop_requested()) {
-                logIfCV(debug_file, "extraction interrupted during directory creation");
-                return false;
-            }
-
-            std::string dirPath = fmt::format("{}/{}", outputDir, dir.getFilename());
-
-            // check ignore list
-            bool shouldIgnore = Mc::ranges::any_of(ignorePaths, [&dirPath](std::string_view ignorePath) {
-                return dirPath.find(ignorePath) != std::string::npos;
-            });
-
-            if(shouldIgnore) continue;
-
-            if(!isPathSafe(dir.getFilename())) {
-                logIfCV(debug_file, "skipping unsafe directory path {:s}", dir.getFilename().c_str());
-                continue;
-            }
-
-            Environment::createDirectory(dirPath);
-        }
-    }
-
-    // extract files
-    for(const auto& file : files) {
-        if(stopToken.stop_requested()) {
-            logIfCV(debug_file, "extraction interrupted");
-            return false;
-        }
-
-        std::string filePath = fmt::format("{}/{}", outputDir, file.getFilename());
-
-        // check ignore list
-        bool shouldIgnore = Mc::ranges::any_of(ignorePaths, [&filePath](std::string_view ignorePath) {
-            return filePath.find(ignorePath) != std::string::npos;
-        });
-
-        if(shouldIgnore) {
-            logIfCV(debug_file, "ignoring file {:s}", filePath.c_str());
-            continue;
-        }
-
-        if(!isPathSafe(file.getFilename())) {
-            logIfCV(debug_file, "skipping unsafe file path {:s}", file.getFilename().c_str());
-            continue;
-        }
-
-        // ensure parent directory exists
-        auto folders = SString::split(file.getFilename(), '/');
-        std::string currentPath{outputDir};
-        for(size_t i = 0; i < folders.size() - 1; i++) {
-            currentPath = fmt::format("{}/{}", currentPath, folders[i]);
-            Environment::createDirectory(currentPath);
-        }
-
-        if(!file.extractToFile(filePath)) {
-            logIfCV(debug_file, "failed to extract file {:s}", filePath.c_str());
-            return false;
-        }
-    }
-
-    return true;
-}
-
-bool Archive::Reader::isPathSafe(std::string_view path) { return path.find("..") == std::string::npos; }
 
 //------------------------------------------------------------------------------
 // Archive::Writer implementation
@@ -445,24 +219,16 @@ bool Archive::Writer::addFile(std::string_view diskPath, std::string_view archiv
     std::vector<u8> data;
     file.readToVector(data);
 
-    std::string finalArchivePath{archivePath};
-    if(finalArchivePath.empty()) {
-        finalArchivePath = extractFilename(diskPath);
-    }
-
-    return addData(finalArchivePath, std::move(data));
+    return addData(archivePath, std::move(data));
 }
 
-bool Archive::Writer::addPath(std::string_view diskPath, std::string_view archiveRoot,
-                              const Sync::stop_token& stopToken) {
+bool Archive::Writer::addPath(std::string_view diskPath, const Sync::stop_token& stopToken) {
     auto type = File::exists(diskPath);
 
     if(type == File::FILETYPE::FILE) {
-        std::string filename = extractFilename(diskPath);
-        std::string archivePath = archiveRoot.empty() ? filename : fmt::format("{}/{}", archiveRoot, filename);
-        return addFile(diskPath, archivePath);
+        return addFile(diskPath, extractFilename(diskPath));
     } else if(type == File::FILETYPE::FOLDER) {
-        return addDirectoryRecursive(diskPath, archiveRoot, stopToken);
+        return addDirectoryRecursive(diskPath, "", stopToken);
     }
 
     logIfCV(debug_file, "path does not exist or is not accessible: {:s}", diskPath);
@@ -518,24 +284,7 @@ bool Archive::Writer::addDirectoryRecursive(std::string_view diskDir, std::strin
 }
 
 bool Archive::Writer::addData(std::string_view archivePath, std::span<const u8> data) {
-    if(archivePath.empty()) {
-        logIfCV(debug_file, "empty archive path");
-        return false;
-    }
-
-    std::string normalizedPath = normalizePath(archivePath);
-    if(normalizedPath.empty()) {
-        logIfCV(debug_file, "path normalized to empty string");
-        return false;
-    }
-
-    PendingEntry entry;
-    entry.archivePath = std::move(normalizedPath);
-    Mc::ranges::assign(entry.data, data);
-    entry.isDirectory = false;
-
-    this->pendingEntries.push_back(std::move(entry));
-    return true;
+    return addData(archivePath, std::vector<u8>{data.begin(), data.end()});
 }
 
 bool Archive::Writer::addData(std::string_view archivePath, std::vector<u8>&& data) {
@@ -550,12 +299,7 @@ bool Archive::Writer::addData(std::string_view archivePath, std::vector<u8>&& da
         return false;
     }
 
-    PendingEntry entry;
-    entry.archivePath = std::move(normalizedPath);
-    entry.data = std::move(data);
-    entry.isDirectory = false;
-
-    this->pendingEntries.push_back(std::move(entry));
+    this->pendingEntries.push_back({.archivePath = std::move(normalizedPath), .data = std::move(data)});
     return true;
 }
 
@@ -618,16 +362,9 @@ int Archive::Writer::writeEntries(struct archive* a, const Sync::stop_token& sto
             archive_entry_set_pathname_utf8(entry, pending.archivePath.c_str());
         }
         archive_entry_set_mtime(entry, now, 0);
-
-        if(pending.isDirectory) {
-            archive_entry_set_filetype(entry, AE_IFDIR);
-            archive_entry_set_perm(entry, 0755);
-            archive_entry_set_size(entry, 0);
-        } else {
-            archive_entry_set_filetype(entry, AE_IFREG);
-            archive_entry_set_perm(entry, 0644);
-            archive_entry_set_size(entry, static_cast<la_int64_t>(pending.data.size()));
-        }
+        archive_entry_set_filetype(entry, AE_IFREG);
+        archive_entry_set_perm(entry, 0644);
+        archive_entry_set_size(entry, static_cast<la_int64_t>(pending.data.size()));
 
         int r = archive_write_header(a, entry);
         if(r != ARCHIVE_OK) {
@@ -637,7 +374,7 @@ int Archive::Writer::writeEntries(struct archive* a, const Sync::stop_token& sto
             return r;
         }
 
-        if(!pending.isDirectory && !pending.data.empty()) {
+        if(!pending.data.empty()) {
             const u8* ptr = pending.data.data();
             size_t remaining = pending.data.size();
 
@@ -713,67 +450,4 @@ bool Archive::Writer::writeToFile(std::string outputPath, bool appendExtension, 
         return writeToFile(std::move(outputPath), false, stopToken);
     }
     return success;
-}
-
-std::vector<u8> Archive::Writer::writeToMemory(const Sync::stop_token& stopToken) {
-    std::vector<u8> result;
-
-    if(this->pendingEntries.empty()) {
-        logIfCV(debug_file, "no entries to write");
-        return result;
-    }
-
-    struct archive* a = archive_write_new();
-    if(!a) {
-        logIfCV(debug_file, "failed to create archive writer");
-        return result;
-    }
-
-    if(!configureArchive(a)) {
-        archive_write_free(a);
-        return result;
-    }
-
-    struct WriteContext {
-        std::vector<u8>* output;
-        const Sync::stop_token* stopToken;
-    };
-    WriteContext ctx{&result, &stopToken};
-
-    auto writeCallback = [](struct archive*, void* clientData, const void* buffer, size_t length) -> la_ssize_t {
-        auto* c = static_cast<WriteContext*>(clientData);
-        if(c->stopToken->stop_requested()) {
-            return ARCHIVE_FATAL;
-        }
-        const u8* bytes = static_cast<const u8*>(buffer);
-        c->output->insert(c->output->end(), bytes, bytes + length);
-        return static_cast<la_ssize_t>(length);
-    };
-
-    int r = archive_write_open(a, &ctx, nullptr, writeCallback, nullptr);
-    if(r != ARCHIVE_OK) {
-        logIfCV(debug_file, "failed to open memory output: {:s}", archive_error_string(a));
-        archive_write_free(a);
-        return {};
-    }
-
-    if(const int written = writeEntries(a, stopToken); written != ARCHIVE_OK) {
-        archive_write_free(a);
-        // (see writeToFile)
-        if((written == ARCHIVE_WARN || written == ARCHIVE_FAILED) && this->sHdrCharset != "UTF-8") {
-            this->sHdrCharset = "UTF-8";
-            return writeToMemory(stopToken);
-        }
-        return {};
-    }
-
-    r = archive_write_close(a);
-    if(r != ARCHIVE_OK) {
-        logIfCV(debug_file, "failed to close archive: {:s}", archive_error_string(a));
-        archive_write_free(a);
-        return {};
-    }
-
-    archive_write_free(a);
-    return result;
 }

@@ -342,13 +342,13 @@ std::string BeatmapInstaller::resolve_and_extract_osz(std::span<const u8> data, 
                                                       i32 set_id_override) {
     debugLog("Reading beatmapset {:s} ({:d} bytes)", osz_name, data.size());
 
-    Archive::Reader archive(data, ARCHIVE_CHARSET);
-    if(!archive.isValid()) {
+    auto entriesOpt = Archive::readEntries(data, ARCHIVE_CHARSET);
+    if(!entriesOpt) {
         debugLog("Failed to open .osz file");
         return {};
     }
 
-    auto entries = archive.getAllEntries();
+    const auto& entries = *entriesOpt;
     if(entries.empty()) {
         debugLog(".osz file is empty!");
         return {};

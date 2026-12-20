@@ -290,15 +290,14 @@ bool installDelta(const std::string &manifest) {
 }
 
 bool installZip() {
-    Archive::Reader archive(Mc::Paths::cache() + "/update.zip");
-    const auto entries = archive.isValid() ? archive.getAllEntries() : std::vector<Archive::Entry>{};
-    if(entries.empty()) {
+    const auto entries = Archive::readEntries(Mc::Paths::cache() + "/update.zip");
+    if(!entries || entries->empty()) {
         debugLog("UpdateHandler ERROR: couldn't open archive!");
         return false;
     }
 
     constexpr std::string_view mainDirectory = PACKAGE_NAME "/";
-    for(const auto &entry : entries) {
+    for(const auto &entry : *entries) {
         const std::string fileName = entry.getFilename();
         if(entry.isDirectory() || !fileName.starts_with(mainDirectory) || fileName.size() == mainDirectory.size()) {
             continue;

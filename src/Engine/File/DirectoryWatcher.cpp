@@ -530,22 +530,22 @@ struct DirWatcherImpl {
                         this->queue_finished_event(
                             path,
                             FileChangeEvent{.path = file, .type = FileChangeType::DELETED, .is_dir = stamp.is_dir});
-                        continue;
                     }
                 }
 
                 for(auto& [file, stamp] : latest_files) {
                     // Creations
-                    if(!state.files.contains(file)) {
+                    const auto previous = state.files.find(file);
+                    if(previous == state.files.end()) {
                         state.unconfirmed_events[file] =
                             UnconfirmedEvent({.path = file, .type = FileChangeType::CREATED, .is_dir = stamp.is_dir});
-
                         continue;
                     }
 
+                    const auto it = state.unconfirmed_events.find(file);
+
                     // Modifications
-                    if(state.files[file] != stamp) {
-                        auto it = state.unconfirmed_events.find(file);
+                    if(previous->second != stamp) {
                         if(it != state.unconfirmed_events.end()) {
                             auto& existing = it->second;
                             // Reset stability, but preserve CREATED type
@@ -561,19 +561,10 @@ struct DirWatcherImpl {
                     }
 
                     // Finalization check (timestamp stable)
-                    if(state.files[file] == stamp) {
-                        auto it = state.unconfirmed_events.find(file);
-                        if(it != state.unconfirmed_events.end()) {
-                            auto& existing = it->second;
-                            existing.stable_checks++;
-
-                            // Only confirm after 2+ consecutive stable checks
-                            if(existing.stable_checks >= 2) {
-                                this->queue_finished_event(path, existing.event);
-                                state.unconfirmed_events.erase(file);
-                            }
-                        }
-                        continue;
+                    // Only confirm after 2+ consecutive stable checks
+                    if(it != state.unconfirmed_events.end() && ++it->second.stable_checks >= 2) {
+                        this->queue_finished_event(path, it->second.event);
+                        state.unconfirmed_events.erase(it);
                     }
                 }
 

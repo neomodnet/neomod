@@ -285,9 +285,10 @@ bool SkinLoadTest::soundElementExists(const std::string &dir, const std::string 
 
 SkinLoadTest::ArchiveFiles SkinLoadTest::archiveFiles(const std::string &path) {
     ArchiveFiles files;
-    Archive::Reader archive(path, "CP932");
-    for(const auto &entry : archive.getAllEntries()) {
-        if(entry.isFile()) files[entry.getFilename()] = crypto::hash::sha256(entry.getUncompressedData());
+    if(const auto entries = Archive::readEntries(path, "CP932")) {
+        for(const auto &entry : *entries) {
+            if(entry.isFile()) files[entry.getFilename()] = crypto::hash::sha256(entry.getUncompressedData());
+        }
     }
     return files;
 }

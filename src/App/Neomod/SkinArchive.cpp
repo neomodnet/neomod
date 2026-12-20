@@ -355,13 +355,13 @@ bool unpack(std::string_view osk_path, std::string_view skins_dir) {
         // close the file here
     }
 
-    Archive::Reader archive({fileBuffer.get(), fileSize}, ARCHIVE_CHARSET);
-    if(!archive.isValid()) {
+    auto entriesOpt = Archive::readEntries({fileBuffer.get(), fileSize}, ARCHIVE_CHARSET);
+    if(!entriesOpt) {
         debugLog("Failed to open .osk file");
         return false;
     }
 
-    auto entries = archive.getAllEntries();
+    const auto &entries = *entriesOpt;
     if(entries.empty()) {
         debugLog(".osk file is empty!");
         return false;
