@@ -45,11 +45,9 @@ void AsyncResourceLoader::shutdown() {
     }
 
     // cleanup async destroy queue
-    for(auto &[rs, del] : this->asyncDestroyQueue) {
+    for(Resource *rs : this->asyncDestroyQueue) {
         rs->release();
-        if(del) {
-            SAFE_DELETE(rs);
-        }
+        SAFE_DELETE(rs);
     }
     this->asyncDestroyQueue.clear();
 }
@@ -127,12 +125,12 @@ void AsyncResourceLoader::update(bool lowLatency) {
     }
 
     // 4. process async destroy queue
-    std::vector<ToDestroy> resourcesReadyForDestroy;
+    std::vector<Resource *> resourcesReadyForDestroy;
 
     {
         Sync::scoped_lock lock(this->asyncDestroyMutex);
         for(ssize_t i = 0; i < this->asyncDestroyQueue.size(); i++) {
-            bool canBeDestroyed = !isLoadingResource(this->asyncDestroyQueue[i].rs);
+            bool canBeDestroyed = !isLoadingResource(this->asyncDestroyQueue[i]);
 
             if(canBeDestroyed) {
                 resourcesReadyForDestroy.push_back(this->asyncDestroyQueue[i]);
@@ -146,12 +144,10 @@ void AsyncResourceLoader::update(bool lowLatency) {
         }
     }
 
-    for(auto &[rs, deletable] : resourcesReadyForDestroy) {
-        logIf(debug, "Async destroy of resource {:s} (delete: {})", rs->getDebugIdentifier(), deletable);
+    for(Resource *rs : resourcesReadyForDestroy) {
+        logIf(debug, "Async destroy of resource {:s}", rs->getDebugIdentifier());
         rs->release();
-        if(deletable) {
-            SAFE_DELETE(rs);
-        }
+        SAFE_DELETE(rs);
     }
 }
 
@@ -182,7 +178,7 @@ bool AsyncResourceLoader::waitForResource(Resource *resource) {
     return true;
 }
 
-void AsyncResourceLoader::scheduleAsyncDestroy(Resource *resource, bool shouldDelete) {
+void AsyncResourceLoader::scheduleAsyncDestroy(Resource *resource) {
     logIfCV(debug_rm, "Scheduled async destroy of {:s}", resource->getDebugIdentifier());
 
     // destroy cancels any pending reload
@@ -192,7 +188,7 @@ void AsyncResourceLoader::scheduleAsyncDestroy(Resource *resource, bool shouldDe
     }
 
     Sync::scoped_lock lock(this->asyncDestroyMutex);
-    this->asyncDestroyQueue.emplace_back(ToDestroy{.rs = resource, .shouldDelete = shouldDelete});
+    this->asyncDestroyQueue.push_back(resource);
 }
 
 void AsyncResourceLoader::reloadResources(const std::vector<Resource *> &resources) {

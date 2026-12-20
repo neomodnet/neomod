@@ -25,7 +25,7 @@ class AsyncResourceLoader final {
     void shutdown();
 
     // resource lifecycle management
-    void scheduleAsyncDestroy(Resource *resource, bool shouldDelete);
+    void scheduleAsyncDestroy(Resource *resource);
     void reloadResources(const std::vector<Resource *> &resources);
 
     // block until a specific resource's async load completes, then run sync init. a reload requested meanwhile is
@@ -38,7 +38,6 @@ class AsyncResourceLoader final {
     [[nodiscard]] bool isLoadingResource(const Resource *resource) const;
     [[nodiscard]] size_t getNumInFlight() const { return this->m_inFlightCount.load(std::memory_order_acquire); }
     [[nodiscard]] inline size_t getNumAsyncDestroyQueue() const { return this->asyncDestroyQueue.size(); }
-    [[nodiscard]] inline size_t getMaxPerUpdate() const { return this->iLoadsPerUpdate; }
 
    private:
     struct InFlightResource {
@@ -63,12 +62,7 @@ class AsyncResourceLoader final {
     Sync::mutex pendingReloadsMutex;
 
     // async destroy queue
-    struct ToDestroy {
-        Resource *rs;
-        bool shouldDelete;
-    };
-
-    std::vector<ToDestroy> asyncDestroyQueue;
+    std::vector<Resource *> asyncDestroyQueue;
     Sync::mutex asyncDestroyMutex;
 
     // lifecycle flags

@@ -456,7 +456,6 @@ Image::Image(std::string filepath, bool mipmapped, bool keepInSystemMemory)
     this->bMipmapped = mipmapped;
     this->bKeepInSystemMemory = keepInSystemMemory;
 
-    this->type = Image::TYPE::TYPE_PNG;
     this->filterMode = mipmapped ? TextureFilterMode::MIPMAP : TextureFilterMode::LINEAR;
     this->wrapMode = TextureWrapMode::CLAMP;
     this->iWidth = 1;
@@ -469,7 +468,6 @@ Image::Image(i32 width, i32 height, bool mipmapped, bool keepInSystemMemory) : R
     this->bMipmapped = mipmapped;
     this->bKeepInSystemMemory = keepInSystemMemory;
 
-    this->type = Image::TYPE::TYPE_RGBA;
     this->filterMode = mipmapped ? TextureFilterMode::MIPMAP : TextureFilterMode::LINEAR;
     this->wrapMode = TextureWrapMode::CLAMP;
     this->iWidth = Mc::min(16384, width);  // sanity
@@ -667,19 +665,9 @@ bool Image::loadRawImage() {
             return exit();
 
         // determine file type by magic number
-        this->type = Image::TYPE::TYPE_RGBA;  // default for unknown formats
-        bool isJPEG = false;
-        bool isPNG = false;
-        {
-            if(fileBuffer[0] == 0xff && fileBuffer[1] == 0xD8 && fileBuffer[2] == 0xff) {  // 0xFFD8FF
-                isJPEG = true;
-                this->type = Image::TYPE::TYPE_JPG;
-            } else if(fileBuffer[0] == 0x89 && fileBuffer[1] == 0x50 && fileBuffer[2] == 0x4E &&
-                      fileBuffer[3] == 0x47) {  // 0x89504E47 (%PNG)
-                isPNG = true;
-                this->type = Image::TYPE::TYPE_PNG;
-            }
-        }
+        const bool isJPEG = fileBuffer[0] == 0xff && fileBuffer[1] == 0xD8 && fileBuffer[2] == 0xff;  // 0xFFD8FF
+        const bool isPNG = fileBuffer[0] == 0x89 && fileBuffer[1] == 0x50 && fileBuffer[2] == 0x4E &&
+                           fileBuffer[3] == 0x47;  // 0x89504E47 (%PNG)
 
         // wuffs is the safer and faster decoder for everything but jpegs (it also doesn't support all of those)
         ImageDecodeResult res = isJPEG ? decodeJPEGFromMemory(fileBuffer.get(), fileSize)
@@ -706,7 +694,7 @@ bool Image::loadRawImage() {
             return exit();
         }
 
-        if((this->type == Image::TYPE::TYPE_PNG) && canHaveTransparency(fileBuffer.get(), fileSize) &&
+        if(isPNG && canHaveTransparency(fileBuffer.get(), fileSize) &&
            isRawImageCompletelyTransparent()) {
             if(!this->isInterrupted()) {
                 debugLog("Image: Ignoring empty transparent image {:s}", this->sFilePath);
@@ -779,9 +767,21 @@ void Image::setPixel(i32 x, i32 y, Color color) {
             // play it safe, don't recompute the entire alpha channel visibility here
             this->bLoadedImageEntirelyTransparent = false;
         }
-    } else if(this->bKeepInSystemMemory && !this->bDirtyFull &&
-              this->isReady() /* if we have not already been loaded once, the entire rect is dirty */) {
-        this->dirtyGrid[(y >> DIRTY_TILE_SHIFT) * this->dirtyGridW + (x >> DIRTY_TILE_SHIFT)] = 1;
+    } else {
+        this->markDirty(x, y, 1, 1);
+    }
+}
+
+void Image::markDirty(i32 x, i32 y, i32 w, i32 h) {
+    // if we have not already been loaded once, the entire rect is dirty
+    if(!this->bKeepInSystemMemory || this->bDirtyFull || !this->isReady()) return;
+
+    const i32 tx0 = x >> DIRTY_TILE_SHIFT;
+    const i32 ty0 = y >> DIRTY_TILE_SHIFT;
+    const i32 tx1 = (x + w - 1) >> DIRTY_TILE_SHIFT;
+    const i32 ty1 = (y + h - 1) >> DIRTY_TILE_SHIFT;
+    for(i32 ty = ty0; ty <= ty1; ty++) {
+        std::memset(&this->dirtyGrid[ty * this->dirtyGridW + tx0], 1, tx1 - tx0 + 1);
     }
 }
 
@@ -803,15 +803,7 @@ void Image::setRegion(i32 x, i32 y, i32 w, i32 h, const u8 *rgbaPixels) {
         dst += stride;
     }
 
-    if(this->bKeepInSystemMemory && !this->bDirtyFull && this->isReady()) {
-        const i32 tx0 = x >> DIRTY_TILE_SHIFT;
-        const i32 ty0 = y >> DIRTY_TILE_SHIFT;
-        const i32 tx1 = (x + w - 1) >> DIRTY_TILE_SHIFT;
-        const i32 ty1 = (y + h - 1) >> DIRTY_TILE_SHIFT;
-        for(i32 ty = ty0; ty <= ty1; ty++) {
-            std::memset(&this->dirtyGrid[ty * this->dirtyGridW + tx0], 1, tx1 - tx0 + 1);
-        }
-    }
+    this->markDirty(x, y, w, h);
 }
 
 void Image::clearRegion(i32 x, i32 y, i32 w, i32 h) {
@@ -827,15 +819,7 @@ void Image::clearRegion(i32 x, i32 y, i32 w, i32 h) {
         dst += stride;
     }
 
-    if(this->bKeepInSystemMemory && !this->bDirtyFull && this->isReady()) {
-        const i32 tx0 = x >> DIRTY_TILE_SHIFT;
-        const i32 ty0 = y >> DIRTY_TILE_SHIFT;
-        const i32 tx1 = (x + w - 1) >> DIRTY_TILE_SHIFT;
-        const i32 ty1 = (y + h - 1) >> DIRTY_TILE_SHIFT;
-        for(i32 ty = ty0; ty <= ty1; ty++) {
-            std::memset(&this->dirtyGrid[ty * this->dirtyGridW + tx0], 1, tx1 - tx0 + 1);
-        }
-    }
+    this->markDirty(x, y, w, h);
 }
 
 // internal
@@ -845,12 +829,7 @@ bool Image::canHaveTransparency(const u8 *data, u64 size) {
 
     // PNG IHDR chunk starts at offset 16 (8 bytes signature + 8 bytes chunk header)
     // color type is at offset 25 (16 + 4 width + 4 height + 1 bit depth)
-    if(size > 25) {
-        u8 colorType = data[25];
-        return colorType != 2;  // RGB without alpha
-    }
-
-    return true;  // unknown format? just assume true
+    return data[25] != 2;  // RGB without alpha
 }
 
 bool Image::isRawImageCompletelyTransparent() const {

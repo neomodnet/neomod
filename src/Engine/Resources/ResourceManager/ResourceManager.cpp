@@ -42,19 +42,7 @@ static_assert(DrawUsageType{0} == DrawUsageType::STATIC);
 struct ResourceManagerImpl final {
     NOCOPY_NOMOVE(ResourceManagerImpl)
    public:
-    ResourceManagerImpl() : asyncLoader() /* create async loader instance */ {
-        this->bNextLoadAsync.store(false, std::memory_order_release);
-
-        // reserve space for typed vectors
-        this->vImages.reserve(256);
-        this->vFonts.reserve(16);
-        this->vSounds.reserve(64);
-        this->vShaders.reserve(32);
-        this->vRenderTargets.reserve(8);
-        this->vTextureAtlases.reserve(8);
-        this->vVertexArrayObjects.reserve(32);
-    }
-    ~ResourceManagerImpl() = default;
+    ResourceManagerImpl() = default;
 
     template <typename T>
     [[nodiscard]] T *tryGet(std::string_view resourceName) const {
@@ -96,7 +84,11 @@ struct ResourceManagerImpl final {
         this->vResources.push_back(res);
 
         if(res->getName().length() > 0) this->mNameToResourceMap.try_emplace(res->getName(), res);
-        addResourceToTypedVector(res);
+        if(res->getResType() == Resource::Type::FONT) {
+            this->vFonts.push_back(res->asFont());
+        } else if(res->getResType() == Resource::Type::SHADER) {
+            this->vShaders.push_back(res->asShader());
+        }
     }
 
     // remove a managed resource from the main resources vector + the name map and typed vectors
@@ -107,65 +99,10 @@ struct ResourceManagerImpl final {
         this->vResources.erase(resIterator);
 
         if(res->getName().length() > 0) this->mNameToResourceMap.erase(res->getName());
-        removeResourceFromTypedVector(res);
-    }
-
-    // helper methods for managing typed resource vectors
-    void addResourceToTypedVector(Resource *res) {
-        if(!res) return;
-
-        switch(res->getResType()) {
-            using enum Resource::Type;
-            case IMAGE:
-                this->vImages.push_back(res->asImage());
-                break;
-            case FONT:
-                this->vFonts.push_back(res->asFont());
-                break;
-            case SOUND:
-                this->vSounds.push_back(res->asSound());
-                break;
-            case SHADER:
-                this->vShaders.push_back(res->asShader());
-                break;
-            case RENDERTARGET:
-                this->vRenderTargets.push_back(res->asRenderTarget());
-                break;
-            case TEXTUREATLAS:
-                this->vTextureAtlases.push_back(res->asTextureAtlas());
-                break;
-            case VAO:
-                this->vVertexArrayObjects.push_back(res->asVAO());
-                break;
-        }
-    }
-
-    void removeResourceFromTypedVector(Resource *res) {
-        if(!res) return;
-
-        switch(res->getResType()) {
-            using enum Resource::Type;
-            case IMAGE: {
-                std::erase(this->vImages, res);
-            } break;
-            case FONT: {
-                std::erase(this->vFonts, res);
-            } break;
-            case SOUND: {
-                std::erase(this->vSounds, res);
-            } break;
-            case SHADER: {
-                std::erase(this->vShaders, res);
-            } break;
-            case RENDERTARGET: {
-                std::erase(this->vRenderTargets, res);
-            } break;
-            case TEXTUREATLAS: {
-                std::erase(this->vTextureAtlases, res);
-            } break;
-            case VAO: {
-                std::erase(this->vVertexArrayObjects, res);
-            } break;
+        if(res->getResType() == Resource::Type::FONT) {
+            std::erase(this->vFonts, res);
+        } else if(res->getResType() == Resource::Type::SHADER) {
+            std::erase(this->vShaders, res);
         }
     }
 
@@ -190,13 +127,8 @@ struct ResourceManagerImpl final {
     std::vector<Resource *> vResources;
 
     // typed resource vectors for fast type-specific access
-    std::vector<Image *> vImages;
     std::vector<McFont *> vFonts;
-    std::vector<Sound *> vSounds;
     std::vector<Shader *> vShaders;
-    std::vector<RenderTarget *> vRenderTargets;
-    std::vector<TextureAtlas *> vTextureAtlases;
-    std::vector<VertexArrayObject *> vVertexArrayObjects;
 
     // lookup map
     Hash::unstable_stringmap<Resource *> mNameToResourceMap;
@@ -207,7 +139,7 @@ struct ResourceManagerImpl final {
     // flags
     Sync::shared_mutex managedLoadMutex;
     std::vector<bool> nextLoadUnmanagedStack;
-    std::atomic<bool> bNextLoadAsync;
+    std::atomic<bool> bNextLoadAsync{false};
 };
 
 ResourceManager::ResourceManager() : pImpl() /* create implementation */ {}
@@ -226,15 +158,8 @@ Sound *ResourceManager::getSound(std::string_view resourceName) const { return p
 Shader *ResourceManager::getShader(std::string_view resourceName) const { return pImpl->tryGet<Shader>(resourceName); }
 
 // methods for getting all resources of a type
-const std::vector<Image *> &ResourceManager::getImages() const { return pImpl->vImages; }
 const std::vector<McFont *> &ResourceManager::getFonts() const { return pImpl->vFonts; }
-const std::vector<Sound *> &ResourceManager::getSounds() const { return pImpl->vSounds; }
 const std::vector<Shader *> &ResourceManager::getShaders() const { return pImpl->vShaders; }
-const std::vector<RenderTarget *> &ResourceManager::getRenderTargets() const { return pImpl->vRenderTargets; }
-const std::vector<TextureAtlas *> &ResourceManager::getTextureAtlases() const { return pImpl->vTextureAtlases; }
-const std::vector<VertexArrayObject *> &ResourceManager::getVertexArrayObjects() const {
-    return pImpl->vVertexArrayObjects;
-}
 const std::vector<Resource *> &ResourceManager::getResources() const { return pImpl->vResources; }
 
 void ResourceManager::update() {
@@ -248,19 +173,12 @@ void ResourceManager::destroyResources() {
         destroyResource(pImpl->vResources[0], ResourceDestroyFlags::RDF_FORCE_BLOCKING);
     }
     pImpl->vResources.clear();
-    pImpl->vImages.clear();
     pImpl->vFonts.clear();
-    pImpl->vSounds.clear();
     pImpl->vShaders.clear();
-    pImpl->vRenderTargets.clear();
-    pImpl->vTextureAtlases.clear();
-    pImpl->vVertexArrayObjects.clear();
     pImpl->mNameToResourceMap.clear();
 }
 
 void ResourceManager::destroyResource(Resource *rs, ResourceDestroyFlags destflags) {
-    using namespace flags::operators;
-
     const bool debug = cv::debug_rm.getBool();
     if(rs == nullptr) {
         logIf(debug, "W: destroyResource(NULL)!");
@@ -272,27 +190,19 @@ void ResourceManager::destroyResource(Resource *rs, ResourceDestroyFlags destfla
     auto managedResourceIterator = Mc::ranges::find(pImpl->vResources, rs);
     const bool isManagedResource = managedResourceIterator != pImpl->vResources.end();
 
-    using enum ResourceDestroyFlags;
-    const bool shouldDelete = !flags::has<RDF_NODELETE>(destflags);
-    if(!shouldDelete) {
-        // kind of ugly but otherwise race conditions galore if the resource gets used while it's also being destroyed asynchronously
-        destflags |= RDF_FORCE_BLOCKING;
-    }
-
     // check if it's being loaded and schedule async destroy if so
-    // (!!(flags & ResourceDestroyFlags::RDF_FORCE_ASYNC)) ||
     if(pImpl->asyncLoader.isLoadingResource(rs)) {
         // interrupt async load
         rs->interruptLoad();
 
         if(isManagedResource) pImpl->removeManagedResource(rs, managedResourceIterator);
 
-        if(flags::has<RDF_FORCE_BLOCKING>(destflags)) {
+        if(flags::has<ResourceDestroyFlags::RDF_FORCE_BLOCKING>(destflags)) {
             pImpl->asyncLoader.waitForResource(rs);
             rs->release();
-            if(shouldDelete) SAFE_DELETE(rs);
+            SAFE_DELETE(rs);
         } else {
-            pImpl->asyncLoader.scheduleAsyncDestroy(rs, shouldDelete);
+            pImpl->asyncLoader.scheduleAsyncDestroy(rs);
         }
 
         return;
@@ -302,10 +212,7 @@ void ResourceManager::destroyResource(Resource *rs, ResourceDestroyFlags destfla
     if(isManagedResource) pImpl->removeManagedResource(rs, managedResourceIterator);
 
     rs->release();
-
-    if(shouldDelete) {
-        SAFE_DELETE(rs);
-    }
+    SAFE_DELETE(rs);
 }
 
 void ResourceManager::loadResource(Resource *res, bool load) {
@@ -359,8 +266,6 @@ void ResourceManager::requestNextLoadUnmanaged() {
     pImpl->nextLoadUnmanagedStack.push_back(true);
 }
 
-size_t ResourceManager::getSyncLoadMaxBatchSize() const { return pImpl->asyncLoader.getMaxPerUpdate(); }
-
 void ResourceManager::setSyncLoadMaxBatchSize(size_t resourcesToLoad) {
     pImpl->asyncLoader.setMaxPerUpdate(resourcesToLoad);
 }
@@ -398,20 +303,6 @@ void ResourceManager::reloadResources(const std::vector<Resource *> &resources, 
     pImpl->asyncLoader.reloadResources(resources);
 }
 
-bool ResourceManager::addManagedResource(Resource *userPtr, const std::string &resourceName) {
-    auto res = pImpl->checkIfExistsAndHandle<Resource>(resourceName);
-    if(res != nullptr) return false;
-
-    // clear next load unmanaged
-    pImpl->resetFlags();
-
-    // set it up
-    pImpl->setResourceName(userPtr, resourceName);
-    loadResource(userPtr, false);
-
-    return true;
-}
-
 Image *ResourceManager::loadImage(std::string filepath, const std::string &resourceName, bool mipmapped,
                                   bool keepInSystemMemory) {
     auto res = pImpl->checkIfExistsAndHandle<Image>(resourceName);
@@ -421,15 +312,6 @@ Image *ResourceManager::loadImage(std::string filepath, const std::string &resou
     filepath.insert(0, Mc::Paths::materials() + "/");
     Image *img = g->createImage(filepath, mipmapped, keepInSystemMemory);
     pImpl->setResourceName(img, resourceName);
-
-    loadResource(img, true);
-
-    return img;
-}
-
-Image *ResourceManager::loadImageUnnamed(std::string filepath, bool mipmapped, bool keepInSystemMemory) {
-    filepath.insert(0, Mc::Paths::materials() + "/");
-    Image *img = g->createImage(filepath, mipmapped, keepInSystemMemory);
 
     loadResource(img, true);
 
@@ -503,21 +385,6 @@ McFont *ResourceManager::loadFont(std::string filepath, const std::string &resou
     return fnt;
 }
 
-Sound *ResourceManager::loadSound(std::string filepath, const std::string &resourceName, bool stream, bool overlayable,
-                                  bool loop) {
-    auto res = pImpl->checkIfExistsAndHandle<Sound>(resourceName);
-    if(res != nullptr) return res;
-
-    // create instance and load it
-    filepath.insert(0, Mc::Paths::assets() + "/sounds/");
-    auto *snd{soundEngine->createSound(filepath, stream, overlayable, loop)};
-    pImpl->setResourceName(snd, resourceName);
-
-    loadResource(snd, true);
-
-    return snd;
-}
-
 Sound *ResourceManager::loadSoundAbs(std::string filepath, const std::string &resourceName, bool stream,
                                      bool overlayable, bool loop) {
     auto res = pImpl->checkIfExistsAndHandle<Sound>(resourceName);
@@ -563,10 +430,6 @@ RenderTarget *ResourceManager::createRenderTarget(int x, int y, int width, int h
     loadResource(rt, true);
 
     return rt;
-}
-
-RenderTarget *ResourceManager::createRenderTarget(int width, int height, MultisampleType multiSampleType) {
-    return createRenderTarget(0, 0, width, height, multiSampleType);
 }
 
 TextureAtlas *ResourceManager::createTextureAtlas(int width, int height, bool filtering) {

@@ -102,7 +102,6 @@ constexpr const std::array<std::pair<char32_t, char32_t>, 14> DEFAULT_IGNORABLES
 struct FallbackFont {
     std::string fontPath;
     FT_Face face;
-    bool isSystemFont;
 };
 
 // global shared freetype resources
@@ -234,19 +233,30 @@ struct McFontImpl final {
     TextVAO m_vao{s_glyphPrimitive, DrawUsageType::DYNAMIC};
     TextVAO m_emojiVao{s_glyphPrimitive, DrawUsageType::DYNAMIC};
 
-    FT_Face m_ftFace;  // primary font face (shared with every font loaded from the same file)
+    FT_Face m_ftFace{nullptr};  // primary font face (shared with every font loaded from the same file)
 
     int m_iFontSize;
     int m_iFontDPI;
-    float m_fHeight;
-    GLYPH_METRICS m_errorGlyph;
+    float m_fHeight{1.0f};
+    GLYPH_METRICS m_errorGlyph{.face = nullptr,
+                               .uvPixelsX = 10,
+                               .uvPixelsY = 1,
+                               .sizePixelsX = 1,
+                               .sizePixelsY = 0,
+                               .left = 0,
+                               .top = 10,
+                               .width = 10,
+                               .rows = 1,
+                               .advance_x = 0,
+                               .inAtlas = true,
+                               .isColor = false};
 
     // dynamic atlas management
-    int m_staticRegionHeight;  // height of statically packed region
-    int m_dynamicRegionY;      // Y coordinate where dynamic region starts
+    int m_staticRegionHeight{0};  // height of statically packed region
+    int m_dynamicRegionY{0};      // Y coordinate where dynamic region starts
     std::vector<DynamicSlot> m_dynamicSlots;
-    uint64_t m_currentAtlasTime;  // for LRU tracking
-    bool m_bAtlasNeedsReload;     // flag to batch atlas reloads
+    uint64_t m_currentAtlasTime{0};  // for LRU tracking
+    bool m_bAtlasNeedsReload{false};  // flag to batch atlas reloads
 
     bool m_bAntialiasing;
     bool m_bHeightManuallySet{false};
@@ -255,7 +265,6 @@ struct McFontImpl final {
     bool m_bTryFindFallbacks;
 
    public:
-    McFontImpl() = delete;
     McFontImpl(McFont *parent, int fontSize, bool antialiasing, int fontDPI);
     McFontImpl(McFont *parent, const std::span<const char32_t> &characters, int fontSize, bool antialiasing,
                int fontDPI);
@@ -269,19 +278,6 @@ struct McFontImpl final {
     // Main string drawing functions
     void drawString(std::string_view text, std::optional<TextFX> effects = std::nullopt);
 
-    // Setters
-    inline void setSize(int fontSize) { m_iFontSize = fontSize; }
-    inline void setDPI(int dpi) { m_iFontDPI = dpi; }
-    inline void setHeight(float height) {
-        m_fHeight = height;
-        m_bHeightManuallySet = true;
-    }
-
-    // Getters
-    [[nodiscard]] inline int getSize() const { return m_iFontSize; }
-    [[nodiscard]] inline int getDPI() const { return m_iFontDPI; }
-    [[nodiscard]] inline float getHeight() const { return m_fHeight; }
-
     [[nodiscard]] float getGlyphWidth(char32_t character) const;
     [[nodiscard]] float getGlyphHeight(char32_t character) const;
     [[nodiscard]] float getStringWidth(std::string_view text) const;
@@ -294,9 +290,6 @@ struct McFontImpl final {
     [[nodiscard]] std::string ellipsize(std::string text, f64 max_width) const;
 
    private:
-    // Shared ctor helper
-    void constructor(const std::span<const char32_t> &characters, int fontSize, bool antialiasing, int fontDPI);
-
     // Internal helper methods below here
 
     // drawString helpers
@@ -379,13 +372,16 @@ void McFont::init() { pImpl->init(); }
 void McFont::initAsync() { pImpl->initAsync(); }
 void McFont::destroy() { pImpl->destroy(); }
 
-void McFont::setSize(int fontSize) { pImpl->setSize(fontSize); }
-void McFont::setDPI(int dpi) { pImpl->setDPI(dpi); }
-void McFont::setHeight(float height) { pImpl->setHeight(height); }
+void McFont::setSize(int fontSize) { pImpl->m_iFontSize = fontSize; }
+void McFont::setDPI(int dpi) { pImpl->m_iFontDPI = dpi; }
+void McFont::setHeight(float height) {
+    pImpl->m_fHeight = height;
+    pImpl->m_bHeightManuallySet = true;
+}
 
-int McFont::getSize() const { return pImpl->getSize(); }
-int McFont::getDPI() const { return pImpl->getDPI(); }
-float McFont::getHeight() const { return pImpl->getHeight(); }
+int McFont::getSize() const { return pImpl->m_iFontSize; }
+int McFont::getDPI() const { return pImpl->m_iFontDPI; }
+float McFont::getHeight() const { return pImpl->m_fHeight; }
 
 void McFont::drawString(std::string_view text, std::optional<TextFX> effects) {
     return pImpl->drawString(text, effects);
@@ -407,60 +403,23 @@ std::string McFont::ellipsize(std::string text, f64 max_width) const {
 // Public passthroughs end, implementation begins
 ////////////////////////////////////////////////////////////////////////////////////
 
-// they are initialized in constructor()
-// NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init, hicpp-member-init)
-McFontImpl::McFontImpl(McFont *parent, int fontSize, bool antialiasing, int fontDPI) : m_parent(parent) {
+McFontImpl::McFontImpl(McFont *parent, int fontSize, bool antialiasing, int fontDPI)
+    : McFontImpl(parent, {}, fontSize, antialiasing, fontDPI) {
     // initialize with basic ASCII, load the rest as needed
-    std::array<char32_t, 96> characters;  // NOLINT
-    std::iota(characters.begin(), characters.end(), 32);
+    m_vInitialGlyphs.resize(96);
+    std::iota(m_vInitialGlyphs.begin(), m_vInitialGlyphs.end(), 32);
     m_bTryFindFallbacks = true;
-    constructor(characters, fontSize, antialiasing, fontDPI);
 }
 
-// NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init, hicpp-member-init)
+// don't try to find fallbacks if we had an explicitly-passed character set on construction
 McFontImpl::McFontImpl(McFont *parent, const std::span<const char32_t> &characters, int fontSize, bool antialiasing,
                        int fontDPI)
-    : m_parent(parent) {
-    // don't try to find fallbacks if we had an explicitly-passed character set on construction
-    m_bTryFindFallbacks = false;
-    constructor(characters, fontSize, antialiasing, fontDPI);
-}
-
-void McFontImpl::constructor(const std::span<const char32_t> &characters, int fontSize, bool antialiasing,
-                             int fontDPI) {
-    m_iFontSize = fontSize;
-    m_bAntialiasing = antialiasing;
-    m_iFontDPI = fontDPI;
-    m_fHeight = 1.0f;
-
-    m_ftFace = nullptr;
-
-    // initialize dynamic atlas management
-    m_staticRegionHeight = 0;
-    m_dynamicRegionY = 0;
-    m_currentAtlasTime = 0;
-    m_bAtlasNeedsReload = false;
-
-    // setup error glyph
-    m_errorGlyph = {.face = nullptr,
-                    .uvPixelsX = 10,
-                    .uvPixelsY = 1,
-                    .sizePixelsX = 1,
-                    .sizePixelsY = 0,
-                    .left = 0,
-                    .top = 10,
-                    .width = 10,
-                    .rows = 1,
-                    .advance_x = 0,
-                    .inAtlas = true,
-                    .isColor = false};
-
-    // pre-allocate space for initial glyphs
-    m_vInitialGlyphs.reserve(characters.size());
-    for(char32_t character : characters) {
-        m_vInitialGlyphs.push_back(character);
-    }
-}
+    : m_parent(parent),
+      m_vInitialGlyphs(characters.begin(), characters.end()),
+      m_iFontSize(fontSize),
+      m_iFontDPI(fontDPI),
+      m_bAntialiasing(antialiasing),
+      m_bTryFindFallbacks(false) {}
 
 void McFontImpl::init() {
     if(!m_parent->isAsyncReady()) return;  // failed
@@ -929,47 +888,31 @@ int McFontImpl::allocateDynamicSlot(char32_t ch) {
     m_currentAtlasTime++;
 
     // look for free slot (growing the atlas gives us more)
+    auto slot = m_dynamicSlots.end();
     do {
-        for(size_t i = 0; i < m_dynamicSlots.size(); i++) {
-            auto &dynamicSlot = m_dynamicSlots[i];
-            if(!dynamicSlot.occupied) {
-                dynamicSlot.character = ch;
-                dynamicSlot.lastUsed = m_currentAtlasTime;
-                dynamicSlot.occupied = true;
-                return static_cast<int>(i);
+        slot = Mc::ranges::find_if(m_dynamicSlots, [](const DynamicSlot &s) { return !s.occupied; });
+    } while(slot == m_dynamicSlots.end() && growAtlas());
+
+    if(slot == m_dynamicSlots.end()) {
+        if(m_dynamicSlots.empty()) return -1;
+
+        // no free slots, evict the LRU slot
+        slot = Mc::ranges::min_element(m_dynamicSlots, {}, &DynamicSlot::lastUsed);
+        if(slot->character != 0) {
+            // mark evicted glyph as no longer in atlas, but preserve metrics for fast re-rendering
+            const auto &it = m_mGlyphMetrics.find(slot->character);
+            if(it != m_mGlyphMetrics.end()) {
+                it->second->inAtlas = false;
+                it->second->dynamicSlot = -1;
             }
         }
-    } while(growAtlas());
-
-    if(m_dynamicSlots.empty()) return -1;
-
-    // no free slots, find LRU slot
-    int lruIndex = 0;
-    uint64_t oldestTime = m_dynamicSlots[0].lastUsed;
-    for(size_t i = 1; i < m_dynamicSlots.size(); i++) {
-        auto &dynamicSlot = m_dynamicSlots[i];
-        if(dynamicSlot.lastUsed < oldestTime) {
-            oldestTime = dynamicSlot.lastUsed;
-            lruIndex = static_cast<int>(i);
-        }
     }
 
-    // evict the LRU slot
-    auto &dynamicLRUSlot = m_dynamicSlots[lruIndex];
-    if(dynamicLRUSlot.character != 0) {
-        // mark evicted glyph as no longer in atlas, but preserve metrics for fast re-rendering
-        const auto &it = m_mGlyphMetrics.find(dynamicLRUSlot.character);
-        if(it != m_mGlyphMetrics.end()) {
-            it->second->inAtlas = false;
-            it->second->dynamicSlot = -1;
-        }
-    }
+    slot->character = ch;
+    slot->lastUsed = m_currentAtlasTime;
+    slot->occupied = true;
 
-    dynamicLRUSlot.character = ch;
-    dynamicLRUSlot.lastUsed = m_currentAtlasTime;
-    dynamicLRUSlot.occupied = true;
-
-    return lruIndex;
+    return static_cast<int>(slot - m_dynamicSlots.begin());
 }
 
 void McFontImpl::markSlotUsed(const GLYPH_METRICS &gm) {
@@ -1126,11 +1069,9 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
         const int maxSlotContent = getDynSlotSize() - TextureAtlas::ATLAS_PADDING;
         renderWidth = Mc::min(renderWidth, maxSlotContent);
         renderHeight = Mc::min(renderHeight, maxSlotContent);
-    }
 
-    // clear the full padding area around the glyph to prevent stale data
-    // from appearing when glyph quads are expanded for shadow/outline effects
-    if(isDynamicSlot) {
+        // clear the full padding area around the glyph to prevent stale data
+        // from appearing when glyph quads are expanded for shadow/outline effects
         const int pad = TextureAtlas::ATLAS_PADDING;
         const int clearX = Mc::max(0, x - pad);
         const int clearY = Mc::max(0, y - pad);
@@ -1172,7 +1113,6 @@ bool McFontImpl::initializeAtlas() {
     packRects.reserve(m_vInitialGlyphs.size());
     rectsToChars.reserve(m_vInitialGlyphs.size());
 
-    size_t rectIndex = 0;
     for(char32_t ch : m_vInitialGlyphs) {
         auto &metricsP = m_mGlyphMetrics[ch];
         // mark all initial glyphs as in atlas (including zero-size glyphs like space)
@@ -1193,10 +1133,9 @@ bool McFontImpl::initializeAtlas() {
                                       .y = 0,
                                       .width = static_cast<int>(metrics.sizePixelsX),
                                       .height = static_cast<int>(metrics.sizePixelsY),
-                                      .id = static_cast<int>(rectIndex)};
+                                      .id = static_cast<int>(rectsToChars.size())};
             packRects.push_back(pr);
             rectsToChars.push_back(ch);
-            rectIndex++;
         }
     }
 
@@ -1261,7 +1200,7 @@ FT_Face McFontImpl::getFontFaceForGlyph(char32_t ch) {
     // for likely emoji codepoints, prefer the color emoji face over other fallbacks
     if(s_sharedEmojiFace) {
         const bool isLikelyEmoji = ch >= 0x1F000 || (ch >= 0x2600 && ch <= 0x27BF) || (ch >= 0x2300 && ch <= 0x23FF) ||
-                                   (ch >= 0x20E3 && ch <= 0x20E3);
+                                   ch == 0x20E3;
         if(isLikelyEmoji) {
             glyphIndex = FT_Get_Char_Index(s_sharedEmojiFace, ch);
             if(glyphIndex != 0) return s_sharedEmojiFace;
@@ -1269,16 +1208,9 @@ FT_Face McFontImpl::getFontFaceForGlyph(char32_t ch) {
     }
 
     // search through shared fallback fonts
-    FT_Face foundFace = nullptr;
     for(auto &fallback : s_sharedFallbackFonts) {
-        glyphIndex = FT_Get_Char_Index(fallback.face, ch);
-        if(glyphIndex != 0) {
-            foundFace = fallback.face;
-            break;
-        }
+        if(FT_Get_Char_Index(fallback.face, ch) != 0) return fallback.face;
     }
-
-    if(foundFace) return foundFace;
 
     // character not found in any font, add to blacklist
     // NOTE: skip blacklisting during initial load to allow lazier synchronization
@@ -1350,11 +1282,7 @@ FT_BitmapGlyph McFontImpl::loadBitmapGlyph(char32_t ch, FT_Face face, bool store
             metrics.sizePixelsY = bitmapGlyph->bitmap.rows;
         }
 
-        // to be updated when rendered to texture atlas
-        metrics.inAtlas = false;
         metrics.face = face;
-        metrics.uvPixelsX = 0;
-        metrics.uvPixelsY = 0;
     }
 
     return bitmapGlyph;
@@ -1480,7 +1408,7 @@ void McFontImpl::setFaceSize(FT_Face face) {
 
 namespace {  // static namespace
 
-bool loadFallbackFont(const std::string &fontPath, bool isSystemFont) {
+bool loadFallbackFont(const std::string &fontPath) {
     FT_Face face = acquireFace(fontPath);
     if(!face) {
         logIfCV(r_debug_font_unicode, "Font Warning: Failed to load fallback font: {:s}", fontPath);
@@ -1488,7 +1416,7 @@ bool loadFallbackFont(const std::string &fontPath, bool isSystemFont) {
     }
 
     // don't set font size here, will be set when the face is used by individual font instances
-    s_sharedFallbackFonts.push_back(FallbackFont{fontPath, face, isSystemFont});
+    s_sharedFallbackFonts.push_back(FallbackFont{fontPath, face});
 
     // track the first color (emoji) face for prioritized lookup
     if(!s_sharedEmojiFace && FT_HAS_COLOR(face)) {
@@ -1755,7 +1683,7 @@ std::vector<std::string> findSystemFallbacks() {
 void discoverSystemFallbacks() {
     // load in declaration order, so that the fallback lookup priority stays consistent
     for(const auto &fontPath : findSystemFallbacks()) {
-        if(!fontPath.empty() && loadFallbackFont(fontPath, true)) {
+        if(!fontPath.empty() && loadFallbackFont(fontPath)) {
             debugLog("Loaded system fallback font: {:s}", fontPath);
         }
     }
@@ -1803,7 +1731,7 @@ bool McFont::initSharedResources() {
         }
     }
     for(const auto &fontName : bundledFallbacks) {
-        if(loadFallbackFont(fontName, false)) {
+        if(loadFallbackFont(fontName)) {
             logIfCV(r_debug_font_unicode, "Font Info: Loaded bundled fallback font: {:s}", fontName);
         }
     }
@@ -1819,7 +1747,7 @@ bool McFont::initSharedResources() {
 }
 
 bool McFont::addFallbackFont(const std::string &fontPath) {
-    if(!loadFallbackFont(fontPath, false)) return false;
+    if(!loadFallbackFont(fontPath)) return false;
 
     // characters no font had before may be in this one
     s_sharedFallbackFaceBlacklist.clear();

@@ -40,8 +40,6 @@ class Image : public Resource {
     // encodes raw pixel data to PNG in memory; returns empty vector on failure
     static std::vector<u8> encodeToPNG(const u8 *data, i32 width, i32 height, u8 channels);
 
-    enum class TYPE : uint8_t { TYPE_RGBA, TYPE_PNG, TYPE_JPG };
-
    public:
     Image(std::string filepath, bool mipmapped = false, bool keepInSystemMemory = false);
     Image(i32 width, i32 height, bool mipmapped = false, bool keepInSystemMemory = false);
@@ -62,7 +60,6 @@ class Image : public Resource {
     [[nodiscard]] inline bool failedLoad() const { return this->bLoadError.load(std::memory_order_acquire); }
     [[nodiscard]] Color getPixel(i32 x, i32 y) const;
 
-    [[nodiscard]] inline Image::TYPE getType() const { return this->type; }
     // when the file it was read from was last modified, as File::getModificationTime() has it. only once isReady(),
     // 0 for an image without a file
     [[nodiscard]] inline i64 getFileModificationTime() const { return this->iFileModificationTime; }
@@ -71,7 +68,6 @@ class Image : public Resource {
     [[nodiscard]] ivec2 getSize() const;
 
     Image *asImage() final { return this; }
-    [[nodiscard]] const Image *asImage() const final { return this; }
 
     // all images are converted to RGBA
     static constexpr const u8 NUM_CHANNELS{4};
@@ -94,9 +90,6 @@ class Image : public Resource {
     };
     struct SizedRGBABytes final : public std::unique_ptr<u8[], CFree> {
         using unique_ptr::unique_ptr;
-        ~SizedRGBABytes() = default;
-        SizedRGBABytes(SizedRGBABytes &&other) noexcept = default;
-        SizedRGBABytes &operator=(SizedRGBABytes &&other) noexcept = default;
 
         explicit SizedRGBABytes(i32 width, i32 height) noexcept
             : unique_ptr(static_cast<u8 *>(malloc(static_cast<u64>(width) * height * Image::NUM_CHANNELS))),
@@ -106,26 +99,6 @@ class Image : public Resource {
             : unique_ptr(static_cast<u8 *>(calloc(static_cast<u64>(width) * height * Image::NUM_CHANNELS, sizeof(u8)))),
               width(width),
               height(height) {}
-
-        SizedRGBABytes(const SizedRGBABytes &other) noexcept
-            : unique_ptr(other.get() ? static_cast<u8 *>(malloc(other.getNumBytes())) : nullptr),
-              width(other.width),
-              height(other.height) {
-            if(this->get()) {
-                memcpy(this->get(), other.get(), other.getNumBytes());
-            }
-        }
-        SizedRGBABytes &operator=(const SizedRGBABytes &other) noexcept {
-            if(this != &other) {
-                this->width = other.width;
-                this->height = other.height;
-                this->reset(other.get() ? static_cast<u8 *>(malloc(other.getNumBytes())) : nullptr);
-                if(this->get()) {
-                    memcpy(this->get(), other.get(), other.getNumBytes());
-                }
-            }
-            return *this;
-        }
 
         [[nodiscard]] constexpr forceinline u64 getNumBytes() const {
             return static_cast<u64>(this->width) * this->height * Image::NUM_CHANNELS;
@@ -174,6 +147,9 @@ class Image : public Resource {
     [[nodiscard]] inline bool wasResized() const { return this->bResized; }
 
    private:
+    // marks the tiles under the rectangle for reupload, once uploaded and kept in system memory
+    void markDirty(i32 x, i32 y, i32 w, i32 h);
+
     std::vector<u8> dirtyGrid;
     i32 dirtyGridW{0};
     i32 dirtyGridH{0};
@@ -182,7 +158,6 @@ class Image : public Resource {
 
    protected:
     TextureWrapMode wrapMode;
-    Image::TYPE type;
     TextureFilterMode filterMode;
 
     bool bMipmapped;
