@@ -12,7 +12,6 @@
 CBaseUICheckbox::CBaseUICheckbox(float xPos, float yPos, float xSize, float ySize, std::string name, std::string text)
     : CBaseUIButton(xPos, yPos, xSize, ySize, std::move(name), std::move(text)) {
     this->bChecked = false;
-    this->changeCallback = {};
 
     CBaseUIButton::setClickCallback(SA::MakeDelegate<&CBaseUICheckbox::onPressed>(this));
 }
@@ -59,15 +58,11 @@ void CBaseUICheckbox::draw() {
     // draw text
     const int shadowOffset = std::round(1.0f * dpiScale);
     if(this->font != nullptr && this->getText().length() > 0) {
-        // g->pushClipRect(McRect(this->getPos().x + 1, this->getPos().y + 1, this->getSize().x - 1, this->getSize().y - 1));
-
         g->setColor(textColor);
         g->pushTransform();
         {
             g->translate((int)(this->getPos().x + this->getBlockBorder() * 2 + this->getBlockSize()),
                          (int)(this->getPos().y + this->getSize().y / 2.0f + this->fStringHeight / 2.0f));
-            /// g->translate(this->getPos().x + (this->getSize().x - blockBorder*2 - blockSize)/2.0f - m_fStringWidth/2.0f +
-            /// blockBorder*2 + blockSize, this->getPos().y + m_vSize.y/2.0f + m_fStringHeight/2.0f);
 
             g->translate(shadowOffset, shadowOffset);
             g->setColor(rgb(0x212121));
@@ -78,8 +73,6 @@ void CBaseUICheckbox::draw() {
             g->drawString(this->font, this->getText());
         }
         g->popTransform();
-
-        // g->popClipRect();
     }
 }
 
@@ -102,7 +95,6 @@ void CBaseUICheckbox::onPressed() {
 CBaseUICheckbox *CBaseUICheckbox::setSizeToContent(int horizontalBorderSize, int verticalBorderSize) {
     // HACKHACK: broken
     CBaseUIButton::setSizeToContent(horizontalBorderSize, verticalBorderSize);
-    /// setSize(this->fStringWidth+2*horizontalBorderSize, this->fStringHeight + 2*verticalBorderSize);
     this->setSize(this->getBlockBorder() * 2 + this->getBlockSize() + this->getBlockBorder() + this->fStringWidth +
                       horizontalBorderSize * 2,
                   this->fStringHeight + verticalBorderSize * 2);
@@ -118,7 +110,6 @@ vec2 CBaseUICheckbox::getNaturalSize() {
 CBaseUICheckbox *CBaseUICheckbox::setWidthToContent(int horizontalBorderSize) {
     // HACKHACK: broken
     CBaseUIButton::setWidthToContent(horizontalBorderSize);
-    /// setSize(this->fStringWidth+2*horizontalBorderSize, this->fStringHeight + 2*verticalBorderSize);
     this->setSizeX(this->getBlockBorder() * 2 + this->getBlockSize() + this->getBlockBorder() + this->fStringWidth +
                    horizontalBorderSize * 2);
 

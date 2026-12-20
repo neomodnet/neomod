@@ -35,9 +35,6 @@ std::string elemName(const CBaseUIElement *elem) {
 }
 }  // namespace CBaseUIDebug
 
-CBaseUIElement::CBaseUIElement(float xPos, float yPos, float xSize, float ySize, std::nullptr_t /**/)
-    : rect(xPos, yPos, xSize, ySize), relRect(this->rect) {}
-
 CBaseUIElement::CBaseUIElement(float xPos, float yPos, float xSize, float ySize, std::string name)
     : sName(std::move(name)), rect(xPos, yPos, xSize, ySize), relRect(this->rect) {}
 
@@ -64,11 +61,7 @@ bool CBaseUIElement::isActive() { return this->bActive || this->isBusy(); }
 bool CBaseUIElement::isVisible() { return this->bVisible; }
 
 // engine rectangle contains rect
-bool CBaseUIElement::isVisibleOnScreen(const McRect &rect) { return engine->getScreenRect().intersects(rect); }
-bool CBaseUIElement::isVisibleOnScreen(CBaseUIElement *elem) {
-    return CBaseUIElement::isVisibleOnScreen(elem->getRect());
-}
-bool CBaseUIElement::isVisibleOnScreen() const { return CBaseUIElement::isVisibleOnScreen(this->getRect()); }
+bool CBaseUIElement::isVisibleOnScreen() const { return engine->getScreenRect().intersects(this->rect); }
 
 vec2 CBaseUIElement::getNaturalSize() { return {0.f, 0.f}; }
 
@@ -138,10 +131,6 @@ CBaseUIElement *CBaseUIElement::setVisible(bool visible) {
     if(visible == this->bVisible) return this;
     this->bVisible = visible;
     this->requestLayout();
-    return this;
-}
-CBaseUIElement *CBaseUIElement::setActive(bool active) {
-    this->bActive = active;
     return this;
 }
 CBaseUIElement *CBaseUIElement::setEnabled(bool enabled) {

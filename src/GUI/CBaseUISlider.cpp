@@ -34,8 +34,6 @@ CBaseUISlider::CBaseUISlider(float xPos, float yPos, float xSize, float ySize, s
 
     this->vBlockSize = vec2(xSize < ySize ? xSize : ySize, xSize < ySize ? xSize : ySize);
 
-    this->sliderChangeCallback = {};
-
     this->setOrientation(xSize > ySize);
 }
 
@@ -284,22 +282,6 @@ CBaseUISlider *CBaseUISlider::setValue(float value, bool animate, bool call_call
         soundEngine->play(app->getSound(ActionSound::ADJUST_SLIDER), 0.f, 0.75f + (.075f * percent));
         this->fLastSoundPlayTime = engine->getTime();
     }
-
-    return this;
-}
-
-CBaseUISlider *CBaseUISlider::setInitialValue(float value) {
-    this->fCurValue = Mc::clamp<float>(value, this->fMinValue, this->fMaxValue);
-    float percent = this->getPercent();
-
-    if(this->fCurValue == this->fMaxValue) percent = 1.0f;
-
-    if(!this->bHorizontal)
-        this->vBlockPos.y = (this->getSize().y - this->vBlockSize.y) * (1.0f - percent);
-    else
-        this->vBlockPos.x = (this->getSize().x - this->vBlockSize.x) * percent;
-
-    this->updateBlockPos();
 
     return this;
 }

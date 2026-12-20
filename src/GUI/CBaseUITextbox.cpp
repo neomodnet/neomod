@@ -26,16 +26,12 @@
 #include "UniString.h"
 #include "crypto.h"
 
-// #include "Logging.h"
-
 CBaseUITextbox::CBaseUITextbox(float xPos, float yPos, float xSize, float ySize, std::string name)
     : CBaseUIElement(xPos, yPos, xSize, ySize, std::move(name)) {
     this->font = engine->getDefaultFont();
 
     this->textColor = this->frameColor = this->caretColor = Colors::WHITE;
     this->backgroundColor = Colors::BLACK;
-    this->frameBrightColor = {};
-    this->frameDarkColor = {};
 
     this->bDrawFrame = true;
     this->bDrawBackground = true;
@@ -59,15 +55,8 @@ CBaseUITextbox::CBaseUITextbox(float xPos, float yPos, float xSize, float ySize,
 }
 
 std::string CBaseUITextbox::getVisibleText() {
-    if(this->is_password) {
-        const uSz len = UniString::num_codepoints(this->text);
-        std::string stars;
-        stars.resize(len);
-        Mc::fill_n(stars.begin(), len, '*');
-        return stars;
-    } else {
-        return this->text;
-    }
+    if(this->is_password) return std::string(UniString::num_codepoints(this->text), '*');
+    return this->text;
 }
 
 void CBaseUITextbox::draw() {
@@ -83,13 +72,8 @@ void CBaseUITextbox::draw() {
 
     // draw base frame
     if(this->bDrawFrame) {
-        if(this->frameDarkColor != Color{} || this->frameBrightColor != Color{})
-            g->drawRect(this->getPos(), this->getSize(), this->frameDarkColor, this->frameBrightColor,
-                        this->frameBrightColor, this->frameDarkColor);
-        else {
-            g->setColor(this->frameColor);
-            g->drawRect(this->getPos(), this->getSize());
-        }
+        g->setColor(this->frameColor);
+        g->drawRect(this->getPos(), this->getSize());
     }
 
     // draw text
@@ -236,8 +220,6 @@ void CBaseUITextbox::onCapturedMouseMove() {
                 this->fTextScrollAddX =
                     Mc::clamp<int>(this->fTextScrollAddX + scrollspeed, 0,
                                    this->fTextWidth - this->getSize().x + this->getTextOffsetX() * 2);
-                /// animation->moveSmoothEnd(&m_fTextScrollAddX, clampi(this->fTextScrollAddX+scrollspeed, 0,
-                /// m_fTextWidth-m_vSize.x+cv::ui_textbox_text_offset_x.getInt()*2), 1);
             }
 
             if(mouseX > this->getSize().x * 0.85f) {
@@ -247,8 +229,6 @@ void CBaseUITextbox::onCapturedMouseMove() {
                 this->fTextScrollAddX =
                     Mc::clamp<int>(this->fTextScrollAddX - scrollspeed, 0,
                                    this->fTextWidth - this->getSize().x + this->getTextOffsetX() * 2);
-                /// animation->moveSmoothEnd(&m_fTextScrollAddX, clampi(this->fTextScrollAddX-scrollspeed, 0,
-                /// m_fTextWidth-m_vSize.x+cv::ui_textbox_text_offset_x.getInt()*2), 1);
             }
         }
 
@@ -478,17 +458,6 @@ void CBaseUITextbox::handleCaretKeyboardMove() {
         this->fTextScrollAddX -= std::abs(caretPosition - this->getSize().x) + this->getTextOffsetX();
 }
 
-void CBaseUITextbox::handleCaretKeyboardDelete() {
-    if(this->fTextWidth > this->getSize().x) {
-        const DrawnText drawn = this->getDrawnText();
-        const int caretPosition = this->iTextAddX +
-                                  this->font->getStringWidth(std::string_view{drawn.text}.substr(0, drawn.caret)) +
-                                  this->fTextScrollAddX;
-        if(caretPosition < (this->getSize().x - this->getTextOffsetX()))
-            this->fTextScrollAddX += std::abs(this->getSize().x - this->getTextOffsetX() - caretPosition);
-    }
-}
-
 void CBaseUITextbox::tickCaret() {
     this->caretColor.setA(1.f);
     this->fCaretBlinkStartTime = engine->getTime();
@@ -563,9 +532,6 @@ CBaseUITextbox *CBaseUITextbox::setText(std::string text) {
         this->handleCaretKeyboardMove();
     } else
         this->fTextScrollAddX = 0;
-
-    // TODO: force stop animation, it will fuck shit up
-    /// animation->moveSmoothEnd(&m_fTextScrollAddX, this->fTextScrollAddX, 0.1f);
 
     // center vertically
     const float addY = std::round(this->getSize().y / 2.0f + this->font->getHeight() / 2.0f);

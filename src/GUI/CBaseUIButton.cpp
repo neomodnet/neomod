@@ -9,11 +9,6 @@
 #include "ResourceManager.h"
 #include "Font.h"
 
-CBaseUIButton::CBaseUIButton(std::nullptr_t notext, f32 xPos, f32 yPos, f32 xSize, f32 ySize)
-    : CBaseUIElement(xPos, yPos, xSize, ySize, notext) {
-    this->font = engine->getDefaultFont();
-}
-
 CBaseUIButton::CBaseUIButton(f32 xPos, f32 yPos, f32 xSize, f32 ySize, std::string name, std::string text)
     : CBaseUIElement(xPos, yPos, xSize, ySize, std::move(name)) {
     this->font = engine->getDefaultFont();

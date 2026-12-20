@@ -17,7 +17,7 @@
 #include "Mouse.h"
 #include "UIStyle.h"
 
-ConsoleBox::ConsoleBox() : CBaseUIElement(0, 0, 0, 0, ""), fConsoleDelay(engine->getTime() + 0.2f) {
+ConsoleBox::ConsoleBox() : CBaseUIElement(0, 0, 0, 0, "") {
     this->logFont = engine->getConsoleFont();
 
     this->suggestion = std::make_unique<ConsoleSuggestionList>("consoleboxsuggestion");
@@ -134,14 +134,6 @@ void ConsoleBox::tick() {
         this->fLogYPos.stop();
         this->fLogYPos = 0.f;
         this->fLogTime = engine->getTime() + cv::console_overlay_timeout.getFloat();
-    }
-
-    if(this->bConsoleAnimateOnce) {
-        if(engine->getTime() > this->fConsoleDelay) {
-            this->bConsoleAnimateIn = true;
-            this->bConsoleAnimateOnce = false;
-            this->textbox->setVisible(true);
-        }
     }
 
     if(this->bConsoleAnimateIn) {

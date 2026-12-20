@@ -217,7 +217,7 @@ void ConsoleSuggestionList::rebuild(std::string_view input) {
         this->setSizeY((float)Mc::min(suggestions.size(), VISIBLE_ROWS) * uiStyle().px(uiStyle().metrics.rowHeight) +
                        2.f);
         this->layoutRows();
-        this->scrollToElement(this->container.getElements()[0], 0, 1, false);  // new content, no scroll-in from the old
+        this->scrollToElement(this->container.getElements()[0], 1, false);  // new content, no scroll-in from the old
     }
     this->setVisible(!suggestions.empty());
 }

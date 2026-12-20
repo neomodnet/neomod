@@ -95,7 +95,6 @@ struct BoxItem {
 class CBaseUIElement : public KeyboardListener {
     NOCOPY_NOMOVE(CBaseUIElement)
    public:
-    CBaseUIElement(float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0, std::nullptr_t = {});
     CBaseUIElement(float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0, std::string name = {});
     ~CBaseUIElement() override;
 
@@ -130,8 +129,6 @@ class CBaseUIElement : public KeyboardListener {
     virtual bool isVisible();
 
     // engine rectangle contains rect
-    static bool isVisibleOnScreen(const McRect &rect);
-    [[nodiscard]] static bool isVisibleOnScreen(CBaseUIElement *elem);
     [[nodiscard]] bool isVisibleOnScreen() const;
 
     virtual bool isEnabled();
@@ -169,13 +166,12 @@ class CBaseUIElement : public KeyboardListener {
     CBaseUIElement *setRelRect(McRect rect);
 
     virtual CBaseUIElement *setVisible(bool visible);
-    virtual CBaseUIElement *setActive(bool active);
-    virtual CBaseUIElement *setEnabled(bool enabled);
-    virtual CBaseUIElement *setBusy(bool busy);
-    virtual CBaseUIElement *setName(std::string name);
-    virtual CBaseUIElement *setHandleLeftMouse(bool handle);
-    virtual CBaseUIElement *setHandleRightMouse(bool handle);
-    virtual CBaseUIElement *setHandleMiddleMouse(bool handle);
+    CBaseUIElement *setEnabled(bool enabled);
+    CBaseUIElement *setBusy(bool busy);
+    CBaseUIElement *setName(std::string name);
+    CBaseUIElement *setHandleLeftMouse(bool handle);
+    CBaseUIElement *setHandleRightMouse(bool handle);
+    CBaseUIElement *setHandleMiddleMouse(bool handle);
 
     // declare that this element's (sub)tree draws above later-visited same-group siblings, so it
     // out-ranks them for hover/click/wheel hit-testing (the declarative form of raising the hit tier;
@@ -190,7 +186,6 @@ class CBaseUIElement : public KeyboardListener {
     void requestFocus();
     bool isFocused();
 
-    void dumpElem() const;  // debug
     [[nodiscard]] virtual std::span<CBaseUIElement *const> getAllChildren() const;
 
    protected:
@@ -246,13 +241,6 @@ class CBaseUIElement : public KeyboardListener {
 
     BoxItem boxItem;
     u32 boxId{0};  // the box it is an item of (see CBaseUIBox::onItemChanged())
-
-    // vec2 &vPos;    // reference to rect.vMin
-    // vec2 &vSize;   // reference to rect.vSize
-    // vec2 &vmPos;   // reference to relRect.vMin
-    // vec2 &vmSize;  // reference to relRect.vSize
-
-    // attributes
 
    private:
     // stamped by every updateInput pass; an element is input-eligible for dispatch only if its

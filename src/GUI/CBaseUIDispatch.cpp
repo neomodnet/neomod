@@ -34,7 +34,6 @@ struct State final {
     bool stealCapture(CBaseUIElement *thief);
 
     [[nodiscard]] CBaseUIElement *getCaptor() const { return this->captor; }
-    [[nodiscard]] bool isCaptureLocked() const { return this->captorLocked; }
     [[nodiscard]] MouseButtonFlags getCaptorButtons() const { return this->captorButtons; }
     [[nodiscard]] u8 getClicks() const { return this->clicks; }
     [[nodiscard]] u8 getClicks(u64 part);
@@ -109,7 +108,6 @@ struct State final {
 
     // the captor's ancestor chain at down time (outermost first): observes the drag once per
     // frame and may steal; element dtors prune themselves out
-    static constexpr const uSz MAX_CAPTURE_PATH_DEPTH{128};
     std::vector<CBaseUIElement *> capturePath{};
 
     // last cursor position delivered as a captured move (for move-edge trace gating)
@@ -173,27 +171,21 @@ void MouseSink::onButtonChange(ButtonEvent &ev) {
     state.queue[state.qSize++] = ev;
 }
 
-void MouseSink::onWheelVertical(WheelDelta wheel) {
+namespace {
+void addWheel(WheelDelta &total, WheelDelta wheel) {
     const u64 frame = engine->getFrameCount();
     if(frame != state.lastWheelFrame) {
         state.wheelVertical = state.wheelHorizontal = {};
         state.wheelConsumed = state.wheelFloored = false;
         state.lastWheelFrame = frame;
     }
-    state.wheelVertical.delta += wheel.delta;
-    state.wheelVertical.ticks += wheel.ticks;
+    total.delta += wheel.delta;
+    total.ticks += wheel.ticks;
 }
+}  // namespace
 
-void MouseSink::onWheelHorizontal(WheelDelta wheel) {
-    const u64 frame = engine->getFrameCount();
-    if(frame != state.lastWheelFrame) {
-        state.wheelVertical = state.wheelHorizontal = {};
-        state.wheelConsumed = state.wheelFloored = false;
-        state.lastWheelFrame = frame;
-    }
-    state.wheelHorizontal.delta += wheel.delta;
-    state.wheelHorizontal.ticks += wheel.ticks;
-}
+void MouseSink::onWheelVertical(WheelDelta wheel) { addWheel(state.wheelVertical, wheel); }
+void MouseSink::onWheelHorizontal(WheelDelta wheel) { addWheel(state.wheelHorizontal, wheel); }
 
 void State::setFocus(CBaseUIElement *elem) {
     if(this->focused == elem) return;
@@ -641,7 +633,6 @@ void offerTextTarget(CBaseUIElement *target) { return state.offerTextTarget(targ
 void lockCapture(const CBaseUIElement *who) { return state.lockCapture(who); }
 bool stealCapture(CBaseUIElement *thief) { return state.stealCapture(thief); }
 CBaseUIElement *getCaptor() { return state.getCaptor(); }
-bool isCaptureLocked() { return state.isCaptureLocked(); }
 MouseButtonFlags getCaptorButtons() { return state.getCaptorButtons(); }
 u8 getClicks() { return state.getClicks(); }
 u8 getClicks(u64 part) { return state.getClicks(part); }

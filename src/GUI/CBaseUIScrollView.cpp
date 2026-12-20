@@ -15,17 +15,9 @@
 #include "UIStyle.h"
 #include "Algorithms.h"
 
-// #include "ResourceManager.h"
-// #include "Logging.h"
-
 namespace {
 using ScrollContainer = CBaseUIScrollView::CBaseUIScrollView::CBaseUIScrollViewContainer;
 }  // namespace
-
-ScrollContainer::CBaseUIScrollViewContainer(float Xpos, float Ypos, float Xsize, float Ysize, std::string name)
-    : CBaseUIContainer(Xpos, Ypos, Xsize, Ysize, std::move(name)) {}
-
-ScrollContainer::~CBaseUIScrollViewContainer() = default;
 
 CBaseUIContainer *ScrollContainer::removeBaseUIElement(CBaseUIElement *element) {
     this->invalidateUpdate = true;
@@ -186,13 +178,8 @@ void CBaseUIScrollView::draw() {
 
     // draw base frame
     if(this->bDrawFrame) {
-        if(this->frameDarkColor != Color{} || this->frameBrightColor != Color{})
-            g->drawRect(this->getPos(), this->getSize(), this->frameDarkColor, this->frameBrightColor,
-                        this->frameBrightColor, this->frameDarkColor);
-        else {
-            g->setColor(this->frameColor);
-            g->drawRect(this->getPos(), this->getSize());
-        }
+        g->setColor(this->frameColor);
+        g->drawRect(this->getPos(), this->getSize());
     }
 
     // draw elements & scrollbars
@@ -213,9 +200,6 @@ void CBaseUIScrollView::draw() {
 
             g->fillRect(this->verticalScrollbar.getX(), this->verticalScrollbar.getY(),
                         this->verticalScrollbar.getWidth(), this->verticalScrollbar.getHeight());
-            // g->fillRoundedRect(this->verticalScrollbar.getX(), this->verticalScrollbar.getY(),
-            // m_verticalScrollbar.getWidth(), this->verticalScrollbar.getHeight(),
-            // this->verticalScrollbar.getWidth()/2);
         }
 
         // horizontal
@@ -228,9 +212,6 @@ void CBaseUIScrollView::draw() {
 
             g->fillRect(this->horizontalScrollbar.getX(), this->horizontalScrollbar.getY(),
                         this->horizontalScrollbar.getWidth(), this->horizontalScrollbar.getHeight());
-            // g->fillRoundedRect(this->horizontalScrollbar.getX(), this->horizontalScrollbar.getY(),
-            // m_horizontalScrollbar.getWidth(), this->horizontalScrollbar.getHeight(),
-            // m_horizontalScrollbar.getHeight()/2);
         }
     }
 
@@ -266,13 +247,11 @@ void CBaseUIScrollView::tick() {
         if(!this->bAutoScrollingY && this->bVerticalScrolling) {
             if(std::round(this->vScrollPos.y) > 1)  // rubber banding, top
             {
-                // debugLog("y rubber banding, top");
                 this->vVelocity.y.set(1.0, 0.05, anim::QuadOut);
                 this->vScrollPos.y.set(this->vVelocity.y, 0.2, anim::QuadOut);
             } else if(std::round(std::abs(this->vScrollPos.y) + this->getSize().y) > this->vScrollSize.y &&
                       std::round(this->vScrollPos.y) < 1)  // rubber banding, bottom
             {
-                // debugLog("y rubber banding, bottom");
                 this->vVelocity.y.set((this->vScrollSize.y > this->getSize().y ? -this->vScrollSize.y : 1.0) +
                                           (this->vScrollSize.y > this->getSize().y ? this->getSize().y : 0),
                                       0.05, anim::QuadOut);
@@ -280,7 +259,6 @@ void CBaseUIScrollView::tick() {
                 this->vScrollPos.y.set(this->vVelocity.y, 0.2, anim::QuadOut);
             } else if(std::round(this->vVelocity.y) != 0 &&
                       std::round(this->vScrollPos.y) != std::round(this->vVelocity.y)) {  // kinetic scrolling
-                // debugLog("y kinetic scrolling, velocity: {} scrollpos: {} thispos: {}", this->vVelocity.y, this->vScrollPos.y, this->getPos().y);
                 this->vScrollPos.y.set(this->vVelocity.y, 0.35, anim::QuadOut);
             }
         }
@@ -289,13 +267,11 @@ void CBaseUIScrollView::tick() {
         if(!this->bAutoScrollingX && this->bHorizontalScrolling) {
             if(std::round(this->vScrollPos.x) > 1)  // rubber banding, left
             {
-                // debugLog("x rubber banding, left");
                 this->vVelocity.x.set(1.0, 0.05, anim::QuadOut);
                 this->vScrollPos.x.set(this->vVelocity.x, 0.2, anim::QuadOut);
             } else if(std::round(std::abs(this->vScrollPos.x) + this->getSize().x) > this->vScrollSize.x &&
                       std::round(this->vScrollPos.x) < 1)  // rubber banding, right
             {
-                // debugLog("x rubber banding, right");
                 this->vVelocity.x.set((this->vScrollSize.x > this->getSize().x ? -this->vScrollSize.x : 1.0) +
                                           (this->vScrollSize.x > this->getSize().x ? this->getSize().x : 0.0),
                                       0.05, anim::QuadOut);
@@ -303,7 +279,6 @@ void CBaseUIScrollView::tick() {
             } else if(std::round(this->vVelocity.x) != 0 &&
                       std::round(this->vScrollPos.x) != std::round(this->vVelocity.x)) {  // kinetic scrolling
                 this->vScrollPos.x.set(this->vVelocity.x, 0.35, anim::QuadOut);
-                // debugLog("x rubber banding, kinetic scrolling");
             }
         }
     }
@@ -315,15 +290,8 @@ void CBaseUIScrollView::tick() {
         (this->vScrollPos.y.animating() || this->vScrollPos.x.animating());
     if(animating) {
         this->bClippingDirty = true;
-        // debugLog("hit first condition, frame: {}", engine->getFrameCount());
         this->container.setPos(vec::round(dvec2{this->getPos()} + scrollPos));
-    }
-
-    // update scrollbars (anim-driven movement only; input-driven movement does its own
-    // maintenance at the end of updateInput())
-    if(animating) {
-        this->bClippingDirty = true;
-        // debugLog("hit second condition, frame: {}", engine->getFrameCount());
+        // anim-driven movement only; input-driven movement does its own maintenance at the end of updateInput()
         this->updateScrollbars();
     }
 
@@ -332,7 +300,6 @@ void CBaseUIScrollView::tick() {
        roundedPos != vec::round(dvec2{this->container.getPos()})) {
         this->container.setPos(roundedPos);
         this->bClippingDirty = true;
-        // debugLog("hit third condition, frame: {}", engine->getFrameCount());
         this->updateScrollbars();
     }
 
@@ -369,13 +336,11 @@ bool CBaseUIScrollView::onWheel(WheelDelta vertical, WheelDelta horizontal) {
 
     bool consumed = false;
     if(this->bVerticalScrolling && vertical.delta != 0 && this->getSize().y < this->vScrollSize.y) {
-        this->scrollY(vertical.delta * this->fScrollMouseWheelMultiplier *
-                      cv::ui_scrollview_mousewheel_multiplier.getDouble());
+        this->scrollY(vertical.delta * cv::ui_scrollview_mousewheel_multiplier.getDouble());
         consumed = true;
     }
     if(this->bHorizontalScrolling && horizontal.delta != 0 && this->getSize().x < this->vScrollSize.x) {
-        this->scrollX(-horizontal.delta * this->fScrollMouseWheelMultiplier *
-                      cv::ui_scrollview_mousewheel_multiplier.getDouble());
+        this->scrollX(-horizontal.delta * cv::ui_scrollview_mousewheel_multiplier.getDouble());
         consumed = true;
     }
 
@@ -428,8 +393,6 @@ void CBaseUIScrollView::endDragScroll(bool launchKinetic) {
             this->vVelocity = vel;
         }
 
-        // debugLog("kinetic = ({}), velocity = ({:}), frametime = {:f}", delta, this->vVelocity, engine->getFrameTime());
-
         this->bScrollbarScrolling = false;
     }
     this->bBusy = false;
@@ -443,7 +406,6 @@ void CBaseUIScrollView::onCapturedMouseMove() {
     // kinetic average tracks the drag motion (evaluated at release for the fling velocity)
     if(this->bBusy) {
         const dvec2 deltaToAdd = (curMousePos - this->vMouseBackup2);
-        // debugLog("+ ({})", deltaToAdd);
 
         this->vKineticAverage.x.set(deltaToAdd.x, cv::ui_scrollview_kinetic_approach_time.getDouble(), anim::QuadOut);
         this->vKineticAverage.y.set(deltaToAdd.y, cv::ui_scrollview_kinetic_approach_time.getDouble(), anim::QuadOut);
@@ -472,14 +434,14 @@ void CBaseUIScrollView::onCapturedMouseMove() {
                                                 this->verticalScrollbar.getHeight() - this->vMouseBackup.y - 1.0) /
                                                    (trackHeight - 2.0 * this->verticalScrollbar.getWidth()),
                                                0.0, 1.0);
-            this->scrollToYInt(-this->vScrollSize.y * percent, true, false);
+            this->scrollToY(-this->vScrollSize.y * percent, true, false);
         } else {
             const f64 percent =
                 Mc::clamp<f64>((curMousePos.x - this->getPos().x - this->horizontalScrollbar.getHeight() -
                                 this->horizontalScrollbar.getWidth() - this->vMouseBackup.x - 1.0) /
                                    (this->getSize().x - 2.0 * this->horizontalScrollbar.getHeight()),
                                0.0, 1.0);
-            this->scrollToXInt(-this->vScrollSize.x * percent, true, false);
+            this->scrollToX(-this->vScrollSize.x * percent, true, false);
         }
     }
 
@@ -631,11 +593,7 @@ void CBaseUIScrollView::scrollX(int delta, bool animated) {
     }
 }
 
-void CBaseUIScrollView::scrollToX(int scrollPosX, bool animated) { this->scrollToXInt(scrollPosX, animated); }
-
-void CBaseUIScrollView::scrollToY(int scrollPosY, bool animated) { this->scrollToYInt(scrollPosY, animated); }
-
-void CBaseUIScrollView::scrollToYInt(int scrollPosY, bool animated, bool slow) {
+void CBaseUIScrollView::scrollToY(int scrollPosY, bool animated, bool slow) {
     if(!this->bVerticalScrolling || this->bScrolling) return;
 
     f64 upperBounds = 1;
@@ -670,7 +628,7 @@ void CBaseUIScrollView::scrollToYInt(int scrollPosY, bool animated, bool slow) {
     }
 }
 
-void CBaseUIScrollView::scrollToXInt(int scrollPosX, bool animated, bool slow) {
+void CBaseUIScrollView::scrollToX(int scrollPosX, bool animated, bool slow) {
     if(!this->bHorizontalScrolling || this->bScrolling) return;
 
     f64 upperBounds = 1;
@@ -679,9 +637,9 @@ void CBaseUIScrollView::scrollToXInt(int scrollPosX, bool animated, bool slow) {
 
     const f64 targetX = Mc::clamp<f64>(scrollPosX, lowerBounds, upperBounds);
 
-    // no-op scroll (already at target, not animating): don't re-dirty clipping (see scrollToYInt)
+    // no-op scroll (already at target, not animating): don't re-dirty clipping (see scrollToY)
     if(!this->vScrollPos.x.animating() && std::round(this->vScrollPos.x) == std::round(targetX)) {
-        this->vVelocity.x = targetX;  // keep velocity consistent on no-op (see scrollToYInt)
+        this->vVelocity.x = targetX;  // keep velocity consistent on no-op (see scrollToY)
         return;
     }
 
@@ -700,7 +658,7 @@ void CBaseUIScrollView::scrollToXInt(int scrollPosX, bool animated, bool slow) {
     }
 }
 
-void CBaseUIScrollView::scrollToElement(CBaseUIElement *element, int /*xOffset*/, int yOffset, bool animated) {
+void CBaseUIScrollView::scrollToElement(CBaseUIElement *element, int yOffset, bool animated) {
     const std::vector<CBaseUIElement *> &elements = this->container.getElements();
     if(const auto &elemit = Mc::ranges::find(elements, element); elemit != elements.end()) {
         this->scrollToY(-(*elemit)->getRelPos().y + yOffset, animated);
@@ -709,7 +667,6 @@ void CBaseUIScrollView::scrollToElement(CBaseUIElement *element, int /*xOffset*/
 
 void CBaseUIScrollView::updateClipping() {
     u32 numChangedElements = 0;
-    //u32 numVisElements = 0;
 
     const std::vector<CBaseUIElement *> &allElements = this->container.getElements();
     std::vector<CBaseUIElement *> &visElements = this->container.vVisibleElements;
@@ -759,7 +716,6 @@ void CBaseUIScrollView::updateClipping() {
         visElements.clear();  // rebuild
         for(auto *e : allElements) {
             eVisible = nowVisible = e->isVisible();
-            //numVisElements += eVisible;
             if(expandedMe.intersects(e->getRect())) {
                 if(!eVisible) {
                     e->setVisible(true);
@@ -869,16 +825,8 @@ CBaseUIScrollView *CBaseUIScrollView::setScrollSize(dvec2 scrollSize) {
 
     this->vScrollSize = scrollSize;
 
-    this->container.setSize(this->vScrollSize);
-
-    // TODO: duplicate code, ref onResized(), but can't call onResized() due to possible endless recursion if
-    // setScrollSizeToContent() within onResized() HACKHACK: shit code
-    if(this->bVerticalScrolling && this->vScrollSize.y < this->getSize().y && this->vScrollPos.y != 1)
-        this->scrollToY(1);
-    if(this->bHorizontalScrolling && this->vScrollSize.x < this->getSize().x && this->vScrollPos.x != 1)
-        this->scrollToX(1);
-
-    this->updateScrollbars();
+    // not virtual: a subclass onResized() may call setScrollSizeToContent()
+    CBaseUIScrollView::onResized();
 
     if(wasAtBottom && this->sticky && !this->bFirstScrollSizeToContent) {
         // Scroll to bottom without animation
@@ -953,8 +901,6 @@ void CBaseUIScrollView::onResized() {
 
     this->container.setSize(this->vScrollSize);
 
-    // TODO: duplicate code
-    // HACKHACK: shit code
     if(this->bVerticalScrolling && this->vScrollSize.y < this->getSize().y && this->vScrollPos.y != 1)
         this->scrollToY(1);
     if(this->bHorizontalScrolling && this->vScrollSize.x < this->getSize().x && this->vScrollPos.x != 1)

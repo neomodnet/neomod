@@ -17,7 +17,6 @@ class McFont;
 class CBaseUIButton : public CBaseUIElement {
     NOCOPY_NOMOVE(CBaseUIButton)
    public:
-    CBaseUIButton(std::nullptr_t notext, float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0);
     CBaseUIButton(float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0, std::string name = {},
                   std::string text = {});
     ~CBaseUIButton() override;

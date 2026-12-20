@@ -114,7 +114,6 @@ void lockCapture(const CBaseUIElement *who);
 bool stealCapture(CBaseUIElement *thief);
 
 [[nodiscard]] CBaseUIElement *getCaptor();
-[[nodiscard]] bool isCaptureLocked();
 
 // which buttons the current capture holds (for captured-move/observe handlers; reconciled
 // against the device state every dispatch)

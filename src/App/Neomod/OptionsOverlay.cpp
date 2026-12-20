@@ -2310,7 +2310,7 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
 
     if(this->bDPIScalingScrollToSliderScheduled) {
         this->bDPIScalingScrollToSliderScheduled = false;
-        this->options->scrollToElement(this->uiScaleSlider, 0, 200 * Osu::getUIScale());
+        this->options->scrollToElement(this->uiScaleSlider, 200 * Osu::getUIScale());
     }
 
     // flash osu!folder textbox red if incorrect
@@ -2353,7 +2353,7 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
 
     if(this->bUIScaleScrollToSliderScheduled) {
         this->bUIScaleScrollToSliderScheduled = false;
-        this->options->scrollToElement(this->uiScaleSlider, 0, 200 * Osu::getUIScale());
+        this->options->scrollToElement(this->uiScaleSlider, 200 * Osu::getUIScale());
     }
 
     // delayed UI scale change
@@ -3132,7 +3132,7 @@ void OptionsOverlayImpl::scheduleSearchUpdate() {
 
 void OptionsOverlayImpl::askForLoginDetails() {
     this->setVisible(true);
-    this->options->scrollToElement(this->sectionGeneral, 0, 100 * Osu::getUIScale());
+    this->options->scrollToElement(this->sectionGeneral, 100 * Osu::getUIScale());
     if(this->nameTextbox->isVisible()) this->nameTextbox->focus();
 }
 
@@ -4149,7 +4149,7 @@ void OptionsOverlayImpl::onCategoryClicked(CategoryButton *button) {
     this->resetSearch();
 
     // scroll to category
-    this->options->scrollToElement(button->getSection(), 0, 100 * Osu::getUIScale());
+    this->options->scrollToElement(button->getSection(), 100 * Osu::getUIScale());
 }
 
 void OptionsOverlayImpl::onResetUpdate(ResetButton *resbtn) {
@@ -4760,7 +4760,7 @@ void OptionsOverlayImpl::openAndScrollToSkinSection() {
     if(!wasVisible) parent->setVisible(true);
 
     if(!this->skinSelectLocalButton->isVisible() || !wasVisible)
-        this->options->scrollToElement(this->skinSection, 0, 100 * Osu::getUIScale());
+        this->options->scrollToElement(this->skinSection, 100 * Osu::getUIScale());
 }
 
 bool OptionsOverlayImpl::should_use_oauth_login() const {

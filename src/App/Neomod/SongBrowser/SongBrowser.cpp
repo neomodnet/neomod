@@ -4070,7 +4070,7 @@ void SongBrowserImpl::onGroupContextMenuAction(std::string_view text, int id) {
 void SongBrowserImpl::highlightScore(const FinishedScore &scoreToHighlight) {
     if(auto cachedit = Mc::ranges::find(this->scoreButtonCache, scoreToHighlight, &ScoreButton::getScore);
        cachedit != this->scoreButtonCache.end()) {
-        this->scoreBrowser->scrollToElement(*cachedit, 0, 10);
+        this->scoreBrowser->scrollToElement(*cachedit, 10);
         (*cachedit)->highlight();
     }
 }

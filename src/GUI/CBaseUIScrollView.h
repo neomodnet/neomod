@@ -25,9 +25,9 @@ class CBaseUIScrollView : public CBaseUIElement {
     // scrolling
     void scrollY(int delta, bool animated = true);
     void scrollX(int delta, bool animated = true);
-    void scrollToY(int scrollPosY, bool animated = true);
-    void scrollToX(int scrollPosX, bool animated = true);
-    void scrollToElement(CBaseUIElement *element, int xOffset = 0, int yOffset = 0, bool animated = true);
+    void scrollToY(int scrollPosY, bool animated = true, bool slow = true);
+    void scrollToX(int scrollPosX, bool animated = true, bool slow = true);
+    void scrollToElement(CBaseUIElement *element, int yOffset = 0, bool animated = true);
 
     void scrollToLeft();
     void scrollToRight();
@@ -54,14 +54,6 @@ class CBaseUIScrollView : public CBaseUIElement {
     }
     CBaseUIScrollView *setFrameColor(Color frameColor) {
         this->frameColor = frameColor;
-        return this;
-    }
-    CBaseUIScrollView *setFrameBrightColor(Color frameBrightColor) {
-        this->frameBrightColor = frameBrightColor;
-        return this;
-    }
-    CBaseUIScrollView *setFrameDarkColor(Color frameDarkColor) {
-        this->frameDarkColor = frameDarkColor;
         return this;
     }
     CBaseUIScrollView *setScrollbarColor(Color scrollbarColor) {
@@ -123,10 +115,6 @@ class CBaseUIScrollView : public CBaseUIElement {
         return this;
     }
 
-    CBaseUIScrollView *setScrollMouseWheelMultiplier(f32 scrollMouseWheelMultiplier) {
-        this->fScrollMouseWheelMultiplier = scrollMouseWheelMultiplier;
-        return this;
-    }
     CBaseUIScrollView *setScrollbarSizeMultiplier(f32 scrollbarSizeMultiplier) {
         this->fScrollbarSizeMultiplier = scrollbarSizeMultiplier;
         return this;
@@ -167,10 +155,6 @@ class CBaseUIScrollView : public CBaseUIElement {
         NOCOPY_NOMOVE(CBaseUIScrollViewContainer)
        public:
         using CBaseUIContainer::CBaseUIContainer;
-        CBaseUIScrollViewContainer(float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0,
-                                   std::string name = {});
-        CBaseUIScrollViewContainer() = delete;
-        ~CBaseUIScrollViewContainer() override;
 
         CBaseUIContainer *removeBaseUIElement(CBaseUIElement *element);
         CBaseUIContainer *deleteBaseUIElement(CBaseUIElement *element);
@@ -233,21 +217,15 @@ class CBaseUIScrollView : public CBaseUIElement {
     bool tryBeginScrollbarDrag(dvec2 pos);
     void endDragScroll(bool launchKinetic);
 
-    void scrollToYInt(int scrollPosY, bool animated = true, bool slow = true);
-    void scrollToXInt(int scrollPosX, bool animated = true, bool slow = true);
-
     // vars
     Color backgroundColor{Colors::BLACK};
     Color frameColor{Colors::WHITE};
-    Color frameBrightColor{};
-    Color frameDarkColor{};
     Color scrollbarColor{rgba(0xffffff, 0xaa)};
 
     AnimVec2D vScrollPos{1., 1.};
     dvec2 vScrollPosBackup{0., 0.};
     dvec2 vMouseBackup{0., 0.};
 
-    f32 fScrollMouseWheelMultiplier{1.f};
     f32 fScrollbarSizeMultiplier{1.f};
     f32 fScrollbarInsetTop{0.f};
     f32 fScrollbarInsetBottom{0.f};

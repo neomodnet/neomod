@@ -47,7 +47,6 @@ void CBaseUILabel::drawText() {
                 break;
         }
 
-        // g->pushClipRect(McRect(this->getPos(), this->getSize()));
         TextFX effectiveFX = this->tfx;
 
         const Color effectiveTextColor = this->bEnabled
@@ -71,8 +70,6 @@ void CBaseUILabel::drawText() {
             g->drawString(this->font, this->sText, effectiveFX);
         }
         g->popTransform();
-
-        // g->popClipRect();
     }
 }
 

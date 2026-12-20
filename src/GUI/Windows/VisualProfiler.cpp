@@ -81,10 +81,6 @@ VisualProfiler::VisualProfiler() : CBaseUIElement(0, 0, 0, 0, "") {
     this->engineTextLines.reserve(128);
     this->appTextLines.reserve(128);
 
-    this->spike.node.depth = -1;
-    this->spike.node.node = nullptr;
-    this->spike.timeLastFrame = 0.0;
-
     this->iPrevVaoWidth = 0;
     this->iPrevVaoHeight = 0;
     this->iPrevVaoGroups = 0;
@@ -98,14 +94,13 @@ VisualProfiler::VisualProfiler() : CBaseUIElement(0, 0, 0, 0, "") {
 
     this->spikeIDCounter = 0;
 
-    this->setProfile(&g_profCurrentProfile);  // by default we look at the standard full engine-wide profile
+    this->profile = &g_profCurrentProfile;  // the standard full engine-wide profile
 
     this->font = engine->getDefaultFont();
     this->fontConsole = engine->getConsoleFont();
     this->lineVao = resourceManager->createVertexArrayObject(DrawPrimitive::LINES, DrawUsageType::DYNAMIC, true);
 
     this->bScheduledForceRebuildLineVao = false;
-    this->bRequiresAltShiftKeysToFreeze = false;
 }
 
 VisualProfiler::~VisualProfiler() { vprof = nullptr; }
@@ -469,8 +464,6 @@ void VisualProfiler::draw() {
                     g->pushTransform();
                     {
                         g->translate((int)(xPos + margin), (int)(yPos - 2 * margin));
-                        /// g->drawString(fmt::format("[{:s}] = {:g} ms", this->spike.node.node->getName(),
-                        /// m_spike.timeLastFrame * 1000.0), TextShadow{.textColor = this->groups[m_spike.node.node->getGroupID()].color});
                         g->drawString(this->font, fmt::format("Spike = {:g} ms", this->spike.timeLastFrame * 1000.0));
                     }
                     g->popTransform();
@@ -489,7 +482,7 @@ void VisualProfiler::tick() {
         this->infoGatherer->update();
     }
 
-    const bool isFrozen = (keyboard->isShiftDown() && (!this->bRequiresAltShiftKeysToFreeze || keyboard->isAltDown()));
+    const bool isFrozen = keyboard->isShiftDown();
 
     if(cv::debug_vprof.getBool() || cv::vprof_spike.getBool()) {
         if(!isFrozen) {
@@ -606,11 +599,9 @@ void VisualProfiler::tick() {
                     Color color = this->groups[g].color;
                     color.setA(this->fPrevVaoAlpha);
 
-                    // this->lineVao->addVertex(x, -(((float)graphHeight)/(float)numGroups)*g, 0);
                     this->lineVao->addVertex(x, 0, 0);
                     this->lineVao->addColor(color);
 
-                    // this->lineVao->addVertex(x, -(((float)graphHeight)/(float)numGroups)*(g + 1), 0);
                     this->lineVao->addVertex(x, 0, 0);
                     this->lineVao->addColor(color);
                 }
@@ -698,17 +689,6 @@ void VisualProfiler::addInfoBladeAppTextLine(std::string text) {
         return;
 
     this->appTextLines.push_back(std::move(text));
-}
-
-void VisualProfiler::setProfile(ProfilerProfile *profile) {
-    this->profile = profile;
-
-    // force everything to get re-built for the new profile with the next frame
-    {
-        this->groups.clear();
-
-        this->bScheduledForceRebuildLineVao = true;
-    }
 }
 
 bool VisualProfiler::isEnabled() { return cv::vprof.getBool(); }

@@ -24,7 +24,7 @@ using namespace neomod::sbr;
 
 // Color Button::inactiveDifficultyBackgroundColor = argb(255, 0, 150, 236); // blue
 
-CarouselButton::CarouselButton(BeatmapCarousel &carousel) : CBaseUIButton(nullptr, 0, 0, 0, 0), carousel(carousel) {
+CarouselButton::CarouselButton(BeatmapCarousel &carousel) : CBaseUIButton(0, 0, 0, 0), carousel(carousel) {
     this->setHandleRightMouse(true);
     this->font = osu->getSongBrowserFont();
     this->bVisible = false;

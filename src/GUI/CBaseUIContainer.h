@@ -30,20 +30,10 @@ class CBaseUIContainer : public CBaseUIElement {
     CBaseUIContainer *addBaseUIElement(CBaseUIElement *element, float xPos, float yPos);
     CBaseUIContainer *addBaseUIElement(CBaseUIElement *element, vec2 pos);
     CBaseUIContainer *addBaseUIElement(CBaseUIElement *element);
-    CBaseUIContainer *addBaseUIElements(const std::vector<CBaseUIElement *> &elements);
     CBaseUIContainer *addBaseUIElements(std::span<CBaseUIElement *const> elements);
-
-    CBaseUIContainer *addBaseUIElementBack(CBaseUIElement *element, float xPos, float yPos);
-    CBaseUIContainer *addBaseUIElementBack(CBaseUIElement *element, vec2 pos);
-    CBaseUIContainer *addBaseUIElementBack(CBaseUIElement *element);
-
-    CBaseUIContainer *insertBaseUIElement(CBaseUIElement *element, CBaseUIElement *index);
-    CBaseUIContainer *insertBaseUIElementBack(CBaseUIElement *element, CBaseUIElement *index);
 
     CBaseUIContainer *removeBaseUIElement(CBaseUIElement *element);
     CBaseUIContainer *deleteBaseUIElement(CBaseUIElement *element);
-
-    CBaseUIElement *getBaseUIElement(std::string_view name);
 
     bool isBusy() override;
     bool isActive() override;

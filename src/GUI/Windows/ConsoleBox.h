@@ -49,8 +49,6 @@ class ConsoleBox : public CBaseUIElement {
     std::unique_ptr<ConsoleSuggestionList> suggestion{nullptr};
     std::array<CBaseUIElement *, 2> children{};  // for tree walkers
 
-    bool bConsoleAnimateOnce{false};  // set to true for on-launch anim in
-    float fConsoleDelay;
     AnimFloat fConsoleAnimation;
     bool bConsoleAnimateIn{false};
     bool bConsoleAnimateOut{false};
