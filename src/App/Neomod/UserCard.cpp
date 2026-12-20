@@ -184,16 +184,10 @@ void UserCard::draw() {
             {
                 g->scale(scale, scale);
                 g->translate((int)textPos.x, (int)textPos.y);
-
-                g->translate(1, 1);
-                g->setColor(rgba(0x000000, (f32)this->fPPDeltaAnim));
-
-                g->drawString(deltaFont, performanceDeltaString);
-
-                g->translate(-1, -1);
-                g->setColor(Color(this->fPPDelta > 0.0f ? Colors::GREEN : Colors::RED).setA((f32)this->fPPDeltaAnim));
-
-                g->drawString(deltaFont, performanceDeltaString);
+                g->drawString(deltaFont, performanceDeltaString,
+                              TextFX{.col_text = Color(this->fPPDelta > 0.0f ? Colors::GREEN : Colors::RED)
+                                                     .setA((f32)this->fPPDeltaAnim),
+                                     .col_shadow = rgba(0x000000, (f32)this->fPPDeltaAnim)});
             }
             g->popTransform();
         }

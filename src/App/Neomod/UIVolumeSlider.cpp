@@ -99,12 +99,7 @@ void UIVolumeSlider::drawBlock() {
     {
         g->translate((int)(this->getPos().x + this->getSize().x + this->getSize().x * 0.0335f),
                      (int)(this->getPos().y + this->getSize().y / 2 + this->font->getHeight() / 2));
-        g->setColor(Colors::BLACK);
-        g->translate(1, 1);
-        g->drawString(this->font, valueText);
-        g->setColor(Colors::WHITE);
-        g->translate(-1, -1);
-        g->drawString(this->font, valueText);
+        g->drawString(this->font, valueText, TextFX{.col_text = Colors::WHITE});
     }
     g->popTransform();
 }

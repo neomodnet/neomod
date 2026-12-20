@@ -80,12 +80,7 @@ class RankingScreenIndexLabel final : public CBaseUILabel {
             g->scale(scale, scale);
             g->translate((int)(this->getPos().x + this->getSize().x / 2 - this->fStringWidth * scale / 2),
                          (int)(this->getPos().y + this->getSize().y / 2 + this->font->getHeight() * scale / 2));
-            g->translate(1, 1);
-            g->setColor(Colors::BLACK);
-            g->drawString(this->font, this->sText);
-            g->translate(-1, -1);
-            g->setColor(this->getTextColor());
-            g->drawString(this->font, this->sText);
+            g->drawString(this->font, this->sText, TextFX{.col_text = this->getTextColor()});
         }
         g->popTransform();
     }
@@ -343,12 +338,8 @@ void RankingScreen::draw() {
             for(auto &enabledExperimentalMod : m_impl->extraMods) {
                 const std::string experimentalModName = prefix + enabledExperimentalMod;
 
-                g->translate(1.5f, 1.5f);
-                g->setColor(Colors::BLACK);
-                g->drawString(experimentalModFont, experimentalModName);
-                g->translate(-1.5f, -1.5f);
-                g->setColor(Colors::WHITE);
-                g->drawString(experimentalModFont, experimentalModName);
+                g->drawString(experimentalModFont, experimentalModName,
+                              TextFX{.col_text = Colors::WHITE, .offs_px = 1.5f});
                 g->translate(0, experimentalModHeight);
             }
         }
@@ -373,12 +364,8 @@ void RankingScreen::draw() {
         g->pushTransform();
         {
             g->scale(scale, scale);
-            g->translate((int)(right - width * scale) + 2, (int)baseline + 2);
-            g->setColor(Colors::BLACK);
-            g->drawString(font, ppString);
-            g->translate(-2, -2);
-            g->setColor(Colors::WHITE);
-            g->drawString(font, ppString);
+            g->translate((int)(right - width * scale), (int)baseline);
+            g->drawString(font, ppString, TextFX{.col_text = Colors::WHITE, .offs_px = 2.f});
         }
         g->popTransform();
     }

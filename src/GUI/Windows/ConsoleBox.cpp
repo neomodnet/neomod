@@ -71,25 +71,8 @@ void ConsoleBox::drawLogOverlay() {
     const float logScale = Mc::consoleLogScale(dpiScale);
 
     const int shadowOffset = 1 * logScale;
-
-    g->setColor(Colors::BLACK);
     const float alpha =
         1.0f - (this->fLogYPos / (this->logFont->getHeight() * (cv::console_overlay_lines.getInt() + 1)));
-    if(this->fLogYPos != 0.0f) g->setAlpha(alpha);
-
-    g->pushTransform();
-    {
-        g->scale(logScale, logScale);
-        g->translate(2 * logScale + shadowOffset, -this->fLogYPos + shadowOffset);
-        for(u64 seq = first; seq < range.next; seq++) {
-            g->translate(0, (int)((this->logFont->getHeight() + (seq == first ? 0 : 2) + 1) * logScale));
-            g->drawString(this->logFont, Console::getLogEntry(seq).text);
-        }
-    }
-    g->popTransform();
-
-    g->setColor(Colors::WHITE);
-    if(this->fLogYPos != 0.0f) g->setAlpha(alpha);
 
     g->pushTransform();
     {
@@ -98,9 +81,10 @@ void ConsoleBox::drawLogOverlay() {
         for(u64 seq = first; seq < range.next; seq++) {
             const Console::LogEntry &entry = Console::getLogEntry(seq);
             g->translate(0, (int)((this->logFont->getHeight() + (seq == first ? 0 : 2) + 1) * logScale));
-            g->setColor(Color(entry.color).setA(alpha));
-
-            g->drawString(this->logFont, entry.text);
+            g->drawString(this->logFont, entry.text,
+                          TextFX{.col_text = Color(entry.color).setA(alpha),
+                                 .col_shadow = argb(alpha, 0.f, 0.f, 0.f),
+                                 .offs_px = static_cast<float>(shadowOffset)});
         }
     }
     g->popTransform();

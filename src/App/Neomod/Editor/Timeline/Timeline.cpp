@@ -360,15 +360,12 @@ void Timeline::drawSoundLabels(f64 left, f64 right) const {
             text.resize(UniString::prev(text, text.size()));
         }
         const f32 x = std::round(waiting->x - font->getStringWidth(text) / 2.f);
-        for(const bool shadow : {true, false}) {
-            g->setColor(shadow ? argb(220, 0, 0, 0) : LABEL_COLOR);
-            g->pushTransform();
-            {
-                g->translate(x + (shadow ? 1.f : 0.f), baseline + (shadow ? 1.f : 0.f));
-                g->drawString(font, text);
-            }
-            g->popTransform();
+        g->pushTransform();
+        {
+            g->translate(x, baseline);
+            g->drawString(font, text, TextFX{.col_text = LABEL_COLOR, .col_shadow = argb(220, 0, 0, 0)});
         }
+        g->popTransform();
     };
     const auto label = [&](f64 at, const HITSAMPLE_BITS &samples) {
         if(at < left || at > right) return;

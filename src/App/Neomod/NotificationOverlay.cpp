@@ -247,16 +247,11 @@ void NotificationOverlay::drawNotificationText(const NotificationOverlay::NOTIFI
 
     g->pushTransform();
     {
-        g->setColor(argb((f32)n.alpha, 0.f, 0.f, 0.f));
-
-        g->translate((int)(osu->getVirtScreenWidth() / 2 - stringWidth / 2 + 1),
-                     (int)(osu->getVirtScreenHeight() / 2 + font->getHeight() / 2 + n.fallAnim * height * 0.15f + 1));
-        g->drawString(font, n.text);
-
-        g->setColor(Color(n.textColor).setA((f32)n.alpha));
-
-        g->translate(-1, -1);
-        g->drawString(font, n.text);
+        g->translate((int)(osu->getVirtScreenWidth() / 2 - stringWidth / 2),
+                     (int)(osu->getVirtScreenHeight() / 2 + font->getHeight() / 2 + n.fallAnim * height * 0.15f));
+        g->drawString(
+            font, n.text,
+            TextFX{.col_text = Color(n.textColor).setA((f32)n.alpha), .col_shadow = argb((f32)n.alpha, 0.f, 0.f, 0.f)});
     }
     g->popTransform();
 }

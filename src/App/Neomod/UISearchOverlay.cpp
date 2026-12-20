@@ -97,23 +97,13 @@ void UISearchOverlay::draw() {
         // draw search text and text
         g->pushTransform();
         {
-            g->translate(1, 1);
-            g->setColor(Colors::BLACK);
-            g->drawString(searchTextFont, searchText1);
-            g->translate(-1, -1);
-            g->setColor(Colors::GREEN);
-            g->drawString(searchTextFont, searchText1);
+            g->drawString(searchTextFont, searchText1, TextFX{.col_text = Colors::GREEN});
 
             if(hasHardcodedSearch) {
                 g->pushTransform();
                 {
                     g->translate(searchText1Width, 0);
-                    g->translate(1, 1);
-                    g->setColor(Colors::BLACK);
-                    g->drawString(searchTextFont, this->sHardcodedSearchString);
-                    g->translate(-1, -1);
-                    g->setColor(rgb(0x34ab94));
-                    g->drawString(searchTextFont, this->sHardcodedSearchString);
+                    g->drawString(searchTextFont, this->sHardcodedSearchString, TextFX{.col_text = rgb(0x34ab94)});
                 }
                 g->popTransform();
 
@@ -121,13 +111,8 @@ void UISearchOverlay::draw() {
             }
 
             g->translate((int)searchText1Width, 0);
-            const std::string_view shown = drawnText.empty() ? std::string_view{searchText2} : drawnText;
-            g->translate(1, 1);
-            g->setColor(Colors::BLACK);
-            g->drawString(searchTextFont, shown);
-            g->translate(-1, -1);
-            g->setColor(Colors::WHITE);
-            g->drawString(searchTextFont, shown);
+            g->drawString(searchTextFont, drawnText.empty() ? std::string_view{searchText2} : drawnText,
+                          TextFX{.col_text = Colors::WHITE});
 
             // what the IME composes after the search text is underlined, the part it converts thicker
             if(composition != nullptr) {
@@ -152,24 +137,14 @@ void UISearchOverlay::draw() {
             g->translate(0, (int)(lineHeight * 1.5f * (hasHardcodedSearch ? 2.0f : 1.0f)));
 
             if(this->bSearching) {
-                g->translate(1, 1);
-                g->setColor(Colors::BLACK);
-                g->drawString(searchTextFont, searchingText2);
-                g->translate(-1, -1);
-                g->setColor(Colors::WHITE);
-                g->drawString(searchTextFont, searchingText2);
+                g->drawString(searchTextFont, searchingText2, TextFX{.col_text = Colors::WHITE});
             } else {
                 const std::string numResultsText = this->iNumFoundResults < 0    ? std::string{noMatchesFoundText2}
                                                    : this->iNumFoundResults == 0 ? std::string{noMatchesFoundText1}
                                                    : this->iNumFoundResults == 1
                                                        ? std::string{_("1 match found")}
                                                        : tformat("{} matches found", this->iNumFoundResults);
-                g->translate(1, 1);
-                g->setColor(Colors::BLACK);
-                g->drawString(searchTextFont, numResultsText);
-                g->translate(-1, -1);
-                g->setColor(Colors::WHITE);
-                g->drawString(searchTextFont, numResultsText);
+                g->drawString(searchTextFont, numResultsText, TextFX{.col_text = Colors::WHITE});
             }
         }
     }

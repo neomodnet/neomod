@@ -210,15 +210,14 @@ void PlayfieldPanel::drawReadout() {
     const auto line = [&](const std::string &text) {
         y += font->getHeight() * 1.5f;
         const f32 x = std::round(this->getPos().x + this->getSize().x - padding - font->getStringWidth(text));
-        for(const bool shadow : {true, false}) {
-            g->setColor(shadow ? argb(160, 0, 0, 0) : spot->selected ? READOUT_SELECTED_COLOR : READOUT_COLOR);
-            g->pushTransform();
-            {
-                g->translate(x + (shadow ? 1.f : 0.f), std::round(y) + (shadow ? 1.f : 0.f));
-                g->drawString(font, text);
-            }
-            g->popTransform();
+        g->pushTransform();
+        {
+            g->translate(x, std::round(y));
+            g->drawString(font, text,
+                          TextFX{.col_text = spot->selected ? READOUT_SELECTED_COLOR : READOUT_COLOR,
+                                 .col_shadow = argb(160, 0, 0, 0)});
         }
+        g->popTransform();
     };
     line(fmt::format("x:{} y:{}", std::lround(spot->pos.x), std::lround(spot->pos.y)));
     if(spot->previous) line(tformat("Prev: {:.2f}x", *spot->previous));

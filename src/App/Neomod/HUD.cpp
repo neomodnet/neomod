@@ -323,14 +323,11 @@ void HUD::draw() {
         g->translate(30.f * scale, osu->getVirtScreenHeight() / 2.f - ((height * 2.5f) + font->getHeight() * scale));
 
         if(cv::background_dim.getFloat() < 0.7f) {
-            g->translate(1, 1);
-            g->setColor(rgba(0x000000, 0x66));
+            g->drawString(font, str, TextFX{.col_text = Colors::WHITE, .col_shadow = rgba(0x000000, 0x66)});
+        } else {
+            g->setColor(Colors::WHITE);
             g->drawString(font, str);
-            g->translate(-1, -1);
         }
-
-        g->setColor(Colors::WHITE);
-        g->drawString(font, str);
         g->popTransform();
     }
 
@@ -1532,25 +1529,13 @@ void HUD::drawHitErrorBarInt2(vec2 center, i32 ur) {
             const f32 urTextHeight = urTextFont->getHeight() * hitErrorBarScale;
 
             g->scale(urTextScale, urTextScale);
-            g->translate(
-                (i32)(center.x + (-urTextWidth / 2.0f) +
-                      (urTextHeight) * (cv::hud_hiterrorbar_ur_offset_x_percent.getFloat()) * dpiScale) +
-                    1,
-                (i32)(center.y + (urTextHeight) * (cv::hud_hiterrorbar_ur_offset_y_percent.getFloat()) * dpiScale -
-                      entryHeight / 1.25f) +
-                    1);
+            g->translate((i32)(center.x + (-urTextWidth / 2.0f) +
+                               (urTextHeight) * (cv::hud_hiterrorbar_ur_offset_x_percent.getFloat()) * dpiScale),
+                         (i32)(center.y + (urTextHeight) * (cv::hud_hiterrorbar_ur_offset_y_percent.getFloat()) * dpiScale -
+                               entryHeight / 1.25f));
 
-            // shadow
-            g->setColor(rgba(0x000000, alpha));
-
-            g->drawString(urTextFont, urText);
-
-            g->translate(-1, -1);
-
-            // text
-            g->setColor(rgba(0xffffff, alpha));
-
-            g->drawString(urTextFont, urText);
+            g->drawString(urTextFont, urText,
+                          TextFX{.col_text = rgba(0xffffff, alpha), .col_shadow = rgba(0x000000, alpha)});
         }
         g->popTransform();
     }
@@ -1943,10 +1928,10 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
         g->translate(Mc::clamp<f32>(triangleTip.x - timeFont->getStringWidth(currentTimeText) / 2.0f,
                                     currentTimeLeftRightTextOffset,
                                     osu->getVirtScreenWidth() - timeFont->getStringWidth(currentTimeText) -
-                                        currentTimeLeftRightTextOffset) +
-                         1,
-                     triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() - currentTimeTopTextOffset + 1);
-        drawWithShadow(green, [&] { g->drawString(timeFont, currentTimeText); });
+                                        currentTimeLeftRightTextOffset),
+                     triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() - currentTimeTopTextOffset);
+        g->drawString(timeFont, currentTimeText,
+                      TextFX{.col_text = Color(green).setA(galpha), .col_shadow = rgba(0x000000, galpha)});
     }
     g->popTransform();
 
@@ -1955,9 +1940,10 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
         fmt::format("({}:{:02d})", (beatmapStartTimePlayable / 1000) / 60, (beatmapStartTimePlayable / 1000) % 60);
     g->pushTransform();
     {
-        g->translate((i32)(startAndEndTimeTextOffset + 1),
-                     (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight() + 1));
-        drawWithShadow(greyDark, [&] { g->drawString(timeFont, startTimeText); });
+        g->translate((i32)startAndEndTimeTextOffset,
+                     (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight()));
+        g->drawString(timeFont, startTimeText,
+                      TextFX{.col_text = Color(greyDark).setA(galpha), .col_shadow = rgba(0x000000, galpha)});
     }
     g->popTransform();
 
@@ -1966,9 +1952,10 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
     g->pushTransform();
     {
         g->translate(
-            (i32)(osu->getVirtScreenWidth() - timeFont->getStringWidth(endTimeText) - startAndEndTimeTextOffset + 1),
-            (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight() + 1));
-        drawWithShadow(greyDark, [&] { g->drawString(timeFont, endTimeText); });
+            (i32)(osu->getVirtScreenWidth() - timeFont->getStringWidth(endTimeText) - startAndEndTimeTextOffset),
+            (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight()));
+        g->drawString(timeFont, endTimeText,
+                      TextFX{.col_text = Color(greyDark).setA(galpha), .col_shadow = rgba(0x000000, galpha)});
     }
     g->popTransform();
 
@@ -1993,13 +1980,13 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
             g->translate((i32)(Mc::clamp<f32>(triangleTip.x - timeFont->getStringWidth(currentTimeText) / 2.0f,
                                               currentTimeLeftRightTextOffset,
                                               osu->getVirtScreenWidth() - timeFont->getStringWidth(currentTimeText) -
-                                                  currentTimeLeftRightTextOffset) +
-                               1),
-                         (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight() * 2.2f + 1 +
+                                                  currentTimeLeftRightTextOffset)),
+                         (i32)(triangleTip.y + startAndEndTimeTextOffset + timeFont->getHeight() * 2.2f +
                                currentTimeTopTextOffset *
                                    Mc::max(1.0f, HUD::getCursorScaleFactor() * cv::cursor_scale.getFloat()) *
                                    cv::hud_scrubbing_timeline_hover_tooltip_offset_multiplier.getFloat()));
-            drawWithShadow(grey, [&] { g->drawString(timeFont, endTimeText); });
+            g->drawString(timeFont, endTimeText,
+                          TextFX{.col_text = Color(grey).setA(galpha), .col_shadow = rgba(0x000000, galpha)});
         }
         g->popTransform();
     }
@@ -2014,13 +2001,13 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
             (i32)Mc::clamp<f32>(triangleTip.x - timeFont->getStringWidth(currentTimeText) / 2.0f,
                                 currentTimeLeftRightTextOffset,
                                 osu->getVirtScreenWidth() - timeFont->getStringWidth(currentTimeText) -
-                                    currentTimeLeftRightTextOffset) +
-                1,
+                                    currentTimeLeftRightTextOffset),
             (i32)(triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() - timeFont->getHeight() * 1.2f -
                   currentTimeTopTextOffset * Mc::max(1.0f, HUD::getCursorScaleFactor() * cv::cursor_scale.getFloat()) *
                       cv::hud_scrubbing_timeline_hover_tooltip_offset_multiplier.getFloat() * 2.0f -
-                  1));
-        drawWithShadow(rgb(0x666666), [&] { g->drawString(timeFont, hoverTimeText); });
+                  2));
+        g->drawString(timeFont, hoverTimeText,
+                      TextFX{.col_text = rgb(0x666666).setA(galpha), .col_shadow = rgba(0x000000, galpha)});
     }
     g->popTransform();
 }

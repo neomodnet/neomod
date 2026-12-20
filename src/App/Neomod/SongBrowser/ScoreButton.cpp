@@ -110,12 +110,11 @@ void ScoreButton::draw() {
         g->translate((int)(this->getPos().x + this->getSize().x * indexNumberWidthPercent * 0.5f -
                            indexNumberFont->getStringWidth(indexNumberString) * scale / 2.0f),
                      (int)(yPos + this->getSize().y / 2.0f + indexNumberFont->getHeight() * scale / 2.0f));
-        g->translate(0.5f, 0.5f);
-        g->setColor(rgba(0x000000, 1.0f - (1.0f - this->fIndexNumberAnim)));
-        g->drawString(indexNumberFont, indexNumberString);
-        g->translate(-0.5f, -0.5f);
-        g->setColor(rgba(0xffffff, 1.0f - (1.0f - this->fIndexNumberAnim) * (1.0f - this->fIndexNumberAnim)));
-        g->drawString(indexNumberFont, indexNumberString);
+        g->drawString(
+            indexNumberFont, indexNumberString,
+            TextFX{.col_text = rgba(0xffffff, 1.0f - (1.0f - this->fIndexNumberAnim) * (1.0f - this->fIndexNumberAnim)),
+                   .col_shadow = rgba(0x000000, 1.0f - (1.0f - this->fIndexNumberAnim)),
+                   .offs_px = 0.5f});
     }
     g->popTransform();
 
@@ -156,12 +155,10 @@ void ScoreButton::draw() {
         g->translate(
             (int)(this->getPos().x + this->getSize().x * indexNumberWidthPercent + gradeWidth + gradePaddingRight),
             (int)(yPos + height / 2.0f + usernameFont->getHeight() * scale / 2.0f + paddingTop));
-        g->translate(0.75f, 0.75f);
-        g->setColor(rgba(0x000000, 0.75f));
-        g->drawString(usernameFont, string);
-        g->translate(-0.75f, -0.75f);
-        g->setColor(this->is_friend ? rgb(0xD424B0) : Colors::WHITE);
-        g->drawString(usernameFont, string);
+        g->drawString(usernameFont, string,
+                      TextFX{.col_text = this->is_friend ? rgb(0xD424B0) : Colors::WHITE,
+                             .col_shadow = rgba(0x000000, 0.75f),
+                             .offs_px = 0.75f});
     }
     g->popTransform();
     g->popClipRect();
@@ -224,12 +221,8 @@ void ScoreButton::draw() {
             g->translate((int)(this->getPos().x + this->getSize().x - rightFont->getStringWidth(text) * scale -
                                rightSidePaddingRight),
                          (int)(yPos + rightSideThirdHeight * row + rightFont->getHeight() * scale / 2.0f + paddingY));
-            g->translate(0.75f, 0.75f);
-            g->setColor(rgba(0x000000, 0.75f));
-            g->drawString(rightFont, text);
-            g->translate(-0.75f, -0.75f);
-            g->setColor(color);
-            g->drawString(rightFont, text);
+            g->drawString(rightFont, text,
+                          TextFX{.col_text = color, .col_shadow = rgba(0x000000, 0.75f), .offs_px = 0.75f});
         }
         g->popTransform();
     };
@@ -265,12 +258,8 @@ void ScoreButton::draw() {
             g->scale(iconScale, iconScale);
             g->translate((int)(this->getPos().x + this->getSize().x + iconPaddingLeft),
                          (int)(yPos + this->getSize().y / 2 + iconHeight / 2));
-            g->translate(1, 1);
-            g->setColor(rgba(0x000000, 0.75f));
-            g->drawString(iconFont, recentScoreIconString);
-            g->translate(-1, -1);
-            g->setColor(Colors::WHITE);
-            g->drawString(iconFont, recentScoreIconString);
+            g->drawString(iconFont, recentScoreIconString,
+                          TextFX{.col_text = Colors::WHITE, .col_shadow = rgba(0x000000, 0.75f), .offs_px = 1.f});
         }
         g->popTransform();
 
@@ -288,12 +277,10 @@ void ScoreButton::draw() {
                 g->translate((int)(this->getPos().x + this->getSize().x + iconPaddingLeft +
                                    iconFont->getStringWidth(recentScoreIconString) * iconScale + timePaddingLeft),
                              (int)(yPos + this->getSize().y / 2 + timeFont->getHeight() * timeScale / 2));
-                g->translate(0.75f, 0.75f);
-                g->setColor(rgba(0x000000, 0.85f));
-                g->drawString(timeFont, timeString);
-                g->translate(-0.75f, -0.75f);
-                g->setColor(this->is_submitting ? rgb(0xaaaaaa) : Colors::WHITE);
-                g->drawString(timeFont, timeString);
+                g->drawString(timeFont, timeString,
+                              TextFX{.col_text = this->is_submitting ? rgb(0xaaaaaa) : Colors::WHITE,
+                                     .col_shadow = rgba(0x000000, 0.85f),
+                                     .offs_px = 0.75f});
             }
             g->popTransform();
         }

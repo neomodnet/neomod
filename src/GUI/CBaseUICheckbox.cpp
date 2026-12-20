@@ -56,21 +56,14 @@ void CBaseUICheckbox::draw() {
                     blockSize - innerBlockSizeOffset);
 
     // draw text
-    const int shadowOffset = std::round(1.0f * dpiScale);
+    const float shadowOffset = std::round(1.0f * dpiScale);
     if(this->font != nullptr && this->getText().length() > 0) {
-        g->setColor(textColor);
         g->pushTransform();
         {
             g->translate((int)(this->getPos().x + this->getBlockBorder() * 2 + this->getBlockSize()),
                          (int)(this->getPos().y + this->getSize().y / 2.0f + this->fStringHeight / 2.0f));
-
-            g->translate(shadowOffset, shadowOffset);
-            g->setColor(rgb(0x212121));
-            g->drawString(this->font, this->getText());
-
-            g->translate(-shadowOffset, -shadowOffset);
-            g->setColor(textColor);
-            g->drawString(this->font, this->getText());
+            g->drawString(this->font, this->getText(),
+                          TextFX{.col_text = textColor, .col_shadow = rgb(0x212121), .offs_px = shadowOffset});
         }
         g->popTransform();
     }
