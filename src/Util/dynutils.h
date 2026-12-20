@@ -15,9 +15,8 @@ lib_obj *load_lib_system(const char *c_lib_name);
 
 lib_obj *load_lib(decltype(nullptr));  // i.e. GetModuleHandle(NULL)
 
-// example usage: load_lib("bass"), load_lib("libbass.so"), load_lib("bass.dll"), load_lib("bass", "lib/")
-// you get the point
-lib_obj *load_lib(const char *c_lib_name, const char *c_search_dir = "");
+// example usage: load_lib("bass"), load_lib("libbass.so"), load_lib("bass.dll")
+lib_obj *load_lib(const char *c_lib_name);
 void unload_lib(lib_obj *&lib);
 
 // the platform file name for a library: "bass" -> "libbass.so", "libbass.dylib" or "bass.dll"

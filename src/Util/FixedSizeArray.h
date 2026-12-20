@@ -3,6 +3,7 @@
 
 #include "Algorithms.h"
 
+#include <iterator>
 #include <memory>
 #include <vector>
 #include <cassert>
@@ -21,25 +22,10 @@ struct FixedSizeArray {
     explicit FixedSizeArray(size_t size) : data_(std::make_unique_for_overwrite<T[]>(size)), size_(size) {}
     FixedSizeArray(size_t size, zero_init_t /**/) : data_(std::make_unique<T[]>(size)), size_(size) {}
 
-    FixedSizeArray(const FixedSizeArray &other)
-        : data_(other.size_ ? std::make_unique_for_overwrite<T[]>(other.size_) : nullptr), size_(other.size_) {
-        if constexpr(std::is_trivially_copyable_v<T>) {
-            if(size_) memcpy(data_.get(), other.data_.get(), size_ * sizeof(T));
-        } else {
-            Mc::copy_n(other.data_.get(), size_, data_.get());
-        }
-    }
+    FixedSizeArray(const FixedSizeArray &other) { assign(other.data(), other.size_); }
 
     FixedSizeArray &operator=(const FixedSizeArray &other) {
-        if(this != &other) {
-            size_ = other.size_;
-            data_ = other.size_ ? std::make_unique_for_overwrite<T[]>(other.size_) : nullptr;
-            if constexpr(std::is_trivially_copyable_v<T>) {
-                if(size_) memcpy(data_.get(), other.data_.get(), size_ * sizeof(T));
-            } else {
-                Mc::copy_n(other.data_.get(), size_, data_.get());
-            }
-        }
+        if(this != &other) assign(other.data(), other.size_);
         return *this;
     }
 
@@ -61,44 +47,18 @@ struct FixedSizeArray {
 
     // constructors/assignment operators from a std::vector
     // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved)
-    explicit FixedSizeArray(std::vector<T> &&vec) noexcept
-        : data_(vec.size() ? std::make_unique_for_overwrite<T[]>(vec.size()) : nullptr), size_(vec.size()) {
-        if constexpr(std::is_trivially_copyable_v<T>) {
-            if(size_) memcpy(data_.get(), vec.data(), size_ * sizeof(T));
-        } else {
-            std::move(vec.begin(), vec.end(), data_.get());
-        }
-    }
+    explicit FixedSizeArray(std::vector<T> &&vec) noexcept { assign(vec.data(), vec.size()); }
 
-    explicit FixedSizeArray(const std::vector<T> &vec) noexcept
-        : data_(vec.size() ? std::make_unique_for_overwrite<T[]>(vec.size()) : nullptr), size_(vec.size()) {
-        if constexpr(std::is_trivially_copyable_v<T>) {
-            if(size_) memcpy(data_.get(), vec.data(), size_ * sizeof(T));
-        } else {
-            Mc::copy(vec.begin(), vec.end(), data_.get());
-        }
-    }
+    explicit FixedSizeArray(const std::vector<T> &vec) noexcept { assign(vec.data(), vec.size()); }
 
     // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved)
     FixedSizeArray &operator=(std::vector<T> &&vec) noexcept {
-        size_ = vec.size();
-        data_ = size_ ? std::make_unique_for_overwrite<T[]>(size_) : nullptr;
-        if constexpr(std::is_trivially_copyable_v<T>) {
-            if(size_) memcpy(data_.get(), vec.data(), size_ * sizeof(T));
-        } else {
-            std::move(vec.begin(), vec.end(), data_.get());
-        }
+        assign(vec.data(), vec.size());
         return *this;
     }
 
     FixedSizeArray &operator=(const std::vector<T> &vec) noexcept {
-        size_ = vec.size();
-        data_ = size_ ? std::make_unique_for_overwrite<T[]>(size_) : nullptr;
-        if constexpr(std::is_trivially_copyable_v<T>) {
-            if(size_) memcpy(data_.get(), vec.data(), size_ * sizeof(T));
-        } else {
-            Mc::copy(vec.begin(), vec.end(), data_.get());
-        }
+        assign(vec.data(), vec.size());
         return *this;
     }
 
@@ -152,6 +112,20 @@ struct FixedSizeArray {
     }
 
    private:
+    // replaces the contents with n elements of src. they are moved out of src unless it is const
+    template <typename Src>
+    void assign(Src *src, size_t n) {
+        size_ = n;
+        data_ = n ? std::make_unique_for_overwrite<T[]>(n) : nullptr;
+        if constexpr(std::is_trivially_copyable_v<T>) {
+            if(n) memcpy(data_.get(), src, n * sizeof(T));
+        } else if constexpr(std::is_const_v<Src>) {
+            Mc::copy_n(src, n, data_.get());
+        } else {
+            Mc::copy_n(std::make_move_iterator(src), n, data_.get());
+        }
+    }
+
     std::unique_ptr<T[]> data_{nullptr};
     size_t size_{0};
 };

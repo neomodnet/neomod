@@ -16,12 +16,6 @@ class McRectBase {
     McRectBase(scalar x = 0, scalar y = 0, scalar width = 0, scalar height = 0, bool isCentered = false);
     McRectBase(Vec pos, Vec size, bool isCentered = false);
 
-    ~McRectBase();
-    McRectBase(const McRectBase &);
-    McRectBase &operator=(const McRectBase &);
-    McRectBase(McRectBase &&) noexcept;
-    McRectBase &operator=(McRectBase &&) noexcept;
-
     template <typename OtherVec>
         requires(!std::is_same_v<OtherVec, Vec>)
     McRectBase(const McRectBase<OtherVec> &other);
@@ -80,10 +74,6 @@ class McRectBase {
     [[nodiscard]] bool operator==(const McRectBase &rhs) const;
 
    private:
-    void set(scalar x, scalar y, scalar width, scalar height, bool isCentered = false);
-
-    void set(Vec pos, Vec size, bool isCentered = false);
-
     Vec vMin;
     Vec vSize;
 
@@ -100,7 +90,6 @@ extern template class McRectBase<vec2>;
 extern template class McRectBase<ivec2>;
 
 using McRect = McRectBase<vec2>;
-using McFRect = McRectBase<vec2>;
 using McIRect = McRectBase<ivec2>;
 
 #ifndef BUILD_TOOLS_ONLY  // avoid an unnecessary dependency on fmt when building tools only

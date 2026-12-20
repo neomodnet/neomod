@@ -3,7 +3,6 @@
 #include "noinclude.h"
 
 #include <cstdint>
-#include <memory>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -85,10 +84,9 @@ std::vector<R> split_newlines(std::string_view s) noexcept;
 
 // same as above, except put the results into an existing std::vector<R> instead of creating a new one
 // NOTE: the given vector will unconditionally be .clear()ed
-// NOTE: delim_len is unnecessary to pass, only used as an internal optimization
 template <typename R = std::string_view, typename S = char, split_ret_enabled_t<R> = true,
           split_join_enabled_t<S> = true>
-void split(std::vector<R>& ret, std::string_view s, S d, size_t delim_len = 0) noexcept;
+void split(std::vector<R>& ret, std::string_view s, S d) noexcept;
 
 // split on newlines, handling both \n and \r\n line endings
 template <typename R = std::string_view, split_ret_enabled_t<R> = true>
@@ -125,9 +123,6 @@ void lower_inplace(std::string& str) noexcept;
 // only really valid for ASCII
 std::string to_lower(const std::string_view str) noexcept;
 
-std::unique_ptr<char[]> strcpy_u(std::string_view sv) noexcept;
-std::unique_ptr<char[]> strcpy_u(const char* data) noexcept;
-
 // extern template decls, we only instantiate+compile them in SString.cpp
 
 extern template std::vector<std::string> split<std::string, char>(std::string_view, char) noexcept;
@@ -141,17 +136,16 @@ extern template std::vector<std::string_view> split<std::string_view, const char
 extern template std::vector<std::string_view> split<std::string_view, std::string_view>(std::string_view,
                                                                                         std::string_view) noexcept;
 
-extern template void split<std::string, char>(std::vector<std::string>&, std::string_view, char, size_t) noexcept;
-extern template void split<std::string, const char*>(std::vector<std::string>&, std::string_view, const char*,
-                                                     size_t) noexcept;
-extern template void split<std::string, std::string_view>(std::vector<std::string>&, std::string_view, std::string_view,
-                                                          size_t) noexcept;
-extern template void split<std::string_view, char>(std::vector<std::string_view>&, std::string_view, char,
-                                                   size_t) noexcept;
-extern template void split<std::string_view, const char*>(std::vector<std::string_view>&, std::string_view, const char*,
-                                                          size_t) noexcept;
+extern template void split<std::string, char>(std::vector<std::string>&, std::string_view, char) noexcept;
+extern template void split<std::string, const char*>(std::vector<std::string>&, std::string_view,
+                                                     const char*) noexcept;
+extern template void split<std::string, std::string_view>(std::vector<std::string>&, std::string_view,
+                                                          std::string_view) noexcept;
+extern template void split<std::string_view, char>(std::vector<std::string_view>&, std::string_view, char) noexcept;
+extern template void split<std::string_view, const char*>(std::vector<std::string_view>&, std::string_view,
+                                                          const char*) noexcept;
 extern template void split<std::string_view, std::string_view>(std::vector<std::string_view>&, std::string_view,
-                                                               std::string_view, size_t) noexcept;
+                                                               std::string_view) noexcept;
 extern template std::vector<std::string> split_newlines<std::string>(std::string_view) noexcept;
 extern template std::vector<std::string_view> split_newlines<std::string_view>(std::string_view) noexcept;
 

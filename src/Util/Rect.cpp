@@ -2,29 +2,12 @@
 #include "Rect.h"
 
 template <typename Vec>
-McRectBase<Vec>::~McRectBase() = default;
+McRectBase<Vec>::McRectBase(scalar x, scalar y, scalar width, scalar height, bool isCentered)
+    : McRectBase(Vec(x, y), Vec(width, height), isCentered) {}
 
 template <typename Vec>
-McRectBase<Vec>::McRectBase(const McRectBase &) = default;
-
-template <typename Vec>
-McRectBase<Vec> &McRectBase<Vec>::operator=(const McRectBase &) = default;
-
-template <typename Vec>
-McRectBase<Vec>::McRectBase(McRectBase &&) noexcept = default;
-
-template <typename Vec>
-McRectBase<Vec> &McRectBase<Vec>::operator=(McRectBase &&other) noexcept = default;
-
-template <typename Vec>
-McRectBase<Vec>::McRectBase(scalar x, scalar y, scalar width, scalar height, bool isCentered) {
-    this->set(x, y, width, height, isCentered);
-}
-
-template <typename Vec>
-McRectBase<Vec>::McRectBase(Vec pos, Vec size, bool isCentered) {
-    this->set(pos, size, isCentered);
-}
+McRectBase<Vec>::McRectBase(Vec pos, Vec size, bool isCentered)
+    : vMin(isCentered ? pos - size / scalar(2) : pos), vSize(size) {}
 
 template <typename Vec>
 template <typename OtherVec>
@@ -125,26 +108,9 @@ Vec McRectBase<Vec>::getMax() const {
     return this->vMin + this->vSize;
 }
 
-// set
-
 template <typename Vec>
 bool McRectBase<Vec>::operator==(const McRectBase &rhs) const {
     return (this->vMin == rhs.vMin) && (this->vSize == rhs.vSize);
-}
-
-template <typename Vec>
-void McRectBase<Vec>::set(scalar x, scalar y, scalar width, scalar height, bool isCentered) {
-    this->set(Vec(x, y), Vec(width, height), isCentered);
-}
-
-template <typename Vec>
-void McRectBase<Vec>::set(Vec pos, Vec size, bool isCentered) {
-    if(isCentered) {
-        this->vMin = pos - size / scalar(2);
-    } else {
-        this->vMin = pos;
-    }
-    this->vSize = size;
 }
 
 template class McRectBase<vec2>;

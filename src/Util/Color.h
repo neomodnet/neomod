@@ -61,22 +61,10 @@ struct alignas(u32) Color {
     friend constexpr bool operator==(Color x, Color y) { return std::bit_cast<u32>(x) == std::bit_cast<u32>(y); }
 
     // float accessors (normalized to 0.0-1.0)
-    template <typename T = float>
-    [[nodiscard]] constexpr T Rf() const {
-        return static_cast<T>(static_cast<float>(this->r) / 255.0f);
-    }
-    template <typename T = float>
-    [[nodiscard]] constexpr T Gf() const {
-        return static_cast<T>(static_cast<float>(this->g) / 255.0f);
-    }
-    template <typename T = float>
-    [[nodiscard]] constexpr T Bf() const {
-        return static_cast<T>(static_cast<float>(this->b) / 255.0f);
-    }
-    template <typename T = float>
-    [[nodiscard]] constexpr T Af() const {
-        return static_cast<T>(static_cast<float>(this->a) / 255.0f);
-    }
+    [[nodiscard]] constexpr float Rf() const { return static_cast<float>(this->r) / 255.0f; }
+    [[nodiscard]] constexpr float Gf() const { return static_cast<float>(this->g) / 255.0f; }
+    [[nodiscard]] constexpr float Bf() const { return static_cast<float>(this->b) / 255.0f; }
+    [[nodiscard]] constexpr float Af() const { return static_cast<float>(this->a) / 255.0f; }
 
     constexpr Color& setR(Colors::Numeric auto r) {
         this->r = Colors::to_byte(r);

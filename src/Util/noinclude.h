@@ -2,11 +2,6 @@
 // miscellaneous utilities/macros which don't require transitive includes
 #pragma once
 
-#if defined(_CLANGD) || defined(Q_CREATOR_RUN) || defined(__INTELLISENSE__) || defined(__CDT_PARSER__) || \
-    defined(__clang_analyzer__)
-#define MC_IS_IDE
-#endif
-
 #define SAFE_DELETE(p)  \
     {                   \
         if(p) {         \
@@ -29,8 +24,6 @@
 #define PI_F static_cast<float>(PI)
 #define PIOVER180_F static_cast<float>(PIOVER180)
 
-inline bool isInt(float f) { return (f == static_cast<float>(static_cast<int>(f))); }
-
 // not copy or move constructable/assignable
 // purely for clarifying intent
 #define NOCOPY_NOMOVE(classname__)                        \
@@ -51,10 +44,6 @@ inline bool isInt(float f) { return (f == static_cast<float>(static_cast<int>(f)
     classname__ &operator=(classname__ &&) noexcept = delete; \
                                                               \
    private:
-
-// create string view literal
-#define MC_SV(string__) \
-    std::string_view_literals::operator""sv(string__, (sizeof(string__) / sizeof((string__)[0]) - 1))
 
 #if defined(__GNUC__) || defined(__clang__)
 #define likely(x) __builtin_expect(bool(x), 1)
@@ -96,39 +85,11 @@ inline bool isInt(float f) { return (f == static_cast<float>(static_cast<int>(f)
 #define INLINE_BODY REALLY_INLINE_BODY
 #endif
 
-#if defined(__clang__)
-#define MC_ASSUME(expr) __builtin_assume(expr)
-#elif defined(__GNUC__)
-#if defined(__has_attribute) && __has_attribute(assume)
-#define MC_ASSUME(expr) __attribute__((assume(expr)))
-#else
-#define MC_ASSUME(expr)              \
-    do {                             \
-        if(expr) {                   \
-        } else {                     \
-            __builtin_unreachable(); \
-        }                            \
-    } while(false)
-#endif
-#elif defined(_MSC_VER)
-#define MC_ASSUME(expr) __assume(expr)
-#endif
-
 // marks a reference parameter that the returned reference may point into, so clang can warn about dangling results
 #if __has_cpp_attribute(clang::lifetimebound)
 #define MC_LIFETIMEBOUND [[clang::lifetimebound]]
 #else
 #define MC_LIFETIMEBOUND
-#endif
-
-#ifdef __AVX512F__
-#define OPTIMAL_UNROLL 10
-#elif defined(__AVX__)
-#define OPTIMAL_UNROLL 8
-#elif defined(__SSE__)
-#define OPTIMAL_UNROLL 6
-#else
-#define OPTIMAL_UNROLL 4
 #endif
 
 #define MC_QUOTE(s) #s
@@ -137,40 +98,13 @@ inline bool isInt(float f) { return (f == static_cast<float>(static_cast<int>(f)
 #define MC_DO_PRAGMA(x) _Pragma(MC_STRINGIZE(x))
 #define MC_MESSAGE(msg) MC_DO_PRAGMA(message(msg))
 
-#if defined(__GNUC__) || defined(__clang__)
-#ifdef __clang__
-#define MC_VECTORIZE_LOOP MC_DO_PRAGMA(clang loop vectorize(enable))
+#if defined(__clang__)
 #define MC_UNR_cnt(num) MC_DO_PRAGMA(clang loop unroll_count(num))
-#define NULL_PUSH
-#define NULL_POP
-#else
-#define MC_VECTORIZE_LOOP MC_DO_PRAGMA(GCC ivdep)
+#elif defined(__GNUC__)
 #define MC_UNR_cnt(num) MC_DO_PRAGMA(GCC unroll num)
-#define NULL_PUSH MC_DO_PRAGMA(GCC diagnostic ignored "-Wformat") MC_DO_PRAGMA(GCC diagnostic push)
-#define NULL_POP MC_DO_PRAGMA(GCC diagnostic pop)
-#endif
-
-#define MC_VEC_UNR_cnt(num) MC_VECTORIZE_LOOP MC_UNR_cnt(num)
-#define MC_UNROLL_VECTOR MC_VEC_UNR_cnt(OPTIMAL_UNROLL)
-#define MC_UNROLL MC_UNR_cnt(OPTIMAL_UNROLL)
-
-#ifdef _OPENMP
-#define ACCUMULATE(op, var) MC_DO_PRAGMA(omp simd reduction(op : var))  // use openmp if available, otherwise unroll
 #else
-#define ACCUMULATE(op, var) MC_UNR_cnt(OPTIMAL_UNROLL)
-#endif
-
-#else
-
-#define MC_VECTORIZE_LOOP
 #define MC_UNR_cnt(num)
-#define MC_VEC_UNR_cnt(num)
-#define MC_UNROLL_VECTOR
-#define MC_UNROLL
-#define NULL_PUSH
-#define NULL_POP
-#define ACCUMULATE(op, var)
-#endif  // defined(__GNUC__) || defined(__clang__)
+#endif
 
 #ifdef _WIN32
 #ifdef _MSC_VER

@@ -196,12 +196,7 @@ std::optional<std::string> get_switches_cmdline() noexcept {
 }
 #endif
 
-CArgs get_c() noexcept {
-    CArgs ret{};
-    ret.argc = static_cast<int>(s_array.size());
-    ret.argv = s_original_argv;
-    return ret;
-}
+CArgs get_c() noexcept { return {.argc = static_cast<int>(s_array.size()), .argv = s_original_argv}; }
 
 std::optional<std::string> has_arg(ArgSwitch arg_switch) noexcept {
     switch(arg_switch) {

@@ -4,7 +4,6 @@
 #include "SString.h"
 
 #include <charconv>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -29,53 +28,19 @@ const char* parse_str(const char* begin, const char* end, T* arg) noexcept {
         if(begin >= end) return nullptr;
         *arg = *begin;
         return begin + 1;
-    } else if constexpr(std::is_same_v<T, long>) {
-        long l;
-        auto [ptr, ec] = std::from_chars(begin, end, l);
-        if(ec != std::errc()) return nullptr;
-        *arg = l;
-        return ptr;
-    } else if constexpr(std::is_same_v<T, unsigned long>) {
-        unsigned long ul;
-        auto [ptr, ec] = std::from_chars(begin, end, ul);
-        if(ec != std::errc()) return nullptr;
-        *arg = ul;
-        return ptr;
-    } else if constexpr(std::is_same_v<T, f32>) {
-        f32 f;
+    } else if constexpr(std::is_same_v<T, f32> || std::is_same_v<T, f64>) {
+        T f;
         auto [ptr, ec] = Parsing::from_chars(begin, end, f);
         if(ec != std::errc()) return nullptr;
         *arg = f;
         return ptr;
-    } else if constexpr(std::is_same_v<T, f64>) {
-        f64 d;
-        auto [ptr, ec] = Parsing::from_chars(begin, end, d);
-        if(ec != std::errc()) return nullptr;
-        *arg = d;
-        return ptr;
-    } else if constexpr(std::is_same_v<T, i32>) {
-        i32 i;
+    } else if constexpr(std::is_same_v<T, i32> || std::is_same_v<T, u32> || std::is_same_v<T, long> ||
+                        std::is_same_v<T, unsigned long> || std::is_same_v<T, long long> ||
+                        std::is_same_v<T, unsigned long long>) {
+        T i;
         auto [ptr, ec] = std::from_chars(begin, end, i);
         if(ec != std::errc()) return nullptr;
         *arg = i;
-        return ptr;
-    } else if constexpr(std::is_same_v<T, long long>) {
-        long long ll;
-        auto [ptr, ec] = std::from_chars(begin, end, ll);
-        if(ec != std::errc()) return nullptr;
-        *arg = ll;
-        return ptr;
-    } else if constexpr(std::is_same_v<T, u32>) {
-        u32 u;
-        auto [ptr, ec] = std::from_chars(begin, end, u);
-        if(ec != std::errc()) return nullptr;
-        *arg = u;
-        return ptr;
-    } else if constexpr(std::is_same_v<T, unsigned long long>) {
-        unsigned long long ull;
-        auto [ptr, ec] = std::from_chars(begin, end, ull);
-        if(ec != std::errc()) return nullptr;
-        *arg = ull;
         return ptr;
     } else if constexpr(std::is_same_v<T, bool>) {
         long l;
@@ -115,25 +80,6 @@ const char* parse_str(const char* begin, const char* end, T* arg) noexcept {
             SString::trim_inplace(*arg);
             return end;
         }
-    } else if constexpr(std::is_same_v<T, std::unique_ptr<char[]>>) {
-        if(begin < end && *begin == '"') {
-            begin++;
-            const char* start = begin;
-            while(begin < end && *begin != '"') {
-                begin++;
-            }
-
-            if(begin == end) return nullptr;
-
-            *arg = SString::strcpy_u(std::string_view{start, static_cast<uSz>(begin - start)});
-            begin++;
-            return begin;
-        } else {
-            std::string_view tmp{begin, end};
-            SString::trim_inplace(tmp);
-            *arg = SString::strcpy_u(tmp);
-            return end;
-        }
     } else {
         static_assert(Env::always_false_v<T>, "parsing for this type is not implemented");
         return nullptr;
@@ -154,7 +100,6 @@ template const char* parse_str<unsigned long long>(const char*, const char*, uns
 template const char* parse_str<f32>(const char*, const char*, f32*) noexcept;
 template const char* parse_str<f64>(const char*, const char*, f64*) noexcept;
 template const char* parse_str<std::string>(const char*, const char*, std::string*) noexcept;
-template const char* parse_str<std::unique_ptr<char[]>>(const char*, const char*, std::unique_ptr<char[]>*) noexcept;
 
 }  // namespace detail
 // NOLINTEND(cppcoreguidelines-init-variables)
@@ -170,25 +115,17 @@ std::optional<ivec2> parse_resolution(std::string_view width_x_height) noexcept 
         return std::nullopt;
     }
 
-    bool good = false;
     i32 width{0}, height{0};
-    do {
-        {
-            auto [ptr, ec] = std::from_chars(resolution[0].data(), resolution[0].data() + resolution[0].size(), width);
-            if(ec != std::errc() || width < 320) break;  // 320x240 sanity check
-        }
-        {
-            auto [ptr, ec] = std::from_chars(resolution[1].data(), resolution[1].data() + resolution[1].size(), height);
-            if(ec != std::errc() || height < 240) break;
-        }
-        good = true;
-    } while(false);
-
-    if(!good) {
+    // 320x240 sanity check
+    if(std::from_chars(resolution[0].data(), resolution[0].data() + resolution[0].size(), width).ec != std::errc() ||
+       width < 320) {
+        return std::nullopt;
+    }
+    if(std::from_chars(resolution[1].data(), resolution[1].data() + resolution[1].size(), height).ec != std::errc() ||
+       height < 240) {
         return std::nullopt;
     }
 
-    // success
     return ivec2{width, height};
 }
 

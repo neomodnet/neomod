@@ -45,7 +45,7 @@ concept parseable =
     std::is_same_v<T, char> || std::is_same_v<T, bool> || std::is_same_v<T, i8> || std::is_same_v<T, u8> ||
     std::is_same_v<T, i32> || std::is_same_v<T, u32> || std::is_same_v<T, long> || std::is_same_v<T, unsigned long> ||
     std::is_same_v<T, long long> || std::is_same_v<T, unsigned long long> || std::is_same_v<T, f32> ||
-    std::is_same_v<T, f64> || std::is_same_v<T, std::string> || std::is_same_v<T, std::unique_ptr<char[]>>;
+    std::is_same_v<T, f64> || std::is_same_v<T, std::string>;
 
 // defined in Parsing.cpp with explicit instantiations for the parseable set (compile time reduction)
 template <parseable T>
@@ -61,8 +61,7 @@ const char* parse_impl(const char* begin, const char* end, T arg, Extra... extra
         while(begin < end && (*begin == ' ' || *begin == '\t')) begin++;
     }
 
-    if constexpr((std::is_same_v<T, std::string*> || std::is_same_v<T, std::unique_ptr<char[]>*>) &&
-                 sizeof...(extra) > 0) {
+    if constexpr(std::is_same_v<T, std::string*> && sizeof...(extra) > 0) {
         // you can only parse an std::string if it is the LAST parameter,
         // because it will consume the WHOLE string.
         static_assert(Env::always_false_v<T>, "cannot parse to a string in the middle of the parsing chain");

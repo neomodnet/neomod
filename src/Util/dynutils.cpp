@@ -59,21 +59,12 @@ void unload_lib(lib_obj *&lib) {
 
 std::string lib_file_name(std::string_view lib_name) { return fmt::format(LPREFIX "{:s}" LSUFFIX, lib_name); }
 
-// example usage: load_lib("bass"), load_lib("libbass.so"), load_lib("bass.dll"), load_lib("bass", "lib/")
-// you get the point
-lib_obj *load_lib(const char *c_lib_name, const char *c_search_dir) {
+lib_obj *load_lib(const char *c_lib_name) {
     std::string lib_name{c_lib_name};
-    std::string search_dir{c_search_dir};
     lib_obj *ret = nullptr;
     if(!lib_name.empty()) {
         if(Environment::getFileExtensionFromFilePath(lib_name).empty()) {
             lib_name = lib_file_name(lib_name);
-        }
-        if(!search_dir.empty()) {
-            if(!search_dir.ends_with('/') && search_dir.ends_with('\\')) {
-                search_dir.push_back('/');
-            }
-            lib_name = search_dir + lib_name;
         }
         ret = reinterpret_cast<lib_obj *>(SDL_LoadObject(lib_name.c_str()));
     }
@@ -176,7 +167,6 @@ bool is_loaded(const char *path) {
 
 const char *get_error() { return last_error.c_str(); }
 
-#undef LNAME
 #undef LPREFIX
 #undef LSUFFIX
 

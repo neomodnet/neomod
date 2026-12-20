@@ -8,8 +8,6 @@
 #include "Algorithms.h"
 
 #include <cctype>
-#include <cstring>
-#include <memory>
 
 #ifndef BUILD_TOOLS_ONLY
 #include "BaseEnvironment.h"
@@ -64,63 +62,25 @@ bool is_comment(const std::string_view str, const std::string_view token) noexce
 }
 
 void lower_inplace(std::string& str) noexcept {
-    if(str.empty()) return;
     Mc::ranges::transform(str, str.begin(), [](unsigned char c) { return ascii_tolower(c); });
 }
 
 std::string to_lower(const std::string_view str) noexcept {
-    std::string lstr{str.data(), str.length()};
-    if(str.empty()) return lstr;
+    std::string lstr{str};
     lower_inplace(lstr);
     return lstr;
 }
 
-std::unique_ptr<char[]> strcpy_u(std::string_view sv) noexcept {
-    if(sv.empty()) return nullptr;
-
-    const size_t len = sv.length();
-    std::unique_ptr<char[]> ret = std::make_unique_for_overwrite<char[]>(len + 1);
-    std::memcpy(ret.get(), sv.data(), len);
-    ret[len] = '\0';
-
-    return ret;
-}
-
-std::unique_ptr<char[]> strcpy_u(const char* data) noexcept {
-    if(!data) return nullptr;
-
-    const size_t len = std::strlen(data);
-    std::unique_ptr<char[]> ret = std::make_unique_for_overwrite<char[]>(len + 1);
-    std::memcpy(ret.get(), data, len);
-    ret[len] = '\0';
-
-    return ret;
-}
-
 template <typename R, typename S, split_ret_enabled_t<R>, split_join_enabled_t<S>>
-void split(std::vector<R>& r, std::string_view s, S delim, size_t delim_len) noexcept {
+void split(std::vector<R>& r, std::string_view s, S delim) noexcept {
     r.clear();
 
-    if(delim_len == 0) {
-        if constexpr(std::is_same_v<std::decay_t<S>, const char*>) {
-            delim_len = strlen(delim);
-        } else if constexpr(std::is_same_v<std::decay_t<S>, std::string_view>) {
-            delim_len = delim.size();
-        } else {  // single char
-            delim_len = 1;
-        }
-    }
+    size_t delim_len = 1;
+    if constexpr(!std::is_same_v<std::decay_t<S>, char>) delim_len = std::string_view{delim}.size();
 
     size_t i = 0, j = 0;
-    if constexpr(std::is_same_v<std::decay_t<R>, std::string>) {
-        while((j = s.find(delim, i)) != s.npos) r.emplace_back(s, i, j - i), i = j + delim_len;
-        if(i < s.size()) r.emplace_back(s, i, s.size() - i);
-    } else {  // string_view
-        while((j = s.find(delim, i)) != s.npos) r.emplace_back(s.substr(i, j - i)), i = j + delim_len;
-        if(i < s.size()) r.emplace_back(s.substr(i));
-    }
-
-    return;
+    while((j = s.find(delim, i)) != s.npos) r.emplace_back(s.substr(i, j - i)), i = j + delim_len;
+    if(i < s.size()) r.emplace_back(s.substr(i));
 }
 
 // split a string by a delimiter
@@ -128,25 +88,17 @@ template <typename R, typename S, split_ret_enabled_t<R>, split_join_enabled_t<S
 std::vector<R> split(std::string_view s, S delim) noexcept {
     std::vector<R> r;
 
-    size_t delim_len = 0;
-    if constexpr(std::is_same_v<std::decay_t<S>, const char*>) {
-        delim_len = strlen(delim);
-    } else if constexpr(std::is_same_v<std::decay_t<S>, std::string_view>) {
-        delim_len = delim.size();
-    } else {  // single char
-        delim_len = 1;
-    }
-
     // pre-count delimiter occurrences and reserve that amount (to avoid reallocations)
     size_t count = 0;
     if constexpr(std::is_same_v<std::decay_t<S>, char>) {
         count = Mc::ranges::count(s, delim);
     } else {
+        const size_t delim_len = std::string_view{delim}.size();
         for(size_t pos = 0; (pos = s.find(delim, pos)) != s.npos; pos += delim_len) count++;
     }
     r.reserve(count + 1);
 
-    split(r, s, delim, delim_len);
+    split(r, s, delim);
     return r;
 }
 
@@ -160,17 +112,16 @@ template std::vector<std::string_view> split<std::string_view, const char*>(std:
 template std::vector<std::string_view> split<std::string_view, std::string_view>(std::string_view,
                                                                                  std::string_view) noexcept;
 
-template void split<std::string, char>(std::vector<std::string>&, std::string_view, char, size_t) noexcept;
-template void split<std::string, const char*>(std::vector<std::string>&, std::string_view, const char*,
-                                              size_t) noexcept;
-template void split<std::string, std::string_view>(std::vector<std::string>&, std::string_view, std::string_view,
-                                                   size_t) noexcept;
+template void split<std::string, char>(std::vector<std::string>&, std::string_view, char) noexcept;
+template void split<std::string, const char*>(std::vector<std::string>&, std::string_view, const char*) noexcept;
+template void split<std::string, std::string_view>(std::vector<std::string>&, std::string_view,
+                                                   std::string_view) noexcept;
 
-template void split<std::string_view, char>(std::vector<std::string_view>&, std::string_view, char, size_t) noexcept;
-template void split<std::string_view, const char*>(std::vector<std::string_view>&, std::string_view, const char*,
-                                                   size_t) noexcept;
+template void split<std::string_view, char>(std::vector<std::string_view>&, std::string_view, char) noexcept;
+template void split<std::string_view, const char*>(std::vector<std::string_view>&, std::string_view,
+                                                   const char*) noexcept;
 template void split<std::string_view, std::string_view>(std::vector<std::string_view>&, std::string_view,
-                                                        std::string_view, size_t) noexcept;
+                                                        std::string_view) noexcept;
 
 template <typename R, split_ret_enabled_t<R>>
 void split_newlines(std::vector<R>& r, std::string_view s) noexcept {
@@ -181,11 +132,7 @@ void split_newlines(std::vector<R>& r, std::string_view s) noexcept {
         size_t end = j;
         if(end > i && s[end - 1] == '\r') end--;
 
-        if constexpr(std::is_same_v<std::decay_t<R>, std::string>) {
-            r.emplace_back(s, i, end - i);
-        } else {
-            r.emplace_back(s.substr(i, end - i));
-        }
+        r.emplace_back(s.substr(i, end - i));
         i = j + 1;
     }
 
@@ -193,15 +140,7 @@ void split_newlines(std::vector<R>& r, std::string_view s) noexcept {
     size_t end = s.size();
     if(end > i && s[end - 1] == '\r') end--;
 
-    if(i < end) {
-        if constexpr(std::is_same_v<std::decay_t<R>, std::string>) {
-            r.emplace_back(s, i, end - i);
-        } else {
-            r.emplace_back(s.substr(i, end - i));
-        }
-    }
-
-    return;
+    if(i < end) r.emplace_back(s.substr(i, end - i));
 }
 
 template <typename R, split_ret_enabled_t<R>>
