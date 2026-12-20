@@ -13,6 +13,8 @@
 #include "Startup.h"
 #include "Thread.h"
 
+#include "fmt/format.h"
+
 #include <cassert>
 
 SoundEngine::~SoundEngine() {
@@ -95,6 +97,14 @@ SoundEngine *SoundEngine::initialize() {
     }
 
     return retBackend;
+}
+
+std::string SoundEngine::uniqueDeviceName(std::string_view name) const {
+    std::string unique{name};
+    for(int n = 2; Mc::ranges::contains(this->outputDevices, unique, &OUTPUT_DEVICE::name); n++) {
+        unique = fmt::format("{} ({})", name, n);
+    }
+    return unique;
 }
 
 std::vector<SoundEngine::OUTPUT_DEVICE> SoundEngine::getOutputDevices() {

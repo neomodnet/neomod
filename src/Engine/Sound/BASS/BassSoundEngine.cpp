@@ -101,30 +101,9 @@ void BassSoundEngine::updateOutputDevices(bool /*printInfo*/) {
 
         SoundEngine::OUTPUT_DEVICE soundDevice;
         soundDevice.id = d;
-        soundDevice.name = deviceInfo.name;
+        soundDevice.name = this->uniqueDeviceName(deviceInfo.name);
         soundDevice.enabled = isEnabled;
         soundDevice.isDefault = isDefault;
-
-        // avoid duplicate names
-        int duplicateNameCounter = 2;
-        while(true) {
-            bool foundDuplicateName = false;
-            for(auto &outputDevice : this->outputDevices) {
-                if(outputDevice.name == soundDevice.name) {
-                    foundDuplicateName = true;
-
-                    soundDevice.name = deviceInfo.name;
-                    soundDevice.name.append(fmt::format(" ({})", duplicateNameCounter));
-
-                    duplicateNameCounter++;
-
-                    break;
-                }
-            }
-
-            if(!foundDuplicateName) break;
-        }
-
         soundDevice.driver = OutputDriver::BASS;
         this->outputDevices.push_back(soundDevice);
 
@@ -177,30 +156,9 @@ void BassSoundEngine::updateOutputDevices(bool /*printInfo*/) {
 
         SoundEngine::OUTPUT_DEVICE soundDevice;
         soundDevice.id = d;
-        soundDevice.name = wasapiDeviceInfo.name;
+        soundDevice.name = this->uniqueDeviceName(wasapiDeviceInfo.name);
         soundDevice.enabled = isEnabled;
         soundDevice.isDefault = isDefault;
-
-        // avoid duplicate names
-        int duplicateNameCounter = 2;
-        while(true) {
-            bool foundDuplicateName = false;
-            for(size_t i = 0; i < this->outputDevices.size(); i++) {
-                if(this->outputDevices[i].name == soundDevice.name) {
-                    foundDuplicateName = true;
-
-                    soundDevice.name = wasapiDeviceInfo.name;
-                    soundDevice.name.append(fmt::format(" ({})", duplicateNameCounter));
-
-                    duplicateNameCounter++;
-
-                    break;
-                }
-            }
-
-            if(!foundDuplicateName) break;
-        }
-
         soundDevice.driver = OutputDriver::BASS_WASAPI;
         soundDevice.name.append(" [WASAPI]");
         this->outputDevices.push_back(soundDevice);

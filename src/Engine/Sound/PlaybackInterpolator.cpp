@@ -4,8 +4,7 @@
 #include <cmath>
 
 // Playback interpolator used by McOsu
-f64 McOsuInterpolator::update(f64 rawPositionMS, f64 currentTime, f64 playbackSpeed, bool /*isLooped*/,
-                              u64 /*lengthMS*/, bool isPlaying) {
+f64 McOsuInterpolator::update(f64 rawPositionMS, f64 currentTime, f64 playbackSpeed, bool isPlaying) {
     if(!isPlaying) {
         // no interpolation
         this->reset(rawPositionMS, currentTime);
@@ -55,8 +54,7 @@ void McOsuInterpolator::reset(f64 rawPositionMS, f64 currentTime) {
 }
 
 // Playback interpolator used by osu-framework (LLM'd to C++)
-f64 TachyonInterpolator::update(f64 rawPositionMS, f64 currentTime, f64 playbackSpeed, bool /*isLooped*/,
-                                u64 /*lengthMS*/, bool isPlaying) {
+f64 TachyonInterpolator::update(f64 rawPositionMS, f64 currentTime, f64 playbackSpeed, bool isPlaying) {
     f64 lastTime = this->fInterpolatedMusicPos;
     // (in ms, like the positions)
     f64 realTimeDelta = (currentTime - this->fLastRealTimeForInterpolationDelta) * 1000.0;
@@ -77,10 +75,10 @@ f64 TachyonInterpolator::update(f64 rawPositionMS, f64 currentTime, f64 playback
         this->fInterpolatedMusicPos += realTimeDelta * playbackSpeed;
         // Then check the post-interpolated time.
         // If we differ from the current time of the source, gradually approach the ground truth.
-        this->fInterpolatedMusicPos =
-            DampContinuously(this->fInterpolatedMusicPos, rawPositionMS, this->fDriftRecoveryHalfLife, realTimeDelta);
+        this->fInterpolatedMusicPos +=
+            (rawPositionMS - this->fInterpolatedMusicPos) * (1 - std::pow(0.5, realTimeDelta / fDriftRecoveryHalfLife));
         bool withinAllowableError = std::abs(rawPositionMS - this->fInterpolatedMusicPos) <=
-                                    this->fAllowableErrorMilliseconds * std::abs(playbackSpeed);
+                                    fAllowableErrorMilliseconds * std::abs(playbackSpeed);
         if(!withinAllowableError) {
             // if we've exceeded the allowable error, use the source clock's time value.
             this->fIsInterpolating = false;
@@ -111,15 +109,4 @@ void TachyonInterpolator::reset(f64 rawPositionMS, f64 currentTime) {
     this->fInterpolatedMusicPos = rawPositionMS;
     this->fLastAudioTimeAccurateSet = rawPositionMS;
     this->fLastRealTimeForInterpolationDelta = currentTime;
-}
-
-f64 TachyonInterpolator::Lerp(f64 start, f64 final, f64 amount) { return start + (final - start) * amount; }
-
-f64 TachyonInterpolator::Damp(f64 start, f64 final, f64 base, f64 exponent) {
-    return Lerp(start, final, 1 - std::pow(Mc::clamp(base, 0.0, 1.0), exponent));
-}
-
-f64 TachyonInterpolator::DampContinuously(f64 current, f64 target, f64 halfTime, f64 elapsedTime) {
-    f64 exponent = elapsedTime / halfTime;
-    return Damp(current, target, 0.5, exponent);
 }

@@ -150,6 +150,8 @@ class SoundEngine {
 
     bool bInitSuccess{false};
 
+    [[nodiscard]] std::string uniqueDeviceName(std::string_view name) const;
+
     enum class DeviceChange : uint8_t { BEFORE, AFTER };
     // runs the listeners' callbacks for `change`, in the order they were added
     void notifyDeviceChange(DeviceChange change);

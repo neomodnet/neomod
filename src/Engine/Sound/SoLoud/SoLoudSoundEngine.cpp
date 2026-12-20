@@ -697,29 +697,12 @@ void SoLoudSoundEngine::updateOutputDevices(bool printInfo) {
 
         OUTPUT_DEVICE soundDevice;
         soundDevice.id = asio ? nextAsioId++ : d;
-        soundDevice.name = originalDeviceName;
+        soundDevice.name = this->uniqueDeviceName(originalDeviceName);
         soundDevice.enabled = true;
         soundDevice.isDefault = slDevice.isDefault;
         soundDevice.driver = asio                               ? OutputDriver::SOLOUD_ASIO
                              : slDevice.backend == Soloud::SDL3 ? OutputDriver::SOLOUD_SDL
                                                                 : OutputDriver::SOLOUD_MA;
-
-        // avoid duplicate names
-        int duplicateNameCounter = 2;
-        while(true) {
-            bool foundDuplicateName = false;
-            for(const auto &existingDevice : this->outputDevices) {
-                if(existingDevice.name == soundDevice.name) {
-                    foundDuplicateName = true;
-                    soundDevice.name = originalDeviceName;
-                    soundDevice.name.append(fmt::format(" ({})", duplicateNameCounter));
-                    duplicateNameCounter++;
-                    break;
-                }
-            }
-
-            if(!foundDuplicateName) break;
-        }
         logIfCV(debug_snd, "added device id {} name {} iteration (d) {}", soundDevice.id, soundDevice.name, d);
 
         // SDL3 backend has a special "default device", replace the engine default with that one and don't add it

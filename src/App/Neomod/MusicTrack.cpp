@@ -85,8 +85,7 @@ bool MusicTrack::update() {
         this->time = position;
     } else {
         if(restart) this->smoothing->reset(position, now);
-        this->time =
-            this->smoothing->update(position, now, this->speed, false, this->getLengthMS(), this->stream->isPlaying());
+        this->time = this->smoothing->update(position, now, this->speed, this->stream->isPlaying());
     }
 
     logIf(cv::debug_snd.getInt() > 1, "music clock: real time {:.6f} position {:.3f} time {:.3f}", now, position,
