@@ -39,7 +39,7 @@ class Shader : public Resource {
 
    protected:
     void init() override = 0;
-    void initAsync() override = 0;
+    void initAsync() override { this->setAsyncReady(true); }
     void destroy() override = 0;
 
     enum UniformType : unsigned char {

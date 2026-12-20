@@ -44,8 +44,6 @@ enum class DrawPrimitive : unsigned char {
 
 enum class DrawUsageType : unsigned char { STATIC, DYNAMIC, STREAM };
 
-enum class DrawPixelsType : unsigned char { UBYTE, FLOAT };
-
 enum class MultisampleType : unsigned char { X0, X2, X4, X8, X16 };
 
 enum class TextureWrapMode : unsigned char { CLAMP, REPEAT };
@@ -60,5 +58,3 @@ enum class DrawBlendMode : unsigned char {
     PREMUL_COLOR,  // glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
     MAX            // glBlendEquation(GL_MAX): dst = max(src, dst) per channel (blend factors ignored)
 };
-
-enum class DrawCompareFunc : unsigned char { NEVER, LESS, EQUAL, LESSEQUAL, GREATER, NOTEQUAL, GREATEREQUAL, ALWAYS };

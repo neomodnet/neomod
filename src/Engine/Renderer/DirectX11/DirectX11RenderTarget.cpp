@@ -156,8 +156,6 @@ void DirectX11RenderTarget::init() {
     this->setReady(true);
 }
 
-void DirectX11RenderTarget::initAsync() { this->setAsyncReady(true); }
-
 void DirectX11RenderTarget::destroy() {
     if(this->samplerState != nullptr) this->samplerState->Release();
 
@@ -195,8 +193,7 @@ void DirectX11RenderTarget::enable(bool clear) {
     if(!clear) return;
 
     // clear
-    Color clearColor = this->clearColor;
-    if(cv::debug_rt.getBool()) clearColor = argb(0.5f, 0.0f, 0.5f, 0.0f);
+    const Color clearColor = cv::debug_rt.getBool() ? argb(0.5f, 0.0f, 0.5f, 0.0f) : Color{};
 
     float fClearColor[4] = {clearColor.Rf(), clearColor.Gf(), clearColor.Bf(), clearColor.Af()};
 

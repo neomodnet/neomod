@@ -17,11 +17,6 @@ void initialize() {
     if(current_framebuffer != INT_MAX) return;
 
     // one-time initialization of cache from actual GL state
-    refresh();
-}
-
-void refresh() {
-    // only do the expensive query when necessary
     glGetIntegerv(GL_VIEWPORT, current_viewport.data());
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, reinterpret_cast<GLint *>(&current_framebuffer));
 }

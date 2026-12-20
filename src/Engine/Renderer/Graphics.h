@@ -75,8 +75,6 @@ class Graphics {
     virtual void setAlpha(float alpha);
 
     // 2d primitive drawing
-    virtual void drawPixels(int x, int y, int width, int height, DrawPixelsType type, const void *pixels);
-    virtual void drawPixel(int x, int y);
     virtual void drawLinef(float x1, float y1, float x2, float y2);
 
     // this is the main drawrect function
@@ -198,8 +196,6 @@ class Graphics {
 
     // renderer settings
     virtual void setClipping(bool enabled) = 0;
-    virtual void setAlphaTesting(bool enabled) = 0;
-    virtual void setAlphaTestFunc(DrawCompareFunc alphaFunc, float ref) = 0;
     virtual void setBlending(bool enabled);
     [[nodiscard]] bool getBlending() const;
     virtual void setBlendMode(DrawBlendMode blendMode);

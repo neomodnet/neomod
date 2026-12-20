@@ -38,7 +38,6 @@ class SDLGPUVertexArrayObject final : public VertexArrayObject {
 
    protected:
     void init() override;
-    void initAsync() override;
     void destroy() override;
 
    private:

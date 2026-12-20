@@ -278,8 +278,4 @@ void OpenGLImage::setWrapMode(TextureWrapMode wrapMode) {
     unbind();
 }
 
-void OpenGLImage::handleGLErrors() {
-    // no
-}
-
 #endif

@@ -104,7 +104,6 @@ class DirectX11Shader final : public Shader {
 
    protected:
     void init() override;
-    void initAsync() override;
     void destroy() override;
 
     bool compile(std::string_view vertexShader, std::string_view fragmentShader);

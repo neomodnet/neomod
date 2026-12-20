@@ -116,12 +116,7 @@ void OpenGLRenderTarget::init() {
 
     // create texture
     glGenTextures(1, &this->iRenderTexture);
-
-    if(isMultiSampled()) {
-        glBindTexture(isMultiSampled() ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D, this->iRenderTexture);
-    } else {
-        glBindTexture(GL_TEXTURE_2D, this->iRenderTexture);
-    }
+    glBindTexture(isMultiSampled() ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D, this->iRenderTexture);
 
     if(this->iRenderTexture == 0) {
         engine->showMessageError("RenderTarget Error", "Couldn't glGenTextures() or glBindTexture()!");
@@ -159,37 +154,35 @@ void OpenGLRenderTarget::init() {
 
     // if multisampled, create resolve framebuffer/texture
     if(isMultiSampled()) {
+        // create resolve framebuffer
+        glGenFramebuffers(1, &this->iResolveFrameBuffer);
+        GLStateCache::bindFramebuffer(this->iResolveFrameBuffer);
+
         if(this->iResolveFrameBuffer == 0) {
-            // create resolve framebuffer
-            glGenFramebuffers(1, &this->iResolveFrameBuffer);
-            GLStateCache::bindFramebuffer(this->iResolveFrameBuffer);
-
-            if(this->iResolveFrameBuffer == 0) {
-                engine->showMessageError("RenderTarget Error",
-                                         "Couldn't glGenFramebuffers() or glBindFramebuffer() multisampled!");
-                return;
-            }
-
-            // create resolve texture
-            glGenTextures(1, &this->iResolveTexture);
-            glBindTexture(GL_TEXTURE_2D, this->iResolveTexture);
-            if(this->iResolveTexture == 0) {
-                engine->showMessageError("RenderTarget Error",
-                                         "Couldn't glGenTextures() or glBindTexture() multisampled!");
-                return;
-            }
-
-            // set texture parameters
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);  // no mips
-
-            // fill texture
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (int)this->getSize().x, (int)this->getSize().y, 0, GL_RGBA,
-                         GL_UNSIGNED_BYTE, nullptr);
-
-            // set resolve texture as color attachment0 on the resolve framebuffer
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, this->iResolveTexture, 0);
+            engine->showMessageError("RenderTarget Error",
+                                     "Couldn't glGenFramebuffers() or glBindFramebuffer() multisampled!");
+            return;
         }
+
+        // create resolve texture
+        glGenTextures(1, &this->iResolveTexture);
+        glBindTexture(GL_TEXTURE_2D, this->iResolveTexture);
+        if(this->iResolveTexture == 0) {
+            engine->showMessageError("RenderTarget Error",
+                                     "Couldn't glGenTextures() or glBindTexture() multisampled!");
+            return;
+        }
+
+        // set texture parameters
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);  // no mips
+
+        // fill texture
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (int)this->getSize().x, (int)this->getSize().y, 0, GL_RGBA,
+                     GL_UNSIGNED_BYTE, nullptr);
+
+        // set resolve texture as color attachment0 on the resolve framebuffer
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, this->iResolveTexture, 0);
     }
 
     // put this behind a flag because glCheckFramebufferStatus causes unnecessary command queue syncs
@@ -211,8 +204,6 @@ void OpenGLRenderTarget::init() {
 
     this->setReady(true);
 }
-
-void OpenGLRenderTarget::initAsync() { this->setAsyncReady(true); }
 
 void OpenGLRenderTarget::destroy() {
     if(this->iResolveTexture != 0) glDeleteTextures(1, &this->iResolveTexture);
@@ -258,7 +249,7 @@ void OpenGLRenderTarget::enable(bool clear) {
     if(cv::debug_rt.getBool())
         glClearColor(0.0f, 0.5f, 0.0f, 0.5f);
     else
-        glClearColor(this->clearColor.Rf(), this->clearColor.Gf(), this->clearColor.Bf(), this->clearColor.Af());
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
@@ -308,36 +299,6 @@ void OpenGLRenderTarget::unbind() {
     if(!this->isReady()) return;
 
     GLStateCache::bindTexture(this->iTextureUnitBackup, 0);
-}
-
-void OpenGLRenderTarget::blitResolveFrameBufferIntoFrameBuffer(OpenGLRenderTarget *rt) {
-    if(isMultiSampled()) {
-        // HACKHACK: force disable antialiasing
-        g->setAntialiasing(false);
-
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, this->iResolveFrameBuffer);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, rt->getFrameBuffer());
-
-        glBlitFramebuffer(0, 0, (int)this->getSize().x, (int)this->getSize().y, 0, 0, (int)rt->getWidth(),
-                          (int)rt->getHeight(), GL_COLOR_BUFFER_BIT, GL_LINEAR);
-
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-    }
-}
-
-void OpenGLRenderTarget::blitFrameBufferIntoFrameBuffer(OpenGLRenderTarget *rt) {
-    // HACKHACK: force disable antialiasing
-    g->setAntialiasing(false);
-
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, this->iFrameBuffer);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, rt->getFrameBuffer());
-
-    glBlitFramebuffer(0, 0, (int)this->getSize().x, (int)this->getSize().y, 0, 0, (int)rt->getWidth(),
-                      (int)rt->getHeight(), GL_COLOR_BUFFER_BIT, GL_LINEAR);
-
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 }
 
 #endif

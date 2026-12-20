@@ -192,10 +192,10 @@ bool SDLGPUInterface::init() {
 
     // build renderer query string cache (for VProf, mainly)
     m_rendererName = fmt::format("SDLGPUInterface ({})", driver);
-    if(m_devProps = SDL_GetGPUDeviceProperties(m_device); m_devProps != 0) {
-        m_gpuVendor = SDL_GetStringProperty(m_devProps, SDL_PROP_GPU_DEVICE_DRIVER_NAME_STRING, "?");
-        m_gpuModel = SDL_GetStringProperty(m_devProps, SDL_PROP_GPU_DEVICE_NAME_STRING, "?");
-        m_gpuDriverVersion = SDL_GetStringProperty(m_devProps, SDL_PROP_GPU_DEVICE_DRIVER_VERSION_STRING, "?");
+    if(const SDL_PropertiesID devProps = SDL_GetGPUDeviceProperties(m_device); devProps != 0) {
+        m_gpuVendor = SDL_GetStringProperty(devProps, SDL_PROP_GPU_DEVICE_DRIVER_NAME_STRING, "?");
+        m_gpuModel = SDL_GetStringProperty(devProps, SDL_PROP_GPU_DEVICE_NAME_STRING, "?");
+        m_gpuDriverVersion = SDL_GetStringProperty(devProps, SDL_PROP_GPU_DEVICE_DRIVER_VERSION_STRING, "?");
     }
 
     // claim window
@@ -348,8 +348,7 @@ void SDLGPUInterface::createPipeline() {
         .sampleCount = m_curRTState.sampleCount,
         .stencilState = (u8)m_stencilState,
         .blendingEnabled = m_data->bBlendingEnabled,
-        .depthTestEnabled = m_depthTestEnabled,
-        .depthWriteEnabled = m_depthWriteEnabled,
+        .depthBufferEnabled = m_depthBufferEnabled,
         .wireframe = m_wireframeEnabled,
         .cullingEnabled = m_cullingEnabled,
         .colorWriteMask = m_colorWriteMask,
@@ -465,8 +464,8 @@ void SDLGPUInterface::createPipeline() {
 
     SDL_GPUDepthStencilState depthStencilState{};
     depthStencilState.compare_op = SDL_GPU_COMPAREOP_LESS;
-    depthStencilState.enable_depth_test = m_depthTestEnabled;
-    depthStencilState.enable_depth_write = m_depthWriteEnabled;
+    depthStencilState.enable_depth_test = m_depthBufferEnabled;
+    depthStencilState.enable_depth_write = m_depthBufferEnabled;
 
     if(m_stencilState == 1) {
         // writing mask: always pass, replace stencil with 1
@@ -1394,14 +1393,6 @@ void SDLGPUInterface::setClipping(bool enabled) {
     // scissor state is captured per-draw in recordDraw();
 }
 
-void SDLGPUInterface::setAlphaTesting(bool /*enabled*/) {
-    // TODO (?): handle in shader
-}
-
-void SDLGPUInterface::setAlphaTestFunc(DrawCompareFunc /*alphaFunc*/, float /*ref*/) {
-    // TODO (?)
-}
-
 void SDLGPUInterface::setBlending(bool enabled) {
     if(m_data->bBlendingEnabled != enabled) {
         m_data->bBlendingEnabled = enabled;
@@ -1419,9 +1410,8 @@ void SDLGPUInterface::setBlendMode(DrawBlendMode blendMode) {
 }
 
 void SDLGPUInterface::setDepthBuffer(bool enabled) {
-    if(m_depthTestEnabled != enabled || m_depthWriteEnabled != enabled) {
-        m_depthTestEnabled = enabled;
-        m_depthWriteEnabled = enabled;
+    if(m_depthBufferEnabled != enabled) {
+        m_depthBufferEnabled = enabled;
         m_isPipelineDirty = true;
     }
 }
@@ -1531,19 +1521,8 @@ std::vector<u8> SDLGPUInterface::getScreenshot(bool withAlpha) {
 
     if(void *mapped = SDL_MapGPUTransferBuffer(m_device, tb, false)) {
         const u8 *pixels = static_cast<const u8 *>(mapped);
-        const bool isBGRA = (DEFAULT_TEXTURE_FORMAT == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM ||
-                             DEFAULT_TEXTURE_FORMAT == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB);
         for(u32 i = 0; i < w * h; i++) {
-            if(isBGRA) {
-                result.push_back(pixels[i * 4 + 2]);  // R from B position
-                result.push_back(pixels[i * 4 + 1]);  // G
-                result.push_back(pixels[i * 4 + 0]);  // B from R position
-            } else {
-                result.push_back(pixels[i * 4 + 0]);
-                result.push_back(pixels[i * 4 + 1]);
-                result.push_back(pixels[i * 4 + 2]);
-            }
-            if(withAlpha) result.push_back(pixels[i * 4 + 3]);
+            result.insert(result.end(), pixels + i * 4, pixels + i * 4 + (withAlpha ? 4 : 3));
         }
         SDL_UnmapGPUTransferBuffer(m_device, tb);
     }
@@ -1830,24 +1809,18 @@ void SDLGPUInterface::submitUploads() {
 // util
 
 SDLGPUPrimitiveType SDLGPUInterface::primitiveToSDLGPUPrimitive(DrawPrimitive prim) {
-    SDLGPUPrimitiveType gpuPrimitive = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     switch(prim) {
         case DrawPrimitive::LINES:
-            gpuPrimitive = SDL_GPU_PRIMITIVETYPE_LINELIST;
-            break;
+            return SDL_GPU_PRIMITIVETYPE_LINELIST;
         case DrawPrimitive::LINE_STRIP:
         case DrawPrimitive::LINE_LOOP:  // no native line loop, close vertex in data
-            gpuPrimitive = SDL_GPU_PRIMITIVETYPE_LINESTRIP;
-            break;
+            return SDL_GPU_PRIMITIVETYPE_LINESTRIP;
         case DrawPrimitive::TRIANGLE_STRIP:
-            gpuPrimitive = SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP;
-            break;
+            return SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP;
         // TODO: SDL_GPU_PRIMITIVETYPE_POINTLIST ?
         default:
-            break;
+            return SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     }
-
-    return gpuPrimitive;
 }
 
 #endif

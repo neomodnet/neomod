@@ -134,8 +134,6 @@ void SDLGPURenderTarget::init() {
     this->setReady(true);
 }
 
-void SDLGPURenderTarget::initAsync() { this->setAsyncReady(true); }
-
 void SDLGPURenderTarget::destroy() {
     if(!m_gpu || !m_device) return;
 
@@ -148,8 +146,7 @@ void SDLGPURenderTarget::destroy() {
 void SDLGPURenderTarget::enable(bool clear) {
     if(unlikely(!m_gpu || !m_device || !this->isReady())) return;
 
-    Color clearCol = this->clearColor;
-    if(cv::debug_rt.getBool()) clearCol = argb(0.5f, 0.0f, 0.5f, 0.0f);
+    const Color clearCol = cv::debug_rt.getBool() ? argb(0.5f, 0.0f, 0.5f, 0.0f) : Color{};
 
     // when MSAA: render into m_msaaTexture, resolve into m_colorTexture
     // when not MSAA: render directly into m_colorTexture

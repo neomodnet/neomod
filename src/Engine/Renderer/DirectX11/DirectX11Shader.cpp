@@ -117,8 +117,6 @@ void DirectX11Shader::init() {
     this->setReady(compile(this->sVsh, this->sFsh));
 }
 
-void DirectX11Shader::initAsync() { this->setAsyncReady(true); }
-
 void DirectX11Shader::destroy() {
     if(auto *dx11 = static_cast<DirectX11Interface *>(g); dx11 != nullptr) dx11->clearActiveShader(this);
 

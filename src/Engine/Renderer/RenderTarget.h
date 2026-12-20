@@ -16,9 +16,9 @@ class RenderTarget : public Resource {
     RenderTarget(int x, int y, int width, int height, MultisampleType multiSampleType = MultisampleType::X0);
     ~RenderTarget() override;
 
-    virtual void draw(int x, int y, Color color = Colors::WHITE);
-    virtual void draw(int x, int y, int width, int height);
-    virtual void drawRect(int x, int y, int width, int height);
+    void draw(int x, int y, Color color = Colors::WHITE);
+    void draw(int x, int y, int width, int height);
+    void drawRect(int x, int y, int width, int height);
 
     // clear = false keeps the previous contents, for callers that clear just the region they read back
     virtual void enable(bool clear = true) = 0;
@@ -30,15 +30,6 @@ class RenderTarget : public Resource {
     void rebuild(int x, int y, int width, int height, MultisampleType multiSampleType);
     void rebuild(int x, int y, int width, int height);
     void rebuild(int width, int height);
-    void rebuild(int width, int height, MultisampleType multiSampleType);
-
-    // set
-    void setPos(int x, int y) {
-        this->vPos.x = x;
-        this->vPos.y = y;
-    }
-    void setPos(vec2 pos) { this->vPos = pos; }
-    void setClearColor(Color clearColor) { this->clearColor = clearColor; }
 
     // get
     [[nodiscard]] float getWidth() const { return this->vSize.x; }
@@ -57,7 +48,7 @@ class RenderTarget : public Resource {
 
    protected:
     void init() override = 0;
-    void initAsync() override = 0;
+    void initAsync() override { this->setAsyncReady(true); }
     void destroy() override = 0;
 
     std::unique_ptr<VertexArrayObject> vao1;
@@ -65,8 +56,6 @@ class RenderTarget : public Resource {
 
     vec2 vPos{0.f};
     vec2 vSize{0.f};
-
-    Color clearColor{};
 
     MultisampleType multiSampleType;
 };

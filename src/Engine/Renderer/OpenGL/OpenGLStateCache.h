@@ -31,9 +31,6 @@ inline void setViewport(int x, int y, int width, int height) { return setViewpor
 
 // initialize cache with actual GL states (once at startup)
 void initialize();
-
-// force a refresh of cached states from actual GL state (expensive, avoid)
-void refresh();
 };  // namespace GLStateCache
 
 #endif

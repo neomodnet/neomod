@@ -57,26 +57,4 @@
     return GL_STATIC_DRAW;
 }
 
-[[nodiscard]] constexpr GLenum compareFuncToGL(DrawCompareFunc compareFunc) {
-    switch(compareFunc) {
-        case DrawCompareFunc::NEVER:
-            return GL_NEVER;
-        case DrawCompareFunc::LESS:
-            return GL_LESS;
-        case DrawCompareFunc::EQUAL:
-            return GL_EQUAL;
-        case DrawCompareFunc::LESSEQUAL:
-            return GL_LEQUAL;
-        case DrawCompareFunc::GREATER:
-            return GL_GREATER;
-        case DrawCompareFunc::NOTEQUAL:
-            return GL_NOTEQUAL;
-        case DrawCompareFunc::GREATEREQUAL:
-            return GL_GEQUAL;
-        case DrawCompareFunc::ALWAYS:
-            return GL_ALWAYS;
-    }
-    return GL_ALWAYS;
-}
-
 #endif

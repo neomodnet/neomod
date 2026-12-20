@@ -140,8 +140,6 @@ void SDLGPUShader::init() {
     this->setReady(true);
 }
 
-void SDLGPUShader::initAsync() { this->setAsyncReady(true); }
-
 void SDLGPUShader::destroy() {
     if(!m_gpuVertexShader && !m_gpuFragmentShader) return;
 

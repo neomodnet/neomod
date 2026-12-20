@@ -628,22 +628,6 @@ void OpenGLInterface::fillStencil(bool inside) {
 
 void OpenGLInterface::popStencil() { glDisable(GL_STENCIL_TEST); }
 
-void OpenGLInterface::setAlphaTesting([[maybe_unused]] bool enabled) {
-    // es has no alpha test
-#ifdef MCENGINE_FEATURE_OPENGL
-    if(enabled)
-        glEnable(GL_ALPHA_TEST);
-    else
-        glDisable(GL_ALPHA_TEST);
-#endif
-}
-
-void OpenGLInterface::setAlphaTestFunc([[maybe_unused]] DrawCompareFunc alphaFunc, [[maybe_unused]] float ref) {
-#ifdef MCENGINE_FEATURE_OPENGL
-    glAlphaFunc(compareFuncToGL(alphaFunc), ref);
-#endif
-}
-
 void OpenGLInterface::setBlending(bool enabled) {
     Graphics::setBlending(enabled);
 

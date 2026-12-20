@@ -51,8 +51,6 @@ using SDLGPUPrimitiveType = u8;
 using SDLGPUTextureFormat = u8;
 using SDLGPUSampleCount = u8;
 
-using SDL_PropertiesID = u32;
-
 struct SDLGPUSimpleVertex {
     vec3 pos;
     Color col;  // rgba8 unorm, the shaders see a normalized vec4
@@ -83,8 +81,6 @@ class SDLGPUInterface final : public Graphics {
 
     // renderer settings
     void setClipping(bool enabled) override;
-    void setAlphaTesting(bool enabled) override;
-    void setAlphaTestFunc(DrawCompareFunc alphaFunc, float ref) override;
     void setBlending(bool enabled) override;
     void setBlendMode(DrawBlendMode blendMode) override;
     void setDepthBuffer(bool enabled) override;
@@ -227,9 +223,6 @@ class SDLGPUInterface final : public Graphics {
     SDL_Window *m_window;
     SDL_GPUDevice *m_device{nullptr};
 
-    // cached properties for renderer queries
-    SDL_PropertiesID m_devProps{0};
-
     std::string m_rendererName{"SDLGPUInterface"};
     std::string m_gpuVendor{"?"};
     std::string m_gpuModel{"?"};
@@ -251,8 +244,7 @@ class SDLGPUInterface final : public Graphics {
         SDLGPUSampleCount sampleCount;
         u8 stencilState;
         bool blendingEnabled;
-        bool depthTestEnabled;
-        bool depthWriteEnabled;
+        bool depthBufferEnabled;
         bool wireframe;
         bool cullingEnabled;
         u8 colorWriteMask;   // packed RGBA bits
@@ -274,8 +266,7 @@ class SDLGPUInterface final : public Graphics {
             u64 packed = (u64)k.blendMode
                             | ((u64)k.stencilState << 8)
                             | ((u64)k.blendingEnabled << 16)
-                            | ((u64)k.depthTestEnabled << 17)
-                            | ((u64)k.depthWriteEnabled << 18)
+                            | ((u64)k.depthBufferEnabled << 17)
                             | ((u64)k.wireframe << 19)
                             | ((u64)k.cullingEnabled << 20)
                             | ((u64)k.constantColor << 21)
@@ -445,8 +436,7 @@ class SDLGPUInterface final : public Graphics {
     // pipeline state that requires rebuild
     int m_stencilState{0};  // 0=off, 1=writing mask, 2=testing
     SDLGPUPrimitiveType m_currentPrimitiveType;
-    bool m_depthTestEnabled{false};
-    bool m_depthWriteEnabled{false};
+    bool m_depthBufferEnabled{false};
     bool m_scissorEnabled{false};
     bool m_cullingEnabled{false};
     bool m_wireframeEnabled{false};

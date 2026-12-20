@@ -156,8 +156,6 @@ void DirectX11VertexArrayObject::init() {
     this->setReady(true);
 }
 
-void DirectX11VertexArrayObject::initAsync() { this->setAsyncReady(true); }
-
 void DirectX11VertexArrayObject::destroy() {
     VertexArrayObject::destroy();
 

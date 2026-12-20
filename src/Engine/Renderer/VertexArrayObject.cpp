@@ -102,23 +102,6 @@ void VertexArrayObject::addNormal(vec3 normal) noexcept { this->normals.push_bac
 
 void VertexArrayObject::addColor(Color color) noexcept { this->colors.push_back(color); }
 
-void VertexArrayObject::addVertices(std::vector<vec3> vertices) noexcept {
-    Mc::ranges::append(this->vertices, std::move(vertices));
-    this->iNumVertices = this->vertices.size();
-}
-
-void VertexArrayObject::addTexcoords(std::vector<vec2> texcoords) noexcept {
-    Mc::ranges::append(this->texcoords, std::move(texcoords));
-}
-
-void VertexArrayObject::addNormals(std::vector<vec3> normals) noexcept {
-    Mc::ranges::append(this->normals, std::move(normals));
-}
-
-void VertexArrayObject::addColors(std::vector<Color> colors) noexcept {
-    Mc::ranges::append(this->colors, std::move(colors));
-}
-
 void VertexArrayObject::addVertices(std::span<const vec3> vertices) noexcept {
     Mc::ranges::append(this->vertices, vertices);
     this->iNumVertices = this->vertices.size();
@@ -163,24 +146,6 @@ void VertexArrayObject::setTexcoords(std::vector<vec2> &&texcoords) noexcept {
 void VertexArrayObject::setNormals(std::vector<vec3> &&normals) noexcept { this->normals = std::move(normals); }
 
 void VertexArrayObject::setColors(std::vector<Color> &&colors) noexcept { this->colors = std::move(colors); }
-
-void VertexArrayObject::setVertices(const std::vector<vec3> &vertices) noexcept {
-    Mc::ranges::assign(this->vertices, vertices);
-    this->iNumVertices = this->vertices.size();
-}
-
-void VertexArrayObject::setTexcoords(const std::vector<vec2> &texcoords) noexcept {
-    Mc::ranges::assign(this->texcoords, texcoords);
-    this->bHasTexcoords = !this->texcoords.empty();
-}
-
-void VertexArrayObject::setNormals(const std::vector<vec3> &normals) noexcept {
-    Mc::ranges::assign(this->normals, normals);
-}
-
-void VertexArrayObject::setColors(const std::vector<Color> &colors) noexcept {
-    Mc::ranges::assign(this->colors, colors);
-}
 
 void VertexArrayObject::setVertex(int index, vec2 v) noexcept {
     if(index < 0 || static_cast<size_t>(index) >= this->vertices.size()) return;
@@ -340,12 +305,12 @@ void VertexArrayObject::reserve(size_t vertexCount) noexcept {
 }
 
 std::pair<int, int> VertexArrayObject::getDrawRange() const noexcept {
-    const auto count = this->blockIndices.empty()
-                           ? this->iNumVertices
-                           : this->iNumVertices / this->blockSize * (unsigned int)this->blockIndices.size();
+    const int count = static_cast<int>(this->blockIndices.empty()
+                                           ? this->iNumVertices
+                                           : this->iNumVertices / this->blockSize * this->blockIndices.size());
 
-    const int start = this->iDrawRangeFromIndex < 0 ? 0 : this->iDrawRangeFromIndex;
-    const int end = this->iDrawRangeToIndex < 0 ? (int)count : this->iDrawRangeToIndex;
+    const int start = Mc::clamp(this->iDrawRangeFromIndex, 0, count);
+    const int end = this->iDrawRangeToIndex < 0 ? count : Mc::clamp(this->iDrawRangeToIndex, 0, count);
 
-    return {Mc::clamp<int>(start, 0, (int)count), Mc::clamp<int>(end, 0, (int)count)};
+    return {start, end};
 }

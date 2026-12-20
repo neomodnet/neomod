@@ -92,8 +92,6 @@ void OpenGLVertexArrayObject::init() {
     this->setReady(true);
 }
 
-void OpenGLVertexArrayObject::initAsync() { this->setAsyncReady(true); }
-
 void OpenGLVertexArrayObject::destroy() {
     VertexArrayObject::destroy();
 

@@ -608,14 +608,6 @@ void DirectX11Interface::setViewport(int x, int y, int width, int height) {
     this->deviceContext->RSSetViewports(1, &viewport);
 }
 
-void DirectX11Interface::setAlphaTesting(bool /*enabled*/) {
-    // TODO: implement in default shader
-}
-
-void DirectX11Interface::setAlphaTestFunc(DrawCompareFunc /*alphaFunc*/, float /*ref*/) {
-    // TODO: implement in default shader
-}
-
 void DirectX11Interface::setBlending(bool enabled) {
     Graphics::setBlending(enabled);
 
@@ -1021,12 +1013,6 @@ int DirectX11Interface::primitiveToDirectX(DrawPrimitive primitive) {
     }
 
     return D3D_PRIMITIVE_TOPOLOGY::D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
-}
-
-int DirectX11Interface::compareFuncToDirectX(DrawCompareFunc /*compareFunc*/) {
-    // TODO: implement
-
-    return 0;
 }
 
 DXGI_MODE_DESC DirectX11Interface::queryCurrentSwapchainDesc() const {

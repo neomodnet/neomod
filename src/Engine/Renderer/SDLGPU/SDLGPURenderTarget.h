@@ -41,7 +41,6 @@ class SDLGPURenderTarget final : public RenderTarget {
 
    protected:
     void init() override;
-    void initAsync() override;
     void destroy() override;
 
    private:

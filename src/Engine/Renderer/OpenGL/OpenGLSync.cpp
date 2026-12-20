@@ -19,7 +19,6 @@ void OpenGLSync::onFramecountNumChanged(float newValue) {
 
 OpenGLSync::OpenGLSync() {
     this->iSyncFrameCount = 0;
-    this->bEnabled = this->bAvailable = false;
     this->iMaxFramesInFlight = cv::r_sync_max_frames.getVal<int>();
 
 #ifdef MCENGINE_PLATFORM_WASM
@@ -80,37 +79,19 @@ void OpenGLSync::manageFrameSyncQueue(bool forceWait) {
     // check front of queue to see if it's complete
     bool needToWait = forceWait || (this->frameSyncQueue.size() >= this->iMaxFramesInFlight);
 
+    const auto isSignaled = [](GLsync sync) {
+        GLint signaled = 0;
+        glGetSynciv(sync, GL_SYNC_STATUS, sizeof(GLint), nullptr, &signaled);
+        return signaled == GL_SIGNALED;
+    };
+
     // first, try a non-blocking check on the oldest sync object
     FrameSyncPoint &oldestSync = this->frameSyncQueue.front();
-    GLint signaled = 0;
-
-    GLsync sync = oldestSync.syncObject;
-    glGetSynciv(sync, GL_SYNC_STATUS, sizeof(GLint), nullptr, &signaled);
+    bool checkOthers = true;
 
     // if oldest frame is done, we can remove it (and any other completed frames)
-    if(signaled == GL_SIGNALED) {
+    if(isSignaled(oldestSync.syncObject)) {
         logIf(debug, "Frame {:d} already completed (no wait needed)", oldestSync.frameNumber);
-
-        this->deleteSyncObject(oldestSync.syncObject);
-        this->frameSyncQueue.pop_front();
-
-        // check if more frames are done
-        while(!this->frameSyncQueue.empty()) {
-            FrameSyncPoint &nextSync = this->frameSyncQueue.front();
-            signaled = 0;
-
-            sync = nextSync.syncObject;
-            glGetSynciv(sync, GL_SYNC_STATUS, sizeof(GLint), nullptr, &signaled);
-
-            if(signaled == GL_SIGNALED) {
-                logIf(debug, "Frame {:d} also completed", nextSync.frameNumber);
-
-                this->deleteSyncObject(nextSync.syncObject);
-                this->frameSyncQueue.pop_front();
-            } else {
-                break;
-            }
-        }
     }
     // if we need to wait and the frame isn't done yet, do a blocking wait with timeout
     else if(needToWait) {
@@ -142,28 +123,20 @@ void OpenGLSync::manageFrameSyncQueue(bool forceWait) {
 
         // always remove the sync object we waited for, even if it timed out (don't get stuck if the GPU falls far
         // behind)
-        this->deleteSyncObject(oldestSync.syncObject);
+        checkOthers = result == SYNC_ALREADY_SIGNALED || result == SYNC_GPU_COMPLETED;
+    } else {
+        return;
+    }
+
+    this->deleteSyncObject(oldestSync.syncObject);
+    this->frameSyncQueue.pop_front();
+
+    // check if other frames are done too
+    while(checkOthers && !this->frameSyncQueue.empty() && isSignaled(this->frameSyncQueue.front().syncObject)) {
+        logIf(debug, "Frame {:d} also completed", this->frameSyncQueue.front().frameNumber);
+
+        this->deleteSyncObject(this->frameSyncQueue.front().syncObject);
         this->frameSyncQueue.pop_front();
-
-        // check if other frames are done too
-        if(result == SYNC_ALREADY_SIGNALED || result == SYNC_GPU_COMPLETED) {
-            while(!this->frameSyncQueue.empty()) {
-                FrameSyncPoint &nextSync = this->frameSyncQueue.front();
-                signaled = 0;
-
-                sync = nextSync.syncObject;
-                glGetSynciv(sync, GL_SYNC_STATUS, sizeof(GLint), nullptr, &signaled);
-
-                if(signaled == GL_SIGNALED) {
-                    logIf(debug, "Frame {:d} also completed", nextSync.frameNumber);
-
-                    this->deleteSyncObject(nextSync.syncObject);
-                    this->frameSyncQueue.pop_front();
-                } else {
-                    break;
-                }
-            }
-        }
     }
 }
 

@@ -171,16 +171,6 @@ void Graphics::setColor(Color color) { m_data->color = color; }
 
 void Graphics::setAlpha(float alpha) { m_data->color.setA(alpha); }
 
-void Graphics::drawPixels(int /*x*/, int /*y*/, int /*width*/, int /*height*/, DrawPixelsType /*type*/,
-                          const void * /*pixels*/) {
-    // TODO: implement
-}
-
-void Graphics::drawPixel(int x, int y) {
-    // TODO: this isn't really good...?
-    this->drawLinef((float)x, (float)y, (float)x + 1.f, (float)y);
-}
-
 void Graphics::drawLinef(float x1, float y1, float x2, float y2) {
     this->updateTransform();
 
@@ -552,7 +542,7 @@ void Graphics::push3DScene(const McRect &region) {
                                              (region.getY() * 2) / (float)engine->getScreenHeight(),
                                          0);
     Matrix4 projectionMatrix =
-        trans2 * Camera::buildMatrixPerspectiveFov(
+        trans2 * Camera::buildMatrixPerspectiveFovVertical(
                      vec::radians(fov), ((float)engine->getScreenWidth()) / ((float)engine->getScreenHeight()),
                      cv::r_3dscene_zn.getFloat(), cv::r_3dscene_zf.getFloat());
     m_data->scene3d_projection_matrix = projectionMatrix;

@@ -26,7 +26,6 @@ class OpenGLShader final : public Shader {
 
    protected:
     void init() override;
-    void initAsync() override;
     void destroy() override;
 
     void writeUniform(std::string_view name, UniformType type, const void *const data, unsigned int dataSize) override;

@@ -55,8 +55,6 @@ class OpenGLInterface final : public Graphics {
 
     // renderer settings
     void setClipping(bool enabled) override;
-    void setAlphaTesting(bool enabled) override;
-    void setAlphaTestFunc(DrawCompareFunc alphaFunc, float ref) override;
     void setBlending(bool enabled) override;
     void setBlendMode(DrawBlendMode blendMode) override;
     void setDepthBuffer(bool enabled) override;

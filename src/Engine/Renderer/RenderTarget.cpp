@@ -19,94 +19,58 @@ RenderTarget::RenderTarget(int x, int y, int width, int height, MultisampleType 
 
 RenderTarget::~RenderTarget() = default;
 
-static CONSTINIT std::array<vec3, 6> lastDrawVerts1{};
-void RenderTarget::draw(int x, int y, Color color) {
-    if(!this->isReady()) {
+namespace {
+std::array<vec3, 6> quadVertices(int x, int y, int width, int height) {
+    return {vec3{x, y, 0.f},     {x, y + height, 0.f}, {x + width, y + height, 0.f}, {x + width, y + height, 0.f},
+            {x + width, y, 0.f}, {x, y, 0.f}};
+}
+
+// all draw*() functions of the RenderTarget class guarantee correctly flipped images
+// if bind() is used, no guarantee can be made about the texture orientation (assuming an anonymous Renderer)
+void drawCached(RenderTarget *rt, VertexArrayObject *vao, std::array<vec3, 6> &lastDrawVerts, int x, int y, int width,
+                int height, Color color) {
+    if(!rt->isReady()) {
         logIfCV(debug_rt, "WARNING: RenderTarget is not ready!");
         return;
     }
 
     g->setColor(color);
 
-    this->bind();
+    rt->bind();
     {
-        // all draw*() functions of the RenderTarget class guarantee correctly flipped images
-        // if bind() is used, no guarantee can be made about the texture orientation (assuming an anonymous
-        // Renderer)
+        const std::array<vec3, 6> newVertices = quadVertices(x, y, width, height);
 
-        // clang-format off
-        std::array<vec3, 6> newVertices = {
-            vec3{x, y, 0.f},
-            {x, y + this->vSize.y, 0.f},
-            {x + this->vSize.x, y + this->vSize.y, 0.f},
-            {x + this->vSize.x, y + this->vSize.y, 0.f},
-            {x + this->vSize.x, y, 0.f},
-            {x, y, 0.f}
-        };
-        // clang-format on
+        if(!vao->isReady() || lastDrawVerts != newVertices) {
+            vao->release();
 
-        if(!this->vao1->isReady() || lastDrawVerts1 != newVertices) {
-            this->vao1->release();
+            lastDrawVerts = newVertices;
 
-            lastDrawVerts1 = newVertices;
-
-            this->vao1->setVertices(lastDrawVerts1);
+            vao->setVertices(lastDrawVerts);
 
             const float vTop = g->hasFlippedTextureOrigin() ? 1.f : 0.f;
             const float vBot = g->hasFlippedTextureOrigin() ? 0.f : 1.f;
-            this->vao1->setTexcoords(
+            vao->setTexcoords(
                 std::array<vec2, 6>{vec2{0.f, vTop}, {0.f, vBot}, {1.f, vBot}, {1.f, vBot}, {1.f, vTop}, {0.f, vTop}});
 
-            this->vao1->loadAsync();
-            this->vao1->load();
+            vao->loadAsync();
+            vao->load();
         }
 
-        g->drawVAO(this->vao1.get());
+        g->drawVAO(vao);
     }
-    this->unbind();
+    rt->unbind();
 }
 
-static CONSTINIT std::array<vec3, 6> lastDrawVerts2{};
+CONSTINIT std::array<vec3, 6> lastDrawVerts1{};
+CONSTINIT std::array<vec3, 6> lastDrawVerts2{};
+}  // namespace
+
+void RenderTarget::draw(int x, int y, Color color) {
+    drawCached(this, this->vao1.get(), lastDrawVerts1, x, y, (int)this->vSize.x, (int)this->vSize.y, color);
+}
+
 void RenderTarget::draw(int x, int y, int width, int height) {
-    if(!this->isReady()) {
-        logIfCV(debug_rt, "WARNING: RenderTarget is not ready!");
-        return;
-    }
-
-    g->setColor(Colors::WHITE);
-
-    this->bind();
-    {
-        // clang-format off
-        std::array<vec3, 6> newVertices = {
-            vec3{x, y, 0.f},
-            {x, y + height, 0.f},
-            {x + width, y + height, 0.f},
-            {x + width, y + height, 0.f},
-            {x + width, y, 0.f},
-            {x, y, 0.f}
-        };
-        // clang-format on
-
-        if(!this->vao2->isReady() || lastDrawVerts2 != newVertices) {
-            this->vao2->release();
-
-            lastDrawVerts2 = newVertices;
-
-            this->vao2->setVertices(lastDrawVerts2);
-
-            const float vTop = g->hasFlippedTextureOrigin() ? 1.f : 0.f;
-            const float vBot = g->hasFlippedTextureOrigin() ? 0.f : 1.f;
-            this->vao2->setTexcoords(
-                std::array<vec2, 6>{vec2{0.f, vTop}, {0.f, vBot}, {1.f, vBot}, {1.f, vBot}, {1.f, vTop}, {0.f, vTop}});
-
-            this->vao2->loadAsync();
-            this->vao2->load();
-        }
-
-        g->drawVAO(this->vao2.get());
-    }
-    this->unbind();
+    drawCached(this, this->vao2.get(), lastDrawVerts2, x, y, width, height, Colors::WHITE);
 }
 
 void RenderTarget::drawRect(int x, int y, int width, int height) {
@@ -129,12 +93,7 @@ void RenderTarget::drawRect(int x, int y, int width, int height) {
     this->bind();
     {
         auto rectVAO = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
-        rectVAO->setVertices(std::array<vec3, 6>{vec3{x, y, 0.f},
-                                                 {x, y + height, 0.f},
-                                                 {x + width, y + height, 0.f},
-                                                 {x + width, y + height, 0.f},
-                                                 {x + width, y, 0.f},
-                                                 {x, y, 0.f}});
+        rectVAO->setVertices(quadVertices(x, y, width, height));
 
         rectVAO->setTexcoords(std::array<vec2, 6>{vec2{texCoordWidth0, texCoordHeight1},
                                                   {texCoordWidth0, texCoordHeight0},
@@ -166,8 +125,4 @@ void RenderTarget::rebuild(int x, int y, int width, int height) {
 
 void RenderTarget::rebuild(int width, int height) {
     this->rebuild(this->vPos.x, this->vPos.y, width, height, this->multiSampleType);
-}
-
-void RenderTarget::rebuild(int width, int height, MultisampleType multiSampleType) {
-    this->rebuild(this->vPos.x, this->vPos.y, width, height, multiSampleType);
 }

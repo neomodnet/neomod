@@ -191,8 +191,6 @@ void SDLGPUVertexArrayObject::uploadPartialUpdates() {
     }
 }
 
-void SDLGPUVertexArrayObject::initAsync() { this->setAsyncReady(true); }
-
 void SDLGPUVertexArrayObject::destroy() {
     VertexArrayObject::destroy();
 

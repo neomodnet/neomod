@@ -23,8 +23,6 @@ void OpenGLShader::init() {
     }
 }
 
-void OpenGLShader::initAsync() { this->setAsyncReady(true); }
-
 void OpenGLShader::destroy() {
     // draws go through the default shaders again
     if(auto *gl = static_cast<OpenGLInterface *>(g); gl != nullptr && gl->getActiveShader() == this)

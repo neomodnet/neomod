@@ -27,7 +27,6 @@ class OpenGLImage final : public Image {
     void initAsync() override;
     void destroy() override;
 
-    void handleGLErrors();
     void deleteGL();
 
     mutable unsigned int GLTexture{0};

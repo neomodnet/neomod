@@ -87,8 +87,6 @@ class DirectX11Interface final : public Graphics {
 
     // renderer settings
     void setClipping(bool enabled) override;
-    [[deprecated("not implemented")]] void setAlphaTesting(bool enabled) override;
-    [[deprecated("not implemented")]] void setAlphaTestFunc(DrawCompareFunc alphaFunc, float ref) override;
     void setBlending(bool enabled) override;
     void setBlendMode(DrawBlendMode blendMode) override;
     void setDepthBuffer(bool enabled) override;
@@ -159,7 +157,6 @@ class DirectX11Interface final : public Graphics {
 
    private:
     static int primitiveToDirectX(DrawPrimitive primitive);
-    [[deprecated("not implemented")]] static int compareFuncToDirectX(DrawCompareFunc compareFunc);
 
     // clipping for drawImage
     [[nodiscard]] vec2 getSmoothClipMin(const McRect &clipRect) const override;
