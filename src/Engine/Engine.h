@@ -80,23 +80,13 @@ class Engine final : public KeyboardListener {
     // convenience functions (passthroughs)
     inline void shutdown() { this->onShutdown(); }
     void restart();
-    void focus();
-    void center();
     void toggleFullscreen();
-    void disableFullscreen();
 
-    void showMessageInfo(Mc::cstr_view title, Mc::cstr_view message);
-    void showMessageWarning(Mc::cstr_view title, Mc::cstr_view message);
     void showMessageError(Mc::cstr_view title, Mc::cstr_view message);
     void showMessageErrorFatal(Mc::cstr_view title, Mc::cstr_view message);
 
     // engine specifics
     [[nodiscard]] inline bool isShuttingDown() const { return this->bShuttingDown; }
-
-    // interfaces
-   public:
-    [[nodiscard]] inline const std::vector<Mouse *> &getMice() const { return this->mice; }
-    [[nodiscard]] inline const std::vector<Keyboard *> &getKeyboards() const { return this->keyboards; }
 
     // screen
     void requestResolutionChange(vec2 newResolution);
@@ -109,7 +99,6 @@ class Engine final : public KeyboardListener {
     [[nodiscard]] constexpr double getTime() const { return this->dTime; }
     [[nodiscard]] constexpr double getFrameTime() const { return this->dFrameTime; }
     [[nodiscard]] constexpr u64 getFrameCount() const { return this->iFrameCount; }
-    [[nodiscard]] double getSimulatedVsyncFrameDelta() const;  // 0 on non-vsync frames
 
     // clang-format off
     // NOTE: if engine_throttle cvar is off, this will always return true
@@ -135,8 +124,6 @@ class Engine final : public KeyboardListener {
     void runtime_assert(bool cond, Mc::cstr_view reason);
 
     // input devices
-    std::vector<Mouse *> mice;
-    std::vector<Keyboard *> keyboards;
     std::vector<InputDevice *> inputDevices;
 
     // timing

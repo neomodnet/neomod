@@ -17,7 +17,6 @@
 #include "Algorithms.h"
 
 #include <iterator>
-#include <unordered_set>
 #include <utility>
 
 // singleton init
@@ -101,41 +100,14 @@ std::optional<std::string> ConVarHandler::takeKeptValue(std::string_view name) {
 }
 
 std::vector<ConVar *> ConVarHandler::getConVarByLetter(std::string_view letters) const {
-    std::unordered_set<std::string_view> matchingConVarNames;
     std::vector<ConVar *> matchingConVars;
-    {
-        if(letters.length() < 1) return matchingConVars;
+    if(letters.empty()) return matchingConVars;
 
-        const std::vector<ConVar *> &convars = this->vConVarArray;
-
-        // first try matching exactly
-        for(auto convar : convars) {
-            if(convar->isFlagSet(cv::HIDDEN)) continue;
-
-            const std::string_view name = convar->getName();
-            if(name.find(letters) != std::string::npos) {
-                if(letters.length() > 1) matchingConVarNames.insert(name);
-
-                matchingConVars.push_back(convar);
-            }
+    // results should be displayed in vector order
+    for(auto *convar : this->vConVarArray) {
+        if(!convar->isFlagSet(cv::HIDDEN) && convar->getName().find(letters) != std::string::npos) {
+            matchingConVars.push_back(convar);
         }
-
-        // then try matching substrings
-        if(letters.length() > 1) {
-            for(auto convar : convars) {
-                if(convar->isFlagSet(cv::HIDDEN)) continue;
-                const std::string_view name = convar->getName();
-
-                if(name.find(letters) != std::string::npos) {
-                    if(!matchingConVarNames.contains(name)) {
-                        matchingConVarNames.insert(name);
-                        matchingConVars.push_back(convar);
-                    }
-                }
-            }
-        }
-
-        // (results should be displayed in vector order)
     }
     return matchingConVars;
 }
@@ -273,35 +245,17 @@ void ConVarHandler::ConVarBuiltins::find(std::string_view args) {
         return;
     }
 
-    const std::vector<ConVar *> &convars = cvars().getConVarArray();
-
-    std::vector<ConVar *> matchingConVars;
-    for(auto convar : convars) {
-        if(convar->isFlagSet(cv::HIDDEN)) continue;
-
-        const std::string_view name = convar->getName();
-        if(name.find(args) != std::string::npos) matchingConVars.push_back(convar);
-    }
-
-    if(matchingConVars.size() > 0) {
-        Mc::ranges::sort(matchingConVars, {}, &ConVar::getName);
-    }
-
-    if(matchingConVars.size() < 1) {
+    std::vector<ConVar *> matchingConVars = cvars().getConVarByLetter(args);
+    if(matchingConVars.empty()) {
         logRaw("No commands found containing {:s}.", args);
         return;
     }
+    Mc::ranges::sort(matchingConVars, {}, &ConVar::getName);
 
     logRaw("----------------------------------------------");
-    {
-        std::string thelog = "[ find : ";
-        thelog.append(args);
-        thelog.append(" ]");
-        logRaw("{:s}", thelog);
-
-        for(auto &matchingConVar : matchingConVars) {
-            logRaw("{:s}", matchingConVar->getName());
-        }
+    logRaw("[ find : {:s} ]", args);
+    for(auto *matchingConVar : matchingConVars) {
+        logRaw("{:s}", matchingConVar->getName());
     }
     logRaw("----------------------------------------------");
 }
@@ -330,62 +284,21 @@ void ConVarHandler::ConVarBuiltins::help(std::string_view args) {
             break;
         }
     }
-    ConVar *match = matches[index];
+    const ConVar *match = matches[index];
 
-    std::string_view helpstring = match->getHelpstring();
-    if(helpstring.length() < 1) {
+    if(match->getHelpstring().empty()) {
         logRaw("ConVar {:s} does not have a helpstring.", match->getName());
         return;
     }
-
-    std::string thelog{match->getName()};
-    {
-        if(match->canHaveValue()) {
-            const auto &cv_str = match->getString();
-            const auto &default_str = match->getDefaultString();
-            thelog.append(fmt::format(" = \"{:s}\" ( def. \"{:s}\" , ", cv_str, default_str));
-            thelog.append(ConVar::typeToString(match->getType()));
-            thelog.append(", ");
-            thelog.append(ConVar::flagsToString(match->getFlags()));
-            thelog.append(" )");
-        }
-
-        thelog.append(" - ");
-        thelog.append(helpstring);
-    }
-    logRaw("{:s}", thelog);
+    logRaw("{:s}", Console::describe(*match));
 }
 
 void ConVarHandler::ConVarBuiltins::listcommands(void) {
     logRaw("----------------------------------------------");
-    {
-        std::vector<ConVar *> convars = cvars().getConVarArray();
-        Mc::ranges::sort(convars, {}, &ConVar::getName);
-
-        for(auto &convar : convars) {
-            if(convar->isFlagSet(cv::HIDDEN)) continue;
-
-            ConVar *var = convar;
-
-            std::string tstring{var->getName()};
-            {
-                if(var->canHaveValue()) {
-                    const auto &var_str = var->getString();
-                    const auto &default_str = var->getDefaultString();
-                    tstring.append(fmt::format(" = \"{:s}\" ( def. \"{:s}\" , ", var_str, default_str));
-                    tstring.append(ConVar::typeToString(var->getType()));
-                    tstring.append(", ");
-                    tstring.append(ConVar::flagsToString(var->getFlags()));
-                    tstring.append(" )");
-                }
-
-                if(var->getHelpstring().length() > 0) {
-                    tstring.append(" - ");
-                    tstring.append(var->getHelpstring());
-                }
-            }
-            logRaw("{:s}", tstring);
-        }
+    std::vector<ConVar *> convars = cvars().getConVarArray();
+    Mc::ranges::sort(convars, {}, &ConVar::getName);
+    for(const auto *convar : convars) {
+        if(!convar->isFlagSet(cv::HIDDEN)) logRaw("{:s}", Console::describe(*convar));
     }
     logRaw("----------------------------------------------");
 }

@@ -9,7 +9,6 @@
 #include <string_view>
 #include <cassert>
 #include <source_location>
-// #include <functional>
 
 // the macros take either a single string directly or a format string with args (see Logger::_detail::log_int)
 
@@ -94,16 +93,5 @@ void shutdown() noexcept;
 bool flush(bool wait = false) noexcept;
 
 [[nodiscard]] std::string filePath();
-
-// is stdout a terminal (util func.)
-[[nodiscard]] bool isaTTY() noexcept;
-
-// // custom log hooks
-// enum class HookHandle : uint64_t {};
-// using SinkCallback = std::function<void(std::string logStr)>;
-// // patterns are spdlog patterns
-// HookHandle addLogHook(SinkCallback sinkCallback, std::string logPattern = "%v");
-
-// bool removeLogHook(HookHandle handle);
 
 };  // namespace Logger

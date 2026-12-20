@@ -18,29 +18,16 @@
 
 // SA::delegate<R(Args...)> has a fixed 2-pointer layout regardless of signature, so a single
 // sized/aligned buffer (CallbackSlot::storage) can hold any of them.
-static_assert(sizeof(ConVar::VoidCB) == sizeof(ConVar::StringCB));
-static_assert(sizeof(ConVar::VoidCB) == sizeof(ConVar::FloatCB));
-static_assert(sizeof(ConVar::VoidCB) == sizeof(ConVar::DoubleCB));
-static_assert(sizeof(ConVar::VoidCB) == sizeof(ConVar::StringChangeCB));
-static_assert(sizeof(ConVar::VoidCB) == sizeof(ConVar::FloatChangeCB));
-static_assert(sizeof(ConVar::VoidCB) == sizeof(ConVar::DoubleChangeCB));
-static_assert(alignof(ConVar::VoidCB) == alignof(ConVar::StringCB));
-static_assert(alignof(ConVar::VoidCB) == alignof(ConVar::FloatCB));
-static_assert(alignof(ConVar::VoidCB) == alignof(ConVar::DoubleCB));
-static_assert(alignof(ConVar::VoidCB) == alignof(ConVar::StringChangeCB));
-static_assert(alignof(ConVar::VoidCB) == alignof(ConVar::FloatChangeCB));
-static_assert(alignof(ConVar::VoidCB) == alignof(ConVar::DoubleChangeCB));
 // Trivial destructor lets us skip explicit dtor calls when overwriting a slot or when the
 // ConVar dies (its CallbackSlot has only POD members, so its defaulted dtor doesn't reach
 // into the stored delegate). Per [basic.life], storage of a trivially-destructible object
 // can be reused without ending lifetime explicitly.
-static_assert(std::is_trivially_destructible_v<ConVar::VoidCB>);
-static_assert(std::is_trivially_destructible_v<ConVar::StringCB>);
-static_assert(std::is_trivially_destructible_v<ConVar::FloatCB>);
-static_assert(std::is_trivially_destructible_v<ConVar::DoubleCB>);
-static_assert(std::is_trivially_destructible_v<ConVar::StringChangeCB>);
-static_assert(std::is_trivially_destructible_v<ConVar::FloatChangeCB>);
-static_assert(std::is_trivially_destructible_v<ConVar::DoubleChangeCB>);
+template <typename... CB>
+constexpr bool fitsCallbackSlot = ((sizeof(CB) == sizeof(ConVar::VoidCB) && alignof(CB) == alignof(ConVar::VoidCB) &&
+                                    std::is_trivially_destructible_v<CB>) &&
+                                   ...);
+static_assert(fitsCallbackSlot<ConVar::VoidCB, ConVar::StringCB, ConVar::FloatCB, ConVar::DoubleCB,
+                               ConVar::StringChangeCB, ConVar::FloatChangeCB, ConVar::DoubleChangeCB>);
 
 namespace cv {
 // special-cased to improve rebuild times (only declared as extern in ConVarDefs.h)
@@ -93,7 +80,6 @@ std::string ConVar::getFancyDefaultValue() const {
     }
 
     std::unreachable();
-    return "unreachable";
 }
 
 std::string_view ConVar::typeToString(CONVAR_TYPE type) {
@@ -110,7 +96,6 @@ std::string_view ConVar::typeToString(CONVAR_TYPE type) {
     }
 
     std::unreachable();
-    return ""sv;
 }
 
 std::string_view ConVar::editorToString(CvarEditor editor) {
@@ -127,7 +112,6 @@ std::string_view ConVar::editorToString(CvarEditor editor) {
     }
 
     std::unreachable();
-    return ""sv;
 }
 
 std::string ConVar::flagsToString(uint16_t flags) {
@@ -476,34 +460,6 @@ void ConVar::initValueInt(Value value, uint16_t flags) {
     this->defaultValue = std::move(value);
 }
 
-// typed init impls used by callback-only ctors. flags get NOSAVE forced on, and type is
-// determined by the callback signature (preserves pre-refactor semantics: float/double cb → INT).
-
-void ConVar::initCmdCallbackImpl(uint16_t flags, VoidCB cb) {
-    this->iFlags = flags | cv::NOSAVE;
-    this->type = CONVAR_TYPE::STRING;
-    ::new(&this->callback.storage[0]) VoidCB(cb);
-    this->callback.kind = CallbackKind::Void;
-}
-void ConVar::initCmdCallbackImpl(uint16_t flags, StringCB cb) {
-    this->iFlags = flags | cv::NOSAVE;
-    this->type = CONVAR_TYPE::STRING;
-    ::new(&this->callback.storage[0]) StringCB(cb);
-    this->callback.kind = CallbackKind::String;
-}
-void ConVar::initCmdCallbackImpl(uint16_t flags, FloatCB cb) {
-    this->iFlags = flags | cv::NOSAVE;
-    this->type = CONVAR_TYPE::INT;
-    ::new(&this->callback.storage[0]) FloatCB(cb);
-    this->callback.kind = CallbackKind::Float;
-}
-void ConVar::initCmdCallbackImpl(uint16_t flags, DoubleCB cb) {
-    this->iFlags = flags | cv::NOSAVE;
-    this->type = CONVAR_TYPE::INT;
-    ::new(&this->callback.storage[0]) DoubleCB(cb);
-    this->callback.kind = CallbackKind::Double;
-}
-
 void ConVar::removeCallback() {
     assert(McThread::is_main_thread() && "convars belong to the main thread");
     // delegate dtor is trivial; just clear the tag
@@ -516,10 +472,4 @@ void ConVar::removeChangeCallback() {
 void ConVar::removeAllCallbacks() {
     this->removeCallback();
     this->removeChangeCallback();
-}
-
-bool ConVar::hasSingleArgCallback() const {
-    using enum CallbackKind;
-    auto kind = this->callback.kind;
-    return kind == String || kind == Float || kind == Double;
 }

@@ -16,11 +16,7 @@
 
 namespace {
 using SetThreadDescription_t = HRESULT WINAPI(HANDLE hThread, PCWSTR lpThreadDescription);
-using GetThreadDescription_t = HRESULT WINAPI(HANDLE hThread, PWSTR *ppszThreadDescription);
 SetThreadDescription_t *pset_thread_desc{nullptr};
-GetThreadDescription_t *pget_thread_desc{nullptr};
-
-thread_local char thread_name_buffer[256];
 
 void try_load_funcs() noexcept {
     static dynutils::lib_obj *kernel32_handle{nullptr};
@@ -30,7 +26,6 @@ void try_load_funcs() noexcept {
         kernel32_handle = reinterpret_cast<dynutils::lib_obj *>(GetModuleHandle(TEXT("kernel32.dll")));
         if(kernel32_handle) {
             pset_thread_desc = load_func<SetThreadDescription_t>(kernel32_handle, "SetThreadDescription");
-            pget_thread_desc = load_func<GetThreadDescription_t>(kernel32_handle, "GetThreadDescription");
         }
     }
 }
@@ -38,14 +33,6 @@ void try_load_funcs() noexcept {
 
 #else
 #include <pthread.h>
-namespace {
-#if defined(__linux__) || defined(__APPLE__)
-thread_local char thread_name_buffer[16];
-#elif defined(__FreeBSD__)
-thread_local char thread_name_buffer[256];
-#endif
-// note: other platforms (like WASM) don't use thread_name_buffer
-}  // namespace
 #endif
 
 #if defined(__SSE__) || (defined(_M_IX86_FP) && (_M_IX86_FP > 0))
@@ -115,61 +102,17 @@ bool set_current_thread_name(Mc::cstr_view name) noexcept {
     return false;
 }
 
-const char *get_current_thread_name() noexcept {
-#if defined(_WIN32)
-    try_load_funcs();
-    if(pget_thread_desc) {
-        HANDLE handle = GetCurrentThread();
-        PWSTR thread_desc;
-        HRESULT hr = pget_thread_desc(handle, &thread_desc);
-        if(SUCCEEDED(hr) && thread_desc) {
-            std::wstring name{thread_desc};
-            LocalFree(thread_desc);
-            auto utf8_name = UniString::to_utf8(name);
-            strncpy_s(thread_name_buffer, sizeof(thread_name_buffer), utf8_name.c_str(), _TRUNCATE);
-            return thread_name_buffer;
-        }
-    }
-#elif defined(__linux__) || defined(__APPLE__)
-    if(pthread_getname_np(pthread_self(), &thread_name_buffer[0], sizeof(thread_name_buffer)) == 0) {
-        return thread_name_buffer[0] ? &thread_name_buffer[0] : PACKAGE_NAME;
-    }
-#elif defined(__FreeBSD__)
-    pthread_get_name_np(pthread_self(), &thread_name_buffer[0], sizeof(thread_name_buffer));
-    return thread_name_buffer[0] ? &thread_name_buffer[0] : PACKAGE_NAME;
-#endif
-    return PACKAGE_NAME;
-}
-
 bool is_main_thread() noexcept { return SDL_IsMainThread(); }
 
 int get_logical_cpu_count() noexcept { return SDL_GetNumLogicalCPUCores(); }
 
 void set_current_thread_prio(Priority prio) noexcept {
-    SDL_ThreadPriority sdlprio{SDL_THREAD_PRIORITY_NORMAL};
-    const char *priostring{"normal"};
-    if(prio < NORMAL || prio > REALTIME) prio = NORMAL;  // sanity
-    switch(prio) {
-        case NORMAL:
-            sdlprio = SDL_THREAD_PRIORITY_NORMAL;
-            priostring = "normal";
-            break;
-        case HIGH:
-            sdlprio = SDL_THREAD_PRIORITY_HIGH;
-            priostring = "high";
-            break;
-        case LOW:
-            sdlprio = SDL_THREAD_PRIORITY_LOW;
-            priostring = "low";
-            break;
-        case REALTIME:
-            sdlprio = SDL_THREAD_PRIORITY_TIME_CRITICAL;
-            priostring = "realtime";
-            break;
-        default:
-            break;
-    }
-    if(!SDL_SetCurrentThreadPriority(sdlprio)) {
+    static constexpr SDL_ThreadPriority sdlprios[]{SDL_THREAD_PRIORITY_NORMAL, SDL_THREAD_PRIORITY_HIGH,
+                                                   SDL_THREAD_PRIORITY_LOW, SDL_THREAD_PRIORITY_TIME_CRITICAL};
+    static constexpr const char *priostrings[]{"normal", "high", "low", "realtime"};
+    if(prio > REALTIME) prio = NORMAL;  // sanity
+    const char *priostring{priostrings[prio]};
+    if(!SDL_SetCurrentThreadPriority(sdlprios[prio])) {
         debugLog("couldn't set thread priority to {}: {}", priostring, SDL_GetError());
     }
 #ifdef MCENGINE_PLATFORM_WINDOWS

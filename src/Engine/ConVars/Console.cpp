@@ -77,17 +77,9 @@ bool processCommand(std::string_view command, Source source) {
     }
 
     // separate convar name and value
-    const auto tokens = SString::split(command, ' ');
-    std::string commandName;
-    std::string commandValue;
-    for(size_t i = 0; i < tokens.size(); i++) {
-        if(i == 0)
-            commandName = tokens[i];
-        else {
-            commandValue.append(tokens[i]);
-            if(i < (tokens.size() - 1)) commandValue.push_back(' ');
-        }
-    }
+    const size_t space = command.find(' ');
+    const std::string commandName{command.substr(0, space)};
+    std::string commandValue{space == std::string_view::npos ? std::string_view{} : command.substr(space + 1)};
 
     // get convar
     ConVar *var = cvars().getConVarByName(commandName);
@@ -137,39 +129,18 @@ bool processCommand(std::string_view command, Source source) {
 
     // log
     if(cv::console_logging.getBool() && !var->isFlagSet(cv::HIDDEN)) {
-        std::string logMessage;
-
-        bool doLog = false;
         if(query) {
-            doLog = true;
-
-            logMessage = commandName;
-            logMessage.append(fmt::format(" = \"{:s}\" ( def. \"{:s}\" , ", var->getString(), var->getDefaultString()));
-            logMessage.append(ConVar::typeToString(var->getType()));
-            logMessage.append(", ");
-            logMessage.append(ConVar::flagsToString(var->getFlags()));
-            logMessage.append(" )");
-
-            std::string_view helpstring = var->getHelpstring();
-            if(helpstring.length() > 0) {
-                logMessage.append(" - ");
-                logMessage.append(helpstring);
-            }
+            debugLog("{:s}", describe(*var));
         } else if(var->canHaveValue()) {
-            doLog = true;
-
-            logMessage = commandName;
-            logMessage.append(" : ");
-            logMessage.append(var->getString());
+            std::string logMessage = fmt::format("{:s} : {:s}", commandName, var->getString());
             if(result == CvarSetResult::MASKED) {
                 const std::string why =
                     var->isLocked() ? "locked"s
                                     : fmt::format("forced by the {:s}", ConVar::editorToString(var->getMaster()));
                 logMessage.append(fmt::format(" ({:s}, \"{:s}\" is kept for later)", why, commandValue));
             }
+            debugLog("{:s}", logMessage);
         }
-
-        if(logMessage.length() > 0 && doLog) debugLog("{:s}", logMessage);
     }
 
     return true;
@@ -254,6 +225,19 @@ std::string_view configValue(const ConVar &var, std::string_view text) {
         }
     }
     return valueOf(var, text);
+}
+
+std::string describe(const ConVar &var) {
+    std::string text{var.getName()};
+    if(var.canHaveValue()) {
+        text.append(fmt::format(" = \"{:s}\" ( def. \"{:s}\" , {:s}, {:s} )", var.getString(), var.getDefaultString(),
+                                ConVar::typeToString(var.getType()), ConVar::flagsToString(var.getFlags())));
+    }
+    if(!var.getHelpstring().empty()) {
+        text.append(" - ");
+        text.append(var.getHelpstring());
+    }
+    return text;
 }
 
 std::string makeConfig(std::string_view previous, Source source) {

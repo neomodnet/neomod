@@ -268,9 +268,7 @@ struct SlotPool final {
 
     // --- animation management ---
 
-    void addAnim(u16 slot, T target, T duration, T delay, bool overrideExisting, Ease type) noexcept {
-        if(overrideExisting) deleteAnims(slot);
-
+    void addAnim(u16 slot, T target, T duration, T delay, Ease type) noexcept {
         if(animCount[slot] >= MAX_PER_SLOT) {
             debugLog("ERROR: per-slot animation limit reached ({:d} per slot)!", MAX_PER_SLOT);
             return;
@@ -384,24 +382,9 @@ AnimHandleT<T> &AnimHandleT<T>::operator=(T value) {
 }
 
 template <AnimatableType T>
-void AnimHandleT<T>::set(T target, T duration, Ease ease) {
-    set(target, duration, ease, T{0});
-}
-
-template <AnimatableType T>
 void AnimHandleT<T>::set(T target, T duration, Ease ease, T delay) {
-    if(m_slot == NULL_SLOT) {
-        m_slot = pool<T>.allocSlot(m_value);
-        if(m_slot == NULL_SLOT) return;
-        pool<T>.ownerValue[m_slot] = &m_value;
-        pool<T>.ownerSlot[m_slot] = &m_slot;
-    }
-    pool<T>.addAnim(m_slot, target, duration, delay, true, ease);
-}
-
-template <AnimatableType T>
-void AnimHandleT<T>::append(T target, T duration, Ease ease) {
-    append(target, duration, ease, T{0});
+    if(m_slot != NULL_SLOT) pool<T>.deleteAnims(m_slot);
+    append(target, duration, ease, delay);
 }
 
 template <AnimatableType T>
@@ -412,7 +395,7 @@ void AnimHandleT<T>::append(T target, T duration, Ease ease, T delay) {
         pool<T>.ownerValue[m_slot] = &m_value;
         pool<T>.ownerSlot[m_slot] = &m_slot;
     }
-    pool<T>.addAnim(m_slot, target, duration, delay, false, ease);
+    pool<T>.addAnim(m_slot, target, duration, delay, ease);
 }
 
 template <AnimatableType T>
@@ -444,8 +427,10 @@ void AnimHandleT<T>::stop() {
 template class AnimHandleT<f32>;
 template class AnimHandleT<f64>;
 
-AnimVec2::AnimVec2(vec2 initial) : x(initial.x), y(initial.y) {}
-AnimVec2::AnimVec2(dvec2 initial) : x(static_cast<f32>(initial.x)), y(static_cast<f32>(initial.y)) {}
+void AnimVec2::stop() {
+    x.stop();
+    y.stop();
+}
 
 AnimVec2 &AnimVec2::operator=(vec2 value) {
     x = value.x;
@@ -454,14 +439,6 @@ AnimVec2 &AnimVec2::operator=(vec2 value) {
 }
 
 AnimVec2::operator vec2() const { return vec2{static_cast<f32>(x), static_cast<f32>(y)}; }
-
-void AnimVec2::stop() {
-    x.stop();
-    y.stop();
-}
-
-AnimVec2D::AnimVec2D(vec2 initial) : x(initial.x), y(initial.y) {}
-AnimVec2D::AnimVec2D(dvec2 initial) : x(initial.x), y(initial.y) {}
 
 void AnimVec2D::stop() {
     x.stop();
@@ -487,7 +464,7 @@ void update(f64 frameTime) {
     pool<f32>.update(static_cast<f32>(frameTime));
     pool<f64>.update(frameTime);
 
-    const uSz totalAnims = pool<f32>.totalAnims + pool<f64>.totalAnims;
+    const uSz totalAnims = getNumActiveAnimations();
     if(totalAnims > 512) {
         debugLog("WARNING: AnimationHandler has {:d} animations!", totalAnims);
     }

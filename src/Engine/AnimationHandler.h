@@ -91,12 +91,10 @@ class AnimHandleT {
     AnimHandleT &operator=(T value);
 
     // start an animation, canceling any existing ones on this handle (overrideExisting=true equivalent)
-    void set(T target, T duration, Ease ease);
-    void set(T target, T duration, Ease ease, T delay);
+    void set(T target, T duration, Ease ease, T delay = T{0});
 
     // start an animation without canceling existing ones (overrideExisting=false equivalent)
-    void append(T target, T duration, Ease ease);
-    void append(T target, T duration, Ease ease, T delay);
+    void append(T target, T duration, Ease ease, T delay = T{0});
 
     [[nodiscard]] bool animating() const;
     [[nodiscard]] T remaining() const;
@@ -123,8 +121,6 @@ struct AnimVec2 {
     explicit constexpr AnimVec2(f32 initial1, f32 initial2) : x(initial1), y(initial2) {}
     explicit constexpr AnimVec2(f64 initial1, f64 initial2)
         : x(static_cast<f32>(initial1)), y(static_cast<f32>(initial2)) {}
-    explicit AnimVec2(vec2 initial);
-    explicit AnimVec2(dvec2 initial);
 
     void stop();
 
@@ -138,8 +134,6 @@ struct AnimVec2D {
     constexpr AnimVec2D() = default;
     explicit constexpr AnimVec2D(f32 initial1, f32 initial2) : x(initial1), y(initial2) {}
     explicit constexpr AnimVec2D(f64 initial1, f64 initial2) : x(initial1), y(initial2) {}
-    explicit AnimVec2D(vec2 initial);
-    explicit AnimVec2D(dvec2 initial);
 
     void stop();
 

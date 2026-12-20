@@ -17,11 +17,8 @@
 #ifdef MCENGINE_PLATFORM_WINDOWS
 #include "WinDebloatDefs.h"
 #include "RuntimePlatform.h"
-#include <io.h>
 // for the console ctrl handler
 #include <SDL3/SDL_events.h>
-#else
-#include <unistd.h>
 #endif
 
 #include <array>
@@ -390,9 +387,7 @@ class DualPatternFileSink final : public spdlog::sinks::base_sink<custom_spdmtx>
     std::unique_ptr<spdlog::pattern_formatter> raw_formatter_{nullptr};
 
    public:
-    explicit DualPatternFileSink(const spdlog::filename_t &filename, bool truncate = false,
-                                 const spdlog::file_event_handlers &event_handlers = {}) noexcept
-        : file_helper_{event_handlers} {
+    explicit DualPatternFileSink(const spdlog::filename_t &filename) noexcept {
         // do both the prefix and the fancy log pattern
         auto tempformatter = std::make_unique<spdlog::pattern_formatter>();
         tempformatter->add_flag<custom_srcloc_formatter>('!').set_pattern(FILE_LOG_PATTERN_PREF " " FANCY_LOG_PATTERN);
@@ -401,17 +396,10 @@ class DualPatternFileSink final : public spdlog::sinks::base_sink<custom_spdmtx>
         // plain after the prefix
         raw_formatter_ = std::make_unique<spdlog::pattern_formatter>(FILE_LOG_PATTERN_PREF " %v");
 
-        file_helper_.open(filename, truncate);
+        file_helper_.open(filename, true);
     }
 
     // the rest of this implementation is basically copied from spdlog's basic_file_sink
-
-    [[nodiscard]] inline const spdlog::filename_t &filename() const noexcept { return file_helper_.filename(); }
-
-    inline void truncate() {
-        Sync::lock_guard lock(base_sink::mutex_);
-        file_helper_.reopen(true);
-    }
 
    protected:
     inline void sink_it_(const spdlog::details::log_msg &msg) noexcept override {
@@ -572,7 +560,7 @@ void init(bool create_console, bool to_file) noexcept {
     // add file sinks if directory is writable
     if(log_to_file) {
         // similar to the ConsoleSink, the logger source determines the output pattern
-        auto file_sink{std::make_shared<DualPatternFileSink>(filePath(), true)};
+        auto file_sink{std::make_shared<DualPatternFileSink>(filePath())};
 
         main_sinks.push_back(file_sink);
         raw_sinks.push_back(file_sink);
@@ -706,10 +694,4 @@ bool flush(bool wait) noexcept {
 }
 
 std::string filePath() { return Mc::Paths::logs() + "/" LOGFILE_BASENAME ".log"; }
-
-// extra util functions
-bool isaTTY() noexcept {
-    static const bool tty_status{isatty(fileno(stdout)) != 0};
-    return tty_status;
-}
 }  // namespace Logger

@@ -9,7 +9,6 @@
 using SCANCODE = uint16_t;
 using KEYMOD = uint16_t;
 using KEYCODE = uint32_t;
-using KEYCODES = KEYCODE;
 
 class KeyboardEvent {
    public:

@@ -145,10 +145,6 @@ int ProfilerProfile::groupNameToID(const char *group) {
 ProfilerNode::ProfilerNode() : ProfilerNode(nullptr, nullptr, nullptr) {}
 
 ProfilerNode::ProfilerNode(const char *name, const char *group, ProfilerNode *parent) {
-    this->constructor(name, group, parent);
-}
-
-void ProfilerNode::constructor(const char *name, const char *group, ProfilerNode *parent) {
     this->name = name != nullptr ? name : "";
     this->nameAddress = name;
     this->parent = parent;
@@ -199,7 +195,7 @@ ProfilerNode *ProfilerNode::getSubNode(const char *name, const char *group) {
     }
 
     ProfilerNode *node = &(g_profCurrentProfile.nodes[g_profCurrentProfile.iNumNodes++]);
-    node->constructor(name, group, this);
+    *node = ProfilerNode(name, group, this);
     node->sibling = this->child;
     this->child = node;
 

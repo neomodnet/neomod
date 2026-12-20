@@ -156,10 +156,10 @@ void Mouse::update() {
                 this->onButtonChange_internal(fullEvent.orig);
                 break;
             case Type::WHEELV:
-                this->onWheelVertical_internal(fullEvent.wheel);
+                for(auto *listener : this->listeners) listener->onWheelVertical(fullEvent.wheel);
                 break;
             case Type::WHEELH:
-                this->onWheelHorizontal_internal(fullEvent.wheel);
+                for(auto *listener : this->listeners) listener->onWheelHorizontal(fullEvent.wheel);
                 break;
         }
     }
@@ -198,18 +198,6 @@ void Mouse::onWheelHorizontal(WheelDelta wheel) {
 
 void Mouse::onButtonChange(ButtonEvent ev) {
     this->eventQueue.emplace_back(FullEvent{.orig = ev, .wheel = {}, .type = Type::BUTTON});
-}
-
-void Mouse::onWheelVertical_internal(WheelDelta wheel) {
-    for(auto *listener : this->listeners) {
-        listener->onWheelVertical(wheel);
-    }
-}
-
-void Mouse::onWheelHorizontal_internal(WheelDelta wheel) {
-    for(auto *listener : this->listeners) {
-        listener->onWheelHorizontal(wheel);
-    }
 }
 
 void Mouse::onButtonChange_internal(ButtonEvent &ev) {

@@ -106,7 +106,6 @@ Engine::Engine() {
         mouse = new Mouse();
         this->runtime_assert(!!mouse, "Mouse failed to initialize!");
         this->inputDevices.push_back(mouse);
-        this->mice.push_back(mouse);
 
         touch = new Touch();
         this->runtime_assert(!!touch, "Touch failed to initialize!");
@@ -114,7 +113,6 @@ Engine::Engine() {
         keyboard = new Keyboard();
         this->runtime_assert(!!keyboard, "Keyboard failed to initialize!");
         this->inputDevices.push_back(keyboard);
-        this->keyboards.push_back(keyboard);
 
         // graphics are started once the engine exists, see SDLMain::initialize()
 
@@ -183,8 +181,6 @@ Engine::~Engine() {
         SAFE_DELETE(device);
     }
     this->inputDevices.clear();
-    this->mice.clear();
-    this->keyboards.clear();
 
     mouse = nullptr;
     keyboard = nullptr;
@@ -639,27 +635,11 @@ void Engine::restart() {
     env->restart();
 }
 
-void Engine::focus() { env->restoreWindow(); }
-
-void Engine::center() { env->centerWindow(); }
-
 void Engine::toggleFullscreen() {
     if(env->winFullscreened())
         env->disableFullscreen();
     else
         env->enableFullscreen();
-}
-
-void Engine::disableFullscreen() { env->disableFullscreen(); }
-
-void Engine::showMessageInfo(Mc::cstr_view title, Mc::cstr_view message) {
-    debugLog("INFO: [{:s}] | {:s}", title, message);
-    env->showMessageInfo(title, message);
-}
-
-void Engine::showMessageWarning(Mc::cstr_view title, Mc::cstr_view message) {
-    debugLog("WARNING: [{:s}] | {:s}", title, message);
-    env->showMessageWarning(title, message);
 }
 
 void Engine::showMessageError(Mc::cstr_view title, Mc::cstr_view message) {
@@ -690,25 +670,10 @@ void Engine::requestResolutionChange(vec2 newResolution) {
 }
 
 void Engine::onEngineThrottleChanged(float newVal) {
-    const bool enable = !!static_cast<int>(newVal);
-    if(!enable) {
+    this->bEngineThrottle = !!static_cast<int>(newVal);
+    if(!this->bEngineThrottle) {
         this->fVsyncFrameCounterTime = 0.;
         this->iVsyncFrameCount = 0;
-        this->bEngineThrottle = false;
-    } else {
-        this->bEngineThrottle = true;
-    }
-}
-
-double Engine::getSimulatedVsyncFrameDelta() const {
-    if(this->bEngineThrottle) {
-        if(this->fVsyncFrameCounterTime == 0.) {
-            return env->getDisplayRefreshTime();
-        } else {
-            return 0;
-        }
-    } else {
-        return this->dFrameTime;
     }
 }
 
@@ -741,6 +706,6 @@ void _restart() { engine->restart(); }
 void _minimize() { env->minimizeWindow(); }
 void _maximize() { env->maximizeWindow(); }
 void _toggleresizable() { env->setWindowResizable(!env->winResizable()); }
-void _focus() { engine->focus(); }
-void _center() { engine->center(); }
+void _focus() { env->restoreWindow(); }
+void _center() { env->centerWindow(); }
 void _dpiinfo() { debugLog("env->getDPI() = {:d}, env->getDPIScale() = {:f}", env->getDPI(), env->getDPIScale()); }

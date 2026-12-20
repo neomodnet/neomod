@@ -346,8 +346,6 @@ class ConVar {
     [[nodiscard]] forceinline uint16_t getFlags() const { return this->iFlags; }
     [[nodiscard]] forceinline bool canHaveValue() const { return this->bCanHaveValue; }
 
-    [[nodiscard]] bool hasSingleArgCallback() const;
-
     [[nodiscard]] inline bool isFlagSet(uint16_t flag) const { return ((this->iFlags & flag) == flag); }
     [[nodiscard]] inline bool isDefault() const {
         assert(McThread::is_main_thread() && "convars belong to the main thread");
@@ -429,21 +427,13 @@ class ConVar {
             this->initValueImpl(std::string_view{std::forward<T>(v)}, flags);
     }
 
+    // flags get NOSAVE forced on. float/double callbacks make an INT convar, the others a STRING one
     template <typename Callback>
     void setupCmdCallback(uint16_t flags, Callback &&cb) {
         using D = std::decay_t<Callback>;
-        if constexpr(is_cb_delegate<D>)
-            this->initCmdCallbackImpl(flags, std::forward<Callback>(cb));
-        else if constexpr(cb_invocable<D>)
-            this->initCmdCallbackImpl(flags, VoidCB(std::forward<Callback>(cb)));
-        else if constexpr(cb_invocable<D, std::string_view>)
-            this->initCmdCallbackImpl(flags, StringCB(std::forward<Callback>(cb)));
-        else if constexpr(cb_invocable<D, float>)
-            this->initCmdCallbackImpl(flags, FloatCB(std::forward<Callback>(cb)));
-        else if constexpr(cb_invocable<D, double>)
-            this->initCmdCallbackImpl(flags, DoubleCB(std::forward<Callback>(cb)));
-        else
-            static_assert(Env::always_false_v<D>, "Unsupported command callback signature");
+        this->iFlags = flags | cv::NOSAVE;
+        this->type = cb_invocable<D> || cb_invocable<D, std::string_view> ? CONVAR_TYPE::STRING : CONVAR_TYPE::INT;
+        this->installCallback(std::forward<Callback>(cb));
     }
 
     void initValueImpl(bool v, uint16_t flags);
@@ -451,11 +441,6 @@ class ConVar {
     void initValueImpl(double v, uint16_t flags);
     void initValueImpl(std::string_view v, uint16_t flags);
     void initValueInt(Value value, uint16_t flags);
-
-    void initCmdCallbackImpl(uint16_t flags, VoidCB cb);
-    void initCmdCallbackImpl(uint16_t flags, StringCB cb);
-    void initCmdCallbackImpl(uint16_t flags, FloatCB cb);
-    void initCmdCallbackImpl(uint16_t flags, DoubleCB cb);
 
     // what a number is as a value of this convar: inside of its range
     [[nodiscard]] Value makeValue(double dbl) const;

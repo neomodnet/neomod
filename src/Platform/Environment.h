@@ -172,16 +172,12 @@ class Environment {
     [[nodiscard]] static std::vector<std::string> getFilesInFolder(std::string_view folder) noexcept;
     [[nodiscard]] static std::vector<std::string> getFoldersInFolder(std::string_view folder) noexcept;
     [[nodiscard]] static std::vector<std::string> getEntriesInFolder(std::string_view folder) noexcept;
-    [[nodiscard]] static std::vector<std::string> getLogicalDrives() noexcept;
     // returns an absolute (i.e. fully-qualified) filesystem path
     [[nodiscard]] static std::string getFolderFromFilePath(std::string_view filepath) noexcept;
     [[nodiscard]] static std::string getFileExtensionFromFilePath(std::string_view filepath) noexcept;
     [[nodiscard]] static std::string getFileNameFromFilePath(std::string_view filePath) noexcept;
     [[nodiscard]] static std::string normalizeDirectory(std::string dirPath) noexcept;
     [[nodiscard]] static bool isAbsolutePath(std::string_view filePath) noexcept;
-
-    // URL-encodes a string, but keeps slashes intact (for file:/// URIs)
-    [[nodiscard]] static std::string encodeStringToURI(std::string_view unencodedString) noexcept;
 
     // clipboard. a headless run keeps it to itself: it never reads or overwrites the system clipboard
     [[nodiscard]] std::string_view getClipBoardText();
@@ -313,7 +309,6 @@ class Environment {
 
     // keyboard
     [[nodiscard]] std::string scanCodeToString(SCANCODE scanCode) const;
-    [[nodiscard]] std::string keyCodeToString(KEYCODE keyCode) const;
     bool setWindowsKeyDisabled(bool disable);
     void setRawKeyboardInput(bool raw);  // enable/disable OS-level rawinput
 

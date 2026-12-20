@@ -121,8 +121,7 @@ Environment::Environment(const Mc::AppDescriptor &appDesc)
         s_sdlenv = SDL_GetEnvironment();
     }
 
-    m_engine = nullptr;  // will be initialized by the mainloop once setup is complete
-    m_window = nullptr;  // ditto
+    m_window = nullptr;  // will be initialized by the mainloop once setup is complete
     m_windowID = 0;      // ditto
 
     m_bRunning = true;
@@ -145,14 +144,9 @@ Environment::Environment(const Mc::AppDescriptor &appDesc)
     m_bMinimizeSupported =
         !Env::cfg(OS::WASM);  // will set to false if our minimize request didn't actually result in minimizing
 
-    m_sUsername = {};
-    m_sAppDataPath = {};
-
     m_bIsCursorInsideWindow = true;
     m_bCursorClipped = false;
     m_cursorType = CURSORTYPE::CURSOR_NORMAL;
-
-    m_sCurrClipboardText = {};
 
     // create cached text input properties
     for(auto type : {TextInputType::TEXT, TextInputType::PASSWORD, TextInputType::NUMBER}) {
@@ -168,9 +162,6 @@ Environment::Environment(const Mc::AppDescriptor &appDesc)
         SDL_SetBooleanProperty(props, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false);
         m_textInputProps[(int)type] = props;
     }
-
-    // lazy init (with initMonitors)
-    m_fullDesktopBoundingBox = McRect{};
 
     m_sdldriver = SDL_GetCurrentVideoDriver();
     m_bIsX11 = (m_sdldriver == "x11");
@@ -716,35 +707,6 @@ std::string Environment::getFileExtensionFromFilePath(std::string_view filepath)
     }
 }
 
-// sadly, sdl doesn't give a way to do this
-std::vector<std::string> Environment::getLogicalDrives() noexcept {
-    std::vector<std::string> drives{};
-
-    if constexpr(!Env::cfg(OS::WINDOWS)) {
-        drives.emplace_back("/");
-    } else {
-#if defined(MCENGINE_PLATFORM_WINDOWS)
-        DWORD dwDrives = GetLogicalDrives();
-        for(int i = 0; i < 26; i++)  // A-Z
-        {
-            if(dwDrives & (1 << i)) {
-                char driveLetter = 'A' + i;
-                std::string drivePath = fmt::format("{:c}:/", driveLetter);
-
-                SDL_PathInfo info;
-                std::string testPath = fmt::format("{:c}:\\", driveLetter);
-
-                if(SDL_GetPathInfo(testPath.c_str(), &info)) {
-                    drives.emplace_back(drivePath);
-                }
-            }
-        }
-#endif
-    }
-
-    return drives;
-}
-
 std::string Environment::getEnvVariable(Mc::cstr_view varToQuery, bool *isUnset) noexcept {
     bool wasUnset = false;
     std::string ret;
@@ -795,7 +757,9 @@ bool Environment::unsetEnvVariable(Mc::cstr_view varToUnset) noexcept {
     return ret;
 }
 
-std::string Environment::encodeStringToURI(std::string_view unencodedString) noexcept {
+namespace {
+// URL-encodes a string, but keeps slashes intact (for file:/// URIs)
+std::string encodeStringToURI(std::string_view unencodedString) {
     constexpr std::string_view hex = "0123456789ABCDEF";
     std::string escaped;
     escaped.reserve(unencodedString.size());
@@ -815,6 +779,7 @@ std::string Environment::encodeStringToURI(std::string_view unencodedString) noe
 
     return escaped;
 }
+}  // namespace
 
 // internal path conversion helper, SDL_URLOpen needs a URL-encoded URI on Unix (because it goes to xdg-open)
 [[maybe_unused]] static std::string filesystemPathToURI(const std::filesystem::path &path) noexcept {
@@ -825,7 +790,7 @@ std::string Environment::encodeStringToURI(std::string_view unencodedString) noe
     const std::string path_str =
         Env::cfg(OS::WINDOWS) ? UniString::to_utf8(abs_path.generic_wstring()) : abs_path.generic_string();
     // URI encode the path
-    std::string uri = Environment::encodeStringToURI(path_str);
+    std::string uri = encodeStringToURI(path_str);
 
     // prepend with file:///
     if(uri[0] == '/')
@@ -1686,15 +1651,6 @@ std::string Environment::scanCodeToString(SCANCODE scanCode) const {
     const char *name = SDL_GetScancodeName((SDL_Scancode)scanCode);
     if(name == nullptr || name[0] == '\0') {
         return fmt::format("{:d}", scanCode);
-    } else {
-        return name;
-    }
-}
-
-std::string Environment::keyCodeToString(KEYCODE keyCode) const {
-    const char *name = SDL_GetKeyName(keyCode);
-    if(name == nullptr || name[0] == '\0') {
-        return fmt::format("{:d}", keyCode);
     } else {
         return name;
     }

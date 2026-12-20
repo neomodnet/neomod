@@ -141,8 +141,6 @@ class Mouse final : public InputDevice {
     std::optional<dvec2> lastAbsolutePos;
 
     void applyPos(dvec2 pos);  // window pixels
-    void onWheelVertical_internal(WheelDelta wheel);
-    void onWheelHorizontal_internal(WheelDelta wheel);
     void onButtonChange_internal(ButtonEvent &ev);
 
     // callbacks

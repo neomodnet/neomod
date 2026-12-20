@@ -31,7 +31,6 @@ class SDLMain final : public Environment {
     SDL_AppResult initialize();
     SDL_AppResult iterate();
     SDL_AppResult handleEvent(SDL_Event *event);
-    void shutdown(SDL_AppResult result);
 
     static void restart();
 
@@ -89,9 +88,6 @@ class SDLMain final : public Environment {
 
     friend class GPUDriverConfigurator;
     std::unique_ptr<GPUDriverConfigurator> m_gpuConfigurator;
-
-    // for profiling with main callbacks
-    bool m_bInIterate{false};
 
     // WASM: measure display Hz from rAF frame intervals
     uint64_t m_iHzMeasureStartNS{0};

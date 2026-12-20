@@ -1285,15 +1285,6 @@ void SDLMain::onDPIChange() {
     }
 }
 
-void SDLMain::shutdown(SDL_AppResult result) {
-    if(result == SDL_APP_FAILURE)  // force quit now
-        return;
-    else if(m_window)
-        SDL_StopTextInput(m_window);
-
-    Environment::shutdown();
-}
-
 #if defined(MCENGINE_PLATFORM_WINDOWS)
 // avoid including windows.h here for 1 function
 extern "C" __declspec(dllimport) char *__stdcall GetCommandLineA(void);

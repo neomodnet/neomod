@@ -30,6 +30,9 @@ void execConfigFile(std::string_view filename_view, Source source = Source::CONF
 // may be anything (urls...)
 [[nodiscard]] std::string_view configValue(const ConVar &var, std::string_view text);
 
+// allow_mp_invites = "true" ( def. "true"), bool, client - allow multiplayer game invites from all users
+[[nodiscard]] std::string describe(const ConVar &var);
+
 // a config of the client's values for `source` to read: the startup convars for engine.cfg, every other convar
 // (including those kept for names without one) for the rest. whatever else `previous` has (comments, lines nothing
 // here knows about) stays as it was
