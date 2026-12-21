@@ -70,7 +70,6 @@ void ConsoleBox::drawLogOverlay() {
 
     const float logScale = Mc::consoleLogScale(dpiScale);
 
-    const int shadowOffset = 1 * logScale;
     const float alpha =
         1.0f - (this->fLogYPos / (this->logFont->getHeight() * (cv::console_overlay_lines.getInt() + 1)));
 
@@ -84,7 +83,7 @@ void ConsoleBox::drawLogOverlay() {
             g->drawString(this->logFont, entry.text,
                           TextFX{.col_text = Color(entry.color).setA(alpha),
                                  .col_shadow = argb(alpha, 0.f, 0.f, 0.f),
-                                 .offs_px = static_cast<float>(shadowOffset)});
+                                 .offs_px = 1.f});
         }
     }
     g->popTransform();
