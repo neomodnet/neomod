@@ -21,7 +21,6 @@ class BottomBar final : public CBaseUIContainer {
 
     // screen: the one the bar is on, whose back button it draws
     BottomBar(ScreenBackable *screen, const Actions &actions);
-    ~BottomBar() override = default;
 
     void draw() override;
     void tick() override;

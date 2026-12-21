@@ -42,11 +42,8 @@ class Collection {
     friend bool delete_collection(std::string_view collection_name);
     friend Collection &get_or_create_collection(std::string_view name);
 
-    friend bool load_all(std::string_view neomod_collections_path, std::string_view peppy_collections_path);
     friend bool load_peppy(std::string_view peppy_collections_path, MapsOwner owner);
     friend bool load_mcneomod(std::string_view neomod_collections_path);
-    friend void unload_all();
-    friend bool save_collections();
     friend bool save_collections(std::span<const Collection> collections, std::string_view save_path);
 
    public:

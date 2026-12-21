@@ -19,6 +19,7 @@
 #include "Algorithms.h"
 
 #include <ctime>
+#include <tuple>
 
 namespace MapExporter {
 
@@ -26,17 +27,9 @@ namespace MapExporter {
 // (we also extract them with this codepage, osu!lazer and osu!stable both expect it)
 static constexpr std::string_view ARCHIVE_CHARSET{"CP932"};
 
-bool ExportContext::operator==(const ExportContext &o) const {
-    return std::operator==(beatmap_folder_paths, o.beatmap_folder_paths) &&
-           std::operator==(toplevel_archive_bundle, o.toplevel_archive_bundle);
-}
-
 std::strong_ordering ExportContext::operator<=>(const ExportContext &o) const {
-    if(beatmap_folder_paths == o.beatmap_folder_paths) {
-        return std::operator<=>(toplevel_archive_bundle, o.toplevel_archive_bundle);
-    } else {
-        return std::operator<=>(beatmap_folder_paths, o.beatmap_folder_paths);
-    }
+    return std::tie(beatmap_folder_paths, toplevel_archive_bundle) <=>
+           std::tie(o.beatmap_folder_paths, o.toplevel_archive_bundle);
 }
 
 std::string export_root() {
@@ -47,6 +40,8 @@ std::string export_root() {
     return root;
 }
 
+namespace {
+// pushes a Result into `out` per context as the work on Lane::Background completes. the channel must outlive the handle
 Async::CancellableHandle<void> submit_export(std::set<ExportContext> contexts, Async::Channel<Result> &out) {
     // (the export folder is a string convar, which the task doesn't get to read)
     return Async::submit_cancellable(
@@ -68,10 +63,7 @@ Async::CancellableHandle<void> submit_export(std::set<ExportContext> contexts, A
                     if(callback) callback(progress, std::move(entry));
                 };
 
-                const auto finish = [&]() -> void {
-                    progress_callback(1.f, "");
-                    return;
-                };
+                const auto finish = [&] { progress_callback(1.f, ""); };
 
                 if(tok.stop_requested()) return finish();
 
@@ -216,6 +208,7 @@ Async::CancellableHandle<void> submit_export(std::set<ExportContext> contexts, A
         },
         Lane::Background);
 }
+}  // namespace
 
 Queue::~Queue() {
     this->running.cancel();

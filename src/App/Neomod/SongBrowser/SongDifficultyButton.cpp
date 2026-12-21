@@ -1,35 +1,26 @@
 // Copyright (c) 2016, PG, All rights reserved.
 #include "SongDifficultyButton.h"
 
-#include "BeatmapCarousel.h"
 #include "Font.h"
 #include "SongBrowser.h"
-// #include "Logging.h"
 // ---
 
 #include "AnimationHandler.h"
-#include "BackgroundImageHandler.h"
 #include "OsuConVars.h"
 #include "DatabaseBeatmap.h"
-#include "Engine.h"
 #include "Graphics.h"
 #include "Osu.h"
 #include "Skin.h"
-#include "score.h"
 #include "Algorithms.h"
 
 using namespace neomod::sbr;
 
 void SongDifficultyButton::draw() {
-    // NOTE(spec): we don't need this check because the updateClipping() call in the scrollview already sets visibility
-    /*  || this->getPos().y + this->getSize().y < 0 || this->getPos().y > osu->getVirtScreenHeight() */
     if(!this->bVisible) {
         return;
     }
-    // we intentionally leapfrog SongButtons for some methods
-    CarouselButton::draw();  // NOLINT(bugprone-parent-virtual-call)
+    SongButton::draw();
 
-    const bool isIndependentDiff = g_songbrowser->isIndependentDiff(this->node);
     const bool selected = this->isSelected();
     const DatabaseBeatmap* map = this->getDatabaseBeatmap();
 
@@ -38,17 +29,6 @@ void SongDifficultyButton::draw() {
     // scaling
     const vec2 pos = this->getActualPos();
     const vec2 size = this->getActualSize();
-
-    // delay requesting the image itself a bit
-    if(this->fVisibleFor >= ((Mc::clamp<f32>(cv::songbrowser_thumbnail_delay.getFloat(), 0.f, 2.f)) / 4.f)) {
-        // draw background image
-        this->drawBeatmapBackgroundThumbnail(osu->getBackgroundImageHandler()->getLoadBackgroundImage(map));
-    }
-
-    if(this->getGrade() != ScoreGrade::N) this->drawGrade();
-
-    this->drawTitle(!isIndependentDiff ? 0.2f : 1.0f);
-    this->drawSubTitle(!isIndependentDiff ? 0.2f : 1.0f);
 
     // draw diff name
     McFont* fontBold = osu->getSongBrowserFontBold();
@@ -80,11 +60,7 @@ void SongDifficultyButton::draw() {
 
         g->setColor(selected ? skin->c_song_select_active_text : skin->c_song_select_inactive_text);
 
-        // full stars
-        for(int i = 0; i < numFullStars; i++) {
-            const float scale =
-                Mc::min(starScale * 1.175f, starScale + i * 0.015f);  // more stars = getting bigger, up to a limit
-
+        const auto drawStar = [&](int i, float scale) {
             g->pushTransform();
             {
                 g->scale(scale, scale);
@@ -92,52 +68,33 @@ void SongDifficultyButton::draw() {
                 g->drawImage(skin->i_star);
             }
             g->popTransform();
+        };
+
+        // full stars
+        for(int i = 0; i < numFullStars; i++) {
+            // more stars = getting bigger, up to a limit
+            drawStar(i, Mc::min(starScale * 1.175f, starScale + i * 0.015f));
         }
 
         // partial star
-        g->pushTransform();
-        {
-            g->scale(starScale * partialStarScale, starScale * partialStarScale);
-            g->translate(pos.x + this->fTextOffset + starWidth / 2 + numFullStars * starWidth * 1.75f,
-                         pos.y + starOffsetY);
-            g->drawImage(skin->i_star);
-        }
-        g->popTransform();
+        drawStar(numFullStars, starScale * partialStarScale);
 
         // fill leftover space up to 10 stars total (background stars)
         g->setColor(rgba(0xffffff, 0x1e));
         const float backgroundStarScale = 0.6f;
 
         g->setBlendMode(DrawBlendMode::ADDITIVE);
-        {
-            for(int i = (numFullStars + 1); i < 10; i++) {
-                g->pushTransform();
-                {
-                    g->scale(starScale * backgroundStarScale, starScale * backgroundStarScale);
-                    g->translate(pos.x + this->fTextOffset + starWidth / 2 + i * starWidth * 1.75f,
-                                 pos.y + starOffsetY);
-                    g->drawImage(skin->i_star);
-                }
-                g->popTransform();
-            }
-        }
+        for(int i = (numFullStars + 1); i < 10; i++) drawStar(i, starScale * backgroundStarScale);
         g->setBlendMode(DrawBlendMode::ALPHA);
     }
 }
 
 void SongDifficultyButton::tick() {
-    CarouselButton::tick();  // NOLINT(bugprone-parent-virtual-call)
+    SongButton::tick();
     if(!this->bVisible) {
         return;
     }
 
-    // don't try to load images while scrolling fast to avoid lag
-    if(!this->carousel.isScrollingFast())
-        this->fVisibleFor += engine->getFrameTime();
-    else
-        this->fVisibleFor = 0.f;
-
-    // dynamic settings (moved from constructor to here)
     const bool newOffsetPercentSelectionState = this->isIndented();
 
     if(this->lastOffsetState == OffsetState::UNINITIALIZED ||

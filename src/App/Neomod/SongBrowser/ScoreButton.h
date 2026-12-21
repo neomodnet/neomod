@@ -33,7 +33,6 @@ class ScoreButton final : public CBaseUIButton {
     static bool showsPP();
 
     enum class STYLE : uint8_t { SONG_BROWSER, TOP_RANKS };
-    ScoreButton() = delete;
     ScoreButton(UIContextMenu *contextMenu, float xPos, float yPos, float xSize, float ySize,
                 STYLE style = STYLE::SONG_BROWSER);
     ~ScoreButton() override;
@@ -47,14 +46,8 @@ class ScoreButton final : public CBaseUIButton {
 
     void setScore(const FinishedScore &score, const DatabaseBeatmap *map, int index = 1, std::string titleString = {},
                   float weight = 1.0f);
-    void setIndex(int index) { this->iScoreIndexNumber = index; }
 
     [[nodiscard]] inline const FinishedScore &getScore() const { return *this->storedScore; }
-    [[nodiscard]] u64 getScoreUnixTimestamp() const;
-    [[nodiscard]] u64 getScoreScore() const;
-
-    [[nodiscard]] inline std::string_view getDateTime() const { return this->sScoreDateTime; }
-    [[nodiscard]] inline int getIndex() const { return this->iScoreIndexNumber; }
 
     void onMouseInside() override;
     void onMouseOutside() override;
@@ -88,7 +81,6 @@ class ScoreButton final : public CBaseUIButton {
     std::string sFmtedScorePPWithCombo;
     std::string sScoreAccuracy;
     std::string sScoreAccuracyFC;
-    std::string sFmtedScoreAccuracyWithCombo;
     std::string sScoreMods;
     std::string sCustom;
 
@@ -99,7 +91,6 @@ class ScoreButton final : public CBaseUIButton {
     std::string sScoreWeight;
 
     std::vector<std::string> tooltipLines;
-    std::string sScoreDateTime;
 
     // score data
     std::unique_ptr<FinishedScore> storedScore;

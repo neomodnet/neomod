@@ -235,16 +235,8 @@ void BeatmapCarousel::updateInput(CBaseUIEventCtx &c) {
         if(!this->bRightClickScrollCheck) {
             this->bRightClickScrollCheck = true;
 
-            bool isMouseInsideAnySongButton = false;
-            for(auto *button : this->windowButtons) {
-                if(button->isMouseInside()) {
-                    isMouseInsideAnySongButton = true;
-                    break;
-                }
-            }
-
-            this->bRightClickScrolling =
-                this->isMouseInside() && !ui->getOptionsOverlay()->isMouseInside() && !isMouseInsideAnySongButton;
+            this->bRightClickScrolling = this->isMouseInside() && !ui->getOptionsOverlay()->isMouseInside() &&
+                                         Mc::ranges::none_of(this->windowButtons, &CarouselButton::isMouseInside);
         }
     } else {
         this->bRightClickScrollCheck = false;

@@ -154,8 +154,8 @@ struct BGImageHandlerImpl final {
         std::string bg_image_filename;
         MD5Hash md5;  // of the content it was made for (a changed file may name another background)
 
-        Async::CancellableHandle<BGPathResult> bg_path_handle;
-        Image *image;
+        Async::CancellableHandle<BGPathResult> bg_path_handle{};
+        Image *image{nullptr};
 
         [[nodiscard]] inline bool isStale(u32 num_frames_before_stale) const {
             return this->frame_last_accessed + (num_frames_before_stale + 1) < engine->getFrameCount();
@@ -164,10 +164,10 @@ struct BGImageHandlerImpl final {
         f64 loading_time;
         u64 frame_last_accessed;
 
-        bool load_scheduled;
-        bool overwrite_db_entry;
-        bool ready_but_image_not_found;  // we tried getting the background image, but couldn't find one
-        bool has_image_ref;              // true if this entry has claimed a reference in shared_images
+        bool load_scheduled{true};
+        bool overwrite_db_entry{false};
+        bool ready_but_image_not_found{false};  // we tried getting the background image, but couldn't find one
+        bool has_image_ref{false};              // true if this entry has claimed a reference in shared_images
     };
 
     // shared image pool to avoid loading the same image multiple times
@@ -181,8 +181,6 @@ struct BGImageHandlerImpl final {
     [[nodiscard]] bool isUnchanged(const ENTRY &entry) const;
 
     [[nodiscard]] u32 getMaxEvictions() const;
-
-    inline void handleLoadImageForEntry(ENTRY &entry) { return this->acquireImageRef(entry); }
 
     void acquireImageRef(ENTRY &entry);
     void releaseImageRef(ENTRY &entry);
@@ -220,15 +218,14 @@ struct BGImageHandlerImpl final {
 
 // public
 BGImageHandlerImpl::BGImageHandlerImpl() {
-    this->max_cache_size =
-        Mc::clamp<u32>(static_cast<u32>(std::round(cv::background_image_cache_size.getFloat())), 0, 128);
+    this->cacheSizeCB(cv::background_image_cache_size.getFloat());
     cv::background_image_cache_size.setCallback(SA::MakeDelegate<&BGImageHandlerImpl::cacheSizeCB>(this));
 
     this->eviction_delay_frames = Mc::clamp<u32>(cv::background_image_eviction_delay_frames.getVal<u32>(), 0, 1024);
     cv::background_image_eviction_delay_frames.setCallback(
         SA::MakeDelegate<&BGImageHandlerImpl::evictionDelayCB>(this));
 
-    this->image_loading_delay = Mc::clamp<f32>(cv::background_image_loading_delay.getFloat(), 0.f, 2.f);
+    this->loadingDelayCB(cv::background_image_loading_delay.getFloat());
     cv::background_image_loading_delay.setCallback(SA::MakeDelegate<&BGImageHandlerImpl::loadingDelayCB>(this));
 
     this->disabled = !cv::load_beatmap_background_images.getBool();
@@ -327,7 +324,7 @@ void BGImageHandlerImpl::update(bool allow_eviction) {
                     } else {
                         // if backgroundImageFileName is already loaded/valid, then we can directly load the image
                         logIf(doLogging, "loading image for entry (scheduled): {:s}", entry.bg_image_filename);
-                        this->handleLoadImageForEntry(entry);
+                        this->acquireImageRef(entry);
                     }
                 }
             } else {
@@ -337,7 +334,7 @@ void BGImageHandlerImpl::update(bool allow_eviction) {
                     entry.overwrite_db_entry = bg_result.mojibake_corrected;
                     if(bg_result.filename.length() > 1) {
                         entry.bg_image_filename = std::move(bg_result.filename);
-                        this->handleLoadImageForEntry(entry);
+                        this->acquireImageRef(entry);
                     } else {
                         entry.ready_but_image_not_found = true;
                     }
@@ -465,14 +462,8 @@ void BGImageHandlerImpl::addEntry(std::string key, std::string_view folder, std:
     ENTRY entry{.folder{folder},
                 .bg_image_filename{file},
                 .md5 = md5,
-                .bg_path_handle = {},
-                .image = nullptr,
                 .loading_time = engine->getTime() + (load_immediately ? 0. : this->image_loading_delay),
-                .frame_last_accessed = engine->getFrameCount(),
-                .load_scheduled = true,
-                .overwrite_db_entry = false,
-                .ready_but_image_not_found = false,
-                .has_image_ref = false};
+                .frame_last_accessed = engine->getFrameCount()};
     this->cache.try_emplace(std::move(key), std::move(entry));
 }
 

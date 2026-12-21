@@ -278,8 +278,6 @@ struct SongBrowserImpl final {
     void openSongContextMenu(vec2 pos);
     void onSongContextMenu(std::string_view text, int id = -1);
     void onAddToCollectionConfirmed(std::string_view text, int id = -1);
-    void onCreateNewCollectionConfirmed(std::string_view text, int id = -1);
-    void onDeleteBeatmapConfirmed(std::string_view text, int id = -1);
     void onSongContextMenuAction(std::string_view text, int id);
     void onOpenBeatmapFolderClicked();
     void onEditClicked();
@@ -382,28 +380,20 @@ struct SongBrowserImpl final {
     Hash::flat::map<MD5Hash, u32> hashToDiffButton;
     std::optional<PendingReselect> reselect;
 
-    GroupList titleCollectionButtons;
-    GroupList artistCollectionButtons;
-    GroupList creatorCollectionButtons;
-
-    GroupList dateaddedCollectionButtons;
-    GroupList difficultyCollectionButtons;
-    GroupList bpmCollectionButtons;
-    GroupList lengthCollectionButtons;
-
-    GroupList collectionButtons;
+    // the groups of each grouping (indexed by GroupType)
+    std::array<GroupList, GroupType::NO_GROUPING> groupings;
 
     std::string sLastOsuFolder;
 
     // keys
-    bool bF2Pressed;
-    bool bF3Pressed;
-    bool bRandomBeatmapScheduled;
+    bool bF2Pressed{false};
+    bool bF3Pressed{false};
+    bool bRandomBeatmapScheduled{false};
 
     // behaviour
     const DatabaseBeatmap *lastSelectedBeatmap{nullptr};
     AnimFloat fPulseAnimation;
-    float fBackgroundFadeInTime;
+    float fBackgroundFadeInTime{0.0f};
     std::vector<const DatabaseBeatmap *> previousRandomBeatmaps;
 
     // map auto-download, set by SongBrowser::selectOrDownload()
@@ -582,6 +572,19 @@ class IconLabel final : public CBaseUILabel {
     std::string sIconString;
     float fTextScale;
 };
+
+void grey_out(CBaseUIButton *button) {
+    button->setEnabled(false);
+    button->setTextColor(rgb(0x888888));
+    button->setTextDarkColor(Colors::BLACK);
+}
+
+void end_context_menu(UIContextMenu *cmenu, UIContextMenu::ButtonClickCallback callback, bool clampOverflow = false) {
+    cmenu->end(false, clampOverflow);
+    cmenu->setClickCallback(std::move(callback));
+    cmenu->clampToRightScreenEdge();
+    cmenu->clampToBottomScreenEdge();
+}
 
 }  // namespace
 
@@ -850,97 +853,67 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
     cv::songbrowser_grades_current_server.setCallback(SA::MakeDelegate<&SongBrowserImpl::refreshGrades>(this));
     cv::name.setCallback(SA::MakeDelegate<&SongBrowserImpl::refreshGrades>(this));
 
-    // vars
-    this->bF2Pressed = false;
-    this->bF3Pressed = false;
-
-    this->bRandomBeatmapScheduled = false;
+    const auto addRoundedButton = [](CBaseUIContainer *container, std::string_view text) {
+        auto *button = new UIButtonRounded(0, 0, 0, 0, "", std::string{text}, 5);
+        button->setDrawShadow(true)->setDrawBackground(false);
+        container->addBaseUIElement(button);
+        return button;
+    };
 
     // build topbar left
     this->topbarLeft = new CBaseUIContainer(0, 0, 0, 0, "");
     this->songInfo = new InfoLabel(0, 0, 0, 0, "");
     this->topbarLeft->addBaseUIElement(this->songInfo);
 
-    this->filterScoresDropdown = new UIButtonRounded(0, 0, 0, 0, "", _("Local"), 5);
+    this->filterScoresDropdown = addRoundedButton(this->topbarLeft, _("Local"));
     this->filterScoresDropdown->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onFilterScoresClicked>(this));
-    this->filterScoresDropdown->setDrawShadow(true)->setDrawBackground(false);
-    this->topbarLeft->addBaseUIElement(this->filterScoresDropdown);
 
-    this->sortScoresDropdown = new UIButtonRounded(0, 0, 0, 0, "", _("By score"), 5);
-    this->sortScoresDropdown->setDrawShadow(true)->setDrawBackground(false);
+    this->sortScoresDropdown = addRoundedButton(this->topbarLeft, _("By score"));
     this->sortScoresDropdown->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onSortScoresClicked>(this));
-    this->topbarLeft->addBaseUIElement(this->sortScoresDropdown);
 
     // TRANSLATORS: button that opens the selected beatmap on the website
-    this->webButton = new UIButtonRounded(0, 0, 0, 0, "", _("Web"), 5);
-    this->webButton->setDrawShadow(true)->setDrawBackground(false);
+    this->webButton = addRoundedButton(this->topbarLeft, _("Web"));
     this->webButton->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onWebClicked>(this));
-    this->topbarLeft->addBaseUIElement(this->webButton);
 
     // build topbar right
     this->topbarRight = new CBaseUIContainer(0, 0, 0, 0, "SongBrowser::topbarRight");
     {
-        this->groupLabel = (new CBaseUILabel(0, 0, 0, 0, "SongBrowser::groupLabel", ""))
-                               ->setFont(osu->getSongBrowserFont())
-                               ->setScale(0.75f)
-                               ->setTextColor(rgba(200, 200, 255, 255))
-                               ->setDrawTextShadow(true)
-                               ->setDrawBackground(false)
-                               ->setDrawFrame(false)
-                               ->setText(_("Group:"))  // setting text later so string metrics get applied...
-                               ->setSizeToContent(-1, 0);
-        this->groupLabel->setDrawsOnTop(true);
-        this->topbarRight->addBaseUIElement(this->groupLabel);
+        const auto addLabel = [this](const char *name, std::string text, Color color) {
+            CBaseUILabel *label = (new CBaseUILabel(0, 0, 0, 0, name, ""))
+                                      ->setFont(osu->getSongBrowserFont())
+                                      ->setScale(0.75f)
+                                      ->setTextColor(color)
+                                      ->setDrawTextShadow(true)
+                                      ->setDrawBackground(false)
+                                      ->setDrawFrame(false)
+                                      ->setText(std::move(text))  // setting text later so string metrics get applied...
+                                      ->setSizeToContent(-1, 0);
+            label->setDrawsOnTop(true);
+            this->topbarRight->addBaseUIElement(label);
+            return label;
+        };
+        this->groupLabel = addLabel("SongBrowser::groupLabel", _("Group:"), rgba(200, 200, 255, 255));
 
-        this->groupButton = new UIButtonRounded(0, 0, 0, 0, "", _("No Grouping"), 5);
-        this->groupButton->setDrawShadow(true)->setDrawBackground(false);
+        this->groupButton = addRoundedButton(this->topbarRight, _("No Grouping"));
         this->groupButton->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onGroupClicked>(this));
         this->groupButton->setDrawsOnTop(true);
-        this->topbarRight->addBaseUIElement(this->groupButton);
 
-        this->sortLabel = (new CBaseUILabel(0, 0, 0, 0, "SongBrowser::sortLabel", ""))
-                              ->setFont(osu->getSongBrowserFont())
-                              ->setScale(0.75f)
-                              ->setTextColor(rgba(225, 255, 225, 255))
-                              ->setDrawTextShadow(true)
-                              ->setDrawBackground(false)
-                              ->setDrawFrame(false)
-                              ->setText(_("Sort:"))
-                              ->setSizeToContent(-1, 0);
-        this->sortLabel->setDrawsOnTop(true);
-        this->topbarRight->addBaseUIElement(this->sortLabel);
+        this->sortLabel = addLabel("SongBrowser::sortLabel", _("Sort:"), rgba(225, 255, 225, 255));
 
-        this->sortButton = new UIButtonRounded(0, 0, 0, 0, "", _("By Date Added"), 5);
-        this->sortButton->setDrawShadow(true)->setDrawBackground(false);
+        this->sortButton = addRoundedButton(this->topbarRight, _("By Date Added"));
         this->sortButton->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onSortClicked>(this));
         this->sortButton->setDrawsOnTop(true);
-        this->topbarRight->addBaseUIElement(this->sortButton);
 
         // "hardcoded" grouping tabs
-        this->groupByCollectionBtn = new UIButtonRounded(0, 0, 0, 0, "", _("Collections"), 5);
-        this->groupByCollectionBtn->setDrawShadow(true)->setDrawBackground(false);
-        this->groupByCollectionBtn->setHandleRightMouse(true);
-        this->groupByCollectionBtn->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onQuickGroupClicked>(this));
-        this->groupByCollectionBtn->setDrawsOnTop(true);
-        this->topbarRight->addBaseUIElement(this->groupByCollectionBtn);
-        this->groupByArtistBtn = new UIButtonRounded(0, 0, 0, 0, "", _("By Artist"), 5);
-        this->groupByArtistBtn->setDrawShadow(true)->setDrawBackground(false);
-        this->groupByArtistBtn->setHandleRightMouse(true);
-        this->groupByArtistBtn->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onQuickGroupClicked>(this));
-        this->groupByArtistBtn->setDrawsOnTop(true);
-        this->topbarRight->addBaseUIElement(this->groupByArtistBtn);
-        this->groupByDifficultyBtn = new UIButtonRounded(0, 0, 0, 0, "", _("By Difficulty"), 5);
-        this->groupByDifficultyBtn->setDrawShadow(true)->setDrawBackground(false);
-        this->groupByDifficultyBtn->setHandleRightMouse(true);
-        this->groupByDifficultyBtn->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onQuickGroupClicked>(this));
-        this->groupByDifficultyBtn->setDrawsOnTop(true);
-        this->topbarRight->addBaseUIElement(this->groupByDifficultyBtn);
-        this->groupByNothingBtn = new UIButtonRounded(0, 0, 0, 0, "", _("No Grouping"), 5);
-        this->groupByNothingBtn->setDrawShadow(true)->setDrawBackground(false);
-        this->groupByNothingBtn->setHandleRightMouse(true);
-        this->groupByNothingBtn->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onQuickGroupClicked>(this));
-        this->groupByNothingBtn->setDrawsOnTop(true);
-        this->topbarRight->addBaseUIElement(this->groupByNothingBtn);
+        for(auto [button, text] : {std::pair{&this->groupByCollectionBtn, _("Collections")},
+                                   {&this->groupByArtistBtn, _("By Artist")},
+                                   {&this->groupByDifficultyBtn, _("By Difficulty")},
+                                   {&this->groupByNothingBtn, _("No Grouping")}}) {
+            *button = addRoundedButton(this->topbarRight, text);
+            (*button)->setHandleRightMouse(true);
+            (*button)->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onQuickGroupClicked>(this));
+            (*button)->setDrawsOnTop(true);
+        }
     }
 
     this->bottombar = new BottomBar(parent, {SA::MakeDelegate<&SongBrowserImpl::onSelectionMode>(this),
@@ -973,9 +946,6 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
     this->personalBestLabel->setDrawBackground(false);
     this->personalBestLabel->setDrawFrame(false);
     this->personalBestLabel->setTextJustification(TEXT_JUSTIFICATION::CENTERED);
-
-    // behaviour
-    this->fBackgroundFadeInTime = 0.0f;
 
     // search
     this->search = new UISearchOverlay(0, 0, 0, 0, "songbrowser_search");
@@ -1192,24 +1162,17 @@ void SongBrowserImpl::draw() {
 
         McFont *subTitleFont = osu->getSubTitleFont();
         const vec2 center = osu->getVirtScreenSize() / 2.f;
-
-        g->setColor(Env::cfg(OS::WASM) ? Colors::WHITE : Colors::RED);
-        g->pushTransform();
-        {
-            g->translate((f32)(i32)(center.x - subTitleFont->getStringWidth(errorMessage1) / 2),
-                         (f32)(i32)(center.y + subTitleFont->getHeight()));
-            g->drawString(subTitleFont, errorMessage1);
-        }
-        g->popTransform();
-
-        g->setColor(Env::cfg(OS::WASM) ? Colors::WHITE : Colors::GREEN);
-        g->pushTransform();
-        {
-            g->translate((f32)(i32)(center.x - subTitleFont->getStringWidth(errorMessage2) / 2),
-                         (f32)(i32)(center.y + subTitleFont->getHeight() * 2 + 15));
-            g->drawString(subTitleFont, errorMessage2);
-        }
-        g->popTransform();
+        const auto drawMessage = [&](const std::string &message, Color color, f32 y) {
+            g->setColor(Env::cfg(OS::WASM) ? Colors::WHITE : color);
+            g->pushTransform();
+            {
+                g->translate((f32)(i32)(center.x - subTitleFont->getStringWidth(message) / 2), (f32)(i32)y);
+                g->drawString(subTitleFont, message);
+            }
+            g->popTransform();
+        };
+        drawMessage(errorMessage1, Colors::RED, center.y + subTitleFont->getHeight());
+        drawMessage(errorMessage2, Colors::GREEN, center.y + subTitleFont->getHeight() * 2 + 15);
     }
 
     // context menu
@@ -1564,23 +1527,19 @@ void SongBrowserImpl::tick() {
     // auto-download (delegates to MapFetcher; install failure toasts come from the installer)
     if(this->map_autodl || !this->md5_autodl.empty()) {
         this->autodl_fetcher.target_map(this->map_autodl, this->md5_autodl, this->set_autodl);
-        const auto &fs = this->autodl_fetcher.tick();
+        const MapFetcher::State fs = this->autodl_fetcher.tick();
         if(fs.status == MapFetcher::Status::Found) {
             this->onDifficultySelected(this->autodl_fetcher.result(), false);
             this->selectSelectedBeatmapSongButton();
-            this->map_autodl = 0;
-            this->set_autodl = 0;
-            this->md5_autodl = {};
-            this->autodl_fetcher.clear();
-        } else if(fs.status == MapFetcher::Status::NotFound) {
+        } else if(fs.status == MapFetcher::Status::NotFound && fs.why != MapFetcher::Why::Install) {
             // only resolution failures / version mismatches need a message here (the linked map
             // doesn't exist in the set the server has); install failures already toasted
-            if(fs.why != MapFetcher::Why::Install) {
-                ui->getNotificationOverlay()->addToast(
-                    this->map_autodl ? tformat("Failed to find Beatmap #{:d} :(", this->map_autodl)
-                                     : std::string{_("The map isn't installed and wasn't found online.")},
-                    ToastClr::ERROR);
-            }
+            ui->getNotificationOverlay()->addToast(
+                this->map_autodl ? tformat("Failed to find Beatmap #{:d} :(", this->map_autodl)
+                                 : std::string{_("The map isn't installed and wasn't found online.")},
+                ToastClr::ERROR);
+        }
+        if(fs.status == MapFetcher::Status::Found || fs.status == MapFetcher::Status::NotFound) {
             this->map_autodl = 0;
             this->set_autodl = 0;
             this->md5_autodl = {};
@@ -1588,12 +1547,9 @@ void SongBrowserImpl::tick() {
         }
     } else if(this->set_autodl) {
         this->autodl_fetcher.target_set(this->set_autodl);
-        const auto &fs = this->autodl_fetcher.tick();
-        if(fs.status == MapFetcher::Status::Found) {
-            this->selectBeatmapset(this->autodl_fetcher.result());
-            this->set_autodl = 0;
-            this->autodl_fetcher.clear();
-        } else if(fs.status == MapFetcher::Status::NotFound) {
+        const MapFetcher::State fs = this->autodl_fetcher.tick();
+        if(fs.status == MapFetcher::Status::Found) this->selectBeatmapset(this->autodl_fetcher.result());
+        if(fs.status == MapFetcher::Status::Found || fs.status == MapFetcher::Status::NotFound) {
             this->set_autodl = 0;
             this->autodl_fetcher.clear();
         }
@@ -1999,16 +1955,13 @@ namespace {
 class BeatmapLoadingOverlay final : public LoadingScreen {
     NOCOPY_NOMOVE(BeatmapLoadingOverlay)
    public:
-    BeatmapLoadingOverlay() = delete;
-    BeatmapLoadingOverlay(SongBrowserImpl *songbrowser, BGImageHandler *bghandler, UIScreen *parent)
-        : LoadingScreen(parent), sbr(songbrowser), bgih(bghandler) {}
-    ~BeatmapLoadingOverlay() override = default;
+    BeatmapLoadingOverlay(SongBrowserImpl *songbrowser, UIScreen *parent) : LoadingScreen(parent), sbr(songbrowser) {}
 
     [[nodiscard]] bool isFinished() const override { return this->progress >= 1.f || db->isFinished(); }
 
    protected:
     void drawBackground() override {
-        if(!this->bgih->drawLastImage(0.5f)) {
+        if(!osu->getBackgroundImageHandler()->drawLastImage(0.5f)) {
             LoadingScreen::drawBackground();
         }
     }
@@ -2054,7 +2007,6 @@ class BeatmapLoadingOverlay final : public LoadingScreen {
 
    private:
     SongBrowserImpl *sbr;
-    BGImageHandler *bgih;
 };
 }  // namespace
 
@@ -2104,15 +2056,7 @@ void SongBrowserImpl::refreshBeatmaps(UIScreen *next_screen, bool full_rescan) {
     this->diffOrder.clear();
     this->diffRank.clear();
 
-    this->collectionButtons.clear();
-
-    this->artistCollectionButtons.clear();
-    this->bpmCollectionButtons.clear();
-    this->difficultyCollectionButtons.clear();
-    this->creatorCollectionButtons.clear();
-    this->dateaddedCollectionButtons.clear();
-    this->lengthCollectionButtons.clear();
-    this->titleCollectionButtons.clear();
+    for(GroupList &groups : this->groupings) groups.clear();
 
     this->visibleGroups.clear();
     this->shownDiffs.clear();
@@ -2137,14 +2081,7 @@ void SongBrowserImpl::refreshBeatmaps(UIScreen *next_screen, bool full_rescan) {
     this->bSearchScheduled = false;
     this->fSearchShowTime = 0.0;
 
-    // force no grouping (TODO: is this even necessary? why is it here?)
-    // if(this->curGroup != GroupType::NO_GROUPING) {
-    //     this->onGroupChange("", GroupType::NO_GROUPING);
-    // } else {
-    //     this->groupByNothingBtn->setTextBrightColor(highlightColor);
-    // }
-
-    auto loading_screen = std::make_unique<BeatmapLoadingOverlay>(this, osu->getBackgroundImageHandler(), next_screen);
+    auto loading_screen = std::make_unique<BeatmapLoadingOverlay>(this, next_screen);
     this->loadingOverlay = loading_screen.get();
 
     // start loading (watching maps/ again once that's done)
@@ -2301,27 +2238,7 @@ void SongBrowserImpl::replaceBeatmapSet(const BeatmapSet *old_set, BeatmapSet *n
 }
 
 SongBrowserImpl::GroupList *SongBrowserImpl::getCollectionButtonsForGroup(GroupType group) {
-    switch(group) {
-        case GroupType::ARTIST:
-            return &this->artistCollectionButtons;
-        case GroupType::CREATOR:
-            return &this->creatorCollectionButtons;
-        case GroupType::DIFFICULTY:
-            return &this->difficultyCollectionButtons;
-        case GroupType::LENGTH:
-            return &this->lengthCollectionButtons;
-        case GroupType::TITLE:
-            return &this->titleCollectionButtons;
-        case GroupType::BPM:
-            return &this->bpmCollectionButtons;
-        case GroupType::DATEADDED:
-            return &this->dateaddedCollectionButtons;
-        case GroupType::COLLECTIONS:
-            return &this->collectionButtons;
-        default:
-            return nullptr;
-    }
-    return nullptr;
+    return group >= 0 && group < GroupType::NO_GROUPING ? &this->groupings[group] : nullptr;
 }
 
 bool SongBrowserImpl::scrollToBestButton(bool animated) {
@@ -2439,12 +2356,7 @@ std::vector<f32> SongBrowserImpl::layoutRows(const std::vector<CarouselNode> &ro
         // give collections a bit more spacing at start & end
         if((buttonSelected && isCollectionButton)) y += buttonHeight * 0.2f;
         if(inOpenCollection && isCollectionButton && !buttonSelected) y += buttonHeight * 0.2f;
-        if(isCollectionButton) {
-            if(buttonSelected)
-                inOpenCollection = true;
-            else
-                inOpenCollection = false;
-        }
+        if(isCollectionButton) inOpenCollection = buttonSelected;
 
         rowY.push_back(y);
 
@@ -2661,20 +2573,15 @@ void SongBrowserImpl::updateScoreBrowserLayout() {
         scoreButton->setSize(this->scoreBrowser->getSize().x, (f32)scoreHeight);
         scoreButton->setRelPos(0, (f32)i * scoreButton->getSize().y);
     }
-    this->scoreBrowserScoresStillLoadingElement->setSize(this->scoreBrowser->getSize().x * 0.9f,
-                                                         (f32)scoreHeight * 0.75f);
-    this->scoreBrowserScoresStillLoadingElement->setRelPos(
+    const vec2 placeholderSize{this->scoreBrowser->getSize().x * 0.9f, (f32)scoreHeight * 0.75f};
+    this->scoreBrowserScoresStillLoadingElement->setSize(placeholderSize);
+    const vec2 placeholderPos{
         this->scoreBrowser->getSize().x / 2 - this->scoreBrowserScoresStillLoadingElement->getSize().x / 2,
-        (browserHeight / 2) * 0.65f - this->scoreBrowserScoresStillLoadingElement->getSize().y / 2);
-    this->scoreBrowserNoRecordsSetElement->setSize(this->scoreBrowser->getSize().x * 0.9f, (f32)scoreHeight * 0.75f);
-    if(elements[0] == this->scoreBrowserNoRecordsSetElement) {
-        this->scoreBrowserNoRecordsSetElement->setRelPos(
-            this->scoreBrowser->getSize().x / 2 - this->scoreBrowserScoresStillLoadingElement->getSize().x / 2,
-            (browserHeight / 2) * 0.65f - this->scoreBrowserScoresStillLoadingElement->getSize().y / 2);
-    } else {
-        this->scoreBrowserNoRecordsSetElement->setRelPos(
-            this->scoreBrowser->getSize().x / 2 - this->scoreBrowserScoresStillLoadingElement->getSize().x / 2, 45);
-    }
+        (browserHeight / 2) * 0.65f - this->scoreBrowserScoresStillLoadingElement->getSize().y / 2};
+    this->scoreBrowserScoresStillLoadingElement->setRelPos(placeholderPos);
+    this->scoreBrowserNoRecordsSetElement->setSize(placeholderSize);
+    this->scoreBrowserNoRecordsSetElement->setRelPos(
+        placeholderPos.x, elements[0] == this->scoreBrowserNoRecordsSetElement ? placeholderPos.y : 45.f);
     this->personalBestContainer->update_pos();
     this->scoreBrowser->container.update_pos();
     this->scoreBrowser->setScrollSizeToContent();
@@ -2875,82 +2782,45 @@ void SongBrowserImpl::checkHandleKillBackgroundSearchMatcher() {
 }
 
 void SongBrowserImpl::initializeGroupingButtons() {
-    const auto mkcbtn = [this](std::string name) -> u32 {
-        this->data.groups.emplace_back().name = std::move(name);
-        return (u32)this->data.groups.size() - 1;
+    const auto add = [this](GroupType grouping, std::string_view name) {
+        this->data.groups.emplace_back().name = name;
+        this->groupings[grouping].push_back((u32)this->data.groups.size() - 1);
     };
-    // artist, title, creator
-    for(auto *coll : {&this->artistCollectionButtons, &this->titleCollectionButtons, &this->creatorCollectionButtons}) {
-        if(coll->size() == 28) continue;
-        coll->resize(28);
-
-        // 0-9
-        {
-            coll->at(0) = mkcbtn(_("0-9"));
-        }
-
-        // A-Z
-        for(size_t i = 0; i < 26; i++) {
-            coll->at(i + 1) = mkcbtn(fmt::format("{:c}", 'A' + i));
-        }
-
-        // Other
-        {
-            coll->at(27) = mkcbtn(_("Other"));
-        }
+    for(const GroupType grouping : {GroupType::ARTIST, GroupType::TITLE, GroupType::CREATOR}) {
+        add(grouping, _("0-9"));
+        for(char c = 'A'; c <= 'Z'; c++) add(grouping, fmt::format("{:c}", c));
+        add(grouping, _("Other"));
     }
 
-    // difficulty
-    if(auto &diffbtns = this->difficultyCollectionButtons; diffbtns.size() != 12) {
-        diffbtns.resize(12);
-        for(size_t i = 0; i < 12; i++) {
-            std::string difficultyCollectionName;
-            if(i < 1)
-                difficultyCollectionName = _("Below 1 star");
-            else if(i > 10)
-                difficultyCollectionName = _("Above 10 stars");
-            else if(i == 1)
-                difficultyCollectionName = _("1 star");
-            else
-                // TRANSLATORS: song browser group of beatmaps by star rating, {:d} is between 2 and 10
-                difficultyCollectionName = tformat("{:d} stars", i);
-
-            diffbtns[i] = mkcbtn(std::move(difficultyCollectionName));
-        }
+    for(size_t i = 0; i < 12; i++) {
+        if(i < 1)
+            add(GroupType::DIFFICULTY, _("Below 1 star"));
+        else if(i > 10)
+            add(GroupType::DIFFICULTY, _("Above 10 stars"));
+        else if(i == 1)
+            add(GroupType::DIFFICULTY, _("1 star"));
+        else
+            // TRANSLATORS: song browser group of beatmaps by star rating, {:d} is between 2 and 10
+            add(GroupType::DIFFICULTY, tformat("{:d} stars", i));
     }
 
-    // bpm
-    if(auto &bpmbtns = this->bpmCollectionButtons; bpmbtns.size() != 6) {
-        bpmbtns.resize(6);
-        bpmbtns[0] = mkcbtn(_("Under 60 BPM"));
-        bpmbtns[1] = mkcbtn(_("Under 120 BPM"));
-        bpmbtns[2] = mkcbtn(_("Under 180 BPM"));
-        bpmbtns[3] = mkcbtn(_("Under 240 BPM"));
-        bpmbtns[4] = mkcbtn(_("Under 300 BPM"));
-        bpmbtns[5] = mkcbtn(_("Over 300 BPM"));
+    for(const std::string_view name : {_("Under 60 BPM"), _("Under 120 BPM"), _("Under 180 BPM"), _("Under 240 BPM"),
+                                       _("Under 300 BPM"), _("Over 300 BPM")}) {
+        add(GroupType::BPM, name);
     }
 
-    // date added (see date_group_starts())
-    if(auto &datebtns = this->dateaddedCollectionButtons; datebtns.size() != 5) {
-        datebtns.resize(5);
-        // TRANSLATORS: song browser groups of beatmaps by when they were added, each without the ones before it
-        datebtns[0] = mkcbtn(_("Today"));
-        datebtns[1] = mkcbtn(_("Past week"));
-        datebtns[2] = mkcbtn(_("Past month"));
-        datebtns[3] = mkcbtn(_("Past 6 months"));
-        datebtns[4] = mkcbtn(_("Over 6 months ago"));
-    }
+    // see date_group_starts()
+    // TRANSLATORS: song browser groups of beatmaps by when they were added, each without the ones before it
+    add(GroupType::DATEADDED, _("Today"));
+    add(GroupType::DATEADDED, _("Past week"));
+    add(GroupType::DATEADDED, _("Past month"));
+    add(GroupType::DATEADDED, _("Past 6 months"));
+    add(GroupType::DATEADDED, _("Over 6 months ago"));
 
-    // length
-    if(auto &lenbtns = this->lengthCollectionButtons; lenbtns.size() != 7) {
-        lenbtns.resize(7);
-        lenbtns[0] = mkcbtn(_("1 minute or less"));
-        lenbtns[1] = mkcbtn(_("2 minutes or less"));
-        lenbtns[2] = mkcbtn(_("3 minutes or less"));
-        lenbtns[3] = mkcbtn(_("4 minutes or less"));
-        lenbtns[4] = mkcbtn(_("5 minutes or less"));
-        lenbtns[5] = mkcbtn(_("10 minutes or less"));
-        lenbtns[6] = mkcbtn(_("Over 10 minutes"));
+    for(const std::string_view name :
+        {_("1 minute or less"), _("2 minutes or less"), _("3 minutes or less"), _("4 minutes or less"),
+         _("5 minutes or less"), _("10 minutes or less"), _("Over 10 minutes")}) {
+        add(GroupType::LENGTH, name);
     }
 }
 
@@ -3311,25 +3181,13 @@ void SongBrowserImpl::onGroupChange(std::string_view /*text*/, int id) {
     this->groupButton->setText(std::string{GROUP_NAMES[group_id]});
 
     // set highlighted colour
-    this->groupByCollectionBtn->setTextBrightColor(defaultColor);
-    this->groupByArtistBtn->setTextBrightColor(defaultColor);
-    this->groupByDifficultyBtn->setTextBrightColor(defaultColor);
-    this->groupByNothingBtn->setTextBrightColor(defaultColor);
-
-    switch(group_id) {
-        case GroupType::ARTIST:
-            this->groupByArtistBtn->setTextBrightColor(highlightColor);
-            break;
-        case GroupType::DIFFICULTY:
-            this->groupByDifficultyBtn->setTextBrightColor(highlightColor);
-            break;
-        case GroupType::COLLECTIONS:
-            this->groupByCollectionBtn->setTextBrightColor(highlightColor);
-            break;
-        case GroupType::NO_GROUPING:
-        default:
-            this->groupByNothingBtn->setTextBrightColor(highlightColor);
-            break;
+    const CBaseUIButton *highlighted = group_id == GroupType::ARTIST        ? this->groupByArtistBtn
+                                       : group_id == GroupType::DIFFICULTY  ? this->groupByDifficultyBtn
+                                       : group_id == GroupType::COLLECTIONS ? this->groupByCollectionBtn
+                                                                            : this->groupByNothingBtn;
+    for(auto *button :
+        {this->groupByCollectionBtn, this->groupByArtistBtn, this->groupByDifficultyBtn, this->groupByNothingBtn}) {
+        button->setTextBrightColor(button == highlighted ? highlightColor : defaultColor);
     }
 
     rebuildAfterGroupOrSortChange(group_id);
@@ -3341,20 +3199,12 @@ void SongBrowserImpl::onSortClicked(CBaseUIButton *button) {
     this->contextMenu->begin((i32)button->getSize().x);
 
     // Order the map sorting methods by name but keep the same sort_id
-    std::array<std::string_view, SortType::MAX> sorting_names;
-    for(int i = -1; const auto &sortmeth : MAP_SORTING_METHODS) {
-        ++i;
-        sorting_names[i] = sortmeth.name;
-    }
-    Mc::ranges::sort(sorting_names, SString::strcase_comp);
-    for(const auto &name : sorting_names) {
-        for(int stype = -1; const auto &sortmeth : MAP_SORTING_METHODS) {
-            ++stype;
-            if(name == sortmeth.name) {
-                CBaseUIButton *button = this->contextMenu->addButton(std::string{name}, stype);
-                if(stype == this->curSortMethod) button->setTextBrightColor(Colors::GREEN);
-            }
-        }
+    std::array<int, SortType::MAX> sort_ids;
+    for(int i = 0; i < SortType::MAX; i++) sort_ids[i] = i;
+    Mc::ranges::sort(sort_ids, SString::strcase_comp, [this](int i) { return MAP_SORTING_METHODS[i].name; });
+    for(const int stype : sort_ids) {
+        CBaseUIButton *button = this->contextMenu->addButton(std::string{MAP_SORTING_METHODS[stype].name}, stype);
+        if(stype == this->curSortMethod) button->setTextBrightColor(Colors::GREEN);
     }
 
     this->contextMenu->end(false, false);
@@ -3365,18 +3215,11 @@ void SongBrowserImpl::onSortChange(std::string_view /*text*/, int id) {
     auto sort_id = this->curSortMethod;
     if(id >= 0 && id < SortType::MAX) sort_id = (SortType)id;
 
-    MAP_SORTING_METHOD newMethod = MAP_SORTING_METHODS[sort_id];
-    const bool sortChanged = sort_id != this->curSortMethod;
-
-    this->sortButton->setText(std::string{newMethod.name});
+    this->sortButton->setText(std::string{MAP_SORTING_METHODS[sort_id].name});
     cv::songbrowser_sortingtype.setValue(sort_id);
 
     // reuse the group update logic instead of duplicating it
-    if(!sortChanged) {
-        this->rebuildAfterGroupOrSortChange(this->curGroup);
-    } else {
-        this->rebuildAfterGroupOrSortChange(this->curGroup, sort_id);
-    }
+    this->rebuildAfterGroupOrSortChange(this->curGroup, sort_id);
 }
 
 void SongBrowserImpl::rebuildAfterGroupOrSortChange(GroupType group, const std::optional<SortType> &sortMethod) {
@@ -3540,10 +3383,7 @@ void SongBrowserImpl::openSongContextMenu(vec2 pos) {
         cmenu->addButtonJustified("[+Set] Add to Collection", TEXT_JUSTIFICATION::LEFT, 2);
 
         if(this->curGroup == GroupType::COLLECTIONS) {
-            CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
-            spacer->setEnabled(false);
-            spacer->setTextColor(rgb(0x888888));
-            spacer->setTextDarkColor(Colors::BLACK);
+            grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
             if(map && this->contextMenuNode.isDiff()) {
                 cmenu->addButtonJustified("[-] Remove from Collection", TEXT_JUSTIFICATION::LEFT, 3);
@@ -3552,27 +3392,16 @@ void SongBrowserImpl::openSongContextMenu(vec2 pos) {
             cmenu->addButtonJustified("[-Set] Remove from Collection", TEXT_JUSTIFICATION::LEFT, 4);
         }
 
-        CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
-        spacer->setEnabled(false);
-        spacer->setTextColor(rgb(0x888888));
-        spacer->setTextDarkColor(Colors::BLACK);
+        grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
         if(map) {
             cmenu->addButtonJustified("[=] Export Beatmapset", TEXT_JUSTIFICATION::LEFT, 5);
 
-            spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
-            spacer->setEnabled(false);
-            spacer->setTextColor(rgb(0x888888));
-            spacer->setTextDarkColor(Colors::BLACK);
+            grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
             // the osu!stable songs folder is osu!stable's to manage: its sets get the items, greyed out
             const BeatmapSet *set = map->getParentSet() ? map->getParentSet() : map;
             const bool deletable = set->type == DatabaseBeatmap::BeatmapType::NEOMOD_BEATMAPSET;
-            auto grey_out = [](CBaseUIButton *button) {
-                button->setEnabled(false);
-                button->setTextColor(rgb(0x888888));
-                button->setTextDarkColor(Colors::BLACK);
-            };
 
             // (a childless button stands for a single difficulty, a parent button for its set)
             if(this->contextMenuNode.isDiff()) {
@@ -3583,10 +3412,7 @@ void SongBrowserImpl::openSongContextMenu(vec2 pos) {
             if(!deletable) grey_out(button);
         }
     }
-    cmenu->end(false, false);
-    cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onSongContextMenu>(this));
-    cmenu->clampToRightScreenEdge();
-    cmenu->clampToBottomScreenEdge();
+    end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onSongContextMenu>(this));
 }
 
 void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
@@ -3606,10 +3432,7 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
 
             for(const auto &collection : sorted_collections) {
                 if(!collection.get_maps().empty()) {
-                    CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
-                    spacer->setEnabled(false);
-                    spacer->setTextColor(rgb(0x888888));
-                    spacer->setTextDarkColor(Colors::BLACK);
+                    grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
                     break;
                 }
@@ -3644,10 +3467,7 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
                 }
             }
         }
-        cmenu->end(false, true);
-        cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onAddToCollectionConfirmed>(this));
-        cmenu->clampToRightScreenEdge();
-        cmenu->clampToBottomScreenEdge();
+        end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onAddToCollectionConfirmed>(this), true);
     } else if(id == 3 || id == 4 || id == 5) {
         // 3 = remove map from collection
         // 4 = remove set from collection
@@ -3663,18 +3483,12 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
                                      TEXT_JUSTIFICATION::LEFT)
                 ->setEnabled(false);
 
-            CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
-            spacer->setEnabled(false);
-            spacer->setTextColor(rgb(0x888888));
-            spacer->setTextDarkColor(Colors::BLACK);
+            grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
             cmenu->addButtonJustified(std::string{_("Yes")}, TEXT_JUSTIFICATION::LEFT, id);
             cmenu->addButtonJustified(std::string{_("No")}, TEXT_JUSTIFICATION::LEFT);
         }
-        cmenu->end(false, false);
-        cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onDeleteBeatmapConfirmed>(this));
-        cmenu->clampToRightScreenEdge();
-        cmenu->clampToBottomScreenEdge();
+        end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onSongContextMenuAction>(this));
     }
 }
 
@@ -3687,41 +3501,19 @@ void SongBrowserImpl::onAddToCollectionConfirmed(std::string_view text, int id) 
             CBaseUIButton *label = cmenu->addButtonJustified("Enter Collection Name:", TEXT_JUSTIFICATION::CENTERED);
             label->setEnabled(false);
 
-            CBaseUIButton *spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
-            spacer->setEnabled(false);
-            spacer->setTextColor(rgb(0x888888));
-            spacer->setTextDarkColor(Colors::BLACK);
+            grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
             cmenu->addTextbox("", id);
 
-            spacer = cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED);
-            spacer->setEnabled(false);
-            spacer->setTextColor(rgb(0x888888));
-            spacer->setTextDarkColor(Colors::BLACK);
+            grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
             label = cmenu->addButtonJustified("(Press ENTER to confirm.)", TEXT_JUSTIFICATION::CENTERED, id);
             label->setTextColor(rgb(0x555555));
             label->setTextDarkColor(Colors::BLACK);
         }
-        cmenu->end(false, false);
-        cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onCreateNewCollectionConfirmed>(this));
-        cmenu->clampToRightScreenEdge();
-        cmenu->clampToBottomScreenEdge();
+        end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onSongContextMenuAction>(this));
     } else {
         // just forward it
-        this->onSongContextMenuAction(text, id);
-    }
-}
-
-void SongBrowserImpl::onCreateNewCollectionConfirmed(std::string_view text, int id) {
-    if(id == -2 || id == -4) {
-        // just forward it
-        this->onSongContextMenuAction(text, id);
-    }
-}
-
-void SongBrowserImpl::onDeleteBeatmapConfirmed(std::string_view text, int id) {
-    if(id == 6 || id == 7) {
         this->onSongContextMenuAction(text, id);
     }
 }
@@ -3751,24 +3543,15 @@ void SongBrowserImpl::openGroupContextMenu(vec2 pos) {
     {
         cmenu->addButton("[...]      Rename Collection", 1);
 
-        CBaseUIButton *spacer = cmenu->addButton("---");
-        spacer->setEnabled(false);
-        spacer->setTextColor(rgb(0x888888));
-        spacer->setTextDarkColor(Colors::BLACK);
+        grey_out(cmenu->addButton("---"));
 
         cmenu->addButton("[-]         Delete Collection", 2);
 
-        CBaseUIButton *spacer2 = cmenu->addButton("---");
-        spacer2->setEnabled(false);
-        spacer2->setTextColor(rgb(0x888888));
-        spacer2->setTextDarkColor(Colors::BLACK);
+        grey_out(cmenu->addButton("---"));
 
         cmenu->addButton("[=]         Export Collection", 5);
     }
-    cmenu->end(false, false);
-    cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onGroupContextMenu>(this));
-    cmenu->clampToRightScreenEdge();
-    cmenu->clampToBottomScreenEdge();
+    end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onGroupContextMenu>(this));
 }
 
 void SongBrowserImpl::openMissingMapsContextMenu(vec2 pos) {
@@ -3778,10 +3561,7 @@ void SongBrowserImpl::openMissingMapsContextMenu(vec2 pos) {
     cmenu->setRelPos(pos);
     cmenu->begin(0, true);
     cmenu->addButton("[-] " + std::string{_("Delete missing maps from collection")}, 1);
-    cmenu->end(false, false);
-    cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onMissingMapsContextMenu>(this));
-    cmenu->clampToRightScreenEdge();
-    cmenu->clampToBottomScreenEdge();
+    end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onMissingMapsContextMenu>(this));
 }
 
 void SongBrowserImpl::onMissingMapsContextMenu(std::string_view /*text*/, int id) {
@@ -3791,17 +3571,11 @@ void SongBrowserImpl::onMissingMapsContextMenu(std::string_view /*text*/, int id
         cmenu->begin(0, true);
         {
             cmenu->addButton(std::string{_("Really delete missing maps?")})->setEnabled(false);
-            CBaseUIButton *spacer = cmenu->addButton("---");
-            spacer->setEnabled(false);
-            spacer->setTextColor(rgb(0x888888));
-            spacer->setTextDarkColor(Colors::BLACK);
+            grey_out(cmenu->addButton("---"));
             cmenu->addButton(std::string{_("Yes")}, 2);
             cmenu->addButton(std::string{_("No")});
         }
-        cmenu->end(false, false);
-        cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onMissingMapsContextMenu>(this));
-        cmenu->clampToRightScreenEdge();
-        cmenu->clampToBottomScreenEdge();
+        end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onMissingMapsContextMenu>(this));
         return;
     }
     if((id != 1 && id != 2) || !this->contextMenuNode.isMissingMaps()) return;
@@ -3828,26 +3602,17 @@ void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
             CBaseUIButton *label = cmenu->addButton("Enter Collection Name:");
             label->setEnabled(false);
 
-            CBaseUIButton *spacer = cmenu->addButton("---");
-            spacer->setEnabled(false);
-            spacer->setTextColor(rgb(0x888888));
-            spacer->setTextDarkColor(Colors::BLACK);
+            grey_out(cmenu->addButton("---"));
 
             cmenu->addTextbox(std::string{collectionName}, id)->setCursorPosRight();
 
-            spacer = cmenu->addButton("---");
-            spacer->setEnabled(false);
-            spacer->setTextColor(rgb(0x888888));
-            spacer->setTextDarkColor(Colors::BLACK);
+            grey_out(cmenu->addButton("---"));
 
             label = cmenu->addButton("(Press ENTER to confirm.)", id);
             label->setTextColor(rgb(0x555555));
             label->setTextDarkColor(Colors::BLACK);
         }
-        cmenu->end(false, false);
-        cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onRenameCollectionConfirmed>(this));
-        cmenu->clampToRightScreenEdge();
-        cmenu->clampToBottomScreenEdge();
+        end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onRenameCollectionConfirmed>(this));
     } else if(id == 2) {
         if(keyboard->isShiftDown())
             this->onDeleteCollectionConfirmed(text, id);
@@ -3855,17 +3620,11 @@ void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
             cmenu->begin(0, true);
             {
                 cmenu->addButton("Really delete collection?")->setEnabled(false);
-                CBaseUIButton *spacer = cmenu->addButton("---");
-                spacer->setEnabled(false);
-                spacer->setTextColor(rgb(0x888888));
-                spacer->setTextDarkColor(Colors::BLACK);
+                grey_out(cmenu->addButton("---"));
                 cmenu->addButton(std::string{_("Yes")}, 2);
                 cmenu->addButton(std::string{_("No")});
             }
-            cmenu->end(false, false);
-            cmenu->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onDeleteCollectionConfirmed>(this));
-            cmenu->clampToRightScreenEdge();
-            cmenu->clampToBottomScreenEdge();
+            end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onDeleteCollectionConfirmed>(this));
         }
     } else if(id == 5) {
         // TODO: custom export names, maybe
@@ -3891,97 +3650,52 @@ void SongBrowserImpl::onSongContextMenuAction(std::string_view text, int id) {
     const CarouselNode songButton = this->contextMenuNode;
     const DatabaseBeatmap *songButtonMap = this->getBeatmap(songButton);
 
-    const auto getBeatmapSetHashesForSongButton = [&]() -> std::vector<MD5Hash> {
-        std::vector<MD5Hash> beatmapSetHashes;
-        for(const u32 diff : this->data.setChildren(this->data.diffSet[songButton.idx])) {
-            beatmapSetHashes.push_back(this->data.diffMap[diff]->getMD5());
-        }
-        return beatmapSetHashes;
-    };
-
-    bool updateUI = false;
-    {
-        if(id == 1) {
-            // add diff to collection
-            auto &collection = Collections::get_or_create_collection(text);
-            collection.add_map(songButtonMap->getMD5());
-            Collections::save_collections_async();
-            updateUI = true;
-        } else if(id == 2) {
-            // add set to collection
-            auto &collection = Collections::get_or_create_collection(text);
-            const std::vector<MD5Hash> beatmapSetHashes = getBeatmapSetHashesForSongButton();
-            for(const auto &hash : beatmapSetHashes) {
-                collection.add_map(hash);
-            }
-            Collections::save_collections_async();
-            updateUI = true;
-        } else if(id == 3) {
-            // remove diff from collection
-
-            // get collection name by selection
-            const std::string collectionName{this->openGroup ? this->data.groups[this->openGroup.idx].name : ""};
-
-            auto &collection = Collections::get_or_create_collection(collectionName);
-            collection.remove_map(songButtonMap->getMD5());
-            Collections::save_collections_async();
-            updateUI = true;
-        } else if(id == 4) {
-            // remove entire set from collection
-
-            // get collection name by selection
-            const std::string collectionName{this->openGroup ? this->data.groups[this->openGroup.idx].name : ""};
-
-            auto &collection = Collections::get_or_create_collection(collectionName);
-            const std::vector<MD5Hash> beatmapSetHashes = getBeatmapSetHashesForSongButton();
-            for(const auto &hash : beatmapSetHashes) {
-                collection.remove_map(hash);
-            }
-            Collections::save_collections_async();
-            updateUI = true;
-        } else if(id == -2 || id == -4) {
-            // add beatmap(set) to new collection
-            auto &collection = Collections::get_or_create_collection(text);
-
-            if(id == -2) {
-                // id == -2 means beatmap
-                collection.add_map(songButtonMap->getMD5());
-                updateUI = true;
-            } else if(id == -4) {
-                // id == -4 means beatmapset
-                const std::vector<MD5Hash> beatmapSetHashes = getBeatmapSetHashesForSongButton();
-                for(const auto &hash : beatmapSetHashes) {
-                    collection.add_map(hash);
-                }
-                updateUI = true;
-            }
-
-            Collections::save_collections_async();
-        } else if(id == 5) {  // export beatmapset
-            assert(songButtonMap);
-            std::string folder{songButtonMap->getFolder()};
-            auto ctx = MapExporter::ExportContext{{folder}, "", BottomBar::update_export_progress_cb};
-            osu->getMapExports()->start(std::move(ctx));
-        } else if(id == 6 || id == 7) {  // delete beatmap (6) / beatmapset (7) from disk
-            assert(songButtonMap);
-            osu->getBeatmapInstaller()->uninstall(songButtonMap, id == 7);
-        }
+    if(id == 5) {  // export beatmapset
+        assert(songButtonMap);
+        std::string folder{songButtonMap->getFolder()};
+        auto ctx = MapExporter::ExportContext{{folder}, "", BottomBar::update_export_progress_cb};
+        osu->getMapExports()->start(std::move(ctx));
+        return;
+    }
+    if(id == 6 || id == 7) {  // delete beatmap (6) / beatmapset (7) from disk
+        assert(songButtonMap);
+        osu->getBeatmapInstaller()->uninstall(songButtonMap, id == 7);
+        return;
     }
 
-    if(updateUI) {
-        const i32 prevScrollPosY = (i32)this->carousel->getRelPosY();  // usability
+    // 1/2 add the beatmap/beatmapset to a collection, -2/-4 to a new one, 3/4 remove it from the open collection
+    if(id != 1 && id != 2 && id != -2 && id != -4 && id != 3 && id != 4) return;
+    const bool remove = id == 3 || id == 4;
+    std::string_view collectionName = text;
+    if(remove) collectionName = this->openGroup ? std::string_view{this->data.groups[this->openGroup.idx].name} : "";
+    auto &collection = Collections::get_or_create_collection(collectionName);
+    const auto apply = [&](const MD5Hash &hash) {
+        if(remove) {
+            collection.remove_map(hash);
+        } else {
+            collection.add_map(hash);
+        }
+    };
+    if(id == 1 || id == -2 || id == 3) {
+        apply(songButtonMap->getMD5());
+    } else {
+        for(const u32 diff : this->data.setChildren(this->data.diffSet[songButton.idx])) {
+            apply(this->data.diffMap[diff]->getMD5());
+        }
+    }
+    Collections::save_collections_async();
 
-        this->recreateCollectionsButtons();
-        // only change carousel state if we're in collections
-        if(this->curGroup == GroupType::COLLECTIONS) {
-            this->bSongButtonsNeedSorting = true;
-            this->onSortChange("",
-                               cv::songbrowser_sortingtype.getInt());  // (because this does the rebuildSongButtons())
-            if(this->openGroup) {
-                this->carousel->scrollToY(prevScrollPosY, false);
-                // the scroll to the selected map would move away from where the collection was edited
-                this->scheduled_scroll_to_selected_button = ScheduledScroll::NONE;
-            }
+    const i32 prevScrollPosY = (i32)this->carousel->getRelPosY();  // usability
+
+    this->recreateCollectionsButtons();
+    // only change carousel state if we're in collections
+    if(this->curGroup == GroupType::COLLECTIONS) {
+        this->bSongButtonsNeedSorting = true;
+        this->onSortChange("", cv::songbrowser_sortingtype.getInt());  // (because this does the rebuildSongButtons())
+        if(this->openGroup) {
+            this->carousel->scrollToY(prevScrollPosY, false);
+            // the scroll to the selected map would move away from where the collection was edited
+            this->scheduled_scroll_to_selected_button = ScheduledScroll::NONE;
         }
     }
 }
@@ -3989,17 +3703,18 @@ void SongBrowserImpl::onSongContextMenuAction(std::string_view text, int id) {
 void SongBrowserImpl::onGroupContextMenuAction(std::string_view text, int id) {
     std::string collection_name{text};
     const u32 collectionButton = this->contextMenuNode.idx;
+    GroupList &collectionButtons = this->groupings[GroupType::COLLECTIONS];
 
     if(id == 2) {  // delete collection
         if(const auto &it = Mc::ranges::find_if(
-               this->collectionButtons, [&](u32 group) { return this->data.groups[group].name == collection_name; });
-           it != this->collectionButtons.end() && Collections::delete_collection(collection_name)) {
+               collectionButtons, [&](u32 group) { return this->data.groups[group].name == collection_name; });
+           it != collectionButtons.end() && Collections::delete_collection(collection_name)) {
             Collections::save_collections_async();
             if(collection_name == this->missingQueueCollection) this->stopMissingDownloads();
 
             // delete UI
             if(this->openGroup == CarouselNode::group(*it)) this->openGroup = {};
-            this->collectionButtons.erase(it);
+            collectionButtons.erase(it);
 
             // update UI
             this->bSongButtonsNeedSorting = true;
@@ -4015,12 +3730,12 @@ void SongBrowserImpl::onGroupContextMenuAction(std::string_view text, int id) {
                 if(currentButtonName == this->missingQueueCollection) this->missingQueueCollection = collection_name;
 
                 // rename button
-                if(Mc::ranges::contains(this->collectionButtons, collectionButton)) {
+                if(Mc::ranges::contains(collectionButtons, collectionButton)) {
                     this->data.groups[collectionButton].name = collection_name;
 
                     // resort collection buttons
                     Mc::ranges::stable_sort(
-                        this->collectionButtons, SString::strcase_comp,
+                        collectionButtons, SString::strcase_comp,
                         [this](u32 group) -> std::string_view { return this->data.groups[group].name; });
                 }
 
@@ -4141,6 +3856,7 @@ void SongBrowserImpl::recreateCollectionsButtons() {
     std::string missingMapsSelected;
     std::string contextMenuCollection;
     const CarouselNode::Kind contextMenuKind = this->contextMenuNode.kind;
+    GroupList &collectionButtons = this->groupings[GroupType::COLLECTIONS];
 
     // reset
     {
@@ -4167,7 +3883,7 @@ void SongBrowserImpl::recreateCollectionsButtons() {
             contextMenuCollection = this->data.groups[this->contextMenuNode.idx].name;
             this->contextMenuNode = {};
         }
-        this->collectionButtons.clear();
+        collectionButtons.clear();
         auto &groups = this->data.groups;
         const auto firstCollection = Mc::ranges::find_if(groups, &CarouselGroup::isCollection);
         assert(Mc::all_of(firstCollection, groups.end(), [](const CarouselGroup &g) { return g.isCollection; }));
@@ -4196,19 +3912,19 @@ void SongBrowserImpl::recreateCollectionsButtons() {
             this->data.groups.pop_back();
             continue;
         }
-        this->collectionButtons.push_back((u32)this->data.groups.size() - 1);
-        if(group.name == openCollection) this->openGroup = CarouselNode::group(this->collectionButtons.back());
+        collectionButtons.push_back((u32)this->data.groups.size() - 1);
+        if(group.name == openCollection) this->openGroup = CarouselNode::group(collectionButtons.back());
         if(group.name == missingMapsSelected && !group.downloadableMaps.empty()) {
-            this->selectedRow = CarouselNode::missingMaps(this->collectionButtons.back());
+            this->selectedRow = CarouselNode::missingMaps(collectionButtons.back());
         }
         if(group.name == contextMenuCollection &&
            (contextMenuKind == CarouselNode::Kind::GROUP || !group.downloadableMaps.empty())) {
-            this->contextMenuNode = {.kind = contextMenuKind, .idx = this->collectionButtons.back()};
+            this->contextMenuNode = {.kind = contextMenuKind, .idx = collectionButtons.back()};
         }
     }
 
     // sort buttons by name
-    Mc::ranges::stable_sort(this->collectionButtons, SString::strcase_comp,
+    Mc::ranges::stable_sort(collectionButtons, SString::strcase_comp,
                             [this](u32 group) -> std::string_view { return this->data.groups[group].name; });
 
     t.update();

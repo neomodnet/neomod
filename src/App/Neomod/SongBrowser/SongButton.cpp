@@ -50,8 +50,7 @@ void SongButton::draw() {
     }
 
     if(this->getGrade() != ScoreGrade::N) this->drawGrade();
-    this->drawTitle();
-    this->drawSubTitle();
+    this->drawTitles(g_songbrowser->isIndependentDiff(this->node) ? 1.0f : 0.2f);
 }
 
 void SongButton::tick() {
@@ -134,19 +133,21 @@ void SongButton::drawGrade() {
     g->popTransform();
 }
 
-void SongButton::drawTitle(float deselectedAlpha, bool forceSelectedStyle) {
+void SongButton::drawTitles(float deselectedAlpha) {
     // scaling
     const vec2 pos = this->getActualPos();
     const vec2 size = this->getActualSize();
 
     const float titleScale = (size.y * this->fTitleScale) / this->font->getHeight();
+    const float subTitleScale = (size.y * this->fSubTitleScale) / this->font->getHeight();
     const bool selected = this->isSelected();
-    g->setColor((selected || forceSelectedStyle) ? osu->getSkin()->c_song_select_active_text
-                                                 : osu->getSkin()->c_song_select_inactive_text);
-    if(!(selected || forceSelectedStyle)) g->setAlpha(deselectedAlpha);
+    g->setColor(selected ? osu->getSkin()->c_song_select_active_text : osu->getSkin()->c_song_select_inactive_text);
+    if(!selected) g->setAlpha(deselectedAlpha);
 
     const DatabaseBeatmap *map = this->getDatabaseBeatmap();
     const std::string_view title{map ? map->getTitle() : ""sv};
+    const std::string_view artist{map ? map->getArtist() : ""sv};
+    const std::string_view mapper{map ? map->getCreator() : ""sv};
 
     g->pushTransform();
     {
@@ -156,23 +157,6 @@ void SongButton::drawTitle(float deselectedAlpha, bool forceSelectedStyle) {
         g->drawString(this->font, title);
     }
     g->popTransform();
-}
-
-void SongButton::drawSubTitle(float deselectedAlpha, bool forceSelectedStyle) {
-    // scaling
-    const vec2 pos = this->getActualPos();
-    const vec2 size = this->getActualSize();
-
-    const float titleScale = (size.y * this->fTitleScale) / this->font->getHeight();
-    const float subTitleScale = (size.y * this->fSubTitleScale) / this->font->getHeight();
-    const bool selected = this->isSelected();
-    g->setColor((selected || forceSelectedStyle) ? osu->getSkin()->c_song_select_active_text
-                                                 : osu->getSkin()->c_song_select_inactive_text);
-    if(!(selected || forceSelectedStyle)) g->setAlpha(deselectedAlpha);
-
-    const DatabaseBeatmap *map = this->getDatabaseBeatmap();
-    const std::string_view artist{map ? map->getArtist() : ""sv};
-    const std::string_view mapper{map ? map->getCreator() : ""sv};
 
     g->pushTransform();
     {

@@ -22,7 +22,12 @@
 
 using namespace neomod::sbr;
 
-// Color Button::inactiveDifficultyBackgroundColor = argb(255, 0, 150, 236); // blue
+namespace {
+float velocityOffsetTarget(const BeatmapCarousel &carousel) {
+    if(carousel.isScrollingFast() || !cv::songbrowser_button_anim_x_push.getBool()) return 0.0f;
+    return Mc::clamp<float>((std::abs(carousel.getVelocity().y)) / 3500.0f, 0.0f, 1.0f);
+}
+}  // namespace
 
 CarouselButton::CarouselButton(BeatmapCarousel &carousel) : CBaseUIButton(0, 0, 0, 0), carousel(carousel) {
     this->setHandleRightMouse(true);
@@ -68,10 +73,8 @@ void CarouselButton::draw() {
         g->drawLine(pos.x, pos.y, pos.x, pos.y + size.y);
         g->drawLine(pos.x, pos.y + size.y, pos.x + size.x, pos.y + size.y);
         g->drawLine(pos.x + size.x, pos.y, pos.x + size.x, pos.y + size.y);
-    }
 
-    // debug outer/actual bounding box
-    if(cv::debug_osu.getBool()) {
+        // debug outer/actual bounding box
         g->setColor(Colors::RED);
         g->drawLine(this->getPos().x, this->getPos().y, this->getPos().x + this->getSize().x, this->getPos().y);
         g->drawLine(this->getPos().x, this->getPos().y, this->getPos().x, this->getPos().y + this->getSize().y);
@@ -135,16 +138,10 @@ void CarouselButton::updateLayoutEx() {
             this->fCenterOffsetAnimation.set(centerOffsetAnimationTarget, 0.5f, anim::QuadOut);
         }
 
-        float centerOffsetVelocityAnimationTarget =
-            Mc::clamp<float>((std::abs(this->carousel.getVelocity().y)) / 3500.0f, 0.0f, 1.0f);
-
-        if(this->carousel.isScrollingFast() || !cv::songbrowser_button_anim_x_push.getBool())
-            centerOffsetVelocityAnimationTarget = 0.0f;
-
         if(this->carousel.isScrolling())
             this->fCenterOffsetVelocityAnimation.set(0.0f, 1.0f, anim::QuadOut);
         else
-            this->fCenterOffsetVelocityAnimation.set(centerOffsetVelocityAnimationTarget, 1.25f, anim::QuadOut);
+            this->fCenterOffsetVelocityAnimation.set(velocityOffsetTarget(this->carousel), 1.25f, anim::QuadOut);
     }
 
     const float percentCenterOffsetAnimation = 0.05f;
@@ -192,13 +189,7 @@ CarouselButton *CarouselButton::setVisible(bool visible) {
         this->fCenterOffsetAnimation = 1.0f;
         this->fHoverOffsetAnimation = 0.0f;
 
-        float centerOffsetVelocityAnimationTarget =
-            Mc::clamp<float>((std::abs(this->carousel.getVelocity().y)) / 3500.0f, 0.0f, 1.0f);
-
-        if(this->carousel.isScrollingFast() || !cv::songbrowser_button_anim_x_push.getBool())
-            centerOffsetVelocityAnimationTarget = 0.0f;
-
-        this->fCenterOffsetVelocityAnimation = centerOffsetVelocityAnimationTarget;
+        this->fCenterOffsetVelocityAnimation = velocityOffsetTarget(this->carousel);
 
         // force early layout update
         this->updateLayoutEx();
@@ -267,38 +258,15 @@ void CarouselButton::setMoveAwayState(CarouselButton::MOVE_AWAY_STATE moveAwaySt
 
     // only submit a new animation if we are visible, otherwise we would overwhelm the animationhandler with a shitload
     // of requests every time for every button (if we are not visible then we can just directly set the new value)
-    switch(this->moveAwayState) {
-        case MOVE_AWAY_STATE::MOVE_CENTER: {
-            if(!this->isVisible() || !animate)
-                this->fHoverMoveAwayAnimation = 0.0f;
-            else {
-                this->bWasAnimationEverStarted = true;
-                this->fHoverMoveAwayAnimation.set(
-                    0.f, 0.7f, anim::QuartOut,
-                    this->isMouseInside()
-                        ? 0.0f
-                        : 0.05f);  // add a tiny bit of delay to avoid jerky movement if the cursor is briefly
-                                   // between songbuttons while moving
-            }
-        } break;
-
-        case MOVE_AWAY_STATE::MOVE_UP: {
-            if(!this->isVisible() || !animate)
-                this->fHoverMoveAwayAnimation = -1.0f;
-            else {
-                this->bWasAnimationEverStarted = true;
-                this->fHoverMoveAwayAnimation.set(-1.0f, 0.7f, anim::QuartOut);
-            }
-        } break;
-
-        case MOVE_AWAY_STATE::MOVE_DOWN: {
-            if(!this->isVisible() || !animate)
-                this->fHoverMoveAwayAnimation = 1.0f;
-            else {
-                this->bWasAnimationEverStarted = true;
-                this->fHoverMoveAwayAnimation.set(1.0f, 0.7f, anim::QuartOut);
-            }
-        } break;
+    using enum MOVE_AWAY_STATE;
+    const float target = moveAwayState == MOVE_CENTER ? 0.f : moveAwayState == MOVE_UP ? -1.f : 1.f;
+    if(!this->isVisible() || !animate) {
+        this->fHoverMoveAwayAnimation = target;
+    } else {
+        this->bWasAnimationEverStarted = true;
+        // add a tiny bit of delay to avoid jerky movement if the cursor is briefly between songbuttons while moving
+        const float delay = moveAwayState == MOVE_CENTER && !this->isMouseInside() ? 0.05f : 0.f;
+        this->fHoverMoveAwayAnimation.set(target, 0.7f, anim::QuartOut, delay);
     }
 }
 

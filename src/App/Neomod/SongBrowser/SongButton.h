@@ -27,8 +27,7 @@ class SongButton : public CarouselButton {
 
     void drawBeatmapBackgroundThumbnail(const Image *image);
     void drawGrade();
-    void drawTitle(float deselectedAlpha = 1.0f, bool forceSelectedStyle = false);
-    void drawSubTitle(float deselectedAlpha = 1.0f, bool forceSelectedStyle = false);
+    void drawTitles(float deselectedAlpha);
 
     [[nodiscard]] ScoreGrade getGrade() const;
     float calculateGradeScale();

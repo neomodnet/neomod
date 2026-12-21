@@ -90,6 +90,8 @@ struct Expression {
     float value{0.0f};  // numeric right-hand side (stays 0 if it wasn't a number)
     bool valueIsPercent{false};
     std::string text;  // raw right-hand side, for the string-valued keywords (CREATOR/ARTIST)
+
+    bool operator==(const Expression &) const = default;
 };
 
 // a parsed search string: stat filters plus free-text needles (already lowercased and deduplicated).
@@ -102,7 +104,7 @@ struct Query {
 
 // interpret one whitespace-delimited token as a keyword expression,
 // or return nullopt if it's just free text.
-static std::optional<Expression> parse_expression(std::string_view token) {
+std::optional<Expression> parse_expression(std::string_view token) {
     for(const auto &[op_str, op_id] : MATCH_OPERATORS) {
         if(!token.contains(op_str)) continue;
 
@@ -136,7 +138,7 @@ static std::optional<Expression> parse_expression(std::string_view token) {
     return std::nullopt;
 }
 
-static Query parse_query(std::string_view search) {
+Query parse_query(std::string_view search) {
     Query query;
     for(std::string_view token : SString::split(search, ' ')) {
         if(auto expr = parse_expression(token)) {
@@ -250,11 +252,7 @@ bool matches(const SearchIndex &index, size_t i, float stars, const Query &query
 
 bool narrows(const Query &prev, const Query &next) {
     for(const auto &e : prev.expressions) {
-        if(!Mc::ranges::any_of(next.expressions, [&e](const Expression &n) {
-               return n.keyword == e.keyword && n.op == e.op && n.value == e.value &&
-                      n.valueIsPercent == e.valueIsPercent && n.text == e.text;
-           }))
-            return false;
+        if(!Mc::ranges::contains(next.expressions, e)) return false;
     }
     for(const auto &needle : prev.needles) {
         if(!Mc::ranges::any_of(next.needles, [&needle](const std::string &n) { return n.contains(needle); }))

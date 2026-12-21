@@ -1184,11 +1184,6 @@ void OsuDirectScreen::draw() {
     }
 }
 
-void OsuDirectScreen::updateInput(CBaseUIEventCtx& c) {
-    if(!this->isVisible()) return;
-    ScreenBackable::updateInput(c);
-}
-
 void OsuDirectScreen::tick() {
     ScreenBackable::tick();
     if(!this->isVisible()) return;

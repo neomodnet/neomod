@@ -16,15 +16,6 @@ class InfoLabel final : public CBaseUIButton {
 
     void setFromBeatmap(const DatabaseBeatmap *map);
 
-    void setArtist(std::string_view artist);
-    void setTitle(std::string_view title);
-    void setDiff(std::string_view diff);
-    void setMapper(std::string_view mapper);
-
-    void setLocalOffset(i32 localOffset) { this->iLocalOffset = localOffset; }
-    void setOnlineOffset(i32 onlineOffset) { this->iOnlineOffset = onlineOffset; }
-
-    [[nodiscard]] f32 getMinimumWidth() const;
     [[nodiscard]] f32 getMinimumHeight() const;
 
     [[nodiscard]] i32 getBeatmapID() const { return this->iBeatmapId; }
@@ -39,29 +30,26 @@ class InfoLabel final : public CBaseUIButton {
     void updateScaling();
     [[nodiscard]] f32 getTitleFontRatio() const;
 
-    [[nodiscard]] std::string buildOffsetInfoString() const;
-
     McFont *titleFont;
 
     static constexpr f32 SPACING_MARGIN{8.f};
 
     // updated in updateScaling
-    f32 fGlobalScale{1.f};
     f32 fTitleScale{1.f};
     f32 fSubTitleScale{1.f};
     f32 fSongInfoScale{1.f};
     f32 fDiffInfoScale{1.f};
     f32 fOffsetInfoScale{1.f};
 
-    std::string sArtist;
-    std::string sTitle;
-    std::string sDiff;
-    std::string sMapper;
+    std::string sArtist{"Artist"};
+    std::string sTitle{"Title"};
+    std::string sDiff{"Difficulty"};
+    std::string sMapper{"Mapper"};
 
-    i32 iLocalOffset;
-    i32 iOnlineOffset;
+    i32 iLocalOffset{0};
+    i32 iOnlineOffset{0};
 
     // custom
-    i32 iBeatmapId;
-    i32 iBeatmapSetId;
+    i32 iBeatmapId{-1};
+    i32 iBeatmapSetId{-1};
 };

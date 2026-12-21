@@ -102,10 +102,6 @@ f32 calc_one_bass(const std::string &song_path, WorkerCtx &ctx, f32 fallback_lou
         std::wstring wide;
     };
 
-    if(song_path == ctx.last_song) {
-        return ctx.last_loudness;
-    }
-
     UString song{song_path};
 
     constexpr unsigned int flags = BASS_STREAM_DECODE | BASS_SAMPLE_MONO | (Env::cfg(OS::WINDOWS) ? BASS_UNICODE : 0U);
@@ -149,10 +145,6 @@ f32 calc_one_bass(const std::string &song_path, WorkerCtx &ctx, f32 fallback_lou
 
 #ifdef MCENGINE_FEATURE_SOLOUD
 f32 calc_one_soloud(const std::string &song_path, WorkerCtx &ctx, f32 fallback_loudness) {
-    if(song_path == ctx.last_song) {
-        return ctx.last_loudness;
-    }
-
     FILE *fp = File::fopen_c(song_path, "rb");
     if(!fp) {
         logIfCV(debug_snd, "Failed to open '{:s}' for loudness calc", song_path.c_str());
@@ -188,6 +180,7 @@ f32 calc_one(const std::string &song_path, WorkerCtx &ctx) {
 
     // (nothing to measure, and it would match a fresh worker's empty dedup cache)
     if(song_path.empty()) return result;
+    if(song_path == ctx.last_song) return ctx.last_loudness;
 
     switch(ctx.backend) {
 #ifdef MCENGINE_FEATURE_BASS
@@ -217,8 +210,6 @@ struct LoudnessCalcThread {
         : nb_total(maps_to_calc.size() + 1),
           maps(std::move(maps_to_calc)),
           thr([this](const Sync::stop_token &stoken) { return this->run(stoken); }) {}
-
-    ~LoudnessCalcThread() = default;
 
    private:
     std::vector<DatabaseBeatmap *> maps;
@@ -343,21 +334,18 @@ void loudness_cb(float new_value) {
     }
 }
 
-u32 get_computed() {
+namespace {
+u32 sum_counters(std::atomic<u32> LoudnessCalcThread::*counter) {
     u32 x = 0;
     for(const auto &thr : s_threads) {
-        x += thr->nb_computed.load(std::memory_order_acquire);
+        x += ((*thr).*counter).load(std::memory_order_acquire);
     }
     return x;
 }
+}  // namespace
 
-u32 get_total() {
-    u32 x = 0;
-    for(const auto &thr : s_threads) {
-        x += thr->nb_total.load(std::memory_order_acquire);
-    }
-    return x;
-}
+u32 get_computed() { return sum_counters(&LoudnessCalcThread::nb_computed); }
+u32 get_total() { return sum_counters(&LoudnessCalcThread::nb_total); }
 
 void start_calc(std::span<DatabaseBeatmap *const> maps_to_calc) {
     VolNormalization::abort();

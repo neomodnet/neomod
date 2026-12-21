@@ -40,7 +40,6 @@ class BottomBar::SelectionButton final : public CBaseUIElement {
    public:
     SelectionButton(std::string name, SkinImage Skin::*image, SkinImage Skin::*overImage, SA::delegate<void()> action)
         : CBaseUIElement(0, 0, 0, 0, std::move(name)), image(image), overImage(overImage), action(action) {}
-    ~SelectionButton() override = default;
 
     // the hover image (the bar draws every button image beneath all of them)
     void draw() override {
@@ -206,14 +205,16 @@ void BottomBar::draw() {
     McFont *font = engine->getDefaultFont();
     i32 calcx = osu->getUserButton()->getPos().x + osu->getUserButton()->getSize().x + 20;
     i32 calcy = osu->getUserButton()->getPos().y + 15;
-    if(BatchDiffCalc::get_maps_total() > 0) {
-        std::string msg = tformat("Calculating stars ({}/{}) ...", BatchDiffCalc::get_maps_processed(),
-                                  BatchDiffCalc::get_maps_total());
+    const auto drawStatus = [&](const std::string &msg) {
         g->pushTransform();
         g->translate(calcx, calcy);
         g->drawString(font, msg);
         g->popTransform();
         calcy += font->getHeight() + 10;
+    };
+    if(BatchDiffCalc::get_maps_total() > 0) {
+        drawStatus(tformat("Calculating stars ({}/{}) ...", BatchDiffCalc::get_maps_processed(),
+                           BatchDiffCalc::get_maps_total()));
     }
     if(float progress = export_progress.load(std::memory_order_relaxed); progress > 0.f && progress < 1.f) {
         std::string export_entry_copy;
@@ -238,23 +239,13 @@ void BottomBar::draw() {
     }
     if(cv::normalize_loudness.getBool() && VolNormalization::get_total() > 0 &&
        VolNormalization::get_computed() < VolNormalization::get_total()) {
-        std::string msg =
-            tformat("Computing loudness ({}/{}) ...", VolNormalization::get_computed(), VolNormalization::get_total());
-        g->pushTransform();
-        g->translate(calcx, calcy);
-        g->drawString(font, msg);
-        g->popTransform();
-        calcy += font->getHeight() + 10;
+        drawStatus(
+            tformat("Computing loudness ({}/{}) ...", VolNormalization::get_computed(), VolNormalization::get_total()));
     }
     const auto calc_total = BatchDiffCalc::get_scores_total();
     const auto calc_computed = BatchDiffCalc::get_scores_processed();
     if(calc_total > 0 && calc_computed < calc_total) {
-        std::string msg = tformat("Converting scores ({}/{}) ...", calc_computed, calc_total);
-        g->pushTransform();
-        g->translate(calcx, calcy);
-        g->drawString(font, msg);
-        g->popTransform();
-        calcy += font->getHeight() + 10;
+        drawStatus(tformat("Converting scores ({}/{}) ...", calc_computed, calc_total));
     }
 }
 

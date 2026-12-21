@@ -42,17 +42,6 @@ InfoLabel::InfoLabel(f32 xPos, f32 yPos, f32 xSize, f32 ySize, std::string name)
     this->titleFont = osu->getSongBrowserFont();
 
     this->updateScaling();
-
-    this->sArtist = "Artist";
-    this->sTitle = "Title";
-    this->sDiff = "Difficulty";
-    this->sMapper = "Mapper";
-
-    this->iLocalOffset = 0;
-    this->iOnlineOffset = 0;
-
-    this->iBeatmapId = -1;
-    this->iBeatmapSetId = -1;
 }
 
 void InfoLabel::draw() {
@@ -73,93 +62,53 @@ void InfoLabel::draw() {
 
     const std::string songInfoText{this->buildSongInfoString()};
     const std::string diffInfoText{this->buildDiffInfoString()};
-    const std::string offsetInfoText{this->buildOffsetInfoString()};
 
     const f32 globalScale = Mc::max((this->getSize().y / this->getMinimumHeight()) * 0.91f, 1.0f);
 
     i32 yCounter = this->getPos().y;
 
+    const auto drawLine = [&](McFont *font, std::string_view text, f32 scale, f32 marginY, const TextFX &fx) {
+        g->pushTransform();
+        {
+            yCounter += font->getHeight() * scale + marginY;
+
+            g->scale(scale, scale);
+            g->translate((i32)(this->getPos().x), yCounter);
+            g->drawString(font, text, fx);
+        }
+        g->popTransform();
+    };
+
     // draw title
-    g->pushTransform();
-    {
-        const f32 titleShadowOffset = std::round((f32)this->titleFont->getDPI() / 96.0f);  // NOTE: abusing font dpi
-
-        const f32 scale = this->fTitleScale * globalScale;
-
-        yCounter += this->titleFont->getHeight() * scale;
-
-        g->scale(scale, scale);
-        g->translate((i32)(this->getPos().x), yCounter);
-        g->drawString(this->titleFont, titleText,
-                      TextFX{.col_text = Colors::WHITE, .col_shadow = Colors::BLACK, .offs_px = titleShadowOffset});
-    }
-    g->popTransform();
+    const f32 titleShadowOffset = std::round((f32)this->titleFont->getDPI() / 96.0f);  // NOTE: abusing font dpi
+    drawLine(this->titleFont, titleText, this->fTitleScale * globalScale, 0.f,
+             TextFX{.col_text = Colors::WHITE, .col_shadow = Colors::BLACK, .offs_px = titleShadowOffset});
 
     const f32 shadowOffset = std::round((f32)this->font->getDPI() / 96.0f);  // NOTE: abusing font dpi
     TextFX shadow{.col_text = Colors::WHITE, .col_shadow = Colors::BLACK, .offs_px = shadowOffset};
 
-    // draw subtitle (mapped by)
-    g->pushTransform();
-    {
-        const f32 scale = this->fSubTitleScale * globalScale;
-        // account for slightly taller/larger title font glyphs
-        const f32 extraTitleFontMargin = (SPACING_MARGIN / 2.f) * this->getTitleFontRatio();
-
-        yCounter += this->font->getHeight() * scale + extraTitleFontMargin * globalScale * 1.0f;
-
-        g->scale(scale, scale);
-        g->translate((i32)(this->getPos().x), yCounter);
-
-        g->drawString(this->font, subTitleText, shadow);
-    }
-    g->popTransform();
+    // draw subtitle (mapped by), with a margin for slightly taller/larger title font glyphs
+    drawLine(this->font, subTitleText, this->fSubTitleScale * globalScale,
+             (SPACING_MARGIN / 2.f) * this->getTitleFontRatio() * globalScale * 1.0f, shadow);
 
     // draw song info (length, bpm, objects)
-    g->pushTransform();
-    {
-        shadow.col_text = (osu->getMapInterface()->getSpeedMultiplier() != 1.0f
-                               ? (osu->getMapInterface()->getSpeedMultiplier() > 1.0f ? rgb(0xff7f7f) : rgb(0xadd8e6))
-                               : Colors::WHITE);
-        const f32 scale = this->fSongInfoScale * globalScale * 0.9f;
-
-        yCounter += this->font->getHeight() * scale + (SPACING_MARGIN / 2) * globalScale * 1.0f;
-
-        g->scale(scale, scale);
-        g->translate((i32)(this->getPos().x), yCounter);
-
-        g->drawString(this->font, songInfoText, shadow);
-    }
-    g->popTransform();
+    shadow.col_text = (osu->getMapInterface()->getSpeedMultiplier() != 1.0f
+                           ? (osu->getMapInterface()->getSpeedMultiplier() > 1.0f ? rgb(0xff7f7f) : rgb(0xadd8e6))
+                           : Colors::WHITE);
+    drawLine(this->font, songInfoText, this->fSongInfoScale * globalScale * 0.9f,
+             (SPACING_MARGIN / 2) * globalScale * 1.0f, shadow);
 
     // draw diff info (CS, AR, OD, HP, Stars)
-    g->pushTransform();
-    {
-        shadow.col_text = osu->getModEZ() ? rgb(0xadd8e6) : (osu->getModHR() ? rgb(0xff7f7f) : Colors::WHITE);
-        const f32 scale = this->fDiffInfoScale * globalScale * 0.9f;
-
-        yCounter += this->font->getHeight() * scale + SPACING_MARGIN * globalScale * 0.85f;
-
-        g->scale(scale, scale);
-        g->translate((i32)(this->getPos().x), yCounter);
-        g->drawString(this->font, diffInfoText, shadow);
-    }
-    g->popTransform();
+    shadow.col_text = osu->getModEZ() ? rgb(0xadd8e6) : (osu->getModHR() ? rgb(0xff7f7f) : Colors::WHITE);
+    drawLine(this->font, diffInfoText, this->fDiffInfoScale * globalScale * 0.9f, SPACING_MARGIN * globalScale * 0.85f,
+             shadow);
 
     // draw offset (local, online)
     if(this->iLocalOffset != 0 || this->iOnlineOffset != 0) {
-        g->pushTransform();
-        {
-            shadow.col_text = Colors::WHITE;
-            const f32 scale = this->fOffsetInfoScale * globalScale * 0.8f;
-
-            yCounter += this->font->getHeight() * scale + SPACING_MARGIN * globalScale * 0.85f;
-
-            g->scale(scale, scale);
-            g->translate((i32)(this->getPos().x), yCounter);
-
-            g->drawString(this->font, offsetInfoText, shadow);
-        }
-        g->popTransform();
+        shadow.col_text = Colors::WHITE;
+        drawLine(this->font,
+                 fmt::format("Your Offset: {:d} ms / Online Offset: {:d} ms", this->iLocalOffset, this->iOnlineOffset),
+                 this->fOffsetInfoScale * globalScale * 0.8f, SPACING_MARGIN * globalScale * 0.85f, shadow);
     }
 }
 
@@ -254,12 +203,12 @@ void InfoLabel::updateScaling() {
     const auto screen = osu->getVirtScreenSize();
     const bool is_widescreen = ((i32)(Mc::max(0, (i32)((screen.x - (screen.y * 4.f / 3.f)) / 2.f))) > 0);
 
-    this->fGlobalScale = (screen.x / (is_widescreen ? 1366.f : 1024.f)) / Osu::getUIScale();
-    this->fTitleScale = (1.f * this->fGlobalScale) / this->getTitleFontRatio();
-    this->fSubTitleScale = 0.65f * this->fGlobalScale;
-    this->fSongInfoScale = 0.8f * this->fGlobalScale;
-    this->fDiffInfoScale = 0.65f * this->fGlobalScale;
-    this->fOffsetInfoScale = 0.65f * this->fGlobalScale;
+    const f32 globalScale = (screen.x / (is_widescreen ? 1366.f : 1024.f)) / Osu::getUIScale();
+    this->fTitleScale = (1.f * globalScale) / this->getTitleFontRatio();
+    this->fSubTitleScale = 0.65f * globalScale;
+    this->fSongInfoScale = 0.8f * globalScale;
+    this->fDiffInfoScale = 0.65f * globalScale;
+    this->fOffsetInfoScale = 0.65f * globalScale;
 }
 
 f32 InfoLabel::getTitleFontRatio() const { return (f32)this->titleFont->getSize() / (f32)this->font->getSize(); }
@@ -268,33 +217,17 @@ void InfoLabel::setFromBeatmap(const DatabaseBeatmap *map) {
     this->iBeatmapId = map->getID();
     this->iBeatmapSetId = map->getSetID();
 
-    this->setArtist(map->getArtist());
-    this->setTitle(map->getTitle());
-    this->setDiff(map->getDifficultyName());
-    this->setMapper(map->getCreator());
+    const auto trimmed = [](std::string_view text) {
+        SString::trim_inplace(text);
+        return std::string{text};
+    };
+    this->sArtist = trimmed(map->getArtist());
+    this->sTitle = trimmed(map->getTitle());
+    this->sDiff = trimmed(map->getDifficultyName());
+    this->sMapper = trimmed(map->getCreator());
 
-    this->setLocalOffset(map->getLocalOffset());
-    this->setOnlineOffset(map->getOnlineOffset());
-}
-
-void InfoLabel::setArtist(std::string_view artist) {
-    SString::trim_inplace(artist);
-    this->sArtist.assign(artist);
-}
-
-void InfoLabel::setTitle(std::string_view title) {
-    SString::trim_inplace(title);
-    this->sTitle.assign(title);
-}
-
-void InfoLabel::setDiff(std::string_view diff) {
-    SString::trim_inplace(diff);
-    this->sDiff.assign(diff);
-}
-
-void InfoLabel::setMapper(std::string_view mapper) {
-    SString::trim_inplace(mapper);
-    this->sMapper.assign(mapper);
+    this->iLocalOffset = map->getLocalOffset();
+    this->iOnlineOffset = map->getOnlineOffset();
 }
 
 std::string InfoLabel::buildSongInfoString() {
@@ -367,20 +300,6 @@ std::string InfoLabel::buildDiffInfoString() {
     }
 
     return finalString;
-}
-
-std::string InfoLabel::buildOffsetInfoString() const {
-    return fmt::format("Your Offset: {:d} ms / Online Offset: {:d} ms", this->iLocalOffset, this->iOnlineOffset);
-}
-
-f32 InfoLabel::getMinimumWidth() const {
-    const f32 titleWidth = 0;
-    const f32 subTitleWidth = 0;
-    const f32 songInfoWidth = this->font->getStringWidth(this->buildSongInfoString()) * this->fSongInfoScale;
-    const f32 diffInfoWidth = this->font->getStringWidth(this->buildDiffInfoString()) * this->fDiffInfoScale;
-    const f32 offsetInfoWidth = this->font->getStringWidth(this->buildOffsetInfoString()) * this->fOffsetInfoScale;
-
-    return Mc::max({titleWidth, subTitleWidth, songInfoWidth, diffInfoWidth, offsetInfoWidth});
 }
 
 f32 InfoLabel::getMinimumHeight() const {

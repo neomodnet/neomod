@@ -46,7 +46,6 @@ class CarouselButton : public CBaseUIButton {
 
     inline void setOffsetPercent(float offsetPercent) { this->fOffsetPercent = offsetPercent; }
 
-    [[nodiscard]] inline CarouselNode getNode() const { return this->node; }
     [[nodiscard]] inline float getActualWidth() const {
         return this->getSize().x - 2.f * actualScaledOffsetWithMargin.x;
     }

@@ -22,7 +22,6 @@ namespace Collections {
 namespace {  // static namespace
 bool s_collections_loaded{false};
 std::vector<Collection> s_collections;
-
 }  // namespace
 
 const std::vector<Collection>& get_loaded() { return s_collections; }
@@ -30,30 +29,19 @@ const std::vector<Collection>& get_loaded() { return s_collections; }
 bool delete_collection(std::string_view collection_name) {
     if(collection_name.empty() || s_collections.empty()) return false;
 
-    const size_t erased = std::erase_if(
-        s_collections, [collection_name](const auto& col) -> bool { return col.name == collection_name; });
-    return erased > 0;
+    return std::erase_if(s_collections,
+                         [collection_name](const auto& col) -> bool { return col.name == collection_name; }) > 0;
 }
 
 void Collection::add_map(const MD5Hash& map_hash) {
-    // remove from deleted maps
     this->deleted_maps.erase(map_hash);
-
-    // add to neomod maps
     this->neomod_maps.insert(map_hash);
-
-    // add to maps (TODO: what's the difference...?)
     this->maps.insert(map_hash);
 }
 
 void Collection::remove_map(const MD5Hash& map_hash) {
-    // remove from maps (@spec: i just havent tried to understand the logic but im sure theres a reason for this vs neomod_maps)
     this->maps.erase(map_hash);
-
-    // remove from neomod maps
     this->neomod_maps.erase(map_hash);
-
-    // add to deleted maps
     if(this->peppy_maps.contains(map_hash)) {
         this->deleted_maps.insert(map_hash);
     }
@@ -87,19 +75,14 @@ bool Collection::rename_to(std::string_view new_name) {
 Collection& get_or_create_collection(std::string_view name) {
     if(name.length() < 1) name = "Untitled collection";
 
-    // get
     const auto& it = Mc::ranges::find_if(s_collections, [name](const auto& col) -> bool { return col.name == name; });
     if(it != s_collections.end()) {
         return *it;
     }
 
-    // create
-    Collection collection{};
+    Collection& collection = s_collections.emplace_back();
     collection.name = name;
-
-    auto& ret = s_collections.emplace_back(std::move(collection));
-
-    return ret;
+    return collection;
 }
 
 // Should only be called from db loader thread!
@@ -238,22 +221,15 @@ bool save_collections(std::span<const Collection> collections, std::string_view 
 
     dbw.write<u32>(COLLECTIONS_DB_VERSION);
 
-    u32 nb_collections = collections.size();
-    dbw.write<u32>(nb_collections);
+    dbw.write<u32>(collections.size());
 
     for(const auto& collection : collections) {
         dbw.write_string(collection.name);
-
-        u32 nb_deleted = collection.deleted_maps.size();
-        dbw.write<u32>(nb_deleted);
-        for(const auto& mapmd5 : collection.deleted_maps) {
-            dbw.write_hash_chars(mapmd5);
-        }
-
-        u32 nb_neomod = collection.neomod_maps.size();
-        dbw.write<u32>(nb_neomod);
-        for(const auto& mapmd5 : collection.neomod_maps) {
-            dbw.write_hash_chars(mapmd5);
+        for(const auto* maps : {&collection.deleted_maps, &collection.neomod_maps}) {
+            dbw.write<u32>(maps->size());
+            for(const auto& mapmd5 : *maps) {
+                dbw.write_hash_chars(mapmd5);
+            }
         }
     }
 

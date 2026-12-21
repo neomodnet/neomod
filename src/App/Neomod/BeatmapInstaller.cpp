@@ -595,12 +595,6 @@ void BeatmapInstaller::snapshot(std::vector<BeatmapInstaller::EntryView>& out) c
     }
 }
 
-std::vector<BeatmapInstaller::EntryView> BeatmapInstaller::snapshot() const {
-    std::vector<EntryView> out;
-    snapshot(out);
-    return out;
-}
-
 void BeatmapInstaller::uninstall(const DatabaseBeatmap* map, bool whole_set) {
     const BeatmapSet* set = map->getParentSet() ? map->getParentSet() : map;
     // the song browser greys the menu items out for osu!stable sets, and nothing here touches that folder either

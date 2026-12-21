@@ -4,7 +4,6 @@
 
 #include "AsyncCancellable.h"
 #include "AsyncChannel.h"
-#include "Registration.h"
 #include "noinclude.h"
 
 #include <compare>
@@ -19,7 +18,6 @@ namespace MapExporter {
 std::string export_root();
 
 struct ExportContext {
-    [[nodiscard]] bool operator==(const ExportContext& o) const;
     [[nodiscard]] std::strong_ordering operator<=>(const ExportContext& o) const;
 
     // the main path(s) to export
@@ -41,11 +39,6 @@ struct Result {
     // how many map folders the bundle holds (0 without one)
     size_t bundled{0};
 };
-
-// submits export work on Lane::Background. pushes a Result into `out` per context as work completes.
-// caller owns the returned handle and the channel; channel must outlive the handle.
-MC_UNREVOCABLE Async::CancellableHandle<void> submit_export(std::set<ExportContext> contexts,
-                                                            Async::Channel<Result>& out);
 
 // exports one batch after another and shows their results as toasts. the app owns one and updates it every frame,
 // so exports go on whatever screen shows. on WASM it also downloads every archive, the only way it reaches the user

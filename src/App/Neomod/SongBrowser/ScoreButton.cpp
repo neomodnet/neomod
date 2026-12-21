@@ -49,9 +49,6 @@ inline std::string_view comboBasedSuffix(bool perfect, bool FC) { return perfect
 
 std::string ScoreButton::recentScoreIconString;
 
-u64 ScoreButton::getScoreUnixTimestamp() const { return this->storedScore->unix_timestamp; }
-u64 ScoreButton::getScoreScore() const { return this->storedScore->score; }
-
 ScoreButton::ScoreButton(UIContextMenu *contextMenu, float xPos, float yPos, float xSize, float ySize, STYLE style)
     : CBaseUIButton(xPos, yPos, xSize, ySize, "", ""),
       contextMenu(contextMenu),
@@ -115,11 +112,9 @@ void ScoreButton::draw() {
                      (int)(yPos + this->getSize().y / 2.0f + indexNumberFont->getHeight() * scale / 2.0f));
         g->translate(0.5f, 0.5f);
         g->setColor(rgba(0x000000, 1.0f - (1.0f - this->fIndexNumberAnim)));
-
         g->drawString(indexNumberFont, indexNumberString);
         g->translate(-0.5f, -0.5f);
         g->setColor(rgba(0xffffff, 1.0f - (1.0f - this->fIndexNumberAnim) * (1.0f - this->fIndexNumberAnim)));
-
         g->drawString(indexNumberFont, indexNumberString);
     }
     g->popTransform();
@@ -163,7 +158,6 @@ void ScoreButton::draw() {
             (int)(yPos + height / 2.0f + usernameFont->getHeight() * scale / 2.0f + paddingTop));
         g->translate(0.75f, 0.75f);
         g->setColor(rgba(0x000000, 0.75f));
-
         g->drawString(usernameFont, string);
         g->translate(-0.75f, -0.75f);
         g->setColor(this->is_friend ? rgb(0xD424B0) : Colors::WHITE);
@@ -220,114 +214,46 @@ void ScoreButton::draw() {
     const float rightSideThirdHeight = this->getSize().y * 0.333f;
     const float rightSidePaddingRight = (this->style == STYLE::TOP_RANKS ? 5 : this->getSize().x * 0.025f);
 
-    // mods
+    // right side rows: mods, accuracy, custom info (Spd.) or weighted percent
+    McFont *rightFont = osu->getSubTitleFont();
+    const auto drawRightText = [&](std::string_view text, float textScale, float row, float paddingY, Color color) {
+        const float scale = (rightSideThirdHeight / rightFont->getHeight()) * textScale;
+        g->pushTransform();
+        {
+            g->scale(scale, scale);
+            g->translate((int)(this->getPos().x + this->getSize().x - rightFont->getStringWidth(text) * scale -
+                               rightSidePaddingRight),
+                         (int)(yPos + rightSideThirdHeight * row + rightFont->getHeight() * scale / 2.0f + paddingY));
+            g->translate(0.75f, 0.75f);
+            g->setColor(rgba(0x000000, 0.75f));
+            g->drawString(rightFont, text);
+            g->translate(-0.75f, -0.75f);
+            g->setColor(color);
+            g->drawString(rightFont, text);
+        }
+        g->popTransform();
+    };
+
     const float modScale = 0.7f;
-    McFont *modFont = osu->getSubTitleFont();
-    g->pushTransform();
-    {
-        const float height = rightSideThirdHeight;
-        const float paddingTopPercent = (1.0f - modScale) * 0.45f;
-        const float paddingTop = height * paddingTopPercent;
-        const float scale = (height / modFont->getHeight()) * modScale;
-
-        g->scale(scale, scale);
-        g->translate((int)(this->getPos().x + this->getSize().x - modFont->getStringWidth(this->sScoreMods) * scale -
-                           rightSidePaddingRight),
-                     (int)(yPos + height * 0.5f + modFont->getHeight() * scale / 2.0f + paddingTop));
-        g->translate(0.75f, 0.75f);
-        g->setColor(rgba(0x000000, 0.75f));
-
-        g->drawString(modFont, this->sScoreMods);
-        g->translate(-0.75f, -0.75f);
-        g->setColor(Colors::WHITE);
-        g->drawString(modFont, this->sScoreMods);
-    }
-    g->popTransform();
-
-    // accuracy
     const float accScale = 0.65f;
-    McFont *accFont = osu->getSubTitleFont();
-    g->pushTransform();
-    {
-        const std::string &scoreAccuracy =
-            (this->style == STYLE::TOP_RANKS ? this->sScoreAccuracyFC : this->sScoreAccuracy);
-
-        const float height = rightSideThirdHeight;
-        const float paddingTopPercent = (1.0f - modScale) * 0.45f;
-        const float paddingTop = height * paddingTopPercent;
-        const float scale = (height / accFont->getHeight()) * accScale;
-
-        g->scale(scale, scale);
-        g->translate((int)(this->getPos().x + this->getSize().x - accFont->getStringWidth(scoreAccuracy) * scale -
-                           rightSidePaddingRight),
-                     (int)(yPos + height * 1.5f + accFont->getHeight() * scale / 2.0f + paddingTop));
-        g->translate(0.75f, 0.75f);
-        g->setColor(rgba(0x000000, 0.75f));
-
-        g->drawString(accFont, scoreAccuracy);
-        g->translate(-0.75f, -0.75f);
-        g->setColor((this->style == STYLE::TOP_RANKS ? rgb(0xffcc22) : Colors::WHITE));
-        g->drawString(accFont, scoreAccuracy);
-    }
-    g->popTransform();
-
-    // custom info (Spd.)
+    const float paddingTop = rightSideThirdHeight * ((1.0f - modScale) * 0.45f);
+    drawRightText(this->sScoreMods, modScale, 0.5f, paddingTop, Colors::WHITE);
+    drawRightText(this->style == STYLE::TOP_RANKS ? this->sScoreAccuracyFC : this->sScoreAccuracy, accScale, 1.5f,
+                  paddingTop, this->style == STYLE::TOP_RANKS ? rgb(0xffcc22) : Colors::WHITE);
     if(this->style == STYLE::SONG_BROWSER && this->sCustom.length() > 0) {
-        const float customScale = 0.50f;
-        McFont *customFont = osu->getSubTitleFont();
-        g->pushTransform();
-        {
-            const float height = rightSideThirdHeight;
-            const float paddingTopPercent = (1.0f - modScale) * 0.45f;
-            const float paddingTop = height * paddingTopPercent;
-            const float scale = (height / customFont->getHeight()) * customScale;
-
-            g->scale(scale, scale);
-            g->translate((int)(this->getPos().x + this->getSize().x -
-                               customFont->getStringWidth(this->sCustom) * scale - rightSidePaddingRight),
-                         (int)(yPos + height * 2.325f + customFont->getHeight() * scale / 2.0f + paddingTop));
-            g->translate(0.75f, 0.75f);
-            g->setColor(rgba(0x000000, 0.75f));
-
-            g->drawString(customFont, this->sCustom);
-            g->translate(-0.75f, -0.75f);
-            g->setColor(Colors::WHITE);
-            g->drawString(customFont, this->sCustom);
-        }
-        g->popTransform();
+        drawRightText(this->sCustom, 0.50f, 2.325f, paddingTop, Colors::WHITE);
     }
-
     if(this->style == STYLE::TOP_RANKS) {
-        // weighted percent
         const float weightScale = 0.65f;
-        McFont *weightFont = osu->getSubTitleFont();
-        g->pushTransform();
-        {
-            const float height = rightSideThirdHeight;
-            const float paddingBottomPercent = (1.0f - weightScale) * 0.05f;
-            const float paddingBottom = height * paddingBottomPercent;
-            const float scale = (height / weightFont->getHeight()) * weightScale;
-
-            g->scale(scale, scale);
-            g->translate((int)(this->getPos().x + this->getSize().x -
-                               weightFont->getStringWidth(this->sScoreWeight) * scale - rightSidePaddingRight),
-                         (int)(yPos + height * 2.5f + weightFont->getHeight() * scale / 2.0f - paddingBottom));
-            g->translate(0.75f, 0.75f);
-            g->setColor(rgba(0x000000, 0.75f));
-
-            g->drawString(weightFont, this->sScoreWeight);
-            g->translate(-0.75f, -0.75f);
-            g->setColor(rgb(0x999999));
-            g->drawString(weightFont, this->sScoreWeight);
-        }
-        g->popTransform();
+        drawRightText(this->sScoreWeight, weightScale, 2.5f, -(rightSideThirdHeight * ((1.0f - weightScale) * 0.05f)),
+                      rgb(0x999999));
     }
 
     // recent icon + elapsed time since score
     const float upIconScale = 0.35f;
     const float timeElapsedScale = accScale;
     McFont *iconFont = osu->getFontIcons();
-    McFont *timeFont = accFont;
+    McFont *timeFont = rightFont;
     if(this->iScoreUnixTimestamp > 0) {
         const float iconScale = (this->getSize().y / iconFont->getHeight()) * upIconScale;
         const float iconHeight = iconFont->getHeight() * iconScale;
@@ -341,7 +267,6 @@ void ScoreButton::draw() {
                          (int)(yPos + this->getSize().y / 2 + iconHeight / 2));
             g->translate(1, 1);
             g->setColor(rgba(0x000000, 0.75f));
-
             g->drawString(iconFont, recentScoreIconString);
             g->translate(-1, -1);
             g->setColor(Colors::WHITE);
@@ -365,7 +290,6 @@ void ScoreButton::draw() {
                              (int)(yPos + this->getSize().y / 2 + timeFont->getHeight() * timeScale / 2));
                 g->translate(0.75f, 0.75f);
                 g->setColor(rgba(0x000000, 0.85f));
-
                 g->drawString(timeFont, timeString);
                 g->translate(-0.75f, -0.75f);
                 g->setColor(this->is_submitting ? rgb(0xaaaaaa) : Colors::WHITE);
@@ -511,8 +435,7 @@ void ScoreButton::updateElapsedTimeString() {
                 this->sScoreTime = fmt::format("{}s", deltaInSeconds);
         } else {
             this->iScoreUnixTimestamp = 0;
-
-            if(this->sScoreTime.length() > 0) this->sScoreTime.clear();
+            this->sScoreTime.clear();
         }
     }
 }
@@ -560,28 +483,21 @@ void ScoreButton::onRightMouseUpInside() {
             }
 
             this->contextMenu->addButton("Use Mods", 1);  // for scores without mods this will just nomod
+            const auto greyOut = [](CBaseUIButton *button) {
+                button->setEnabled(false);
+                button->setTextColor(rgb(0x888888));
+                button->setTextDarkColor(Colors::BLACK);
+            };
             auto *replayButton = this->contextMenu->addButton("Watch replay", 2);
-            if(!sc.has_possible_replay())  // e.g. mcosu scores will never have replays
-            {
-                replayButton->setEnabled(false);
-                replayButton->setTextColor(rgb(0x888888));
-                replayButton->setTextDarkColor(Colors::BLACK);
-                // debugLog("disallowing replay button, client: {}", this->score.client);
-            }
+            // e.g. mcosu scores will never have replays
+            if(!sc.has_possible_replay()) greyOut(replayButton);
 
             if(!sc.is_online_score) {
-                CBaseUIButton *spacer = this->contextMenu->addButton("---");
-                spacer->setEnabled(false);
-                spacer->setTextColor(rgb(0x888888));
-                spacer->setTextDarkColor(Colors::BLACK);
+                greyOut(this->contextMenu->addButton("---"));
                 CBaseUIButton *deleteButton = this->contextMenu->addButton("Delete Score", 3);
-                if(sc.is_peppy_imported()) {
-                    // XXX: gray it out and have hover reason why user can't delete instead
-                    //      ...or allow delete and just store it as hidden in db
-                    deleteButton->setEnabled(false);
-                    deleteButton->setTextColor(rgb(0x888888));
-                    deleteButton->setTextDarkColor(Colors::BLACK);
-                }
+                // XXX: have hover reason why user can't delete
+                //      ...or allow delete and just store it as hidden in db
+                if(sc.is_peppy_imported()) greyOut(deleteButton);
             }
         }
         this->contextMenu->end(false, false);
@@ -669,7 +585,6 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
 
     sc.beatmap_hash = map->getMD5();
     sc.map = map;
-    // debugLog(sc.dbgstr());
 
     this->iScoreIndexNumber = index;
 
@@ -741,15 +656,11 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
     std::array<char, 64> dateString{};
     const size_t written = std::strftime(dateString.data(), dateString.size(), "%Y-%m-%d %H:%M:%S", &tm);
 
-    this->sScoreDateTime = std::string{dateString.data(), written};
     this->iScoreUnixTimestamp = sc.unix_timestamp;
-
-    std::string achievedOn = "Achieved on ";
-    achievedOn.append(this->sScoreDateTime);
 
     // tooltip
     this->tooltipLines.clear();
-    this->tooltipLines.push_back(achievedOn);
+    this->tooltipLines.push_back("Achieved on " + std::string{dateString.data(), written});
 
     this->tooltipLines.emplace_back(fmt::format("300:{} 100:{} 50:{} Miss:{} SBreak:{}", sc.num300s, sc.num100s,
                                                 sc.num50s, sc.numMisses, sc.numSliderBreaks));
