@@ -74,7 +74,8 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     // returns true if we are actually just in the pause menu doing nothing (but NOT in "continue" screen)
     [[nodiscard]] bool isActuallyPausedAndNotSpectating() const;
 
-    [[nodiscard]] vec2 pixels2OsuCoords(vec2 pixelCoords) const;  // only used for positional audio atm
+    [[nodiscard]] vec2 legacyPixels2RawPixels(vec2 coords) const;  // just scales, nothing else
+    [[nodiscard]] vec2 pixels2OsuCoords(vec2 pixelCoords) const;   // only used for positional audio atm
     [[nodiscard]] vec2 osuCoords2Pixels(
         vec2 coords) const override;  // hitobjects should use this one (includes lots of special behaviour)
     [[nodiscard]] vec2 osuCoords2LegacyPixels(vec2 coords)
@@ -180,6 +181,7 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     [[nodiscard]] u32 getStartTimePlayable() const;
     [[nodiscard]] u32 getLength() const;
     [[nodiscard]] u32 getLengthPlayable() const;
+    [[nodiscard]] f32 getPercentFinished() const;
     [[nodiscard]] f32 getPercentFinishedPlayable() const;
 
     // live statistics

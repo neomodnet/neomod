@@ -2398,6 +2398,12 @@ void HUD::animateKiBulge() {
     this->fKiScaleAnim.set(0.8f, 0.150f, anim::Linear);
 }
 
+void HUD::animateKiExplode() {
+    // TODO: scale + fadeout of extra ki image additive, duration = 0.120, quad out:
+    // if additive: fade from 0.5 alpha to 0, scale from 1.0 to 2.0
+    // if not additive: fade from 1.0 alpha to 0, scale from 1.0 to 1.6
+}
+
 void HUD::addCursorTrailPosition(CursorTrail &trail, vec2 pos) const {
     if(pos.x < -osu->getVirtScreenWidth() || pos.x > osu->getVirtScreenWidth() * 2 ||
        pos.y < -osu->getVirtScreenHeight() || pos.y > osu->getVirtScreenHeight() * 2)

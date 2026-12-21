@@ -1114,6 +1114,13 @@ u32 BeatmapInterface::getLengthPlayable() const {
         return this->getLength();
 }
 
+f32 BeatmapInterface::getPercentFinished() const {
+    if(f64 length = this->getLength(); length > 0.)
+        return (f64)this->getTime() / length;
+    else
+        return 0.f;
+}
+
 f32 BeatmapInterface::getPercentFinishedPlayable() const {
     if(this->bIsWaiting) {
         // (through the lead-in)
@@ -1207,7 +1214,10 @@ void BeatmapInterface::onExtraClick() {
         soundEngine->play(this->getSkin()->s_combobreak);
 }
 
-void BeatmapInterface::onHealthGain(f64 /*healthBefore*/) { ui->getHUD()->animateKiBulge(); }
+void BeatmapInterface::onHealthGain(f64 healthBefore) {
+    ui->getHUD()->animateKiBulge();
+    if(healthBefore > 0.9) ui->getHUD()->animateKiExplode();
+}
 
 namespace {
 // a sound's panning from where it happens on the playfield as drawn (mirrors, rotation, mods), as played
@@ -2655,6 +2665,12 @@ bool pixelsFollowFirstPersonCursor() { return engine->isDrawing() || !(osu->getM
 constexpr f32 FAIL_ROTATION{60.0f};  // degrees at the end of the fail animation
 }  // namespace
 
+vec2 BeatmapInterface::legacyPixels2RawPixels(vec2 coords) const {
+    // just scale
+    coords *= this->fScaleFactor;
+    return coords;
+}
+
 vec2 BeatmapInterface::pixels2OsuCoords(vec2 pixelCoords) const {
     // un-first-person
     if(cv::mod_fps.getBool() && !pixelsFollowFirstPersonCursor()) pixelCoords += this->getFirstPersonCursorDelta();
@@ -2871,6 +2887,8 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     const f32 pp = DiffCalc::calculatePPv2(ppv2calcparams);
 
     liveScore->setStarsTomTotal(totalStars);
+    liveScore->setStarsTomAim(aimStars);
+    liveScore->setStarsTomSpeed(speedStars);
     liveScore->setPPv2(pp);
 
     // save local score, but only under certain conditions

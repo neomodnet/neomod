@@ -111,6 +111,7 @@ class HUD final : public UIScreen {
     void animateCursorExpand();
     void animateCursorShrink();
     void animateKiBulge();
+    void animateKiExplode();
 
     void resetHitErrorBar();
     void resetInputOverlayTrail();
