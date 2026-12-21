@@ -68,6 +68,7 @@ class Image : public Resource {
     [[nodiscard]] ivec2 getSize() const;
 
     Image *asImage() final { return this; }
+    [[nodiscard]] const Image *asImage() const final { return this; }
 
     // all images are converted to RGBA
     static constexpr const u8 NUM_CHANNELS{4};
