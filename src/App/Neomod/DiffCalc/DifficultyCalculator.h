@@ -75,6 +75,7 @@ class DifficultyHitObject {
 
     // for stacking calculations, always returns the unstacked original position at that point in time
     [[nodiscard]] vec2 getOriginalRawPosAt(i32 pos) const;
+    [[nodiscard]] f32 getT(i32 pos, bool raw) const;
 
     [[nodiscard]] inline i32 getDuration() const {
         // Sanity clamp because of that one Aspire map

@@ -438,11 +438,18 @@ vec2 DifficultyHitObject::getOriginalRawPosAt(i32 pos) const {
                 return curve->pointAt(0.0f);
             else
                 return curve->pointAt(1.0f);
-        } else {
-            f32 t = (f32)((i32)pos - (i32)time) / spanDuration;
-            f32 floorVal = (f32)std::floor(t);
-            return curve->pointAt(((i32)floorVal % 2 == 0) ? t - floorVal : floorVal + 1 - t);
-        }
+        } else
+            return curve->pointAt(getT(pos, false));
+    }
+}
+
+f32 DifficultyHitObject::getT(i32 pos, bool raw) const {
+    f32 t = (f32)((i32)pos - (i32)time) / spanDuration;
+    if(raw)
+        return t;
+    else {
+        f32 floorVal = (f32)std::floor(t);
+        return ((i32)floorVal % 2 == 0) ? t - floorVal : floorVal + 1 - t;
     }
 }
 

@@ -51,6 +51,7 @@ struct LivePPCalc::LivePPCalcImpl {
         m_live_stars = resPair.total_stars;
         return changed;
     }
+    inline void update_queued_idx(i32 queuedIdx) { m_last_queued = queuedIdx; }
 
     [[nodiscard]] inline bool needs_update(i32 curIdx) const {
         return !m_calculated_valid || (curIdx != m_last_calculated && curIdx >= 0);
@@ -149,7 +150,7 @@ struct LivePPCalc::LivePPCalcImpl {
             return changed;
         }
 
-        m_last_queued = cur_hobj;
+        update_queued_idx(cur_hobj);
 
         const PlayedMap *played = judge->getMapData();
         m_inflight = Async::submit_cancellable(

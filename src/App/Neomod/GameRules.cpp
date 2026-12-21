@@ -78,8 +78,12 @@ float getMidApproachTime() { return APPROACHTIME_MID * (MOD_MILLHIOREF ? MOD_MIL
 
 float getMaxApproachTime() { return APPROACHTIME_MAX * (MOD_MILLHIOREF ? MOD_MILLHIOREF_MULTIPLIER : 1.0f); }
 
+float arToMilliseconds(float AR) {
+    return mapDifficultyRange(AR, APPROACHTIME_MIN, APPROACHTIME_MID, APPROACHTIME_MAX);
+}
+
 float arWithSpeed(float AR, float speed) {
-    float approachTime = mapDifficultyRange(AR, APPROACHTIME_MIN, APPROACHTIME_MID, APPROACHTIME_MAX);
+    float approachTime = arToMilliseconds(AR);
     return mapDifficultyRangeInv(approachTime / speed, APPROACHTIME_MIN, APPROACHTIME_MID, APPROACHTIME_MAX);
 }
 

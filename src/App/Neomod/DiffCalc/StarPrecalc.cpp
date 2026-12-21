@@ -14,7 +14,7 @@ using namespace neomod;
 
 namespace StarPrecalc {
 
-MOD_COMBO_INDEX index_of(ModFlags flags, f32 speed) {
+MOD_COMBO_INDEX mod_combo_index(ModFlags flags) {
     using namespace flags::operators;
     using enum ModFlags;
 
@@ -32,19 +32,18 @@ MOD_COMBO_INDEX index_of(ModFlags flags, f32 speed) {
                                     0xFF,   // 5: EZ|HR (disallowed)
                                     5,      // 6: EZ|HD
                                     0xFF};  // 7: all (disallowed)
-    const uSz mi = LUT[key];
-    if(mi == INVALID_MODCOMBO) return INVALID_MODCOMBO;
 
-    // closest speed
-    uSz si = SPEEDS.size() - 1;
-    if(auto it = Mc::ranges::lower_bound(SPEEDS, speed); it == SPEEDS.begin()) {
-        si = 0;
-    } else if(it != SPEEDS.end()) {
-        auto prev = std::prev(it);
-        si = (speed - *prev <= *it - speed) ? std::distance(SPEEDS.begin(), prev) : std::distance(SPEEDS.begin(), it);
-    }
+    return static_cast<MOD_COMBO_INDEX>(LUT[key]);
+}
 
-    return static_cast<MOD_COMBO_INDEX>(si * NUM_MOD_COMBOS + mi);
+// never fail, return closest
+uSz speed_index(f32 speed) {
+    auto it = Mc::ranges::lower_bound(SPEEDS, speed);
+    if(it == SPEEDS.begin()) return 0;
+    if(it == SPEEDS.end()) return SPEEDS.size() - 1;
+
+    auto prev = std::prev(it);
+    return (speed - *prev <= *it - speed) ? std::distance(SPEEDS.begin(), prev) : std::distance(SPEEDS.begin(), it);
 }
 
 const char *dbgstr_idx(u8 idx) {
