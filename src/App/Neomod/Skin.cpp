@@ -427,13 +427,24 @@ void Skin::loadElements() {
     this->randomizeFilePath();
     this->createSkinImage(this->i_followpoint, "followpoint", vec2(16, 22), 64);
 
-    // (a digit that only the fallback skin's prefix has goes under the skin's own prefix in an export)
-    const auto loadFallbackPrefixDigit = [this](BasicSkinImage &ref, const std::string &fallbackPrefix,
-                                                const std::string &prefix, int i, const std::string &resName) {
-        const size_t recorded = this->files_for_export.size();
-        this->loadUnsizedImage(ref, fmt::format("{}-{}", fallbackPrefix, i), resName);
-        for(size_t f = recorded; f < this->files_for_export.size(); f++) {
-            this->files_for_export[f].name.replace(0, fallbackPrefix.size(), prefix);
+    const auto loadDigits = [this](std::array<BasicSkinImage, 10> &digits, const std::string &prefix,
+                                   const std::string &fallbackPrefix, std::string_view defaultPrefix,
+                                   std::string_view resPrefix) {
+        for(int i = 0; i < 10; i++) {
+            const std::string resName = fmt::format("SK_I_{}{}", resPrefix, i);
+            this->loadUnsizedImage(digits[i], fmt::format("{}-{}", prefix, i), resName);
+            // try fallback skin's prefix if it differs from primary
+            // (a digit that only the fallback skin's prefix has goes under the skin's own prefix in an export)
+            if(digits[i].img == MISSING_TEXTURE && !fallbackPrefix.empty() && fallbackPrefix != prefix) {
+                const size_t recorded = this->files_for_export.size();
+                this->loadUnsizedImage(digits[i], fmt::format("{}-{}", fallbackPrefix, i), resName);
+                for(size_t f = recorded; f < this->files_for_export.size(); f++) {
+                    this->files_for_export[f].name.replace(0, fallbackPrefix.size(), prefix);
+                }
+            }
+            // special cases: fallback to default skin numbers if the defined prefix doesn't point to any valid files
+            if(digits[i].img == MISSING_TEXTURE)
+                this->loadUnsizedImage(digits[i], fmt::format("{}-{}", defaultPrefix, i), resName);
         }
     };
 
@@ -441,35 +452,14 @@ void Skin::loadElements() {
     {
         const std::string hitCirclePrefix =
             beatmap || this->hitcircle_prefix.empty() ? "default" : this->hitcircle_prefix;
-        const std::string fbHitCirclePrefix = beatmap ? "" : this->fallback_hitcircle_prefix;
-        for(int i = 0; i < 10; i++) {
-            const std::string resName = fmt::format("SK_I_DEFAULT{}", i);
-            this->loadUnsizedImage(this->i_defaults[i], fmt::format("{}-{}", hitCirclePrefix, i), resName);
-            // try fallback skin's prefix if it differs from primary
-            if(this->i_defaults[i].img == MISSING_TEXTURE && !fbHitCirclePrefix.empty() &&
-               fbHitCirclePrefix != hitCirclePrefix)
-                loadFallbackPrefixDigit(this->i_defaults[i], fbHitCirclePrefix, hitCirclePrefix, i, resName);
-            // special cases: fallback to default skin hitcircle numbers if the
-            // defined prefix doesn't point to any valid files
-            if(this->i_defaults[i].img == MISSING_TEXTURE)
-                this->loadUnsizedImage(this->i_defaults[i], fmt::format("default-{}", i), resName);
-        }
+        loadDigits(this->i_defaults, hitCirclePrefix, beatmap ? "" : this->fallback_hitcircle_prefix, "default",
+                   "DEFAULT");
     }
 
     this->randomizeFilePath();
     {
         const std::string scorePrefix = beatmap || this->score_prefix.empty() ? "score" : this->score_prefix;
-        const std::string fbScorePrefix = beatmap ? "" : this->fallback_score_prefix;
-        for(int i = 0; i < 10; i++) {
-            const std::string resName = fmt::format("SK_I_SCORE{}", i);
-            this->loadUnsizedImage(this->i_scores[i], fmt::format("{}-{}", scorePrefix, i), resName);
-            // try fallback skin's prefix if it differs from primary
-            if(this->i_scores[i].img == MISSING_TEXTURE && !fbScorePrefix.empty() && fbScorePrefix != scorePrefix)
-                loadFallbackPrefixDigit(this->i_scores[i], fbScorePrefix, scorePrefix, i, resName);
-            // fallback logic
-            if(this->i_scores[i].img == MISSING_TEXTURE)
-                this->loadUnsizedImage(this->i_scores[i], fmt::format("score-{}", i), resName);
-        }
+        loadDigits(this->i_scores, scorePrefix, beatmap ? "" : this->fallback_score_prefix, "score", "SCORE");
 
         this->loadUnsizedImage(this->i_score_x, fmt::format("{}-x", scorePrefix), "SK_I_SCOREX");
         // if (this->scoreX == MISSING_TEXTURE) checkLoadImage(m_scoreX, "score-x", "SK_I_SCOREX"); // special
@@ -483,17 +473,7 @@ void Skin::loadElements() {
     {
         // yes, "score" is the default value for the combo prefix
         const std::string comboPrefix = beatmap || this->combo_prefix.empty() ? "score" : this->combo_prefix;
-        const std::string fbComboPrefix = beatmap ? "" : this->fallback_combo_prefix;
-        for(int i = 0; i < 10; i++) {
-            const std::string resName = fmt::format("SK_I_COMBO{}", i);
-            this->loadUnsizedImage(this->i_combos[i], fmt::format("{}-{}", comboPrefix, i), resName);
-            // try fallback skin's prefix if it differs from primary
-            if(this->i_combos[i].img == MISSING_TEXTURE && !fbComboPrefix.empty() && fbComboPrefix != comboPrefix)
-                loadFallbackPrefixDigit(this->i_combos[i], fbComboPrefix, comboPrefix, i, resName);
-            // fallback logic
-            if(this->i_combos[i].img == MISSING_TEXTURE)
-                this->loadUnsizedImage(this->i_combos[i], fmt::format("score-{}", i), resName);
-        }
+        loadDigits(this->i_combos, comboPrefix, beatmap ? "" : this->fallback_combo_prefix, "score", "COMBO");
 
         // same special case as above for extras
         this->loadUnsizedImage(this->i_combo_x, fmt::format("{}-x", comboPrefix), "SK_I_COMBOX");
@@ -697,146 +677,126 @@ void Skin::loadElements() {
     this->loadUnsizedImage(this->i_skybox, "skybox", "SK_I_FPOSU_3D_SKYBOX", false, "png", false, {},
                            true /*on demand*/);
 
-    // slider ticks
-    this->loadSound(this->s_normal_slidertick, "normal-slidertick", "SK_S_NORMALSLIDERTICK",  //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_soft_slidertick, "soft-slidertick", "SK_S_SOFTSLIDERTICK",        //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_drum_slidertick, "drum-slidertick", "SK_S_DRUMSLIDERTICK",        //
-                    OVERLAYABLE | SAMPLE);                                                    //
+    struct SoundElement {
+        Sound *Skin::*ref;
+        const char *name;
+        const char *resourceName;
+        u8 flags;
+    };
+    static constexpr SoundElement sounds[] = {
+        // slider ticks
+        {&Skin::s_normal_slidertick, "normal-slidertick", "SK_S_NORMALSLIDERTICK", OVERLAYABLE | SAMPLE},
+        {&Skin::s_soft_slidertick, "soft-slidertick", "SK_S_SOFTSLIDERTICK", OVERLAYABLE | SAMPLE},
+        {&Skin::s_drum_slidertick, "drum-slidertick", "SK_S_DRUMSLIDERTICK", OVERLAYABLE | SAMPLE},
 
-    // silder slides
-    this->loadSound(this->s_normal_sliderslide, "normal-sliderslide", "SK_S_NORMALSLIDERSLIDE",  //
-                    SAMPLE | LOOPING);                                                           //
-    this->loadSound(this->s_soft_sliderslide, "soft-sliderslide", "SK_S_SOFTSLIDERSLIDE",        //
-                    SAMPLE | LOOPING);                                                           //
-    this->loadSound(this->s_drum_sliderslide, "drum-sliderslide", "SK_S_DRUMSLIDERSLIDE",        //
-                    SAMPLE | LOOPING);                                                           //
+        // silder slides
+        {&Skin::s_normal_sliderslide, "normal-sliderslide", "SK_S_NORMALSLIDERSLIDE", SAMPLE | LOOPING},
+        {&Skin::s_soft_sliderslide, "soft-sliderslide", "SK_S_SOFTSLIDERSLIDE", SAMPLE | LOOPING},
+        {&Skin::s_drum_sliderslide, "drum-sliderslide", "SK_S_DRUMSLIDERSLIDE", SAMPLE | LOOPING},
 
-    // slider whistles
-    this->loadSound(this->s_normal_sliderwhistle, "normal-sliderwhistle", "SK_S_NORMALSLIDERWHISTLE",  //
-                    SAMPLE | LOOPING);                                                                 //
-    this->loadSound(this->s_soft_sliderwhistle, "soft-sliderwhistle", "SK_S_SOFTSLIDERWHISTLE",        //
-                    SAMPLE | LOOPING);                                                                 //
-    this->loadSound(this->s_drum_sliderwhistle, "drum-sliderwhistle", "SK_S_DRUMSLIDERWHISTLE",        //
-                    SAMPLE | LOOPING);                                                                 //
+        // slider whistles
+        {&Skin::s_normal_sliderwhistle, "normal-sliderwhistle", "SK_S_NORMALSLIDERWHISTLE", SAMPLE | LOOPING},
+        {&Skin::s_soft_sliderwhistle, "soft-sliderwhistle", "SK_S_SOFTSLIDERWHISTLE", SAMPLE | LOOPING},
+        {&Skin::s_drum_sliderwhistle, "drum-sliderwhistle", "SK_S_DRUMSLIDERWHISTLE", SAMPLE | LOOPING},
 
-    // hitcircle
-    this->loadSound(this->s_normal_hitnormal, "normal-hitnormal", "SK_S_NORMALHITNORMAL",     //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_soft_hitnormal, "soft-hitnormal", "SK_S_SOFTHITNORMAL",           //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_drum_hitnormal, "drum-hitnormal", "SK_S_DRUMHITNORMAL",           //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_normal_hitwhistle, "normal-hitwhistle", "SK_S_NORMALHITWHISTLE",  //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_soft_hitwhistle, "soft-hitwhistle", "SK_S_SOFTHITWHISTLE",        //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_drum_hitwhistle, "drum-hitwhistle", "SK_S_DRUMHITWHISTLE",        //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_normal_hitfinish, "normal-hitfinish", "SK_S_NORMALHITFINISH",     //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_soft_hitfinish, "soft-hitfinish", "SK_S_SOFTHITFINISH",           //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_drum_hitfinish, "drum-hitfinish", "SK_S_DRUMHITFINISH",           //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_normal_hitclap, "normal-hitclap", "SK_S_NORMALHITCLAP",           //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_soft_hitclap, "soft-hitclap", "SK_S_SOFTHITCLAP",                 //
-                    OVERLAYABLE | SAMPLE);                                                    //
-    this->loadSound(this->s_drum_hitclap, "drum-hitclap", "SK_S_DRUMHITCLAP",                 //
-                    OVERLAYABLE | SAMPLE);                                                    //
+        // hitcircle
+        {&Skin::s_normal_hitnormal, "normal-hitnormal", "SK_S_NORMALHITNORMAL", OVERLAYABLE | SAMPLE},
+        {&Skin::s_soft_hitnormal, "soft-hitnormal", "SK_S_SOFTHITNORMAL", OVERLAYABLE | SAMPLE},
+        {&Skin::s_drum_hitnormal, "drum-hitnormal", "SK_S_DRUMHITNORMAL", OVERLAYABLE | SAMPLE},
+        {&Skin::s_normal_hitwhistle, "normal-hitwhistle", "SK_S_NORMALHITWHISTLE", OVERLAYABLE | SAMPLE},
+        {&Skin::s_soft_hitwhistle, "soft-hitwhistle", "SK_S_SOFTHITWHISTLE", OVERLAYABLE | SAMPLE},
+        {&Skin::s_drum_hitwhistle, "drum-hitwhistle", "SK_S_DRUMHITWHISTLE", OVERLAYABLE | SAMPLE},
+        {&Skin::s_normal_hitfinish, "normal-hitfinish", "SK_S_NORMALHITFINISH", OVERLAYABLE | SAMPLE},
+        {&Skin::s_soft_hitfinish, "soft-hitfinish", "SK_S_SOFTHITFINISH", OVERLAYABLE | SAMPLE},
+        {&Skin::s_drum_hitfinish, "drum-hitfinish", "SK_S_DRUMHITFINISH", OVERLAYABLE | SAMPLE},
+        {&Skin::s_normal_hitclap, "normal-hitclap", "SK_S_NORMALHITCLAP", OVERLAYABLE | SAMPLE},
+        {&Skin::s_soft_hitclap, "soft-hitclap", "SK_S_SOFTHITCLAP", OVERLAYABLE | SAMPLE},
+        {&Skin::s_drum_hitclap, "drum-hitclap", "SK_S_DRUMHITCLAP", OVERLAYABLE | SAMPLE},
 
-    // spinner
-    this->loadSound(this->s_spinner_bonus, "spinnerbonus", "SK_S_SPINNERBONUS", OVERLAYABLE | SAMPLE | BEATMAP);
-    this->loadSound(this->s_spinner_spin, "spinnerspin", "SK_S_SPINNERSPIN", SAMPLE | LOOPING | BEATMAP);
+        // spinner
+        {&Skin::s_spinner_bonus, "spinnerbonus", "SK_S_SPINNERBONUS", OVERLAYABLE | SAMPLE | BEATMAP},
+        {&Skin::s_spinner_spin, "spinnerspin", "SK_S_SPINNERSPIN", SAMPLE | LOOPING | BEATMAP},
 
-    // others
-    this->loadSound(this->s_combobreak, "combobreak", "SK_S_COMBOBREAK", OVERLAYABLE | SAMPLE | BEATMAP);
-    this->loadSound(this->s_fail, "failsound", "SK_S_FAILSOUND", BEATMAP);
-    this->loadSound(this->s_applause, "applause", "SK_S_APPLAUSE", BEATMAP);
+        // others
+        {&Skin::s_combobreak, "combobreak", "SK_S_COMBOBREAK", OVERLAYABLE | SAMPLE | BEATMAP},
+        {&Skin::s_fail, "failsound", "SK_S_FAILSOUND", BEATMAP},
+        {&Skin::s_applause, "applause", "SK_S_APPLAUSE", BEATMAP},
+    };
+    for(const auto &[ref, name, resourceName, flags] : sounds) {
+        this->loadSound(this->*ref, name, resourceName, flags);
+    }
     for(size_t i = 0; const std::string_view grade : {"XH", "SH", "X", "S", "A", "B", "C", "D"}) {
         this->loadSound(this->s_applause_grades[i++], fmt::format("applause-{}", SString::to_lower(grade)),
                         fmt::format("SK_S_APPLAUSE_{}", grade), NO_DEFAULT);
     }
-    this->loadSound(this->s_menu_hit, "menuhit", "SK_S_MENUHIT", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_menu_hover, "menuclick", "SK_S_MENUCLICK", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_check_on, "check-on", "SK_S_CHECKON", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_check_off, "check-off", "SK_S_CHECKOFF", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_shutter, "shutter", "SK_S_SHUTTER", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_metronome_high, "metronomehigh", "SK_S_METRONOMEHIGH", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_metronome_low, "metronomelow", "SK_S_METRONOMELOW", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_section_pass, "sectionpass", "SK_S_SECTIONPASS", BEATMAP);
-    this->loadSound(this->s_section_fail, "sectionfail", "SK_S_SECTIONFAIL", BEATMAP);
-    this->loadSound(this->s_nightcore_kick, "nightcore-kick", "SK_S_NIGHTCORE_KICK", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_nightcore_clap, "nightcore-clap", "SK_S_NIGHTCORE_CLAP", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_nightcore_hat, "nightcore-hat", "SK_S_NIGHTCORE_HAT", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_nightcore_finish, "nightcore-finish", "SK_S_NIGHTCORE_FINISH", OVERLAYABLE | SAMPLE);
+    static constexpr SoundElement uiSounds[] = {
+        {&Skin::s_menu_hit, "menuhit", "SK_S_MENUHIT", OVERLAYABLE | SAMPLE},
+        {&Skin::s_menu_hover, "menuclick", "SK_S_MENUCLICK", OVERLAYABLE | SAMPLE},
+        {&Skin::s_check_on, "check-on", "SK_S_CHECKON", OVERLAYABLE | SAMPLE},
+        {&Skin::s_check_off, "check-off", "SK_S_CHECKOFF", OVERLAYABLE | SAMPLE},
+        {&Skin::s_shutter, "shutter", "SK_S_SHUTTER", OVERLAYABLE | SAMPLE},
+        {&Skin::s_metronome_high, "metronomehigh", "SK_S_METRONOMEHIGH", OVERLAYABLE | SAMPLE},
+        {&Skin::s_metronome_low, "metronomelow", "SK_S_METRONOMELOW", OVERLAYABLE | SAMPLE},
+        {&Skin::s_section_pass, "sectionpass", "SK_S_SECTIONPASS", BEATMAP},
+        {&Skin::s_section_fail, "sectionfail", "SK_S_SECTIONFAIL", BEATMAP},
+        {&Skin::s_nightcore_kick, "nightcore-kick", "SK_S_NIGHTCORE_KICK", OVERLAYABLE | SAMPLE},
+        {&Skin::s_nightcore_clap, "nightcore-clap", "SK_S_NIGHTCORE_CLAP", OVERLAYABLE | SAMPLE},
+        {&Skin::s_nightcore_hat, "nightcore-hat", "SK_S_NIGHTCORE_HAT", OVERLAYABLE | SAMPLE},
+        {&Skin::s_nightcore_finish, "nightcore-finish", "SK_S_NIGHTCORE_FINISH", OVERLAYABLE | SAMPLE},
 
-    // UI feedback
-    this->loadSound(this->s_message_sent, "key-confirm", "SK_S_MESSAGE_SENT", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_message_received, "message-received", "SK_S_MESSAGE_RECEIVED",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_deleting_text, "key-delete", "SK_S_DELETING_TEXT", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_moving_text_cursor, "key-movement", "SK_S_MOVING_TEXT_CURSOR", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_typing1, "key-press-1", "SK_S_TYPING_1", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_typing2, "key-press-2", "SK_S_TYPING_2", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_typing3, "key-press-3", "SK_S_TYPING_3", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_typing4, "key-press-4", "SK_S_TYPING_4", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_menu_back, "menuback", "SK_S_MENU_BACK", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_close_chat_tab, "click-close", "SK_S_CLOSE_CHAT_TAB", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_button, "click-short-confirm", "SK_S_CLICK_BUTTON",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_button, "click-short", "SK_S_HOVER_BUTTON", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_back_button, "back-button-click", "SK_S_BACK_BUTTON_CLICK",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_back_button, "back-button-hover", "SK_S_BACK_BUTTON_HOVER",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_main_menu_cube, "menu-play-click", "SK_S_CLICK_MAIN_MENU_CUBE",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_main_menu_cube, "menu-play-hover", "SK_S_HOVER_MAIN_MENU_CUBE",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_sp, "menu-freeplay-click", "SK_S_CLICK_SINGLEPLAYER",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_sp, "menu-freeplay-hover", "SK_S_HOVER_SINGLEPLAYER",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_mp, "menu-multiplayer-click", "SK_S_CLICK_MULTIPLAYER",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_mp, "menu-multiplayer-hover", "SK_S_HOVER_MULTIPLAYER",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_edit, "menu-edit-click", "SK_S_CLICK_EDIT", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_edit, "menu-edit-hover", "SK_S_HOVER_EDIT", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_options, "menu-options-click", "SK_S_CLICK_OPTIONS",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_options, "menu-options-hover", "SK_S_HOVER_OPTIONS",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_exit, "menu-exit-click", "SK_S_CLICK_EXIT", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_exit, "menu-exit-hover", "SK_S_HOVER_EXIT", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_expand, "select-expand", "SK_S_EXPAND", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_select_difficulty, "select-difficulty", "SK_S_SELECT_DIFFICULTY",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_sliderbar, "sliderbar", "SK_S_DRAG_SLIDER", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_match_confirm, "match-confirm", "SK_S_ALL_PLAYERS_READY", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_room_joined, "match-join", "SK_S_ROOM_JOINED", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_room_quit, "match-leave", "SK_S_ROOM_QUIT", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_room_not_ready, "match-notready", "SK_S_ROOM_NOT_READY", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_room_ready, "match-ready", "SK_S_ROOM_READY", OVERLAYABLE | SAMPLE);
-    this->loadSound(this->s_match_start, "match-start", "SK_S_MATCH_START", OVERLAYABLE | SAMPLE);
+        // UI feedback
+        {&Skin::s_message_sent, "key-confirm", "SK_S_MESSAGE_SENT", OVERLAYABLE | SAMPLE},
+        {&Skin::s_message_received, "message-received", "SK_S_MESSAGE_RECEIVED", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_deleting_text, "key-delete", "SK_S_DELETING_TEXT", OVERLAYABLE | SAMPLE},
+        {&Skin::s_moving_text_cursor, "key-movement", "SK_S_MOVING_TEXT_CURSOR", OVERLAYABLE | SAMPLE},
+        {&Skin::s_typing1, "key-press-1", "SK_S_TYPING_1", OVERLAYABLE | SAMPLE},
+        {&Skin::s_typing2, "key-press-2", "SK_S_TYPING_2", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_typing3, "key-press-3", "SK_S_TYPING_3", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_typing4, "key-press-4", "SK_S_TYPING_4", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_menu_back, "menuback", "SK_S_MENU_BACK", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_close_chat_tab, "click-close", "SK_S_CLOSE_CHAT_TAB", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_button, "click-short-confirm", "SK_S_CLICK_BUTTON", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_button, "click-short", "SK_S_HOVER_BUTTON", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_back_button, "back-button-click", "SK_S_BACK_BUTTON_CLICK", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_back_button, "back-button-hover", "SK_S_BACK_BUTTON_HOVER", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_main_menu_cube, "menu-play-click", "SK_S_CLICK_MAIN_MENU_CUBE",
+         OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_main_menu_cube, "menu-play-hover", "SK_S_HOVER_MAIN_MENU_CUBE",
+         OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_sp, "menu-freeplay-click", "SK_S_CLICK_SINGLEPLAYER", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_sp, "menu-freeplay-hover", "SK_S_HOVER_SINGLEPLAYER", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_mp, "menu-multiplayer-click", "SK_S_CLICK_MULTIPLAYER", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_mp, "menu-multiplayer-hover", "SK_S_HOVER_MULTIPLAYER", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_edit, "menu-edit-click", "SK_S_CLICK_EDIT", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_edit, "menu-edit-hover", "SK_S_HOVER_EDIT", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_options, "menu-options-click", "SK_S_CLICK_OPTIONS", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_options, "menu-options-hover", "SK_S_HOVER_OPTIONS", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_exit, "menu-exit-click", "SK_S_CLICK_EXIT", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_exit, "menu-exit-hover", "SK_S_HOVER_EXIT", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_expand, "select-expand", "SK_S_EXPAND", OVERLAYABLE | SAMPLE},
+        {&Skin::s_select_difficulty, "select-difficulty", "SK_S_SELECT_DIFFICULTY", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_sliderbar, "sliderbar", "SK_S_DRAG_SLIDER", OVERLAYABLE | SAMPLE},
+        {&Skin::s_match_confirm, "match-confirm", "SK_S_ALL_PLAYERS_READY", OVERLAYABLE | SAMPLE},
+        {&Skin::s_room_joined, "match-join", "SK_S_ROOM_JOINED", OVERLAYABLE | SAMPLE},
+        {&Skin::s_room_quit, "match-leave", "SK_S_ROOM_QUIT", OVERLAYABLE | SAMPLE},
+        {&Skin::s_room_not_ready, "match-notready", "SK_S_ROOM_NOT_READY", OVERLAYABLE | SAMPLE},
+        {&Skin::s_room_ready, "match-ready", "SK_S_ROOM_READY", OVERLAYABLE | SAMPLE},
+        {&Skin::s_match_start, "match-start", "SK_S_MATCH_START", OVERLAYABLE | SAMPLE},
 
-    this->loadSound(this->s_pause_loop, "pause-loop", "SK_S_PAUSE_LOOP", LOOPING);
-    this->loadSound(this->s_pause_hover, "pause-hover", "SK_S_PAUSE_HOVER", OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_pause_back, "pause-back-click", "SK_S_CLICK_QUIT_SONG",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_pause_back, "pause-back-hover", "SK_S_HOVER_QUIT_SONG",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_pause_continue, "pause-continue-click", "SK_S_CLICK_RESUME_SONG",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_pause_continue, "pause-continue-hover", "SK_S_HOVER_RESUME_SONG",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_click_pause_retry, "pause-retry-click", "SK_S_CLICK_RETRY_SONG",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
-    this->loadSound(this->s_hover_pause_retry, "pause-retry-hover", "SK_S_HOVER_RETRY_SONG",
-                    OVERLAYABLE | SAMPLE | NO_DEFAULT);
+        {&Skin::s_pause_loop, "pause-loop", "SK_S_PAUSE_LOOP", LOOPING},
+        {&Skin::s_pause_hover, "pause-hover", "SK_S_PAUSE_HOVER", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_pause_back, "pause-back-click", "SK_S_CLICK_QUIT_SONG", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_pause_back, "pause-back-hover", "SK_S_HOVER_QUIT_SONG", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_pause_continue, "pause-continue-click", "SK_S_CLICK_RESUME_SONG",
+         OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_pause_continue, "pause-continue-hover", "SK_S_HOVER_RESUME_SONG",
+         OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_click_pause_retry, "pause-retry-click", "SK_S_CLICK_RETRY_SONG", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+        {&Skin::s_hover_pause_retry, "pause-retry-hover", "SK_S_HOVER_RETRY_SONG", OVERLAYABLE | SAMPLE | NO_DEFAULT},
+    };
+    for(const auto &[ref, name, resourceName, flags] : uiSounds) {
+        this->loadSound(this->*ref, name, resourceName, flags);
+    }
 }
 
 void Skin::loadBeatmapOverride(std::string_view folder, std::span<const std::string> sampleFiles,
@@ -1425,10 +1385,7 @@ void Skin::loadSound(Sound *&ref, const std::string &skinElementName, const std:
 
     if(auto *o = this->beatmap_override.get()) {
         if(!o->sounds || !(flags & BEATMAP)) return;
-        std::string path;
-        for(const auto ext : SOUND_EXTENSIONS) {
-            if(!(path = this->getBeatmapFile(skinElementName + std::string{ext})).empty()) break;
-        }
+        std::string path = findBeatmapSound(*this, skinElementName);
         if(path.empty()) return;
 
         o->sounds_replaced.emplace_back(&ref, ref);
@@ -1479,8 +1436,6 @@ void Skin::loadSound(Sound *&ref, const std::string &skinElementName, const std:
     } else {
         this->sounds.push_back(ref);
     }
-
-    return;
 }
 
 Sound *Skin::getApplause(ScoreGrade grade) const {
@@ -1567,10 +1522,4 @@ void Skin::getModImagesForMods(std::vector<SkinImage Skin::*> &outVec, const Rep
     if(modSS) outVec.push_back(&Skin::i_modselect_pf);
     if(flags::has<Target>(mods.flags)) outVec.push_back(&Skin::i_modselect_target);
     if(flags::has<ScoreV2>(mods.flags)) outVec.push_back(&Skin::i_modselect_sv2);
-
-    return;
-}
-
-void Skin::getModImagesForMods(std::vector<SkinImage Skin::*> &outVec, LegacyFlags flags) {
-    return Skin::getModImagesForMods(outVec, Replay::Mods::from_legacy(flags));
 }

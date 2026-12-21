@@ -89,19 +89,6 @@ struct HITSAMPLE_BITS final {
     u16 filename;    // if 1+, PRIMITIVE_CONTAINER::sampleFiles[filename - 1] replaces the normal sound
 };
 
-namespace NSPpyHitObjectType {
-enum t : u8 {
-    CIRCLE = (1 << 0),
-    SLIDER = (1 << 1),
-    NEW_COMBO = (1 << 2),
-    SPINNER = (1 << 3),
-    // 4, 5, 6: 3-bit integer specifying how many combo colors to skip (if NEW_COMBO is set)
-    MANIA_HOLD_NOTE = (1 << 7),
-};
-}
-
-using PpyHitObjectType = NSPpyHitObjectType::t;
-
 // primitive objects
 
 struct HITCIRCLE final {

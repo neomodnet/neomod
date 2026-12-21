@@ -7,7 +7,6 @@
 #include "types.h"
 #include "noinclude.h"
 #include "Vectors_fwd.h"
-#include "FixedSizeArray.h"
 #include "DatabaseBeatmapTypes.h"
 #include "BeatmapPrimitives.h"
 #include "SyncStoptoken.h"
@@ -95,7 +94,6 @@ class DatabaseBeatmap final {
 
     // for difficulties, compares MD5 hash for equality
     // if both are mapsets, recursively compare their contained difficulties' MD5 hashes
-    bool operator==(const DatabaseBeatmap &other) const;
 
     // if we are a beatmapset, update values from difficulties
     void updateRepresentativeValues() noexcept;
@@ -156,14 +154,12 @@ class DatabaseBeatmap final {
 
     [[nodiscard]] inline BeatmapSet *getParentSet() const { return this->parentSet; }
 
-    [[nodiscard]] DBType::TIMING_INFO getTimingInfoForTime(i32 positionMS) const;
 
     static bool prefer_cjk_names();
 
     // raw metadata
 
     [[nodiscard]] inline int getVersion() const { return this->iVersion; }
-    // [[nodiscard]] inline int getGameMode() const { return this->iGameMode; }
     [[nodiscard]] inline int getID() const { return this->iID; }
     [[nodiscard]] inline int getSetID() const { return this->iSetID; }
 
@@ -332,7 +328,6 @@ class DatabaseBeatmap final {
 
     // this is from metadata but put here for struct layout purposes
     u8 iVersion{128};  // e.g. "osu file format v12" -> 12
-    // u8 iGameMode;  // 0 = osu!standard, 1 = Taiko, 2 = Catch the Beat, 3 = osu!mania
 
     mutable std::atomic<bool> md5_init{false};
 
@@ -372,7 +367,6 @@ struct BPMTuple {
 // defined in DatabaseBeatmap.cpp with explicit instantiations for the constrained set
 template <typename T>
 BPMInfo getBPM(const T &timing_points, f64 lastTime, std::vector<BPMTuple> &bpm_buffer)
-    requires((std::is_same_v<T, std::vector<DB_TIMINGPOINT>> || std::is_same_v<T, std::vector<DBType::TIMINGPOINT>>) ||
-             (std::is_same_v<T, FixedSizeArray<DB_TIMINGPOINT>> || std::is_same_v<T, neomod::Primitives::TimingPoints>))
+    requires(std::is_same_v<T, std::vector<DB_TIMINGPOINT>> || std::is_same_v<T, neomod::Primitives::TimingPoints>)
 ;
 }  // namespace neomod::BPMCalc

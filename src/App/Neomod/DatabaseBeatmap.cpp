@@ -124,35 +124,6 @@ void DatabaseBeatmap::updateRepresentativeValues() noexcept {
     }
 }
 
-bool DatabaseBeatmap::operator==(const DatabaseBeatmap &other) const {
-    // we are both BeatmapDifficulties
-    if(!this->difficulties && !other.difficulties) {
-        // unlikely, but make sure we both have real md5 hashes loaded
-        return (this->md5_init.load(std::memory_order_acquire) && other.md5_init.load(std::memory_order_acquire)) &&
-               getMD5() == other.getMD5();
-    }
-    // we are both BeatmapSets, compare contained difficulties
-    if(!!this->difficulties && !!other.difficulties) {
-        // quick size check
-        size_t numDiffs = this->difficulties->size();
-        if(numDiffs != other.difficulties->size()) return false;
-        for(size_t i = 0; i < numDiffs; i++) {
-            // could recurse but msvc complains
-            const auto &ourdiff = *(*this->difficulties)[i];
-            const auto &theirdiff = *(*other.difficulties)[i];
-            if(!((ourdiff.md5_init.load(std::memory_order_acquire) &&
-                  theirdiff.md5_init.load(std::memory_order_acquire)) &&
-                 ourdiff.getMD5() == theirdiff.getMD5())) {
-                return false;
-            }
-        }
-        // all equal
-        return true;
-    }
-    // one is a set, one is a difficulty
-    return false;
-}
-
 Primitives::Limits DatabaseBeatmap::limits() {
     return {.maxHitObjects = cv::beatmap_max_num_hitobjects.getVal<u32>(),
             .maxSliderScoringTimes = cv::beatmap_max_num_slider_scoringtimes.getInt(),
@@ -576,22 +547,14 @@ MapOverrides DatabaseBeatmap::get_overrides() const {
             .min_bpm = this->iMinBPM,
             .max_bpm = this->iMaxBPM,
             .avg_bpm = this->iMostCommonBPM,
-            .online_offset = this->iOnlineOffset,
-            .nb_circles = static_cast<u16>(this->iNumCircles),
-            .nb_sliders = static_cast<u16>(this->iNumSliders),
-            .nb_spinners = static_cast<u16>(this->iNumSpinners)};
-}
-
-TIMING_INFO DatabaseBeatmap::getTimingInfoForTime(i32 positionMS) const {
-    return this->timingpoints.getTimingInfo(positionMS);
+            .online_offset = this->iOnlineOffset};
 }
 
 namespace neomod::BPMCalc {
 
 template <typename T>
 BPMInfo getBPM(const T &timing_points, f64 lastTime, std::vector<BPMTuple> &bpm_buffer)
-    requires((std::is_same_v<T, std::vector<DB_TIMINGPOINT>> || std::is_same_v<T, std::vector<DBType::TIMINGPOINT>>) ||
-             (std::is_same_v<T, FixedSizeArray<DB_TIMINGPOINT>> || std::is_same_v<T, neomod::Primitives::TimingPoints>))
+    requires(std::is_same_v<T, std::vector<DB_TIMINGPOINT>> || std::is_same_v<T, neomod::Primitives::TimingPoints>)
 {
     bpm_buffer.clear();  // reuse existing buffer
 
@@ -648,8 +611,6 @@ BPMInfo getBPM(const T &timing_points, f64 lastTime, std::vector<BPMTuple> &bpm_
 
 // keep in sync with the requires clause in DatabaseBeatmap.h
 template BPMInfo getBPM(const std::vector<DB_TIMINGPOINT> &, f64, std::vector<BPMTuple> &);
-template BPMInfo getBPM(const std::vector<DBType::TIMINGPOINT> &, f64, std::vector<BPMTuple> &);
-template BPMInfo getBPM(const FixedSizeArray<DB_TIMINGPOINT> &, f64, std::vector<BPMTuple> &);
 template BPMInfo getBPM(const Primitives::TimingPoints &, f64, std::vector<BPMTuple> &);
 
 }  // namespace neomod::BPMCalc

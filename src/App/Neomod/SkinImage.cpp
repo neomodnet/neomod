@@ -11,7 +11,6 @@
 #include "Skin.h"
 #include "Graphics.h"
 #include "Logging.h"
-#include "FixedSizeArray.h"
 #include "Algorithms.h"
 
 #include <string>
@@ -24,7 +23,6 @@ struct SkinImage::SkinImageImpl {
 
     // scaling
     vec2 vBaseSizeForScaling2x{0.f, 0.f};
-    //vec2 vSize{0.f};
     f32 fOsuSize{0.f};
 
     // animation
@@ -178,33 +176,16 @@ bool SkinImage::loadImage(Skin* skin, const std::string& skinElementName, bool i
         // compare against full size, not n_dirs, since ignoreDefaultSkin truncates the search
         if(!skin->is_default && i == skin->search_dirs.size() - 1) m_impl->bIsFromDefaultSkin = true;
 
-        // try @2x if HD enabled
-        if(tryHD && exists_2x) {
-            IMAGE image;
+        // @2x if HD enabled, else @1x
+        const bool use_2x = tryHD && exists_2x;
+        if(!use_2x && !exists_1x) continue;
 
-            if(async) resourceManager->requestNextLoadAsync();
-
-            image.img = resourceManager->loadImageAbsUnnamed(path_2x, mipmapped);
-            image.scale = 2.0f;
-
-            if(!animated) m_impl->nonAnimatedImage = image;
-            if(addToImages) m_impl->images.push_back(image);
-            return true;
-        }
-
-        // load @1x
-        if(exists_1x) {
-            IMAGE image;
-
-            if(async) resourceManager->requestNextLoadAsync();
-
-            image.img = resourceManager->loadImageAbsUnnamed(path_1x, mipmapped);
-            image.scale = 1.0f;
-
-            if(!animated) m_impl->nonAnimatedImage = image;
-            if(addToImages) m_impl->images.push_back(image);
-            return true;
-        }
+        if(async) resourceManager->requestNextLoadAsync();
+        const IMAGE image{.img = resourceManager->loadImageAbsUnnamed(use_2x ? path_2x : path_1x, mipmapped),
+                          .scale = use_2x ? 2.0f : 1.0f};
+        if(!animated) m_impl->nonAnimatedImage = image;
+        if(addToImages) m_impl->images.push_back(image);
+        return true;
     }
 
     return false;
@@ -213,37 +194,19 @@ bool SkinImage::loadImage(Skin* skin, const std::string& skinElementName, bool i
 void SkinImage::swap(SkinImage& other) { std::swap(*m_impl, *other.m_impl); }
 
 void SkinImage::destroy(bool everything) {
-    m_impl->bReady = false;
-
     const auto destroyFlags = everything ? ResourceDestroyFlags::RDF_FORCE_BLOCKING : ResourceDestroyFlags::RDF_DEFAULT;
-    auto imagesToDelete = std::move(m_impl->images);
-    m_impl->images.clear();
 
     // we delete everything including default skin resources since they aren't named (thus can't be accidentally shared)
-    for(auto& image : imagesToDelete) {
-        if(image.img && image.img != MISSING_TEXTURE) {
-            resourceManager->destroyResource(image.img, destroyFlags);
-            image.img = MISSING_TEXTURE;
-        }
+    for(const auto& image : m_impl->images) {
+        if(image.img && image.img != MISSING_TEXTURE) resourceManager->destroyResource(image.img, destroyFlags);
     }
 
     if(m_impl->bHasNonAnimatedImage && m_impl->bCanDeleteNonAnimatedImage && m_impl->nonAnimatedImage.img &&
        m_impl->nonAnimatedImage.img != MISSING_TEXTURE) {
         resourceManager->destroyResource(m_impl->nonAnimatedImage.img, destroyFlags);
-        m_impl->nonAnimatedImage.img = MISSING_TEXTURE;
     }
 
-    m_impl->vBaseSizeForScaling2x = {0.f, 0.f};
-    m_impl->fOsuSize = 0.f;
-    m_impl->iCurMusicPos = 0;
-    m_impl->iFrameCounter = 0;
-    m_impl->iFrameCounterUnclamped = 0;
-    m_impl->fFrameDuration = 0.f;
-    m_impl->iBeatmapAnimationTimeStartOffset = 0;
-    m_impl->fDrawClipWidthPercent = 1.f;
-    m_impl->bIsFromDefaultSkin = false;
-    m_impl->bCanDeleteNonAnimatedImage = false;
-    m_impl->bHasNonAnimatedImage = false;
+    *m_impl = {};
 }
 
 namespace {
@@ -413,8 +376,6 @@ float SkinImage::getResolutionScale() const {
 }
 
 int SkinImage::getNumImages() const { return static_cast<int>(m_impl->images.size()); }
-f32 SkinImage::getFrameDuration() const { return m_impl->fFrameDuration; }
-u32 SkinImage::getFrameNumber() const { return m_impl->iFrameCounter; }
 bool SkinImage::isMissingTexture() const {
     return m_impl->images.size() == 1 && m_impl->images[0].img == MISSING_TEXTURE;
 }

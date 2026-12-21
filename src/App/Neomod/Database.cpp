@@ -48,21 +48,22 @@ using namespace neomod;
 
 Database *db{nullptr};
 
+// reading from an older database version: backup just in case
+static void backupOldDatabase(std::string_view path, u32 version, u32 current_version) {
+    auto backup_path = fmt::format("{}.{}-{}", path, version, Timing::formatUTC("%Y-%m-%d", Timing::getUnixTime()));
+    if(File::copy(path, backup_path)) {
+        debugLog("older database {} < {}, backed up {} -> {}", version, current_version, path, backup_path);
+    }
+}
+
 bool Database::sortScoreByScore(const FinishedScore &a, const FinishedScore &b) {
     if(a.score != b.score) return a.score > b.score;
-    if(a.unix_timestamp != b.unix_timestamp) return a.unix_timestamp > b.unix_timestamp;
-    if(a.player_id != b.player_id) return a.player_id > b.player_id;
-    if(a.play_time_ms != b.play_time_ms) return a.play_time_ms > b.play_time_ms;
-    return false;  // equivalent
+    return sortScoreByDate(a, b);
 }
 
 bool Database::sortScoreByCombo(const FinishedScore &a, const FinishedScore &b) {
     if(a.comboMax != b.comboMax) return a.comboMax > b.comboMax;
-    if(a.score != b.score) return a.score > b.score;
-    if(a.unix_timestamp != b.unix_timestamp) return a.unix_timestamp > b.unix_timestamp;
-    if(a.player_id != b.player_id) return a.player_id > b.player_id;
-    if(a.play_time_ms != b.play_time_ms) return a.play_time_ms > b.play_time_ms;
-    return false;  // equivalent
+    return sortScoreByScore(a, b);
 }
 
 bool Database::sortScoreByDate(const FinishedScore &a, const FinishedScore &b) {
@@ -74,43 +75,26 @@ bool Database::sortScoreByDate(const FinishedScore &a, const FinishedScore &b) {
 
 bool Database::sortScoreByMisses(const FinishedScore &a, const FinishedScore &b) {
     if(a.numMisses != b.numMisses) return a.numMisses < b.numMisses;
-    if(a.score != b.score) return a.score > b.score;
-    if(a.unix_timestamp != b.unix_timestamp) return a.unix_timestamp > b.unix_timestamp;
-    if(a.player_id != b.player_id) return a.player_id > b.player_id;
-    if(a.play_time_ms != b.play_time_ms) return a.play_time_ms > b.play_time_ms;
-    return false;  // equivalent
+    return sortScoreByScore(a, b);
 }
 
 bool Database::sortScoreByAccuracy(const FinishedScore &a, const FinishedScore &b) {
     auto a_acc = LiveScore::calculateAccuracy(a.num300s, a.num100s, a.num50s, a.numMisses);
     auto b_acc = LiveScore::calculateAccuracy(b.num300s, b.num100s, b.num50s, b.numMisses);
     if(a_acc != b_acc) return a_acc > b_acc;
-    if(a.score != b.score) return a.score > b.score;
-    if(a.unix_timestamp != b.unix_timestamp) return a.unix_timestamp > b.unix_timestamp;
-    if(a.player_id != b.player_id) return a.player_id > b.player_id;
-    if(a.play_time_ms != b.play_time_ms) return a.play_time_ms > b.play_time_ms;
-    return false;  // equivalent
+    return sortScoreByScore(a, b);
 }
 
 bool Database::sortScoreByPP(const FinishedScore &a, const FinishedScore &b) {
     auto a_pp = Mc::max(a.get_pp() * 1000.0, 0.0);
     auto b_pp = Mc::max(b.get_pp() * 1000.0, 0.0);
     if(a_pp != b_pp) return a_pp > b_pp;
-    if(a.score != b.score) return a.score > b.score;
-    if(a.unix_timestamp != b.unix_timestamp) return a.unix_timestamp > b.unix_timestamp;
-    if(a.player_id != b.player_id) return a.player_id > b.player_id;
-    if(a.play_time_ms != b.play_time_ms) return a.play_time_ms > b.play_time_ms;
-    return false;  // equivalent
+    return sortScoreByScore(a, b);
 }
 
-f32 Database::get_star_rating(const MD5Hash &hash, ModFlags flags, f32 speed) const {
-    if(uSz idx = StarPrecalc::index_of(flags, speed); idx != StarPrecalc::INVALID_MODCOMBO) {
-        Sync::shared_lock lk(this->star_ratings_mtx);
-        if(const auto &it = this->star_ratings.find(hash); it != this->star_ratings.end()) {
-            return (*it->second)[idx];
-        }
-    }
-    return 0.f;
+void Database::updateLoadProgress(u64 file_pos) {
+    const u32 progress_bytes = this->bytes_processed + file_pos;
+    this->loading_progress = (f32)Mc::clamp((f64)progress_bytes / (f64)this->total_bytes, 0.01, 0.99);
 }
 
 // static helper
@@ -1133,22 +1117,14 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                 ui->getNotificationOverlay()->addToast(
                     tformat("{} was written by a newer version, ignoring it", neomod_maps_path), ToastClr::ERROR);
             } else if(version < NEOMOD_MAPS_DB_VERSION) {
-                // Reading from older database version: backup just in case
-                auto backup_path = fmt::format("{}.{}-{}", neomod_maps_path, version,
-                                               Timing::formatUTC("%Y-%m-%d", Timing::getUnixTime()));
-                if(File::copy(neomod_maps_path, backup_path)) {
-                    debugLog("older database {} < {}, backed up {} -> {}", version, NEOMOD_MAPS_DB_VERSION,
-                             neomod_maps_path, backup_path);
-                }
+                backupOldDatabase(neomod_maps_path, version, NEOMOD_MAPS_DB_VERSION);
             }
 
             u32 nb_sets = version_ok ? neomod_maps.read<u32>() : 0;
             for(uSz i = 0; i < nb_sets; i++) {
                 if(this->isCancelled()) break;  // cancellation point
 
-                u32 progress_bytes = this->bytes_processed + neomod_maps.get_total_pos();
-                f64 progress_float = (f64)progress_bytes / (f64)this->total_bytes;
-                this->loading_progress = (f32)Mc::clamp(progress_float, 0.01, 0.99);
+                this->updateLoadProgress(neomod_maps.get_total_pos());
 
                 std::string rel_folder;
                 i64 folder_mtime = 0;
@@ -1167,57 +1143,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                 // NOTE: Ignoring mapsets with ID -1, since we most likely saved them in the correct folder,
                 //       but mistakenly set their ID to -1 (because the ID was missing from the .osu file).
                 //       (pre-20260829 files only: their folder is unknown, the startup rescan finds it on disk)
-                if(version < 20260829 && set_id == -1) {
-                    for(u16 j = 0; j < nb_diffs; j++) {
-                        neomod_maps.skip_string();  // osu_filename
-                        neomod_maps.skip<i32>();    // iID
-                        neomod_maps.skip_string();  // sTitle
-                        neomod_maps.skip_string();  // sAudioFileName
-                        neomod_maps.skip<i32>();    // iLengthMS
-                        neomod_maps.skip<f32>();    // fStackLeniency
-                        neomod_maps.skip_string();  // sArtist
-                        neomod_maps.skip_string();  // sCreator
-                        neomod_maps.skip_string();  // sDifficultyName
-                        neomod_maps.skip_string();  // sSource
-                        neomod_maps.skip_string();  // sTags
-                        MD5Hash md5;
-                        if(version >= 20260202) {
-                            // storing as the raw digest bytes past this ver
-                            (void)neomod_maps.read_hash_digest(md5);  // TODO: validate
-                        } else {
-                            (void)neomod_maps.read_hash_chars(md5);  // TODO: validate
-                        }
-                        // other fixed-sized fields in the middle... try adding new stuff at the end so this doesn't break in the future
-                        neomod_maps.skip_bytes(sizeof(f32) + sizeof(f32) + sizeof(f32) + sizeof(f32) + sizeof(f64) +
-                                               sizeof(u32) + sizeof(u64) + sizeof(i16) + sizeof(i16) + sizeof(u16) +
-                                               sizeof(u16) + sizeof(u16) + sizeof(f64) + (sizeof(i32) * 3));
-                        if(version < 20240812) {
-                            u32 nb_timing_points = neomod_maps.read<u32>();
-                            neomod_maps.skip_bytes(sizeof(DB_TIMINGPOINT) * nb_timing_points);
-                        }
-                        if(version >= 20240703) {  // draw_background
-                            neomod_maps.skip<u8>();
-                        }
-                        if(version >= 20240812) {  // loudness
-                            neomod_maps.skip<f32>();
-                        }
-                        if(version >= 20250801) {  // unicode title+artist
-                            neomod_maps.skip_string();
-                            neomod_maps.skip_string();
-                        }
-                        if(version >= 20251009) {  // background image filename
-                            neomod_maps.skip_string();
-                        }
-                        if(version >= 20251225) {  // ppv2 version
-                            neomod_maps.skip<u32>();
-                        }
-                        if(version >= 20260816) {  // last played
-                            neomod_maps.skip<i64>();
-                        }
-                        logIfCV(debug_db, "skipped iSetID==-1 beatmap with hash {} load idx: {},{}", md5, i, j);
-                    }
-                    continue;
-                }
+                const bool skip_set = version < 20260829 && set_id == -1;
 
                 auto diffs = std::make_unique<DiffContainer>();
                 const std::string mapset_path = this->rootPath(root) + rel_folder + "/";
@@ -1331,6 +1257,11 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                         read_map_convars(neomod_maps, settings.convars);
                     }
 
+                    if(skip_set) {
+                        logIfCV(debug_db, "skipped iSetID==-1 beatmap with hash {} load idx: {},{}", diff_hash, i, j);
+                        continue;
+                    }
+
                     // Fixup a bug with certain bleeding edge commits ~December 2025,
                     // where the osu_filename was saved as just the folder name itself...
                     if(osu_filename.empty() || osu_filename == mapset_path) {
@@ -1416,7 +1347,8 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                 // songs folder records only matter while osu!.db isn't its source; otherwise they're stale and
                 // get dropped by the next save. one that a maps/ folder stands for (read before them) isn't loaded:
                 // its maps would take the md5 index from that folder's
-                if(root == MapRoot::Peppy && (!this->needs_raw_load || this->isStoodIn(rel_folder))) continue;
+                if(skip_set || (root == MapRoot::Peppy && (!this->needs_raw_load || this->isStoodIn(rel_folder))))
+                    continue;
 
                 BeatmapSet *set_ptr = nullptr;
                 if(diffs && !diffs->empty()) {
@@ -1561,9 +1493,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                 if(this->isCancelled()) break;  // cancellation point
 
                 // update progress (another thread checks if progress >= 1.f to know when we're done)
-                u32 progress_bytes = this->bytes_processed + dbr.get_total_pos();
-                f64 progress_float = (f64)progress_bytes / (f64)this->total_bytes;
-                this->loading_progress = (f32)Mc::clamp(progress_float, 0.01, 0.99);
+                this->updateLoadProgress(dbr.get_total_pos());
 
                 // NOTE: This is documented wrongly in many places.
                 //       This int was added in 20160408 and removed in 20191106
@@ -2078,8 +2008,6 @@ void Database::saveMaps() {
         }
     }
 
-    u32 nb_overrides = 0;
-
     maps.write<u32>(real_overrides.size());
     for(const auto &[hash, override_] : real_overrides) {
         maps.write_hash_digest(hash);
@@ -2095,8 +2023,6 @@ void Database::saveMaps() {
         maps.write<u32>(override_.ppv2_version);
         maps.write<i64>(override_.last_played);
         write_map_convars(maps, override_.settings.convars);
-
-        nb_overrides++;
     }
 
     // star ratings section
@@ -2106,12 +2032,12 @@ void Database::saveMaps() {
         Sync::shared_lock lock(this->star_ratings_mtx);
         maps.write<u8>(StarPrecalc::SPEEDS_NUM);
         maps.write<u8>(StarPrecalc::NUM_MOD_COMBOS);
-        maps.write<u32>(this->star_ratings.size());
+        nb_star_entries = this->star_ratings.size();
+        maps.write<u32>(nb_star_entries);
         for(const auto &[hash, ratings] : this->star_ratings) {
             maps.write_hash_digest(hash);
             maps.write_bytes(reinterpret_cast<const u8 *>(ratings->data()),
                              sizeof(f32) * StarPrecalc::NUM_PRECALC_RATINGS);
-            nb_star_entries++;
         }
     }
 
@@ -2121,8 +2047,8 @@ void Database::saveMaps() {
         return;
     }
     t.update();
-    debugLog("Saved {:d} maps (+ {:d} overrides, {:d} star ratings) in {:f} seconds.", nb_diffs_saved, nb_overrides,
-             nb_star_entries, t.getElapsedTime());
+    debugLog("Saved {:d} maps (+ {:d} overrides, {:d} star ratings) in {:f} seconds.", nb_diffs_saved,
+             real_overrides.size(), nb_star_entries, t.getElapsedTime());
 }
 
 void Database::findDatabases() {
@@ -2220,13 +2146,7 @@ void Database::loadScores(std::string_view dbPath) {
         this->bytes_processed += dbr.get_total_size();
         return;
     } else if(db_version < NEOMOD_SCORE_DB_VERSION) {
-        // Reading from older database version: backup just in case
-        auto backup_path =
-            fmt::format("{}.{}-{}", dbPath, db_version, Timing::formatUTC("%Y-%m-%d", Timing::getUnixTime()));
-        if(File::copy(dbPath, backup_path)) {
-            debugLog("older database {} < {}, backed up {} -> {}", db_version, NEOMOD_SCORE_DB_VERSION, dbPath,
-                     backup_path);
-        }
+        backupOldDatabase(dbPath, db_version, NEOMOD_SCORE_DB_VERSION);
     }
 
     const auto read_count = [&dbr, wide = db_version >= 20261207] {
@@ -2288,9 +2208,7 @@ void Database::loadScores(std::string_view dbPath) {
             nb_neomod_scores++;
         }
 
-        u32 progress_bytes = this->bytes_processed + dbr.get_total_pos();
-        f64 progress_float = (f64)progress_bytes / (f64)this->total_bytes;
-        this->loading_progress = (f32)Mc::clamp(progress_float, 0.01, 0.99);
+        this->updateLoadProgress(dbr.get_total_pos());
     }
 
     if(nb_neomod_scores != nb_scores) {
@@ -2331,15 +2249,6 @@ void Database::loadOldMcNeomodScores(std::string_view dbPath) {
         {"osu_mod_approach_different", ModFlags::ApproachDifferent},
         {"osu_mod_no_spinners", ModFlags::SpunOut},
     };
-    const auto addExperimentalMods = [](ModFlags &modFlags, std::string_view conVars) {
-        using namespace flags::operators;
-        for(const auto mod : SString::split(conVars, ';')) {
-            for(const auto &[name, flag] : experimentalModConVars) {
-                if(mod == name) modFlags |= flag;
-            }
-        }
-    };
-
     ByteBufferedFile::Reader dbr(dbPath);
 
     u32 db_version = dbr.read<u32>();
@@ -2353,12 +2262,56 @@ void Database::loadOldMcNeomodScores(std::string_view dbPath) {
     const bool is_neomod =
         !is_mcosu && db_version > 20210110;  // if it's older, it can't be neomod (too old mcosu database)
 
+    const auto readStats = [&dbr](FinishedScore &sc, bool has_combos) {
+        sc.num300s = dbr.read<u16>();
+        sc.num100s = dbr.read<u16>();
+        sc.num50s = dbr.read<u16>();
+        sc.numGekis = dbr.read<u16>();
+        sc.numKatus = dbr.read<u16>();
+        sc.numMisses = dbr.read<u16>();
+        sc.score = dbr.read<u64>();
+        sc.comboMax = dbr.read<u16>();
+        sc.mods = Replay::Mods::from_legacy(dbr.read<LegacyFlags>());
+        sc.numSliderBreaks = dbr.read<u16>();
+        sc.ppv2_version = 20220902;
+        sc.ppv2_score = dbr.read<f32>();
+        sc.unstableRate = dbr.read<f32>();
+        sc.hitErrorAvgMin = dbr.read<f32>();
+        sc.hitErrorAvgMax = dbr.read<f32>();
+        sc.ppv2_total_stars = dbr.read<f32>();
+        sc.ppv2_aim_stars = dbr.read<f32>();
+        sc.ppv2_speed_stars = dbr.read<f32>();
+        sc.mods.speed = dbr.read<f32>();
+        sc.mods.cs_override = dbr.read<f32>();
+        sc.mods.ar_override = dbr.read<f32>();
+        sc.mods.od_override = dbr.read<f32>();
+        sc.mods.hp_override = dbr.read<f32>();
+        if(has_combos) {
+            // TODO: look into casts...
+            sc.maxPossibleCombo = (i32)dbr.read<u32>();
+            sc.numHitObjects = (i32)dbr.read<u32>();
+            sc.numCircles = (i32)dbr.read<u32>();
+        }
+    };
+    const auto addScore = [this, &nb_imported](FinishedScore &sc, const MD5Hash &md5hash, std::string_view conVars) {
+        using namespace flags::operators;
+        for(const auto mod : SString::split(conVars, ';')) {
+            for(const auto &[name, flag] : experimentalModConVars) {
+                if(mod == name) sc.mods.flags |= flag;
+            }
+        }
+        sc.beatmap_hash = md5hash;
+        sc.perfect = sc.comboMax >= sc.maxPossibleCombo;
+        sc.grade = sc.calculate_grade();
+        if(this->addScoreRaw(sc)) {
+            nb_imported++;
+        }
+    };
+
     if(is_neomod) {
         u32 nb_beatmaps = dbr.read<u32>();
         for(u32 b = 0; b < nb_beatmaps; b++) {
-            u32 progress_bytes = this->bytes_processed + dbr.get_total_pos();
-            f64 progress_float = (f64)progress_bytes / (f64)this->total_bytes;
-            this->loading_progress = (f32)Mc::clamp(progress_float, 0.01, 0.99);
+            this->updateLoadProgress(dbr.get_total_pos());
             MD5Hash md5hash;
             (void)dbr.read_hash_chars(md5hash);  // TODO: validate
             u32 nb_scores = dbr.read<u32>();
@@ -2371,46 +2324,12 @@ void Database::loadOldMcNeomodScores(std::string_view dbPath) {
 
                 sc.unix_timestamp = dbr.read<i64>();
                 dbr.read_string(sc.playerName);
-                sc.num300s = dbr.read<u16>();
-                sc.num100s = dbr.read<u16>();
-                sc.num50s = dbr.read<u16>();
-                sc.numGekis = dbr.read<u16>();
-                sc.numKatus = dbr.read<u16>();
-                sc.numMisses = dbr.read<u16>();
-                sc.score = dbr.read<u64>();
-                sc.comboMax = dbr.read<u16>();
-                sc.mods = Replay::Mods::from_legacy(dbr.read<LegacyFlags>());
-                sc.numSliderBreaks = dbr.read<u16>();
-                sc.ppv2_version = 20220902;
-                sc.ppv2_score = dbr.read<f32>();
-                sc.unstableRate = dbr.read<f32>();
-                sc.hitErrorAvgMin = dbr.read<f32>();
-                sc.hitErrorAvgMax = dbr.read<f32>();
-                sc.ppv2_total_stars = dbr.read<f32>();
-                sc.ppv2_aim_stars = dbr.read<f32>();
-                sc.ppv2_speed_stars = dbr.read<f32>();
-                sc.mods.speed = dbr.read<f32>();
-                sc.mods.cs_override = dbr.read<f32>();
-                sc.mods.ar_override = dbr.read<f32>();
-                sc.mods.od_override = dbr.read<f32>();
-                sc.mods.hp_override = dbr.read<f32>();
-                // TODO: look into casts...
-                sc.maxPossibleCombo = (i32)dbr.read<u32>();
-                sc.numHitObjects = (i32)dbr.read<u32>();
-                sc.numCircles = (i32)dbr.read<u32>();
+                readStats(sc, true);
                 sc.bancho_score_id = dbr.read<u32>();
                 sc.client = PACKAGE_NAME "-win64-release-35.10";  // we don't know the actual version
                 dbr.read_string(sc.server);
 
-                addExperimentalMods(sc.mods.flags, dbr.read_string());
-
-                sc.beatmap_hash = md5hash;
-                sc.perfect = sc.comboMax >= sc.maxPossibleCombo;
-                sc.grade = sc.calculate_grade();
-
-                if(this->addScoreRaw(sc)) {
-                    nb_imported++;
-                }
+                addScore(sc, md5hash, dbr.read_string());
             }
         }
 
@@ -2420,9 +2339,7 @@ void Database::loadOldMcNeomodScores(std::string_view dbPath) {
         debugLog("McOsu scores: version = {}, numBeatmaps = {}", db_version, numBeatmaps);
 
         for(int b = 0; b < numBeatmaps; b++) {
-            u32 progress_bytes = this->bytes_processed + dbr.get_total_pos();
-            f64 progress_float = (f64)progress_bytes / (f64)this->total_bytes;
-            this->loading_progress = (f32)Mc::clamp(progress_float, 0.01, 0.99);
+            this->updateLoadProgress(dbr.get_total_pos());
 
             const std::string md5hash_str = dbr.read_string();
             if(md5hash_str.length() < 32) {
@@ -2446,9 +2363,10 @@ void Database::loadOldMcNeomodScores(std::string_view dbPath) {
                 if(db_version == 20210103 && scoreVersion > 20190103) {
                     /* isImportedLegacyScore = */ dbr.skip<uint8_t>();  // too lazy to handle this logic
                 }
-                auto unixTimestamp = dbr.read<uint64_t>();
-                const std::string playerName{dbr.read_string()};
-                if(this->isScoreAlreadyInDB(md5hash, static_cast<int64_t>(unixTimestamp), playerName) >= 0) {
+                FinishedScore sc;
+                sc.unix_timestamp = static_cast<int64_t>(dbr.read<uint64_t>());
+                dbr.read_string(sc.playerName);
+                if(this->isScoreAlreadyInDB(md5hash, sc.unix_timestamp, sc.playerName) >= 0) {
                     u32 bytesToSkipUntilNextScore = 0;
                     bytesToSkipUntilNextScore +=
                         (sizeof(uint16_t) * 8) + (sizeof(int64_t)) + (sizeof(int32_t)) + (sizeof(f32) * 12);
@@ -2462,41 +2380,7 @@ void Database::loadOldMcNeomodScores(std::string_view dbPath) {
                     continue;
                 }
 
-                // default
-                const auto num300s = dbr.read<uint16_t>();
-                const auto num100s = dbr.read<uint16_t>();
-                const auto num50s = dbr.read<uint16_t>();
-                const auto numGekis = dbr.read<uint16_t>();
-                const auto numKatus = dbr.read<uint16_t>();
-                const auto numMisses = dbr.read<uint16_t>();
-
-                const auto score = dbr.read<int64_t>();
-                const auto maxCombo = dbr.read<uint16_t>();
-                const auto mods = Replay::Mods::from_legacy(dbr.read<LegacyFlags>());
-
-                // custom
-                const auto numSliderBreaks = dbr.read<uint16_t>();
-                const auto pp = dbr.read<f32>();
-                const auto unstableRate = dbr.read<f32>();
-                const auto hitErrorAvgMin = dbr.read<f32>();
-                const auto hitErrorAvgMax = dbr.read<f32>();
-                const auto starsTomTotal = dbr.read<f32>();
-                const auto starsTomAim = dbr.read<f32>();
-                const auto starsTomSpeed = dbr.read<f32>();
-                const auto speedMultiplier = dbr.read<f32>();
-                const auto CS = dbr.read<f32>();
-                const auto AR = dbr.read<f32>();
-                const auto OD = dbr.read<f32>();
-                const auto HP = dbr.read<f32>();
-
-                int maxPossibleCombo = -1;
-                int numHitObjects = -1;
-                int numCircles = -1;
-                if(scoreVersion > 20180722) {
-                    maxPossibleCombo = dbr.read<int32_t>();
-                    numHitObjects = dbr.read<int32_t>();
-                    numCircles = dbr.read<int32_t>();
-                }
+                readStats(sc, scoreVersion > 20180722);
 
                 const std::string experimentalModsConVars = dbr.read_string();
 
@@ -2504,52 +2388,8 @@ void Database::loadOldMcNeomodScores(std::string_view dbPath) {
                                        scoreVersion > 20190103))  // gamemode filter (osu!standard) // HACKHACK: for
                                                                   // explanation see hackIsImportedLegacyScoreFlag
                 {
-                    FinishedScore sc;
-
-                    sc.unix_timestamp = static_cast<int64_t>(unixTimestamp);
-
-                    // default
-                    sc.playerName = playerName;
-
-                    sc.num300s = num300s;
-                    sc.num100s = num100s;
-                    sc.num50s = num50s;
-                    sc.numGekis = numGekis;
-                    sc.numKatus = numKatus;
-                    sc.numMisses = numMisses;
-                    sc.score = score;
-                    sc.comboMax = maxCombo;
-                    sc.perfect = (maxPossibleCombo > 0 && sc.comboMax > 0 && sc.comboMax >= maxPossibleCombo);
-                    sc.mods = mods;
-
-                    // custom
-                    sc.numSliderBreaks = numSliderBreaks;
-                    sc.ppv2_version = 20220902;
-                    sc.ppv2_score = pp;
-                    sc.unstableRate = unstableRate;
-                    sc.hitErrorAvgMin = hitErrorAvgMin;
-                    sc.hitErrorAvgMax = hitErrorAvgMax;
-                    sc.ppv2_total_stars = starsTomTotal;
-                    sc.ppv2_aim_stars = starsTomAim;
-                    sc.ppv2_speed_stars = starsTomSpeed;
-                    sc.mods.speed = speedMultiplier;
-                    sc.mods.cs_override = CS;
-                    sc.mods.ar_override = AR;
-                    sc.mods.od_override = OD;
-                    sc.mods.hp_override = HP;
-                    sc.maxPossibleCombo = maxPossibleCombo;
-                    sc.numHitObjects = numHitObjects;
-                    sc.numCircles = numCircles;
-                    addExperimentalMods(sc.mods.flags, experimentalModsConVars);
-
-                    sc.beatmap_hash = md5hash;
-                    sc.perfect = sc.comboMax >= sc.maxPossibleCombo;
-                    sc.grade = sc.calculate_grade();
                     sc.client = fmt::format("mcosu-{}", scoreVersion);
-
-                    if(this->addScoreRaw(sc)) {
-                        nb_imported++;
-                    }
+                    addScore(sc, md5hash, experimentalModsConVars);
                 }
             }
         }
@@ -2648,9 +2488,7 @@ void Database::loadPeppyScores(std::string_view dbPath) {
             }
         }
 
-        u32 progress_bytes = this->bytes_processed + dbr.get_total_pos();
-        f64 progress_float = (f64)progress_bytes / (f64)this->total_bytes;
-        this->loading_progress = (f32)Mc::clamp(progress_float, 0.01, 0.99);
+        this->updateLoadProgress(dbr.get_total_pos());
     }
 
     debugLog("Loaded {:d} osu!stable scores", nb_imported);

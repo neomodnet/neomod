@@ -25,7 +25,4 @@ struct MapOverrides {
     i32 max_bpm = 0;
     i32 avg_bpm = 0;
     i16 online_offset = 0;
-    u16 nb_circles = 0;
-    u16 nb_sliders = 0;
-    u16 nb_spinners = 0;
 };

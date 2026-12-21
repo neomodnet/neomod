@@ -7,7 +7,6 @@
 #include "fmt/format.h"
 
 #include <optional>
-#include <atomic>
 
 // Unified Wait Utilities (◕‿◕✿)
 namespace uwu {
@@ -21,13 +20,6 @@ namespace uwu {
 template <typename Func>
 struct lazy_promise {
     using Ret = std::invoke_result_t<Func>;
-
-    lazy_promise()
-        requires(std::is_default_constructible_v<Ret>)
-    = default;
-    lazy_promise()
-        requires(!std::is_default_constructible_v<Ret>)
-    = delete;
 
     lazy_promise(Ret default_ret) : ret(std::move(default_ret)) {}
 
@@ -48,12 +40,6 @@ struct lazy_promise {
         this->cv.notify_one();
     }
 
-    // Returns locked access to the result. Hold the lock while reading.
-    std::pair<Sync::unique_lock<Sync::mutex>, const Ret &> get() {
-        Sync::unique_lock<Sync::mutex> lock(this->ret_mtx);
-        return {std::move(lock), this->ret};
-    }
-
     // Non-blocking: returns a copy if lockable, nullopt otherwise.
     std::optional<Ret> try_get() {
         Sync::unique_lock<Sync::mutex> lock(this->ret_mtx, Sync::try_to_lock);
@@ -64,16 +50,7 @@ struct lazy_promise {
     void set(Ret &&new_ret) {
         Sync::scoped_lock lock(this->ret_mtx);
         this->ret = std::move(new_ret);
-        this->generation.fetch_add(1, std::memory_order_release);
     }
-
-    bool has_pending() const {
-        Sync::scoped_lock lock(this->work_mtx);
-        return this->pending.has_value();
-    }
-
-    // Monotonically increasing counter, incremented each time the result updates.
-    uint64_t get_generation() const { return this->generation.load(std::memory_order_acquire); }
 
    private:
     static inline uint64_t threads_created{0};
@@ -98,17 +75,11 @@ struct lazy_promise {
                 this->pending.reset();
             }
 
-            Ret result = (*current)();
-
-            {
-                Sync::scoped_lock lock(this->ret_mtx);
-                this->ret = std::move(result);
-                this->generation.fetch_add(1, std::memory_order_release);
-            }
+            this->set((*current)());
         }
     }
 
-    mutable Sync::mutex work_mtx;
+    Sync::mutex work_mtx;
     Sync::condition_variable_any cv;
     std::optional<Func> pending;
 
@@ -116,8 +87,6 @@ struct lazy_promise {
     Ret ret;
 
     Sync::jthread thread;
-
-    std::atomic<uint64_t> generation{0};
 };
 
 };  // namespace uwu
