@@ -248,7 +248,7 @@ void OpenGLRenderTarget::enable(bool clear) {
     if(cv::debug_rt.getBool())
         glClearColor(0.0f, 0.5f, 0.0f, 0.5f);
     else
-        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClearColor(this->clearColor.Rf(), this->clearColor.Gf(), this->clearColor.Bf(), this->clearColor.Af());
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }

@@ -30,6 +30,15 @@ class RenderTarget : public Resource {
     void rebuild(int x, int y, int width, int height, MultisampleType multiSampleType);
     void rebuild(int x, int y, int width, int height);
     void rebuild(int width, int height);
+    void rebuild(int width, int height, MultisampleType multiSampleType);
+
+    // set
+    void setPos(int x, int y) {
+        this->vPos.x = x;
+        this->vPos.y = y;
+    }
+    void setPos(vec2 pos) { this->vPos = pos; }
+    void setClearColor(Color clearColor) { this->clearColor = clearColor; }
 
     // get
     [[nodiscard]] float getWidth() const { return this->vSize.x; }
@@ -56,6 +65,8 @@ class RenderTarget : public Resource {
 
     vec2 vPos{0.f};
     vec2 vSize{0.f};
+
+    Color clearColor{};
 
     MultisampleType multiSampleType;
 };

@@ -75,6 +75,8 @@ class Graphics {
     virtual void setAlpha(float alpha);
 
     // 2d primitive drawing
+    virtual void drawPixels(int x, int y, int width, int height, DrawPixelsType type, const void *pixels);
+    virtual void drawPixel(int x, int y);
     virtual void drawLinef(float x1, float y1, float x2, float y2);
 
     // this is the main drawrect function

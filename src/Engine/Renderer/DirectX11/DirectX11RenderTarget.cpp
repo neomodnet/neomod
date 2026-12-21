@@ -193,7 +193,7 @@ void DirectX11RenderTarget::enable(bool clear) {
     if(!clear) return;
 
     // clear
-    const Color clearColor = cv::debug_rt.getBool() ? argb(0.5f, 0.0f, 0.5f, 0.0f) : Color{};
+    const Color clearColor = cv::debug_rt.getBool() ? argb(0.5f, 0.0f, 0.5f, 0.0f) : this->clearColor;
 
     float fClearColor[4] = {clearColor.Rf(), clearColor.Gf(), clearColor.Bf(), clearColor.Af()};
 

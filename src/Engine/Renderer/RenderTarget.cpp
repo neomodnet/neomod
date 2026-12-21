@@ -126,3 +126,7 @@ void RenderTarget::rebuild(int x, int y, int width, int height) {
 void RenderTarget::rebuild(int width, int height) {
     this->rebuild(this->vPos.x, this->vPos.y, width, height, this->multiSampleType);
 }
+
+void RenderTarget::rebuild(int width, int height, MultisampleType multiSampleType) {
+    this->rebuild(this->vPos.x, this->vPos.y, width, height, multiSampleType);
+}

@@ -37,6 +37,17 @@ Matrix4 Camera::buildMatrixLookAt(vec3 eye, vec3 target, vec3 up) {
     return m;
 }
 
+Matrix4 Camera::buildMatrixLookAtLH(vec3 eye, vec3 target, vec3 up) {
+    const vec3 f = vec::normalize(target - eye);
+    const vec3 s = vec::normalize(vec::cross(up, f));
+    const vec3 u = vec::cross(f, s);
+    Matrix4 m;
+    m.setRow(0, vec4(s, -vec::dot(s, eye)));
+    m.setRow(1, vec4(u, -vec::dot(u, eye)));
+    m.setRow(2, vec4(f, -vec::dot(f, eye)));
+    return m;
+}
+
 Matrix4 Camera::buildMatrixPerspectiveFovVertical(float fovRad, float aspectRatioWidthToHeight, float zn, float zf) {
     const float tanHalfFov = std::tan(fovRad / 2.0f);
     Matrix4 m{0.0f};
@@ -48,9 +59,27 @@ Matrix4 Camera::buildMatrixPerspectiveFovVertical(float fovRad, float aspectRati
     return m;
 }
 
+Matrix4 Camera::buildMatrixPerspectiveFovVerticalDXLH(float fovRad, float aspectRatioWidthToHeight, float zn,
+                                                      float zf) {
+    const float tanHalfFov = std::tan(fovRad / 2.0f);
+    Matrix4 m{0.0f};
+    m[0] = 1.0f / (aspectRatioWidthToHeight * tanHalfFov);
+    m[5] = 1.0f / tanHalfFov;
+    m[10] = zf / (zf - zn);
+    m[11] = 1.0f;
+    m[14] = -(zf * zn) / (zf - zn);
+    return m;
+}
+
 Matrix4 Camera::buildMatrixPerspectiveFovHorizontal(float fovRad, float aspectRatioHeightToWidth, float zn, float zf) {
     float verticalFov = 2.0f * std::atan(std::tan(fovRad * 0.5f) * aspectRatioHeightToWidth);
     return buildMatrixPerspectiveFovVertical(verticalFov, 1.0f / aspectRatioHeightToWidth, zn, zf);
+}
+
+Matrix4 Camera::buildMatrixPerspectiveFovHorizontalDXLH(float fovRad, float aspectRatioHeightToWidth, float zn,
+                                                        float zf) {
+    float verticalFov = 2.0f * std::atan(std::tan(fovRad * 0.5f) * aspectRatioHeightToWidth);
+    return buildMatrixPerspectiveFovVerticalDXLH(verticalFov, 1.0f / aspectRatioHeightToWidth, zn, zf);
 }
 
 //*************************//
@@ -61,7 +90,7 @@ Camera::Camera(vec3 pos, vec3 viewDir) : vPos(pos), vViewDir(viewDir) { this->lo
 
 void Camera::updateVectors() {
     Quaternion rotation;
-    rotation.fromEuler(0.f, this->fYaw, -this->fPitch);
+    rotation.fromEuler(this->fRoll, this->fYaw, -this->fPitch);
 
     // calculate new coordinate system
     this->vViewDir = rotation * vec3{0.f, 0.f, 1.f};
@@ -88,6 +117,28 @@ void Camera::rotateY(float yawDeg) {
     else if(this->fYaw < 0.0f)
         this->fYaw = 360.0f + this->fYaw;
 
+    this->updateVectors();
+}
+
+void Camera::setRotation(float yawDeg, float pitchDeg, float rollDeg) {
+    this->fYaw = yawDeg;
+    this->fPitch = pitchDeg;
+    this->fRoll = rollDeg;
+    this->updateVectors();
+}
+
+void Camera::setYaw(float yawDeg) {
+    this->fYaw = yawDeg;
+    this->updateVectors();
+}
+
+void Camera::setPitch(float pitchDeg) {
+    this->fPitch = pitchDeg;
+    this->updateVectors();
+}
+
+void Camera::setRoll(float rollDeg) {
+    this->fRoll = rollDeg;
     this->updateVectors();
 }
 

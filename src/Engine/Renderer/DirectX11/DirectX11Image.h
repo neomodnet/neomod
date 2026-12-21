@@ -40,6 +40,10 @@ class DirectX11Image final : public Image {
     void setFilterMode(TextureFilterMode filterMode) override;
     void setWrapMode(TextureWrapMode wrapMode) override;
 
+    // ILLEGAL:
+    [[nodiscard]] inline ID3D11Texture2D *getTexture() const { return this->texture; }
+    [[nodiscard]] inline ID3D11ShaderResourceView *getShaderResourceView() const { return this->shaderResourceView; }
+
    protected:
     void init() override;
     void initAsync() override;

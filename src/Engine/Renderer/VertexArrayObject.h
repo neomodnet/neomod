@@ -33,17 +33,21 @@ class VertexArrayObject : public Resource {
     void addVertex(vec3 v) noexcept;
     inline void addVertex(vec2 v) noexcept { return addVertex(vec3{v.x, v.y, 0.f}); }
     inline void addVertex(float x, float y, float z = 0.f) noexcept { return addVertex(vec3{x, y, z}); }
+    void addVertices(std::vector<vec3> &&vertices) noexcept;
     void addVertices(std::span<const vec3> vertices) noexcept;
 
     void addTexcoord(vec2 uv) noexcept;
     inline void addTexcoord(float u, float v) noexcept { return addTexcoord(vec2{u, v}); }
+    void addTexcoords(std::vector<vec2> &&texcoords) noexcept;
     void addTexcoords(std::span<const vec2> texcoords) noexcept;
 
     void addNormal(vec3 normal) noexcept;
     inline void addNormal(float x, float y, float z) noexcept { return addNormal(vec3{x, y, z}); }
+    void addNormals(std::vector<vec3> &&normals) noexcept;
     void addNormals(std::span<const vec3> normals) noexcept;
 
     void addColor(Color color) noexcept;
+    void addColors(std::vector<Color> &&colors) noexcept;
     void addColors(std::span<const Color> color) noexcept;
 
     void setVertex(int index, vec2 v) noexcept;

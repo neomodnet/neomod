@@ -102,6 +102,23 @@ void VertexArrayObject::addNormal(vec3 normal) noexcept { this->normals.push_bac
 
 void VertexArrayObject::addColor(Color color) noexcept { this->colors.push_back(color); }
 
+void VertexArrayObject::addVertices(std::vector<vec3> &&vertices) noexcept {
+    Mc::ranges::append(this->vertices, std::move(vertices));
+    this->iNumVertices = this->vertices.size();
+}
+
+void VertexArrayObject::addTexcoords(std::vector<vec2> &&texcoords) noexcept {
+    Mc::ranges::append(this->texcoords, std::move(texcoords));
+}
+
+void VertexArrayObject::addNormals(std::vector<vec3> &&normals) noexcept {
+    Mc::ranges::append(this->normals, std::move(normals));
+}
+
+void VertexArrayObject::addColors(std::vector<Color> &&colors) noexcept {
+    Mc::ranges::append(this->colors, std::move(colors));
+}
+
 void VertexArrayObject::addVertices(std::span<const vec3> vertices) noexcept {
     Mc::ranges::append(this->vertices, vertices);
     this->iNumVertices = this->vertices.size();

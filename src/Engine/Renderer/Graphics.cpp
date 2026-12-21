@@ -171,6 +171,16 @@ void Graphics::setColor(Color color) { m_data->color = color; }
 
 void Graphics::setAlpha(float alpha) { m_data->color.setA(alpha); }
 
+void Graphics::drawPixels(int /*x*/, int /*y*/, int /*width*/, int /*height*/, DrawPixelsType /*type*/,
+                          const void * /*pixels*/) {
+    // TODO: implement
+}
+
+void Graphics::drawPixel(int x, int y) {
+    // TODO: this isn't really good...?
+    this->drawLinef((float)x, (float)y, (float)x + 1.f, (float)y);
+}
+
 void Graphics::drawLinef(float x1, float y1, float x2, float y2) {
     this->updateTransform();
 

@@ -44,6 +44,8 @@ enum class DrawPrimitive : unsigned char {
 
 enum class DrawUsageType : unsigned char { STATIC, DYNAMIC, STREAM };
 
+enum class DrawPixelsType : unsigned char { UBYTE, FLOAT };
+
 enum class MultisampleType : unsigned char { X0, X2, X4, X8, X16 };
 
 enum class TextureWrapMode : unsigned char { CLAMP, REPEAT };
