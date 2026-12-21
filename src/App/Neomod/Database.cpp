@@ -56,6 +56,16 @@ static void backupOldDatabase(std::string_view path, u32 version, u32 current_ve
     }
 }
 
+f32 Database::get_star_rating(const MD5Hash &hash, ModFlags flags, f32 speed) const {
+    if(uSz idx = StarPrecalc::index_of(flags, speed); idx != StarPrecalc::INVALID_MODCOMBO) {
+        Sync::shared_lock lk(this->star_ratings_mtx);
+        if(const auto &it = this->star_ratings.find(hash); it != this->star_ratings.end()) {
+            return (*it->second)[idx];
+        }
+    }
+    return 0.f;
+}
+
 bool Database::sortScoreByScore(const FinishedScore &a, const FinishedScore &b) {
     if(a.score != b.score) return a.score > b.score;
     return sortScoreByDate(a, b);

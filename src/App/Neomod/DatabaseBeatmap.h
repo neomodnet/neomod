@@ -94,6 +94,7 @@ class DatabaseBeatmap final {
 
     // for difficulties, compares MD5 hash for equality
     // if both are mapsets, recursively compare their contained difficulties' MD5 hashes
+    bool operator==(const DatabaseBeatmap &other) const;
 
     // if we are a beatmapset, update values from difficulties
     void updateRepresentativeValues() noexcept;

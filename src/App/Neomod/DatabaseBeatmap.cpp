@@ -82,6 +82,35 @@ DatabaseBeatmap::DatabaseBeatmap(std::unique_ptr<DiffContainer> &&difficulties, 
     this->updateRepresentativeValues();
 }
 
+bool DatabaseBeatmap::operator==(const DatabaseBeatmap &other) const {
+    // we are both BeatmapDifficulties
+    if(!this->difficulties && !other.difficulties) {
+        // unlikely, but make sure we both have real md5 hashes loaded
+        return (this->md5_init.load(std::memory_order_acquire) && other.md5_init.load(std::memory_order_acquire)) &&
+               getMD5() == other.getMD5();
+    }
+    // we are both BeatmapSets, compare contained difficulties
+    if(!!this->difficulties && !!other.difficulties) {
+        // quick size check
+        size_t numDiffs = this->difficulties->size();
+        if(numDiffs != other.difficulties->size()) return false;
+        for(size_t i = 0; i < numDiffs; i++) {
+            // could recurse but msvc complains
+            const auto &ourdiff = *(*this->difficulties)[i];
+            const auto &theirdiff = *(*other.difficulties)[i];
+            if(!((ourdiff.md5_init.load(std::memory_order_acquire) &&
+                  theirdiff.md5_init.load(std::memory_order_acquire)) &&
+                 ourdiff.getMD5() == theirdiff.getMD5())) {
+                return false;
+            }
+        }
+        // all equal
+        return true;
+    }
+    // one is a set, one is a difficulty
+    return false;
+}
+
 void DatabaseBeatmap::updateRepresentativeValues() noexcept {
     if(this->getDifficulties().empty()) return;  // we are a difficulty
 

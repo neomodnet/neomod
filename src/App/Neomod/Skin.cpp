@@ -21,6 +21,7 @@
 #include "Hashing.h"
 #include "Logging.h"
 #include "crypto.h"
+#include "Replay.h"
 #include "score.h"
 #include "UniString.h"
 
@@ -1522,4 +1523,8 @@ void Skin::getModImagesForMods(std::vector<SkinImage Skin::*> &outVec, const Rep
     if(modSS) outVec.push_back(&Skin::i_modselect_pf);
     if(flags::has<Target>(mods.flags)) outVec.push_back(&Skin::i_modselect_target);
     if(flags::has<ScoreV2>(mods.flags)) outVec.push_back(&Skin::i_modselect_sv2);
+}
+
+void Skin::getModImagesForMods(std::vector<SkinImage Skin::*> &outVec, LegacyFlags flags) {
+    return Skin::getModImagesForMods(outVec, Replay::Mods::from_legacy(flags));
 }

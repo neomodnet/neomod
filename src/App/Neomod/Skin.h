@@ -24,6 +24,7 @@ extern Image *MISSING_TEXTURE;
 namespace Replay {
 struct Mods;
 }
+enum class LegacyFlags : u32;
 
 struct Skin;
 
@@ -155,7 +156,19 @@ struct Skin final {
     [[nodiscard]] Color getComboColorForCounter(int i, int offset, std::span<const Color> beatmapColors = {}) const;
 
     // these theoretically "should" match osu!stable mod image stacking order (by increasing bit position)
+    static void getModImagesForMods(std::vector<SkinImage Skin::*> &outVec, LegacyFlags flags);
     static void getModImagesForMods(std::vector<SkinImage Skin::*> &outVec, const Replay::Mods &mods);
+
+    inline static std::vector<SkinImage Skin::*> getModImagesForMods(LegacyFlags flags) {
+        std::vector<SkinImage Skin::*> ret;
+        getModImagesForMods(ret, flags);
+        return ret;
+    }
+    inline static std::vector<SkinImage Skin::*> getModImagesForMods(const Replay::Mods &mods) {
+        std::vector<SkinImage Skin::*> ret;
+        getModImagesForMods(ret, mods);
+        return ret;
+    }
 
     // large elements only some modes draw (FPoSu's skybox and cube) are found when the skin loads, but only read from
     // disk the first time they're requested: draw what request() returns, and skip it while it isn't GPU-ready
