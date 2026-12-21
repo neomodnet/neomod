@@ -64,8 +64,6 @@ AS_IF([test -n "$WASM_CC"], [
     AS_IF([test -z "$with_renderer"], [with_renderer=opengles])
 ])
 
-AC_USE_SYSTEM_EXTENSIONS
-
 AC_DEFUN([AX_COUNT_CPUS], [
     AC_CHECK_PROG([GETCONF], [getconf], [getconf])
     AS_IF([test -n "$GETCONF"],
@@ -744,6 +742,9 @@ AC_SUBST([PKG_CONFIG_PATH_CUSTOM])
 win_subsystem_ver=6.00
 mkdir -p "$PWD/build"
 
+# where the rest of the toolchain (linker, archiver, resource compiler) is looked up
+toolchain_path="$PATH"
+
 AS_CASE(["$host_os"],
 [*emscripten], [
     # WASM/Emscripten build
@@ -784,7 +785,6 @@ __EOF__
     SYSNAME="wasm"
     DLLEXT=".so"
     LIBPREFIX="lib"
-    EXEEXT=".html"
     AC_DEFINE([MCENGINE_PLATFORM_WASM], [1], [Define if compiling for WASM with Emscripten.])
     AC_DEFINE([APP_DATA_DIR], ["/persist/"], [Persistent writable data directory for WASM.])
 
@@ -850,8 +850,9 @@ __EOF__
 
 ], [darwin*], [ # macOS
 
-    AC_PATH_PROG([CC_FOUND], [$CC], [], [$HOMEBREW_PREFIX/opt/llvm/bin:$PATH])
-    AC_PATH_PROG([CXX_FOUND], [$CXX], [], [$HOMEBREW_PREFIX/opt/llvm/bin:$PATH])
+    toolchain_path="$HOMEBREW_PREFIX/opt/llvm/bin$PATH_SEPARATOR$PATH"
+    AC_PATH_PROG([CC_FOUND], [$CC], [], [$toolchain_path])
+    AC_PATH_PROG([CXX_FOUND], [$CXX], [], [$toolchain_path])
     cc_real="$CC_FOUND"
     cxx_real="$CXX_FOUND"
 
@@ -891,8 +892,19 @@ __EOF__
 
     AC_DEFINE([MCENGINE_PLATFORM_MACOS], [1], [Define if compiling for macOS.])
 ], [*], [ # Windows/mingw32
-    AC_CHECK_TOOL([WINDRES], [windres], [windres])
-    AC_CHECK_TOOL([DLLTOOL], [dlltool], [dlltool]) # needed for ffmpeg build
+    # the compiler goes by the host triplet (llvm-mingw also installs gcc-named ones), and the rest of the toolchain
+    # comes from next to it, so other mingw toolchains in $PATH can't get mixed in
+    AC_PATH_PROG([CC_FOUND], [$ac_tool_prefix$CC])
+    AC_PATH_PROG([CXX_FOUND], [$ac_tool_prefix$CXX])
+    AS_IF([test -z "$CC_FOUND" || test -z "$CXX_FOUND"], [AC_MSG_ERROR([$ac_tool_prefix$CC and $ac_tool_prefix$CXX are required in PATH])])
+    cc_real="$CC_FOUND"
+    cxx_real="$CXX_FOUND"
+    CC="$cc_real"
+    CXX="$cxx_real"
+    toolchain_path="$(dirname "$cc_real")$PATH_SEPARATOR$PATH"
+
+    AC_PATH_TOOL([WINDRES], [windres], [windres], [$toolchain_path])
+    AC_PATH_TOOL([DLLTOOL], [dlltool], [dlltool], [$toolchain_path]) # needed for ffmpeg build
 
     CMAKE_SYSTEM_NAME="Windows"
     CMAKERCOPT="-DCMAKE_RC_COMPILER=$WINDRES"
@@ -926,20 +938,14 @@ __EOF__
 ])
 
 AC_PROG_CC([$CC])
-_cc_prog="${CC%% *}" # remove flags embedded in $CC
-AS_CASE(["$_cc_prog"],
-  [*clang], [CXX=${_cc_prog}++],
-  [*gcc], [CXX=${_cc_prog%gcc}g++]
-)
 AC_PROG_CXX([$CXX])
+# not earlier: its probes would pull in AC_PROG_CC before the compiler is chosen
+AC_USE_SYSTEM_EXTENSIONS
+# AC_PROG_CC sets EXEEXT from what the compiler writes
+AS_IF([test -n "$WASM_CC"], [EXEEXT=".html"])
 
-AS_IF([test "$host_arch" = "$build_arch"], [
-    AC_CHECK_PROG([STRIP], [strip], [strip]) # don't use mingw-strip, seems to not work as well as regular binutils strip even for windows builds...
-    AC_CHECK_PROG([NM], [nm], [nm])
-], [
-    AC_CHECK_TOOL([STRIP], [strip], [strip])
-    AC_CHECK_TOOL([NM], [nm], [nm])
-])
+AC_PATH_TOOL([STRIP], [strip], [strip], [$toolchain_path])
+AC_PATH_TOOL([NM], [nm], [nm], [$toolchain_path])
 
 # macOS strip -s means "save symbols listed in file", not "strip all".
 # libraries keep the global symbols they export with -x. the program exports nothing, so a bare strip removes everything
@@ -953,22 +959,18 @@ AC_CHECK_PROG([CCACHE], [ccache], [ccache])
 
 # CC_REAL/CXX_REAL are the compilers that ccache gets to run (and that end up in compile_commands.json)
 # for linux and macOS, that's what the build/$target-{$CC,$CXX} wrappers were written around above
-# (AC_PATH_PROG can't see through those wrappers, and $CC may have picked up -std= flags since)
-# for mingw targets, save the full path (e.g. to the llvm-mingw compiler) in case $PATH changes for future compiles
+# for mingw targets, it's the full path found above, so $PATH can change for future compiles
+# ($CC may have picked up -std= flags since)
 # for wasm, emconfigure sets CC/CXX to full paths already
-AS_CASE(["$host_os"],
-[linux-gnu|darwin*], [
+AS_IF([test -n "$WASM_CC"], [
+    AS_VAR_SET([CC_REAL], [$CC])
+    AS_VAR_SET([CXX_REAL], [$CXX])
+], [
     AS_VAR_SET([CC_REAL], ["$cc_real"])
     AS_VAR_SET([CXX_REAL], ["$cxx_real"])
-], [*], [
-    AS_IF([test -n "$WASM_CC"], [
-        AS_VAR_SET([CC_REAL], [$CC])
-        AS_VAR_SET([CXX_REAL], [$CXX])
-    ],[
-        AC_PATH_PROG([CC_REAL], [$CC])
-        AC_PATH_PROG([CXX_REAL], [$CXX])
-    ])
 ])
+AC_SUBST([CC_REAL])
+AC_SUBST([CXX_REAL])
 
 # md5sum is GNU coreutils; macOS has md5 instead
 AC_CHECK_PROG([_HAVE_MD5SUM], [md5sum], [yes], [no])
@@ -1382,20 +1384,20 @@ AS_IF([test "x$enable_native" != "xno"], [
     ])
 ])
 
-AC_PATH_TOOL([LD], [ld], [AC_MSG_ERROR([ld not found])])
+AC_PATH_TOOL([LD], [ld], [AC_MSG_ERROR([ld not found])], [$toolchain_path])
 AS_IF([test -n "$WASM_CC"], [
     AC_PATH_PROG([AR], [emar])
     AS_IF([test -z "$AR"], [AC_MSG_ERROR([emar not found])])
     AC_PATH_PROG([RANLIB], [emranlib])
     AS_IF([test -z "$RANLIB"], [AC_MSG_ERROR([emranlib not found])])
 ], [test "x$enable_clang" = "xyes"], [
-    AC_PATH_PROG([AR], [llvm-ar], [], [$HOMEBREW_PREFIX/opt/llvm/bin:$PATH])
+    AC_PATH_PROG([AR], [llvm-ar], [], [$toolchain_path])
     AS_IF([test -z "$AR"], [AC_MSG_ERROR([llvm-ar not found])])
-    AC_PATH_PROG([RANLIB], [llvm-ranlib], [], [$HOMEBREW_PREFIX/opt/llvm/bin:$PATH])
+    AC_PATH_PROG([RANLIB], [llvm-ranlib], [], [$toolchain_path])
     AS_IF([test -z "$RANLIB"], [AC_MSG_ERROR([llvm-ranlib not found])])
 ], [
-    AC_PATH_TOOL([AR], [ar], [AC_MSG_ERROR([ar not found])])
-    AC_PATH_TOOL([RANLIB], [ranlib], [AC_MSG_ERROR([ranlib not found])])
+    AC_PATH_TOOL([AR], [ar], [AC_MSG_ERROR([ar not found])], [$toolchain_path])
+    AC_PATH_TOOL([RANLIB], [ranlib], [AC_MSG_ERROR([ranlib not found])], [$toolchain_path])
 ])
 
 AS_IF([test "$SYSNAME" = "linux"], [
@@ -1511,8 +1513,8 @@ AS_IF([test "x$enable_debug" = "xyes"], [
         # -Os doesn't impact gameplay performance, but reduces size a lot
         AS_IF([test -n "$WASM_CC"], [opt_level=-Os], [opt_level=-O3])
         # put it at the start so the opt level is overrideable from the command line
-        CXXFLAGS="$opt_level $(printf '%s' "$CXXFLAGS" | $SED 's/-O2//g')" # where do those -g -O2 flags even come from...
-        CFLAGS="$opt_level $(printf '%s' "$CFLAGS" | $SED 's/-O2//g')"
+        CXXFLAGS="$opt_level $CXXFLAGS"
+        CFLAGS="$opt_level $CFLAGS"
         NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS -Wl,-O1"
 
         AS_IF([test "x$enable_clang" != "xyes" && test -z "$WASM_CC"], [
