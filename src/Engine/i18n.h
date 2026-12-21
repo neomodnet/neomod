@@ -18,7 +18,8 @@ namespace i18n {
 
 // Gets a compile-time index for any string to translate via O(log N) binary search
 // (so we can access translations in O(1) at runtime, instead of using a hashmap).
-consteval int string_index(std::string_view s) {
+consteval int string_index(const char* str) {
+    const std::string_view s{str};
     size_t lo = 0, hi = std::size(TRANSLATABLE_STRINGS);
     while(lo < hi) {
         const size_t mid = lo + (hi - lo) / 2;
