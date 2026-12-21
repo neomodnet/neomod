@@ -331,7 +331,6 @@ struct OptionsOverlayImpl final {
     // custom
     AnimFloat fAnimation;
 
-    float fOsuFolderTextboxInvalidAnim{0.f};
     bool bLetterboxingOffsetUpdateScheduled{false};
     bool bUIScaleChangeScheduled{false};
     bool bUIScaleScrollToSliderScheduled{false};
@@ -2207,13 +2206,6 @@ void OptionsOverlayImpl::updateInput(CBaseUIEventCtx &c) {
         this->options->scrollToElement(this->uiScaleSlider, 200 * Osu::getUIScale());
     }
 
-    // flash osu!folder textbox red if incorrect
-    if(this->fOsuFolderTextboxInvalidAnim > engine->getTime()) {
-        float redness = std::fabs(std::sin((this->fOsuFolderTextboxInvalidAnim - engine->getTime()) * 3.)) * 0.5f;
-        this->osuFolderTextbox->setBackgroundColor(argb(1.f, redness, 0.f, 0.f));
-    } else
-        this->osuFolderTextbox->setBackgroundColor(Colors::BLACK);
-
     // highlight active category depending on scroll position
     if(this->categoryButtons.size() > 0) {
         CategoryButton *activeCategoryButton = this->categoryButtons[0];
@@ -3156,8 +3148,6 @@ void OptionsOverlayImpl::onSkinSelectFoldersFinished(const std::vector<std::stri
         }
     } else {
         ui->getNotificationOverlay()->addToast(_("Error: Couldn't find any skins"), ToastClr::ERROR);
-        this->options->scrollToTop();
-        this->fOsuFolderTextboxInvalidAnim = engine->getTime() + 3.0f;
     }
 }
 
