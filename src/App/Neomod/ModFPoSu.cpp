@@ -28,6 +28,7 @@
 #include "Rect.h"
 #include "Algorithms.h"
 
+#include <array>
 #include <cmath>
 #include <list>
 #include <memory>
@@ -757,9 +758,9 @@ ModFPoSu3DModel::ModFPoSu3DModel(std::string_view objContents) {
 
     // load
     struct RAW_FACE {
-        int vertexIndex[3]{};
-        int uvIndex[3]{};
-        int normalIndex[3]{};
+        std::array<int, 3> vertexIndex{};
+        std::array<int, 3> uvIndex{};
+        std::array<int, 3> normalIndex{};
     };
 
     // load model data
@@ -789,7 +790,7 @@ ModFPoSu3DModel::ModFPoSu3DModel(std::string_view objContents) {
                     rawNormals.push_back(normal);
             } else if(line.starts_with("f ")) {
                 RAW_FACE face;
-                int *v = face.vertexIndex, *uv = face.uvIndex, *n = face.normalIndex;
+                int *v = face.vertexIndex.data(), *uv = face.uvIndex.data(), *n = face.normalIndex.data();
                 if(sscanf(line.c_str(), "f %i/%i/%i %i/%i/%i %i/%i/%i ", &v[0], &uv[0], &n[0], &v[1], &uv[1], &n[1],
                           &v[2], &uv[2], &n[2]) == 9 ||
                    sscanf(line.c_str(), "f %i//%i %i//%i %i//%i ", &v[0], &n[0], &v[1], &n[1], &v[2], &n[2]) == 6 ||

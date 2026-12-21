@@ -3,7 +3,13 @@
 
 class GameplayInterpolator {
    public:
+    GameplayInterpolator() = default;
     virtual ~GameplayInterpolator() = default;
+
+    GameplayInterpolator(const GameplayInterpolator &) = default;
+    GameplayInterpolator &operator=(const GameplayInterpolator &) = default;
+    GameplayInterpolator(GameplayInterpolator &&) noexcept = default;
+    GameplayInterpolator &operator=(GameplayInterpolator &&) noexcept = default;
 
     virtual f64 update(f64 rawPositionMS, f64 currentTime, f64 playbackSpeed, bool isPlaying) = 0;
     // starts over from this position, for a jump the source made (a seek, a loop, a new voice)

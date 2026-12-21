@@ -55,6 +55,7 @@ CBaseUITextbox::CBaseUITextbox(float xPos, float yPos, float xSize, float ySize,
 }
 
 std::string CBaseUITextbox::getVisibleText() {
+    // NOLINTNEXTLINE(modernize-return-braced-init-list): braces would pick the initializer_list constructor
     if(this->is_password) return std::string(UniString::num_codepoints(this->text), '*');
     return this->text;
 }

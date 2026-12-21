@@ -40,6 +40,7 @@ class BottomBar::SelectionButton final : public CBaseUIElement {
    public:
     SelectionButton(std::string name, SkinImage Skin::*image, SkinImage Skin::*overImage, SA::delegate<void()> action)
         : CBaseUIElement(0, 0, 0, 0, std::move(name)), image(image), overImage(overImage), action(action) {}
+    ~SelectionButton() override = default;
 
     // the hover image (the bar draws every button image beneath all of them)
     void draw() override {

@@ -23,6 +23,11 @@ struct BanchoState final {
     BanchoState() = delete;
     ~BanchoState() = delete;
 
+    BanchoState &operator=(const BanchoState &) = delete;
+    BanchoState &operator=(BanchoState &&) = delete;
+    BanchoState(const BanchoState &) = delete;
+    BanchoState(BanchoState &&) = delete;
+
     static std::string endpoint;
     static std::string game_endpoint;
     static MD5String pw_md5;

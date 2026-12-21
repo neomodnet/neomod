@@ -330,10 +330,10 @@ struct SongBrowserImpl final {
     CBaseUIButton *sortButton;
     UIContextMenu *contextMenu;
 
-    CBaseUIButton *groupByCollectionBtn;
-    CBaseUIButton *groupByArtistBtn;
-    CBaseUIButton *groupByDifficultyBtn;
-    CBaseUIButton *groupByNothingBtn;
+    CBaseUIButton *groupByCollectionBtn{nullptr};
+    CBaseUIButton *groupByArtistBtn{nullptr};
+    CBaseUIButton *groupByDifficultyBtn{nullptr};
+    CBaseUIButton *groupByNothingBtn{nullptr};
 
     BottomBar *bottombar;
 
@@ -581,7 +581,7 @@ void grey_out(CBaseUIButton *button) {
 
 void end_context_menu(UIContextMenu *cmenu, UIContextMenu::ButtonClickCallback callback, bool clampOverflow = false) {
     cmenu->end(false, clampOverflow);
-    cmenu->setClickCallback(std::move(callback));
+    cmenu->setClickCallback(callback);
     cmenu->clampToRightScreenEdge();
     cmenu->clampToBottomScreenEdge();
 }
@@ -1956,6 +1956,7 @@ class BeatmapLoadingOverlay final : public LoadingScreen {
     NOCOPY_NOMOVE(BeatmapLoadingOverlay)
    public:
     BeatmapLoadingOverlay(SongBrowserImpl *songbrowser, UIScreen *parent) : LoadingScreen(parent), sbr(songbrowser) {}
+    ~BeatmapLoadingOverlay() override = default;
 
     [[nodiscard]] bool isFinished() const override { return this->progress >= 1.f || db->isFinished(); }
 
@@ -3199,7 +3200,7 @@ void SongBrowserImpl::onSortClicked(CBaseUIButton *button) {
     this->contextMenu->begin((i32)button->getSize().x);
 
     // Order the map sorting methods by name but keep the same sort_id
-    std::array<int, SortType::MAX> sort_ids;
+    std::array<int, SortType::MAX> sort_ids{};
     for(int i = 0; i < SortType::MAX; i++) sort_ids[i] = i;
     Mc::ranges::sort(sort_ids, SString::strcase_comp, [this](int i) { return MAP_SORTING_METHODS[i].name; });
     for(const int stype : sort_ids) {

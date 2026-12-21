@@ -14,6 +14,7 @@ class UIModSelectorModButton final : public CBaseUIButton {
    public:
     UIModSelectorModButton(ModSelector *osuModSelector, float xPos, float yPos, float xSize, float ySize,
                            std::string name);
+    ~UIModSelectorModButton() override = default;
 
     using SkinImageGetter = SA::delegate<const SkinImage *(const Skin *)>;
 
@@ -48,7 +49,7 @@ class UIModSelectorModButton final : public CBaseUIButton {
     vec2 vBaseScale{1.f, 1.f};
 
     struct STATE {
-        ConVar *cvar;
+        ConVar *cvar{nullptr};
         std::vector<std::string> tooltipTextLines;
         SkinImageGetter skinImageGetFunc{nullptr};
     };

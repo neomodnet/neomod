@@ -206,7 +206,7 @@ struct OptionsOverlayImpl final {
     [[nodiscard]] bool isAnyStatisticDrawn() const;
     // writes value to the slider convar and shows labelText(convar) next to the slider
     template <typename LabelText>
-    void setSliderValue(CBaseUISlider *slider, float value, LabelText &&labelText);
+    void setSliderValue(CBaseUISlider *slider, float value, LabelText labelText);
     // shows text next to the slider and returns its reset button
     ResetButton *setSliderLabel(CBaseUISlider *slider, const std::string &text);
     void onSliderChange(CBaseUISlider *slider);
@@ -1794,7 +1794,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
             this->addSlider(text, 0.01f, 3.0f, cvar, 165.0f)
                 ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangePercent>(this))
                 ->setKeyDelta(0.01f));
-        this->elemContainers.back()->render_condition = std::move(condition);
+        this->elemContainers.back()->render_condition = condition;
     };
     addHudScaleSlider(_("HUD:"), &cv::hud_scale, {});
     addHudScaleSlider(_("Score:"), &cv::hud_score_scale, {[]() { return cv::draw_score.getBool(); }});
@@ -3554,7 +3554,7 @@ void OptionsOverlayImpl::onCheckboxChange(CBaseUICheckbox *checkbox) {
 }
 
 template <typename LabelText>
-void OptionsOverlayImpl::setSliderValue(CBaseUISlider *slider, float value, LabelText &&labelText) {
+void OptionsOverlayImpl::setSliderValue(CBaseUISlider *slider, float value, LabelText labelText) {
     const auto it = this->uiToOptElemMap.find(slider);
     if(it == this->uiToOptElemMap.end()) return;
     setFromWidget(it->second->cvar, value);

@@ -54,6 +54,7 @@ class Archive {
         // hdrCharset: the charset entry names are stored in; if one of them can't be represented in it, the whole
         // archive gets written with (flagged) UTF-8 names instead
         explicit Writer(std::string_view hdrCharset = {}, int compressionLevel = COMPRESSION_DEFAULT);
+        ~Writer() = default;
 
         // add a single file from disk; fails if diskPath is a directory
         // if archivePath is empty, uses filename from diskPath

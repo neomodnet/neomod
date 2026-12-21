@@ -43,6 +43,7 @@ struct ResourceManagerImpl final {
     NOCOPY_NOMOVE(ResourceManagerImpl)
    public:
     ResourceManagerImpl() = default;
+    ~ResourceManagerImpl() = default;
 
     template <typename T>
     [[nodiscard]] T *tryGet(std::string_view resourceName) const {

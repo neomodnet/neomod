@@ -455,7 +455,7 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
         settings_y += element->getSize().y;
     };
 
-    const auto pad = [&](f32 y) { settings_y += y * Osu::getUIScale(); };
+    const auto pad = [&](f32 y) { settings_y += (int)(y * Osu::getUIScale()); };
 
     // Room name (title)
     this->room_name->setText(BanchoState::room.name);
@@ -539,10 +539,10 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
     // Ready button
     const bool is_ready = is_player_ready();
     if(is_host && is_ready) {
-        const std::string force_start_str = BanchoState::room.all_players_ready()
-                                                ? std::string{_("Start game")}
-                                                : tformat("Force start ({:d}/{:d})", BanchoState::room.nb_ready_players,
-                                                          BanchoState::room.nb_players);
+        const std::string force_start_str =
+            BanchoState::room.all_players_ready()
+                ? std::string{_("Start game")}
+                : tformat("Force start ({:d}/{:d})", BanchoState::room.nb_ready_players, BanchoState::room.nb_players);
         this->ready_btn->setText(force_start_str);
         this->ready_btn->setColor(rgb(0x00d900));
     } else {

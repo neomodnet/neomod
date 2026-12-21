@@ -208,9 +208,9 @@ struct BGImageHandlerImpl final {
     std::string last_requested_entry;
     const Image *last_drawn_image{nullptr};
 
-    u32 max_cache_size;
-    u32 eviction_delay_frames;
-    f32 image_loading_delay;
+    u32 max_cache_size{0};
+    u32 eviction_delay_frames{0};
+    f32 image_loading_delay{0.f};
 
     bool frozen{false};
     bool disabled{false};

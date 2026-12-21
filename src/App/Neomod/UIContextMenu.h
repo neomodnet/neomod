@@ -135,6 +135,8 @@ class UIContextMenuButton final : public CBaseUIButton {
     NOCOPY_NOMOVE(UIContextMenuButton)
    public:
     UIContextMenuButton(float xPos, float yPos, float xSize, float ySize, std::string name, std::string text, int id);
+    ~UIContextMenuButton() override = default;
+
     void draw() override;
     void updateInput(CBaseUIEventCtx &c) override;
 
@@ -165,6 +167,7 @@ class UIContextMenuCheckbox final : public UICheckbox {
     NOCOPY_NOMOVE(UIContextMenuCheckbox)
    public:
     UIContextMenuCheckbox(float xPos, float yPos, float xSize, float ySize, std::string name, std::string text, int id);
+    ~UIContextMenuCheckbox() override = default;
 
     void onMouseInside() override;
 
@@ -181,6 +184,7 @@ class UIContextMenuTextbox final : public CBaseUITextbox {
     NOCOPY_NOMOVE(UIContextMenuTextbox)
    public:
     UIContextMenuTextbox(float xPos, float yPos, float xSize, float ySize, std::string name, int id);
+    ~UIContextMenuTextbox() override = default;
 
     [[nodiscard]] inline int getID() const { return this->iID; }
 

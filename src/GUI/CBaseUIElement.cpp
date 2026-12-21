@@ -123,12 +123,12 @@ CBaseUIElement *CBaseUIElement::setSizeX(float xSize) { return this->setSize({xS
 CBaseUIElement *CBaseUIElement::setSizeY(float ySize) { return this->setSize({this->rect.getSize().x, ySize}); }
 
 CBaseUIElement *CBaseUIElement::setRect(McRect rect) {
-    this->rect = std::move(rect);
+    this->rect = rect;
     return this;
 }
 
 CBaseUIElement *CBaseUIElement::setRelRect(McRect rect) {
-    this->relRect = std::move(rect);
+    this->relRect = rect;
     return this;
 }
 

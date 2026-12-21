@@ -167,6 +167,7 @@ class CBaseUIScrollView : public CBaseUIElement {
         NOCOPY_NOMOVE(CBaseUIScrollViewContainer)
        public:
         using CBaseUIContainer::CBaseUIContainer;
+        ~CBaseUIScrollViewContainer() override = default;
 
         CBaseUIContainer *removeBaseUIElement(CBaseUIElement *element);
         CBaseUIContainer *deleteBaseUIElement(CBaseUIElement *element);

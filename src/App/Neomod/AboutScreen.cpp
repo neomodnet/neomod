@@ -38,6 +38,8 @@ class ChangelogLabel final : public CBaseUIButton {
         this->setDrawFrame(false);
     }
 
+    ~ChangelogLabel() override = default;
+
     void draw() override {
         if(this->bVisible && this->isMouseInside()) {
             g->setColor(rgba(0xffffff, 0x3f));
@@ -59,6 +61,7 @@ class ChangelogLabel final : public CBaseUIButton {
         g->popTransform();
     }
 
+   protected:
     void onClicked(MouseButtonFlags /*buttons*/) override {
         const std::string_view changeTextMaybeContainingClickableURL{this->getText()};
 
@@ -114,6 +117,8 @@ class ChangelogTitleLabel final : public CBaseUILabel {
             this->clickableURL = PACKAGE_URL "/releases";
         }
     }
+
+    ~ChangelogTitleLabel() override = default;
 
     void draw() override {
         if(this->bVisible && this->isMouseInside() && !this->clickableURL.empty()) {

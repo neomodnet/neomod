@@ -124,7 +124,7 @@ bool UI::init() {
 }
 
 template <typename Visit>
-void UI::walkLayers(Visit &&visit) {
+void UI::walkLayers(Visit visit) {
     bool walked_extras = this->extra_overlays.empty();
     for(sSz li = static_cast<sSz>(NUM_SCREENS) - 1; li >= 0; --li) {
         if(li < static_cast<sSz>(EXTRAS_SPLICE) && !walked_extras) {

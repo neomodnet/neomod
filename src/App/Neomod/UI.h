@@ -161,7 +161,7 @@ struct UI final {
     // visits LAYER_ORDER top -> bottom, with extra_overlays spliced in last-pushed-first below EXTRAS_SPLICE, until
     // visit returns true. visit gets the layer and its screens[] index (-1 for an extra overlay)
     template <typename Visit>
-    void walkLayers(Visit&& visit);
+    void walkLayers(Visit visit);
     // walks the layers until consumed, skipping the layers the press opened
     void routeKey(KeyboardEvent& e, void (CBaseUIElement::*handler)(KeyboardEvent&), std::string_view traceName);
     // what typed text goes to: the first layer in routeKey's order that says (UIScreen::getTextTarget)

@@ -210,6 +210,7 @@ struct LoudnessCalcThread {
         : nb_total(maps_to_calc.size() + 1),
           maps(std::move(maps_to_calc)),
           thr([this](const Sync::stop_token &stoken) { return this->run(stoken); }) {}
+    ~LoudnessCalcThread() = default;
 
    private:
     std::vector<DatabaseBeatmap *> maps;

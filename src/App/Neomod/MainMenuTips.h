@@ -19,6 +19,7 @@ class WrappedText final : public CBaseUIContainer {
    public:
     WrappedText(std::nullptr_t, float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0) = delete;
     WrappedText(McFont *font, float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0);
+    ~WrappedText() override = default;
 
     WrappedText *setFont(McFont *font);
     WrappedText *setText(const std::string &text);

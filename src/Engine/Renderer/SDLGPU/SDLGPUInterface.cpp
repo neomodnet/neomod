@@ -1521,7 +1521,7 @@ std::vector<u8> SDLGPUInterface::getScreenshot(bool withAlpha) {
 
     if(void *mapped = SDL_MapGPUTransferBuffer(m_device, tb, false)) {
         const u8 *pixels = static_cast<const u8 *>(mapped);
-        for(u32 i = 0; i < w * h; i++) {
+        for(uSz i = 0; i < static_cast<uSz>(w) * h; i++) {
             result.insert(result.end(), pixels + i * 4, pixels + i * 4 + (withAlpha ? 4 : 3));
         }
         SDL_UnmapGPUTransferBuffer(m_device, tb);
