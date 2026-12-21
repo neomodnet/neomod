@@ -41,8 +41,8 @@ endif
 
 if USE_BASS
 BASS_SOURCES := \
-	src/Engine/Sound/BASS/BassManager.cpp \
 	src/Engine/Sound/BASS/BassBackend.cpp \
+	src/Engine/Sound/BASS/BassManager.cpp \
 	src/Engine/Sound/BASS/BassSource.cpp \
 	$(NULL)
 endif
@@ -373,7 +373,7 @@ neomod_SOURCES = \
 	src/Util/Quaternion.cpp \
 	src/Util/Rect.cpp \
 	src/Util/SString.cpp \
-	src/Util/SyncPrimitives/SyncJthread.cpp \
+	src/Util/Std/SyncPrimitives/SyncJthread.cpp \
 	src/Util/UniString.cpp \
 	src/Util/crypto.cpp \
 	src/Util/dynutils.cpp \
