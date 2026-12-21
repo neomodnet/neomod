@@ -34,21 +34,15 @@ class Database;
 struct FinishedScore;
 #ifndef UTIL_MD5HASH_H
 #if defined(__GNUC__) && !defined(__clang__) && (defined(__MINGW32__) || defined(__MINGW64__))
-struct MD5String;
 struct MD5Hash;
 #else
 struct alignas(sizeof(void *) * 2) MD5Hash;
-struct alignas(sizeof(void *) * 2) MD5String;
 #endif
 #endif
 
-namespace Replay {
-enum KeyFlags : uint8_t;
-}
 namespace MapExporter {
 class Queue;
 }
-using GameplayKeys = Replay::KeyFlags;
 
 #ifndef CONVAR_H
 enum class CvarEditor : uint8_t;
@@ -149,7 +143,6 @@ class Osu final : public App, public MouseListener, public TouchListener {
     void onPlayEnd(const FinishedScore &score, bool quit = true, bool just_played = false);
 
     void reloadMapInterface();
-    void reloadSkin() { this->onSkinReload(); }
     // packs the current skin into an .osk in the exports folder (without blocking), and toasts about how it went.
     // an empty name gets one made up
     void exportSkin(std::string_view name = {});
@@ -184,7 +177,6 @@ class Osu final : public App, public MouseListener, public TouchListener {
     [[nodiscard]] inline PreviewTrackManager *getPreviewTrackManager() const { return this->previewTrackManager.get(); }
     [[nodiscard]] inline MapExporter::Queue *getMapExports() const { return this->mapExports.get(); }
     [[nodiscard]] inline BeatmapInstaller *getBeatmapInstaller() const { return this->beatmapInstaller.get(); }
-    [[nodiscard]] inline RenderTarget *getBackBuffer() const { return this->backBuffer; }
     [[nodiscard]] inline RenderTarget *getPlayfieldBuffer() const { return this->playfieldBuffer; }
     [[nodiscard]] inline RenderTarget *getSliderFrameBuffer() const { return this->sliderFrameBuffer; }
     [[nodiscard]] inline RenderTarget *getMainMenuFramebuffer() const {
@@ -263,9 +255,6 @@ class Osu final : public App, public MouseListener, public TouchListener {
     void updateMouseViewport();
     void updateWindowsKeyDisable();
 
-    // im not sure why this is a change callback but im too scared to change it at this point
-    inline void updateModsForConVarTemplate(float /*oldValue*/, float /*newValue*/) { this->updateMods(); }
-
     void rebuildRenderTargets();
     void reloadFonts();
     // loads the CJK fallback font (downloading it first) when the language or cv::prefer_cjk needs one
@@ -275,10 +264,10 @@ class Osu final : public App, public MouseListener, public TouchListener {
 
     // callbacks
     void onWindowedResolutionChanged(std::string_view args);
-    void onFSResChanged(std::string_view args);
-    void onFSLetterboxedResChanged(std::string_view args);
+    // cleans up a fullscreen resolution convar (resolution or letterboxed_resolution) and delays the change
+    void onFSResChanged(ConVar &cvar, ResolutionRequestFlags src, std::string_view args);
 
-    void onSkinReload();
+    void reloadSkin();
     void onSkinChange(std::string_view newValue);
     void updateAnimationSpeed();
 

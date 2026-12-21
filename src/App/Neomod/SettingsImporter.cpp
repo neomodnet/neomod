@@ -276,6 +276,71 @@ bool import_from_osu_stable() {
         return false;
     }
 
+    static constexpr std::pair<const char*, ConVar*> boolSettings[] = {
+        {"AllowPublicInvites", &cv::allow_mp_invites},
+        {"AutoChatHide", &cv::chat_auto_hide},
+        {"BlockNonFriendPM", &cv::allow_stranger_dms},
+        {"ChatAudibleHighlight", &cv::chat_ping_on_mention},
+        {"ChatHighlightName", &cv::chat_notify_on_mention},
+        {"ChatMessageNotification", &cv::chat_notify_on_dm},
+        {"AutomaticCursorSizing", &cv::automatic_cursor_size},
+        {"IHateHavingFun", &cv::background_dont_fade_during_breaks},
+        {"DiscordRichPresence", &cv::rich_presence},
+        {"FpsCounter", &cv::draw_fps},
+        {"CursorRipple", &cv::draw_cursor_ripples},
+        {"HighResolution", &cv::skin_hd},
+        {"KeyOverlay", &cv::draw_inputoverlay},
+        {"ShowInterface", &cv::draw_hud},
+        {"MouseDisableButtons", &cv::disable_mousebuttons},
+        {"MouseDisableWheel", &cv::disable_mousewheel},
+        {"NotifyFriends", &cv::notify_friend_status_change},
+        {"PopupDuringGameplay", &cv::notify_during_gameplay},
+        {"SongSelectThumbnails", &cv::draw_songbrowser_thumbnails},
+        {"ShowSpectators", &cv::draw_spectator_list},
+        {"AutoSendNowPlaying", &cv::spec_share_map},
+        {"ShowStoryboard", &cv::draw_storyboard},
+        {"SkinSamples", &cv::skin_use_skin_hitsounds},
+        {"SnakingSliders", &cv::snaking_sliders},
+        {"Video", &cv::draw_video},
+        {"RawInput", &cv::mouse_raw_input},
+        {"HiddenShowFirstApproach", &cv::show_approach_circle_on_first_hidden_object},
+        {"ComboColourSliderBall", &cv::slider_ball_tint_combo_color},
+        {"Letterboxing", &cv::letterboxing},
+        {"ShowUnicode", &cv::prefer_cjk},
+        {"Ticker", &cv::chat_ticker},
+    };
+    static constexpr std::pair<const char*, OsuKeyBinds::Bind*> keyBinds[] = {
+        {"keyOsuLeft", &binds::LEFT_CLICK},
+        {"keyOsuRight", &binds::RIGHT_CLICK},
+        {"keyOsuSmoke", &binds::SMOKE},
+        {"keyPause", &binds::GAME_PAUSE},
+        {"keySkip", &binds::SKIP_CUTSCENE},
+        {"keyToggleScoreboard", &binds::TOGGLE_SCOREBOARD},
+        {"keyToggleChat", &binds::TOGGLE_CHAT},
+        {"keyToggleExtendedChat", &binds::TOGGLE_EXTENDED_CHAT},
+        {"keyScreenshot", &binds::SAVE_SCREENSHOT},
+        {"keyIncreaseAudioOffset", &binds::INCREASE_LOCAL_OFFSET},
+        {"keyDecreaseAudioOffset", &binds::DECREASE_LOCAL_OFFSET},
+        {"keyQuickRetry", &binds::QUICK_RETRY},
+        {"keyVolumeIncrease", &binds::INCREASE_VOLUME},
+        {"keyVolumeDecrease", &binds::DECREASE_VOLUME},
+        {"keyDisableMouseButtons", &binds::DISABLE_MOUSE_BUTTONS},
+        {"keyBossKey", &binds::BOSS_KEY},
+        {"keyEasy", &binds::MOD_EASY},
+        {"keyNoFail", &binds::MOD_NOFAIL},
+        {"keyHalfTime", &binds::MOD_HALFTIME},
+        {"keyHardRock", &binds::MOD_HARDROCK},
+        {"keySuddenDeath", &binds::MOD_SUDDENDEATH},
+        {"keyDoubleTime", &binds::MOD_DOUBLETIME},
+        {"keyHidden", &binds::MOD_HIDDEN},
+        {"keyFlashlight", &binds::MOD_FLASHLIGHT},
+        {"keyRelax", &binds::MOD_RELAX},
+        {"keyAutopilot", &binds::MOD_AUTOPILOT},
+        {"keySpunOut", &binds::MOD_SPUNOUT},
+        {"keyAuto", &binds::MOD_AUTO},
+        {"keyScoreV2", &binds::MOD_SCOREV2},
+    };
+
     std::string str;
     bool b;
     f32 flt;
@@ -290,36 +355,12 @@ bool import_from_osu_stable() {
             cv::volume_effects.setValue(flt / 100.f);
         else if(Parsing::parse(line, "VolumeMusic", '=', &flt))
             cv::volume_music.setValue(Mc::clamp<float>(flt / 100.f, 0.1f, 1.f));
-        else if(Parsing::parse(line, "AllowPublicInvites", '=', &b))
-            cv::allow_mp_invites.setValue(b);
-        else if(Parsing::parse(line, "AutoChatHide", '=', &b))
-            cv::chat_auto_hide.setValue(b);
-        else if(Parsing::parse(line, "BlockNonFriendPM", '=', &b))
-            cv::allow_stranger_dms.setValue(b);
-        else if(Parsing::parse(line, "ChatAudibleHighlight", '=', &b))
-            cv::chat_ping_on_mention.setValue(b);
-        else if(Parsing::parse(line, "ChatHighlightName", '=', &b))
-            cv::chat_notify_on_mention.setValue(b);
-        else if(Parsing::parse(line, "ChatMessageNotification", '=', &b))
-            cv::chat_notify_on_dm.setValue(b);
         else if(Parsing::parse(line, "CursorSize", '=', &flt))
             cv::cursor_scale.setValue(flt);
-        else if(Parsing::parse(line, "AutomaticCursorSizing", '=', &b))
-            cv::automatic_cursor_size.setValue(b);
         else if(Parsing::parse(line, "DimLevel", '=', &flt))
             cv::background_dim.setValue(flt / 100.f);
-        else if(Parsing::parse(line, "IHateHavingFun", '=', &b))
-            cv::background_dont_fade_during_breaks.setValue(b);
-        else if(Parsing::parse(line, "DiscordRichPresence", '=', &b))
-            cv::rich_presence.setValue(b);
-        else if(Parsing::parse(line, "FpsCounter", '=', &b))
-            cv::draw_fps.setValue(b);
-        else if(Parsing::parse(line, "CursorRipple", '=', &b))
-            cv::draw_cursor_ripples.setValue(b);
         else if(Parsing::parse(line, "HighlightWords", '=', &str))
             cv::chat_highlight_words.setValue(str);
-        else if(Parsing::parse(line, "HighResolution", '=', &b))
-            cv::skin_hd.setValue(b);
         else if(Parsing::parse(line, "IgnoreBeatmapSamples", '=', &b)) {
             cv::ignore_beatmap_samples.setValue(b);
             cv::ignore_beatmap_sample_volume.setValue(b);  // Even though this isn't vanilla, it is "expected"
@@ -328,125 +369,37 @@ bool import_from_osu_stable() {
             cv::ignore_beatmap_combo_colors.setValue(b);  // Apparently, this setting also affects combo colors!
         } else if(Parsing::parse(line, "IgnoreList", '=', &str))
             cv::chat_ignore_list.setValue(str);
-        else if(Parsing::parse(line, "KeyOverlay", '=', &b))
-            cv::draw_inputoverlay.setValue(b);
         else if(Parsing::parse(line, "Language", '=', &str))
             cv::language.setValue(str);
-        else if(Parsing::parse(line, "ShowInterface", '=', &b))
-            cv::draw_hud.setValue(b);
         else if(Parsing::parse(line, "LowResolution", '=', &b))
             cv::skin_hd.setValue(!b);  // note the '!' (this is mirror of HighResolution setting)
-        else if(Parsing::parse(line, "MouseDisableButtons", '=', &b))
-            cv::disable_mousebuttons.setValue(b);
-        else if(Parsing::parse(line, "MouseDisableWheel", '=', &b))
-            cv::disable_mousewheel.setValue(b);
         else if(Parsing::parse(line, "MouseSpeed", '=', &flt))
             cv::mouse_sensitivity.setValue(flt);
         else if(Parsing::parse(line, "Offset", '=', &flt))
             cv::universal_offset.setValue(flt);
         else if(Parsing::parse(line, "ScoreMeterScale", '=', &flt))
             cv::hud_hiterrorbar_scale.setValue(flt);
-        else if(Parsing::parse(line, "NotifyFriends", '=', &b))
-            cv::notify_friend_status_change.setValue(b);
-        else if(Parsing::parse(line, "PopupDuringGameplay", '=', &b))
-            cv::notify_during_gameplay.setValue(b);
         else if(Parsing::parse(line, "ScoreboardVisible", '=', &b)) {
             cv::draw_scoreboard.setValue(b);
             cv::draw_scoreboard_mp.setValue(b);
-        } else if(Parsing::parse(line, "SongSelectThumbnails", '=', &b))
-            cv::draw_songbrowser_thumbnails.setValue(b);
-        else if(Parsing::parse(line, "ShowSpectators", '=', &b))
-            cv::draw_spectator_list.setValue(b);
-        else if(Parsing::parse(line, "AutoSendNowPlaying", '=', &b))
-            cv::spec_share_map.setValue(b);
-        else if(Parsing::parse(line, "ShowStoryboard", '=', &b))
-            cv::draw_storyboard.setValue(b);
-        else if(Parsing::parse(line, "Skin", '=', &str))
+        } else if(Parsing::parse(line, "Skin", '=', &str))
             cv::skin.setValue(str);
-        else if(Parsing::parse(line, "SkinSamples", '=', &b))
-            cv::skin_use_skin_hitsounds.setValue(b);
-        else if(Parsing::parse(line, "SnakingSliders", '=', &b))
-            cv::snaking_sliders.setValue(b);
-        else if(Parsing::parse(line, "Video", '=', &b))
-            cv::draw_video.setValue(b);
-        else if(Parsing::parse(line, "RawInput", '=', &b))
-            cv::mouse_raw_input.setValue(b);
         else if(Parsing::parse(line, "ConfineMouse", '=', &str))
             cv::confine_cursor.setValue(SString::to_lower(str));
-        else if(Parsing::parse(line, "HiddenShowFirstApproach", '=', &b))
-            cv::show_approach_circle_on_first_hidden_object.setValue(b);
-        else if(Parsing::parse(line, "ComboColourSliderBall", '=', &b))
-            cv::slider_ball_tint_combo_color.setValue(b);
         else if(Parsing::parse(line, "Username", '=', &str))
             cv::name.setValue(str);
-        else if(Parsing::parse(line, "Letterboxing", '=', &b))
-            cv::letterboxing.setValue(b);
         else if(Parsing::parse(line, "LetterboxPositionX", '=', &flt))
             cv::letterboxing_offset_x.setValue(flt / 100.f);
         else if(Parsing::parse(line, "LetterboxPositionY", '=', &flt))
             cv::letterboxing_offset_y.setValue(flt / 100.f);
-        else if(Parsing::parse(line, "ShowUnicode", '=', &b))
-            cv::prefer_cjk.setValue(b);
-        else if(Parsing::parse(line, "Ticker", '=', &b))
-            cv::chat_ticker.setValue(b);
-        else if(Parsing::parse(line, "keyOsuLeft", '=', &str))
-            try_set_key(str, binds::LEFT_CLICK);
-        else if(Parsing::parse(line, "keyOsuRight", '=', &str))
-            try_set_key(str, binds::RIGHT_CLICK);
-        else if(Parsing::parse(line, "keyOsuSmoke", '=', &str))
-            try_set_key(str, binds::SMOKE);
-        else if(Parsing::parse(line, "keyPause", '=', &str))
-            try_set_key(str, binds::GAME_PAUSE);
-        else if(Parsing::parse(line, "keySkip", '=', &str))
-            try_set_key(str, binds::SKIP_CUTSCENE);
-        else if(Parsing::parse(line, "keyToggleScoreboard", '=', &str))
-            try_set_key(str, binds::TOGGLE_SCOREBOARD);
-        else if(Parsing::parse(line, "keyToggleChat", '=', &str))
-            try_set_key(str, binds::TOGGLE_CHAT);
-        else if(Parsing::parse(line, "keyToggleExtendedChat", '=', &str))
-            try_set_key(str, binds::TOGGLE_EXTENDED_CHAT);
-        else if(Parsing::parse(line, "keyScreenshot", '=', &str))
-            try_set_key(str, binds::SAVE_SCREENSHOT);
-        else if(Parsing::parse(line, "keyIncreaseAudioOffset", '=', &str))
-            try_set_key(str, binds::INCREASE_LOCAL_OFFSET);
-        else if(Parsing::parse(line, "keyDecreaseAudioOffset", '=', &str))
-            try_set_key(str, binds::DECREASE_LOCAL_OFFSET);
-        else if(Parsing::parse(line, "keyQuickRetry", '=', &str))
-            try_set_key(str, binds::QUICK_RETRY);
-        else if(Parsing::parse(line, "keyVolumeIncrease", '=', &str))
-            try_set_key(str, binds::INCREASE_VOLUME);
-        else if(Parsing::parse(line, "keyVolumeDecrease", '=', &str))
-            try_set_key(str, binds::DECREASE_VOLUME);
-        else if(Parsing::parse(line, "keyDisableMouseButtons", '=', &str))
-            try_set_key(str, binds::DISABLE_MOUSE_BUTTONS);
-        else if(Parsing::parse(line, "keyBossKey", '=', &str))
-            try_set_key(str, binds::BOSS_KEY);
-        else if(Parsing::parse(line, "keyEasy", '=', &str))
-            try_set_key(str, binds::MOD_EASY);
-        else if(Parsing::parse(line, "keyNoFail", '=', &str))
-            try_set_key(str, binds::MOD_NOFAIL);
-        else if(Parsing::parse(line, "keyHalfTime", '=', &str))
-            try_set_key(str, binds::MOD_HALFTIME);
-        else if(Parsing::parse(line, "keyHardRock", '=', &str))
-            try_set_key(str, binds::MOD_HARDROCK);
-        else if(Parsing::parse(line, "keySuddenDeath", '=', &str))
-            try_set_key(str, binds::MOD_SUDDENDEATH);
-        else if(Parsing::parse(line, "keyDoubleTime", '=', &str))
-            try_set_key(str, binds::MOD_DOUBLETIME);
-        else if(Parsing::parse(line, "keyHidden", '=', &str))
-            try_set_key(str, binds::MOD_HIDDEN);
-        else if(Parsing::parse(line, "keyFlashlight", '=', &str))
-            try_set_key(str, binds::MOD_FLASHLIGHT);
-        else if(Parsing::parse(line, "keyRelax", '=', &str))
-            try_set_key(str, binds::MOD_RELAX);
-        else if(Parsing::parse(line, "keyAutopilot", '=', &str))
-            try_set_key(str, binds::MOD_AUTOPILOT);
-        else if(Parsing::parse(line, "keySpunOut", '=', &str))
-            try_set_key(str, binds::MOD_SPUNOUT);
-        else if(Parsing::parse(line, "keyAuto", '=', &str))
-            try_set_key(str, binds::MOD_AUTO);
-        else if(Parsing::parse(line, "keyScoreV2", '=', &str))
-            try_set_key(str, binds::MOD_SCOREV2);
+        else {
+            for(const auto& [name, cvar] : boolSettings) {
+                if(Parsing::parse(line, name, '=', &b)) cvar->setValue(b);
+            }
+            for(const auto& [name, bind] : keyBinds) {
+                if(Parsing::parse(line, name, '=', &str)) try_set_key(str, *bind);
+            }
+        }
     }
 
     return true;

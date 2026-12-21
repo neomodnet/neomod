@@ -57,9 +57,6 @@ std::optional<PreviousVersion> read_version_file() {
         }
     }
     previous.gotLegitBuildstamp &= previous.buildstamp > 0;
-
-    // debugLog("versionFile version: {} our version: {}{}", previous.version, cv::version.getFloat(),
-    //           previous.buildstamp > 0.0f ? fmt::format(" build timestamp: {}", previous.buildstamp) : "");
     return previous;
 }
 }  // namespace

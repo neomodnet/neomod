@@ -163,6 +163,15 @@ static bool canOpenEditorLink() {
     return false;
 }
 
+static void fitIconFontHeight(McFont *font) {
+    float averageIconHeight = 0.0f;
+    for(char32_t icon : Icons::icons) {
+        const float height = font->getGlyphHeight(icon);
+        if(height > averageIconHeight) averageIconHeight = height;
+    }
+    font->setHeight(averageIconHeight);
+}
+
 Osu::Osu()
     : App(),
       MouseListener(),
@@ -205,8 +214,11 @@ Osu::Osu()
     }
 
     // convar callbacks
-    cv::resolution.setCallback(SA::MakeDelegate<&Osu::onFSResChanged>(this));
-    cv::letterboxed_resolution.setCallback(SA::MakeDelegate<&Osu::onFSLetterboxedResChanged>(this));
+    cv::resolution.setCallback(
+        [](std::string_view args) -> void { osu->onFSResChanged(cv::resolution, R_CV_RESOLUTION, args); });
+    cv::letterboxed_resolution.setCallback([](std::string_view args) -> void {
+        osu->onFSResChanged(cv::letterboxed_resolution, R_CV_LETTERBOXED_RES, args);
+    });
     cv::windowed_resolution.setCallback(SA::MakeDelegate<&Osu::onWindowedResolutionChanged>(this));
     cv::animation_speed_override.setCallback(SA::MakeDelegate<&Osu::updateAnimationSpeed>(this));
     cv::ui_scale.setCallback(SA::MakeDelegate<&Osu::onUIScaleChange>(this));
@@ -302,7 +314,7 @@ Osu::Osu()
     cv::skin.setCallback(SA::MakeDelegate<&Osu::onSkinChange>(this));
     // no callback for skin_fallback: it's read on-demand by onSkinChange.
     // to apply a new fallback, change skin or use skin_reload.
-    cv::skin_reload.setCallback(SA::MakeDelegate<&Osu::onSkinReload>(this));
+    cv::skin_reload.setCallback(SA::MakeDelegate<&Osu::reloadSkin>(this));
     cv::skin_export.setCallback(SA::MakeDelegate<&Osu::exportSkin>(this));
 
     const auto reloadBeatmapSkin = []() -> void {
@@ -345,8 +357,8 @@ Osu::Osu()
     // Convar callbacks that should be set after loading the config
     cv::mod_mafham.setCallback(SA::MakeDelegate<&Osu::rebuildRenderTargets>(this));
     cv::mod_fposu.setCallback(SA::MakeDelegate<&Osu::rebuildRenderTargets>(this));
-    cv::playfield_mirror_horizontal.setCallback(SA::MakeDelegate<&Osu::updateModsForConVarTemplate>(this));
-    cv::playfield_mirror_vertical.setCallback(SA::MakeDelegate<&Osu::updateModsForConVarTemplate>(this));
+    cv::playfield_mirror_horizontal.setCallback(SA::MakeDelegate<&Osu::updateMods>(this));
+    cv::playfield_mirror_vertical.setCallback(SA::MakeDelegate<&Osu::updateMods>(this));
     cv::playfield_rotation.setCallback(SA::MakeDelegate<&Osu::onPlayfieldChange>(this));
     cv::speed_override.setCallback(SA::MakeDelegate<&Osu::onSpeedChange>(this));
     cv::mod_doubletime_dummy.setCallback(
@@ -358,24 +370,16 @@ Osu::Osu()
 
     // These mods conflict with each other, prevent them from being enabled at the same time
     // TODO: allow fullalternate, needs extra logic to detect whether player is using 2K/3K/4K
-    cv::mod_fullalternate.setCallback([] {
-        if(!cv::mod_fullalternate.getBool()) return;
-        cv::mod_no_keylock.setValue(false);
-        cv::mod_singletap.setValue(false);
+    static constexpr auto disableOthers = [](const ConVar &mod, ConVar &other1, ConVar &other2) {
+        if(!mod.getBool()) return;
+        other1.setValue(false);
+        other2.setValue(false);
         osu && osu->UIReady() ? ui->getModSelector()->updateExperimentalButtons() : (void)0;
-    });
-    cv::mod_singletap.setCallback([] {
-        if(!cv::mod_singletap.getBool()) return;
-        cv::mod_fullalternate.setValue(false);
-        cv::mod_no_keylock.setValue(false);
-        osu && osu->UIReady() ? ui->getModSelector()->updateExperimentalButtons() : (void)0;
-    });
-    cv::mod_no_keylock.setCallback([] {
-        if(!cv::mod_no_keylock.getBool()) return;
-        cv::mod_fullalternate.setValue(false);
-        cv::mod_singletap.setValue(false);
-        osu && osu->UIReady() ? ui->getModSelector()->updateExperimentalButtons() : (void)0;
-    });
+    };
+    cv::mod_fullalternate.setCallback(
+        [] { disableOthers(cv::mod_fullalternate, cv::mod_no_keylock, cv::mod_singletap); });
+    cv::mod_singletap.setCallback([] { disableOthers(cv::mod_singletap, cv::mod_fullalternate, cv::mod_no_keylock); });
+    cv::mod_no_keylock.setCallback([] { disableOthers(cv::mod_no_keylock, cv::mod_fullalternate, cv::mod_singletap); });
 
     this->prevUIScale = Osu::getUIScale();
     uiStyle().setScale(this->prevUIScale);
@@ -394,19 +398,10 @@ Osu::Osu()
 
     this->fontIcons = resourceManager->loadFont("forkawesome", "FONT_OSU_ICONS", Icons::icons, 26, true, newDPI);
 
-    this->fonts.push_back(defaultFont);
-    this->fonts.push_back(this->titleFont);
-    this->fonts.push_back(this->subTitleFont);
-    this->fonts.push_back(this->songBrowserFont);
-    this->fonts.push_back(this->songBrowserFontBold);
-    this->fonts.push_back(this->fontIcons);
+    this->fonts = {defaultFont,           this->titleFont,           this->subTitleFont,
+                   this->songBrowserFont, this->songBrowserFontBold, this->fontIcons};
 
-    float averageIconHeight = 0.0f;
-    for(char32_t icon : Icons::icons) {
-        const float height = this->fontIcons->getGlyphHeight(icon);
-        if(height > averageIconHeight) averageIconHeight = height;
-    }
-    this->fontIcons->setHeight(averageIconHeight);
+    fitIconFontHeight(this->fontIcons);
 
     if(defaultFont->getDPI() != newDPI) {
         this->bFontReloadScheduled = true;
@@ -536,21 +531,12 @@ Osu::~Osu() {
         this->skin.reset();
     }
 
-    // destroy rendertargets
-    resourceManager->destroyResource(this->backBuffer, ResourceDestroyFlags::RDF_FORCE_BLOCKING);
-    this->backBuffer = nullptr;
-    resourceManager->destroyResource(this->playfieldBuffer, ResourceDestroyFlags::RDF_FORCE_BLOCKING);
-    this->playfieldBuffer = nullptr;
-    resourceManager->destroyResource(this->sliderFrameBuffer, ResourceDestroyFlags::RDF_FORCE_BLOCKING);
-    this->sliderFrameBuffer = nullptr;
-    if constexpr(!Env::cfg(OS::WASM)) {
-        resourceManager->destroyResource(this->AAFrameBuffer, ResourceDestroyFlags::RDF_FORCE_BLOCKING);
-        this->AAFrameBuffer = nullptr;
+    // destroy rendertargets (AAFrameBuffer is null on WASM)
+    for(RenderTarget **rt : {&this->backBuffer, &this->playfieldBuffer, &this->sliderFrameBuffer, &this->AAFrameBuffer,
+                             &this->frameBuffer, &this->frameBuffer2}) {
+        if(*rt) resourceManager->destroyResource(*rt, ResourceDestroyFlags::RDF_FORCE_BLOCKING);
+        *rt = nullptr;
     }
-    resourceManager->destroyResource(this->frameBuffer, ResourceDestroyFlags::RDF_FORCE_BLOCKING);
-    this->frameBuffer = nullptr;
-    resourceManager->destroyResource(this->frameBuffer2, ResourceDestroyFlags::RDF_FORCE_BLOCKING);
-    this->frameBuffer2 = nullptr;
 
     // remove any convar callbacks we set here (to allow some degree of re-entrancy)
     {
@@ -805,7 +791,7 @@ void Osu::update() {
     // changes during a load may have been read too early, so they wait for it to finish
     if(this->bSkinFilesChanged && !this->isSkinLoading()) {
         this->bSkinFilesChanged = false;
-        this->onSkinReload();
+        this->reloadSkin();
     }
 
     // delayed font reloads (must be before layout updates!)
@@ -888,11 +874,9 @@ void Osu::onKeyDown(KeyboardEvent &key) {
     if(keyboard->isAltDown() && keyboard->isControlDown() && key == KEY_R) {
         // only non-repeat keypresses
         if(!key.isRepeat()) {
-            Shader *sliderShader = resourceManager->getShader("slider");
-            Shader *cursorTrailShader = resourceManager->getShader("cursortrail");
-
-            if(sliderShader != nullptr) sliderShader->reload();
-            if(cursorTrailShader != nullptr) cursorTrailShader->reload();
+            for(const char *name : {"slider", "cursortrail"}) {
+                if(Shader *shader = resourceManager->getShader(name)) shader->reload();
+            }
         }
         key.consume();
     }
@@ -901,7 +885,7 @@ void Osu::onKeyDown(KeyboardEvent &key) {
     if(keyboard->isAltDown() && keyboard->isControlDown() && key == KEY_S) {
         // only non-repeat keypresses
         if(!key.isRepeat()) {
-            this->onSkinReload();
+            this->reloadSkin();
         }
         key.consume();
     }
@@ -934,46 +918,31 @@ void Osu::onKeyDown(KeyboardEvent &key) {
         return;
     }
 
-    // F8 toggle chat
-    if(key == binds::TOGGLE_CHAT) {
+    // F8 toggle chat, F9 toggle extended chat
+    const auto toggleChat = [](bool extended) {
         auto *chat = ui->getChat();
         if(!BanchoState::is_online()) {
             ui->getNotificationOverlay()->addNotification(_("You must log in to chat!"));
             ui->getOptionsOverlay()->askForLoginDetails();
-        } else if(ui->getOptionsOverlay()->isVisible()) {
-            // When options menu is open, instead of toggling chat, always open chat
+            return;
+        }
+        if(ui->getOptionsOverlay()->isVisible()) {
+            // When options menu is open, instead of toggling chat, always open chat (extended if asked)
             ui->getOptionsOverlay()->setVisible(false);
             chat->user_wants_chat = true;
-            chat->updateVisibility();
-        } else {
+            if(extended) chat->user_list->setVisible(true);
+        } else if(!extended) {
             chat->user_wants_chat = !chat->user_wants_chat;
-            chat->updateVisibility();
-        }
-    }
-
-    // F9 toggle extended chat
-    if(key == binds::TOGGLE_EXTENDED_CHAT) {
-        auto *chat = ui->getChat();
-        if(!BanchoState::is_online()) {
-            ui->getNotificationOverlay()->addNotification(_("You must log in to chat!"));
-            ui->getOptionsOverlay()->askForLoginDetails();
-        } else if(ui->getOptionsOverlay()->isVisible()) {
-            // When options menu is open, instead of toggling extended chat, always enable it
-            ui->getOptionsOverlay()->setVisible(false);
+        } else if(chat->user_wants_chat) {
+            chat->user_list->setVisible(!chat->user_list->isVisible());
+        } else {
             chat->user_wants_chat = true;
             chat->user_list->setVisible(true);
-            chat->updateVisibility();
-        } else {
-            if(chat->user_wants_chat) {
-                chat->user_list->setVisible(!chat->user_list->isVisible());
-                chat->updateVisibility();
-            } else {
-                chat->user_wants_chat = true;
-                chat->user_list->setVisible(true);
-                chat->updateVisibility();
-            }
         }
-    }
+        chat->updateVisibility();
+    };
+    if(key == binds::TOGGLE_CHAT) toggleChat(false);
+    if(key == binds::TOGGLE_EXTENDED_CHAT) toggleChat(true);
 
     // screenshots
     if(key == binds::SAVE_SCREENSHOT) {
@@ -1140,43 +1109,41 @@ void Osu::onKeyDown(KeyboardEvent &key) {
     ui->onKeyDown(key);
 
     // special handling, after subsystems, if still not consumed, if playing
-    bool handle = !key.isConsumed() && this->isInPlayMode();
-    while(handle) {  // this is only to avoid some levels of nesting
-        handle = false;
-        // toggle pause menu
-        // ignore repeat events when key is held down
-        const bool pressed_pause = ((key == binds::GAME_PAUSE) || (key == KEY_ESCAPE)) && !key.isRepeat();
-        if(pressed_pause) {
-            key.consume();
+    if(key.isConsumed() || !this->isInPlayMode()) return;
 
-            // bit of a misnomer, this pauses OR unpauses the music OR stops if it was still loading/waiting
-            this->map_iface->pause();
-            if(!this->isInPlayMode()) break;  // if we exit due to the "pause", don't do anything else
+    // toggle pause menu
+    // ignore repeat events when key is held down
+    const bool pressed_pause = ((key == binds::GAME_PAUSE) || (key == KEY_ESCAPE)) && !key.isRepeat();
+    if(pressed_pause) {
+        key.consume();
 
-            if(ui->getPauseOverlay()->isVisible() && this->map_iface->hasFailed()) {
-                // quit if we try to 'escape' the pause menu when dead (satisfying ragequit mechanic)
-                this->map_iface->stop(true);
-            } else {
-                // else just toggle the pause menu (closing a mod selector left open mid-play)
-                ui->getPauseOverlay()->setVisible(!ui->getPauseOverlay()->isVisible());
-                if(ui->getPauseOverlay()->isVisible()) ui->getModSelector()->setVisible(false);
-            }
+        // bit of a misnomer, this pauses OR unpauses the music OR stops if it was still loading/waiting
+        this->map_iface->pause();
+        if(!this->isInPlayMode()) return;  // if we exit due to the "pause", don't do anything else
+
+        if(ui->getPauseOverlay()->isVisible() && this->map_iface->hasFailed()) {
+            // quit if we try to 'escape' the pause menu when dead (satisfying ragequit mechanic)
+            this->map_iface->stop(true);
+        } else {
+            // else just toggle the pause menu (closing a mod selector left open mid-play)
+            ui->getPauseOverlay()->setVisible(!ui->getPauseOverlay()->isVisible());
+            if(ui->getPauseOverlay()->isVisible()) ui->getModSelector()->setVisible(false);
         }
+    }
 
-        // local offset
-        if(key == binds::INCREASE_LOCAL_OFFSET || key == binds::DECREASE_LOCAL_OFFSET) {
-            auto *curMap = this->map_iface->getBeatmapMutable();
+    // local offset
+    if(key == binds::INCREASE_LOCAL_OFFSET || key == binds::DECREASE_LOCAL_OFFSET) {
+        auto *curMap = this->map_iface->getBeatmapMutable();
 
-            i32 offsetAdd = keyboard->isAltDown() ? 1 : 5;
-            if(key == binds::DECREASE_LOCAL_OFFSET) {
-                offsetAdd = -offsetAdd;
-            }
-            MapSettings settings = curMap->getSettings();
-            settings.local_offset = (i16)(settings.local_offset + offsetAdd);
-            ui->getNotificationOverlay()->addNotification(
-                tformat("Local beatmap offset set to {:d} ms", settings.local_offset));
-            db->setSettings(curMap, std::move(settings));
+        i32 offsetAdd = keyboard->isAltDown() ? 1 : 5;
+        if(key == binds::DECREASE_LOCAL_OFFSET) {
+            offsetAdd = -offsetAdd;
         }
+        MapSettings settings = curMap->getSettings();
+        settings.local_offset = (i16)(settings.local_offset + offsetAdd);
+        ui->getNotificationOverlay()->addNotification(
+            tformat("Local beatmap offset set to {:d} ms", settings.local_offset));
+        db->setSettings(curMap, std::move(settings));
     }
 }
 
@@ -1217,6 +1184,9 @@ void Osu::onButtonChange(ButtonEvent &ev) {
     if(binding && key.isConsumed()) ev.consumed = true;
 }
 
+// the gameplay key each of the fingerMappings slots presses
+static constexpr GameplayKeys fingerKeys[4]{GameplayKeys::M1, GameplayKeys::M2, GameplayKeys::K1, GameplayKeys::K2};
+
 void Osu::onFingerPressed(Finger finger) {
     if(touch->getFingers().size() == 1) {
         this->mainFingerID = finger.id;
@@ -1238,11 +1208,10 @@ void Osu::onFingerPressed(Finger finger) {
         mouse->onButtonChange({finger.last_event_ns, MouseButtonFlags::MF_LEFT, true, false});
     }
 
-    static constexpr GameplayKeys keys[4]{GameplayKeys::M1, GameplayKeys::M2, GameplayKeys::K1, GameplayKeys::K2};
     for(int i = 0; i < 4; i++) {
         if(this->fingerMappings[i] == 0) {
             this->fingerMappings[i] = finger.id;
-            this->onGameplayKey(keys[i], true, finger.last_event_ns);
+            this->onGameplayKey(fingerKeys[i], true, finger.last_event_ns);
             break;
         }
     }
@@ -1268,11 +1237,10 @@ void Osu::onFingerReleased(Finger finger) {
         return;
     }
 
-    static constexpr GameplayKeys keys[4]{GameplayKeys::M1, GameplayKeys::M2, GameplayKeys::K1, GameplayKeys::K2};
     for(int i = 0; i < 4; i++) {
         if(this->fingerMappings[i] == finger.id) {
             this->fingerMappings[i] = 0;
-            this->onGameplayKey(keys[i], false, finger.last_event_ns);
+            this->onGameplayKey(fingerKeys[i], false, finger.last_event_ns);
             break;
         }
     }
@@ -1311,7 +1279,6 @@ void Osu::showNotification(const NotificationInfo &info) {
         debugLog(info.text);
         return;
     }
-
     if(info.nclass == NotificationClass::TOAST) {
         const auto toast = [&](Color color) {
             if(info.callback) {
@@ -1595,14 +1562,7 @@ void Osu::reloadFonts() {
         if(font->getDPI() != newDPI) {
             font->setDPI(newDPI);
             resourceManager->reloadResource(font);
-            if(font == this->fontIcons) {
-                float averageIconHeight = 0.0f;
-                for(char32_t icon : Icons::icons) {
-                    const float height = font->getGlyphHeight(icon);
-                    if(height > averageIconHeight) averageIconHeight = height;
-                }
-                font->setHeight(averageIconHeight);
-            }
+            if(font == this->fontIcons) fitIconFontHeight(font);
         }
     }
 }
@@ -1727,16 +1687,17 @@ void Osu::onWindowedResolutionChanged(std::string_view args) {
     env->centerWindow();
 }
 
-void Osu::onFSResChanged(std::string_view args) {
+void Osu::onFSResChanged(ConVar &cvar, ResolutionRequestFlags src, std::string_view args) {
     // empty is the window size, nothing to clean up
     if(args.empty()) {
-        this->last_res_change_req_src |= R_CV_RESOLUTION;
+        this->last_res_change_req_src |= src;
         return;
     }
 
     auto parsed = Parsing::parse_resolution(args);
     if(!parsed.has_value()) {
-        debugLog("Error: Invalid arguments {} for command 'resolution'! (Usage: e.g. \"resolution 1280x720\")", args);
+        debugLog("Error: Invalid arguments {} for command '{}'! (Usage: e.g. \"{} 1280x720\")", args, cvar.getName(),
+                 cvar.getName());
         return;
     }
 
@@ -1756,43 +1717,10 @@ void Osu::onFSResChanged(std::string_view args) {
     }
 
     std::string res_str = fmt::format("{:.0f}x{:.0f}", newRes.x, newRes.y);
-    cv::resolution.setValue(res_str, false);  // set it to the cleaned up value
+    cvar.setValue(res_str, false);  // set it to the cleaned up value
 
     // delay
-    this->last_res_change_req_src |= R_CV_RESOLUTION;
-}
-
-void Osu::onFSLetterboxedResChanged(std::string_view args) {
-    // empty is the window size, nothing to clean up
-    if(args.empty()) {
-        this->last_res_change_req_src |= R_CV_LETTERBOXED_RES;
-        return;
-    }
-
-    auto parsed = Parsing::parse_resolution(args);
-    if(!parsed.has_value()) {
-        debugLog(
-            "Error: Invalid arguments {} for command 'letterboxed_resolution'! (Usage: e.g. \"letterboxed_resolution "
-            "1280x720\")",
-            args);
-        return;
-    }
-
-    vec2 newRes = parsed.value();
-    debugLog("{:.0f}x{:.0f}", newRes.x, newRes.y);
-    if(this->UIReady()) {
-        bool isTransitioningIntoFullscreenHack =
-            g->getResolution().x < env->getNativeScreenSize().x || g->getResolution().y < env->getNativeScreenSize().y;
-        if(!env->winFullscreened() || !isTransitioningIntoFullscreenHack) {
-            if(newRes.x > g->getResolution().x) newRes.x = g->getResolution().x;
-            if(newRes.y > g->getResolution().y) newRes.y = g->getResolution().y;
-        }
-    }
-
-    std::string res_str = fmt::format("{:.0f}x{:.0f}", newRes.x, newRes.y);
-    cv::letterboxed_resolution.setValue(res_str, false);  // set it to the cleaned up value
-
-    this->last_res_change_req_src |= R_CV_LETTERBOXED_RES;
+    this->last_res_change_req_src |= src;
 }
 
 void Osu::doChangeFocus(bool focused) {
@@ -1862,7 +1790,7 @@ bool Osu::onShutdown() {
     return true;
 }
 
-void Osu::onSkinReload() {
+void Osu::reloadSkin() {
     this->bSkinLoadWasReload = true;
     this->onSkinChange(cv::skin.getString());
 }

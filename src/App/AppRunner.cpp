@@ -13,8 +13,6 @@
 #include "ResourceManager.h"
 #include "UIStyle.h"
 
-#include <cstring>
-
 using namespace Mc;
 
 AppRunner::AppRunner(bool testMode, const AppDescriptor *appDesc)
@@ -160,16 +158,6 @@ void AppRunner::onButtonChange(ButtonEvent &event) {
             launchApp(allApps[m_iMouseDownIndex]);
         }
     }
-}
-
-void AppRunner::onWheelVertical(WheelDelta wheel) {
-    if(m_activeApp) return;
-    (void)wheel;
-}
-
-void AppRunner::onWheelHorizontal(WheelDelta wheel) {
-    if(m_activeApp) return;
-    (void)wheel;
 }
 
 void AppRunner::onResolutionChanged(vec2 newResolution) {

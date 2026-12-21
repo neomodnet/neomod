@@ -31,8 +31,6 @@ class AppRunner final : public App, public MouseListener {
     void onKeyUp(KeyboardEvent &e) override;
 
     void onButtonChange(ButtonEvent &event) override;
-    void onWheelVertical(WheelDelta wheel) override;
-    void onWheelHorizontal(WheelDelta wheel) override;
 
     void onResolutionChanged(vec2 newResolution) override;
     void onDPIChanged() override;
