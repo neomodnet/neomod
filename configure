@@ -5645,8 +5645,8 @@ printf %s "checking how to create a ustar tar archive... " >&6; }
           ($_am_tar --version) 2>&1 | grep -i busybox >/dev/null || break
         fi
       done
-      am__tar="$_am_tar --format=ustar -chf - "'"$$tardir"'
-      am__tar_="$_am_tar --format=ustar -chf - "'"$tardir"'
+      am__tar="$_am_tar --format=ustar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -chf - "'"$$tardir"'
+      am__tar_="$_am_tar --format=ustar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -chf - "'"$tardir"'
       am__untar="$_am_tar -xf -"
       ;;
     plaintar)

@@ -398,7 +398,7 @@ void AboutScreen::buildChangelog() {
     CHANGELOG v45_05;
     v45_05.title = "45.05 (" CHANGELOG_TIMESTAMP ")";
     v45_05.changes = {
-        R"()",
+        R"(- Fixed skin elements being drawn slightly offset with mipmaps enabled on OpenGL (NVIDIA))",
     };
     changelogs.push_back(std::move(v45_05));
 

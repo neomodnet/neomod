@@ -53,7 +53,7 @@
 #include <windows.h>
 #endif
 
-static DirectX11Interface *dx11_p{nullptr};
+[[maybe_unused]] static DirectX11Interface *dx11_p{nullptr};
 
 struct DirectX11Interface::OcclusionListener {
 #ifdef MCENGINE_PLATFORM_WINDOWS

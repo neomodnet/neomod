@@ -4,6 +4,7 @@
 
 #if defined(MCENGINE_FEATURE_OPENGL) || defined(MCENGINE_FEATURE_GLES32)
 
+#include <array>
 #include <cassert>
 #include <cmath>
 #include <utility>
@@ -79,37 +80,45 @@ void OpenGLImage::init() {
         // we're not going to care about huge images looking good when downscaled to webpage icon size
         const int maxDim = Mc::max(this->rawImage.getX(), this->rawImage.getY());
         const int maxLevel = this->bMipmapped ? Mc::max(0, (int)std::floor(std::log2(maxDim)) - 5) : 0;
+        // a new non-mipmapped image is uploaded while allocating, everything else is allocated empty first
+        const bool uploadOnAlloc = newStorage && fullImage && !this->bMipmapped;
         if(newStorage) {
-            for(int level = 1; level <= maxLevel; level++) {
-                glTexImage2D(GL_TEXTURE_2D, level, GL_RGBA, Mc::max(1, this->rawImage.getX() >> level),
-                             Mc::max(1, this->rawImage.getY() >> level), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+            // the levels are allocated before level 0 is uploaded, and with the final level count set first.
+            // otherwise the driver reallocates the texture and copies level 0 synchronously
+            if(this->bMipmapped) {
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, maxLevel);
+                for(int level = 1; level <= maxLevel; level++) {
+                    glTexImage2D(GL_TEXTURE_2D, level, GL_RGBA, Mc::max(1, this->rawImage.getX() >> level),
+                                 Mc::max(1, this->rawImage.getY() >> level), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+                }
+            }
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, this->rawImage.getX(), this->rawImage.getY(), 0, GL_RGBA,
+                         GL_UNSIGNED_BYTE, uploadOnAlloc ? this->rawImage.get() : nullptr);
+        }
+
+        // framebuffers to clear a partially uploaded new texture and to blit the mip levels (read, draw)
+        std::array<GLuint, 2> framebuffers{};
+        const unsigned int prevFramebuffer = GLStateCache::getCurrentFramebuffer();
+        bool scissor = false;
+        if(this->bMipmapped || (newStorage && !fullImage)) {
+            glGenFramebuffers(2, framebuffers.data());
+            scissor = glIsEnabled(GL_SCISSOR_TEST);
+            if(scissor) glDisable(GL_SCISSOR_TEST);
+        }
+
+        if(newStorage && framebuffers[0] != 0) {
+            // attaching makes the driver convert the texture to a renderable layout.
+            // done while it's still empty, so that there's nothing to copy (after the upload this costs milliseconds)
+            glBindFramebuffer(GL_FRAMEBUFFER, framebuffers[1]);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, this->GLTexture, 0);
+            if(!fullImage) {
+                glClearColor(0.f, 0.f, 0.f, 0.f);
+                glClear(GL_COLOR_BUFFER_BIT);
             }
         }
 
-        if(newStorage && fullImage) {
-            // first upload or new size: must use glTexImage2D to (re)allocate texture storage
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, this->rawImage.getX(), this->rawImage.getY(), 0, GL_RGBA,
-                         GL_UNSIGNED_BYTE, this->rawImage.get());
-        } else {
-            if(newStorage) {
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, this->rawImage.getX(), this->rawImage.getY(), 0, GL_RGBA,
-                             GL_UNSIGNED_BYTE, nullptr);
-
-                GLuint clearFramebuffer = 0;
-                glGenFramebuffers(1, &clearFramebuffer);
-                const unsigned int prevFramebuffer = GLStateCache::getCurrentFramebuffer();
-                GLStateCache::bindFramebuffer(clearFramebuffer);
-                glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, this->GLTexture, 0);
-                const bool scissor = glIsEnabled(GL_SCISSOR_TEST);
-                if(scissor) glDisable(GL_SCISSOR_TEST);
-                glClearColor(0.f, 0.f, 0.f, 0.f);
-                glClear(GL_COLOR_BUFFER_BIT);
-                if(scissor) glEnable(GL_SCISSOR_TEST);
-                GLStateCache::bindFramebuffer(prevFramebuffer);
-                glDeleteFramebuffers(1, &clearFramebuffer);
-            }
-
-            // reupload: use glTexSubImage2D with dirty rects to avoid full reupload
+        if(!uploadOnAlloc) {
+            // a partial update only uploads the dirty rects
             if(fullImage) {
                 glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, this->rawImage.getX(), this->rawImage.getY(), GL_RGBA,
                                 GL_UNSIGNED_BYTE, this->rawImage.get());
@@ -128,9 +137,24 @@ void OpenGLImage::init() {
 
         this->resetDirtyRegion();
 
-        if(this->bMipmapped) {
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, maxLevel);
-            glGenerateMipmap(GL_TEXTURE_2D);
+        // each level is a linear blit of the previous one, like SDL_gpu generates them.
+        // NVIDIA's glGenerateMipmap shifts some levels made from an odd-sized one by a texel along the other axis.
+        for(int level = 1; level <= maxLevel; level++) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffers[0]);
+            glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, this->GLTexture,
+                                   level - 1);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffers[1]);
+            glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, this->GLTexture, level);
+            glBlitFramebuffer(0, 0, Mc::max(1, this->rawImage.getX() >> (level - 1)),
+                              Mc::max(1, this->rawImage.getY() >> (level - 1)), 0, 0,
+                              Mc::max(1, this->rawImage.getX() >> level), Mc::max(1, this->rawImage.getY() >> level),
+                              GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        }
+
+        if(framebuffers[0] != 0) {
+            if(scissor) glEnable(GL_SCISSOR_TEST);
+            glBindFramebuffer(GL_FRAMEBUFFER, prevFramebuffer);
+            glDeleteFramebuffers(2, framebuffers.data());
         }
     }
 
