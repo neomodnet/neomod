@@ -261,9 +261,6 @@ struct OptionsOverlayImpl final {
     OptionsElement *addButton(const std::string &text, const std::string &labelText, bool withResetButton = false,
                               ConVar *cvar = nullptr);
     OptionsElement *addButtonButton(const std::string &text1, const std::string &text2, ConVar *cvar = nullptr);
-    OptionsElement *addButtonButtonLabel(const std::string &text1, const std::string &text2,
-                                         const std::string &labelText, bool withResetButton = false,
-                                         ConVar *cvar = nullptr);
     UIButton *addKeyBindButton(const std::string &text, OsuKeyBinds::Bind *bind);
     CBaseUICheckbox *addCheckbox(const std::string &text, ConVar *cvar);
     CBaseUICheckbox *addCheckbox(const std::string &text, const std::string &tooltipText = {}, ConVar *cvar = nullptr);
@@ -3955,15 +3952,6 @@ OptionsElement *OptionsOverlayImpl::addButton(const std::string &text, const std
 
 OptionsElement *OptionsOverlayImpl::addButtonButton(const std::string &text1, const std::string &text2, ConVar *cvar) {
     return this->addElement(BTN, {this->newButton(text1), this->newButton(text2)}, cvar);
-}
-
-OptionsElement *OptionsOverlayImpl::addButtonButtonLabel(const std::string &text1, const std::string &text2,
-                                                         const std::string &labelText, bool withResetButton,
-                                                         ConVar *cvar) {
-    auto *label = new CBaseUILabel(0, 0, this->options->getSize().x, 50, labelText, labelText);
-    label->setDrawFrame(false);
-    label->setDrawBackground(false);
-    return this->addElement(BTN, {this->newButton(text1), this->newButton(text2), label}, cvar, withResetButton);
 }
 
 UIButton *OptionsOverlayImpl::addKeyBindButton(const std::string &text, OsuKeyBinds::Bind *bind) {
