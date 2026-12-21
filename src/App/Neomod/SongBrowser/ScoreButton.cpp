@@ -665,7 +665,9 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
     for(const auto &name : getExtraModNamesForDisplay(sc.mods)) {
         this->tooltipLines.emplace_back(fmt::format("+ {}", name));
     }
-    this->tooltipLines.emplace_back(tformat("Notelock: {}", getNotelockNameForDisplay(sc.mods.notelock_type)));
+
+    if(!sc.is_mcosu_imported())
+        this->tooltipLines.emplace_back(tformat("Notelock: {}", getNotelockNameForDisplay(sc.mods.notelock_type)));
 
     if(this->style == STYLE::TOP_RANKS) {
         const int weightRounded = std::round(weight * 100.0f);

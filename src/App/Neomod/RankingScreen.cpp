@@ -435,7 +435,8 @@ void RankingScreen::updateInput(CBaseUIEventCtx &c) {
             for(const auto &name : m_impl->extraMods) {
                 tto->addLine(fmt::format("+ {}", name));
             }
-            tto->addLine(tformat("Notelock: {}", ScoreButton::getNotelockNameForDisplay(sc.mods.notelock_type)));
+            if(!sc.is_mcosu_imported())
+                tto->addLine(tformat("Notelock: {}", ScoreButton::getNotelockNameForDisplay(sc.mods.notelock_type)));
 
             if(m_impl->fUnstableRate > 0.f) {
                 tto->addLine(_("Accuracy:"));
