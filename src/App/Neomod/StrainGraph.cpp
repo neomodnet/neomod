@@ -23,17 +23,16 @@ void StrainGraph::draw(std::span<const f32> aimStrains, std::span<const f32> spe
     if(aimStrains.empty() || aimStrains.size() != speedStrains.size()) return;
 
     const i32 width = Mc::max(1, (i32)widthPx);
-    if(aimStrains.data() != this->aimDataKey || speedStrains.data() != this->speedDataKey ||
-       aimStrains.size() != this->strainCountKey || stars != this->starsKey || width != this->widthPxKey ||
-       drawAim != this->showAimKey || drawSpeed != this->showSpeedKey) {
+    const Key key{.aimData = aimStrains.data(),
+                  .speedData = speedStrains.data(),
+                  .strainCount = aimStrains.size(),
+                  .stars = stars,
+                  .widthPx = width,
+                  .showAim = drawAim,
+                  .showSpeed = drawSpeed};
+    if(key != this->bakedKey) {
         this->rebuild(aimStrains, speedStrains, width, drawAim, drawSpeed);
-        this->aimDataKey = aimStrains.data();
-        this->speedDataKey = speedStrains.data();
-        this->strainCountKey = aimStrains.size();
-        this->starsKey = stars;
-        this->widthPxKey = width;
-        this->showAimKey = drawAim;
-        this->showSpeedKey = drawSpeed;
+        this->bakedKey = key;
     }
 
     if(!this->bValid) return;

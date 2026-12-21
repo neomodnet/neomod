@@ -28,13 +28,17 @@ class StrainGraph final {
     VertexArrayObject *speedVao{nullptr};
 
     // identity of the currently baked geometry (lazy rebuild)
-    const void *aimDataKey{nullptr};
-    const void *speedDataKey{nullptr};
-    uSz strainCountKey{0};
-    f64 starsKey{-1.0};
-    i32 widthPxKey{-1};
-    bool showAimKey{true};
-    bool showSpeedKey{true};
+    struct Key {
+        const void *aimData{nullptr};
+        const void *speedData{nullptr};
+        uSz strainCount{0};
+        f64 stars{-1.0};
+        i32 widthPx{-1};
+        bool showAim{true};
+        bool showSpeed{true};
+
+        bool operator==(const Key &) const = default;
+    } bakedKey;
 
     // cached highest-total-strain column for the highlight box (x in pixels, height normalized)
     f32 columnWidth{0.f};

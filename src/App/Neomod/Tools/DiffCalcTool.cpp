@@ -18,6 +18,7 @@
 #include "StarPrecalc.h"
 #include "Algorithms.h"
 
+#include <array>
 #include <iostream>
 #include <iomanip>
 #include <fstream>
@@ -76,40 +77,6 @@ void initFPUFlags() {
 #endif  // !(defined(_MSC_VER) && !defined(__clang__))
 }
 
-struct LiteFile {
-    std::ifstream m_ifstream;
-    size_t m_filesize{};
-
-    LiteFile(const std::string &path) : m_ifstream() {
-        m_ifstream.open(path, std::ios::in | std::ios::binary);
-        if(canRead()) {
-            std::streampos fsize = 0;
-            fsize = m_ifstream.tellg();
-            m_ifstream.seekg(0, std::ios::end);
-            fsize = m_ifstream.tellg() - fsize;
-            m_ifstream.seekg(0, std::ios::beg);
-            m_filesize = fsize;
-        }
-    }
-
-    [[nodiscard]] bool canRead() const { return m_ifstream.good(); }
-    [[nodiscard]] size_t getFileSize() const { return m_filesize; }
-
-    void readToVector(std::vector<uint8_t> &out) {
-        if(!canRead()) {
-            out.clear();
-            return;
-        }
-        out.resize(m_filesize);
-        m_ifstream.seekg(0, std::ios::beg);
-        if(m_ifstream.read(reinterpret_cast<char *>(out.data()), static_cast<std::streamsize>(m_filesize)).good()) {
-            return;
-        }
-        out.clear();
-        return;
-    }
-};
-
 // json helpers: shortest round-trip float formatting, nan/inf as quoted strings to stay valid json
 template <typename T>
     requires(std::is_floating_point_v<T>)
@@ -163,6 +130,229 @@ std::string jsonPPv2CalcParams(const DiffCalc::PPv2CalcParams &pars) {
         legacyTotalScore, isMcOsuImported);
 }
 
+std::string modsStringFromMods(ModFlags mods, float speed) {
+    using enum ModFlags;
+    using namespace flags::operators;
+
+    std::string modsString;
+
+    // only for exact values
+    const bool nc = speed == 1.5f && flags::has<NoPitchCorrection>(mods);
+    const bool dt = speed == 1.5f && !nc;  // only show dt/nc, not both
+    const bool ht = speed == 0.75f;
+
+    const bool pf = flags::has<Perfect>(mods);
+    const bool sd = !pf && flags::has<SuddenDeath>(mods);
+
+    if(flags::has<NoFail>(mods)) modsString.append("NF,");
+    if(flags::has<Easy>(mods)) modsString.append("EZ,");
+    if(flags::has<TouchDevice>(mods)) modsString.append("TD,");
+    if(flags::has<Hidden>(mods)) modsString.append("HD,");
+    if(flags::has<HardRock>(mods)) modsString.append("HR,");
+    if(flags::has<FreezeFrame>(mods)) modsString.append("FR,");
+    if(flags::has<Traceable>(mods)) modsString.append("TC,");
+    if(sd) modsString.append("SD,");
+    if(dt) modsString.append("DT,");
+    if(nc) modsString.append("NC,");
+    if(flags::has<DKS>(mods)) modsString.append("DKS,");
+    if(flags::has<Relax>(mods)) modsString.append("Relax,");
+    if(ht) modsString.append("HT,");
+    if(flags::has<Flashlight>(mods)) modsString.append("FL,");
+    if(flags::has<SpunOut>(mods)) modsString.append("SO,");
+    if(flags::has<Autopilot>(mods)) modsString.append("AP,");
+    if(pf) modsString.append("PF,");
+    if(flags::has<ScoreV2>(mods)) modsString.append("v2,");
+    if(flags::has<Target>(mods)) modsString.append("Target,");
+    if(flags::any<MirrorHorizontal | MirrorVertical>(mods)) modsString.append("Mirror,");
+    if(flags::has<FPoSu>(mods)) modsString.append("FPoSu,");
+    if(flags::has<Singletap>(mods)) modsString.append("1K,");
+    if(flags::has<NoKeylock>(mods)) modsString.append("4K,");
+
+    if(modsString.length() > 0) modsString.pop_back();  // remove trailing comma
+
+    return modsString;
+}
+
+// star calc + pp for one already-loaded map with one (mods, speed) config. the container can be
+// reused across configs (slider times are only computed once), same as the game's mod sweeps.
+OneMapResult computeOneConfig(Primitives::PRIMITIVE_CONTAINER &primitives, std::string_view mapIdentity,
+                              ModFlags modFlags, float speedMultiplier) {
+    OneMapResult r{};
+    r.map = mapIdentity;
+    r.modFlags = modFlags;
+    r.speedMultiplier = speedMultiplier;
+    // HR/EZ adjust CS/AR/OD/HP the same way the game does before requesting a calc
+    const Replay::Mods mods{.flags = modFlags, .speed = speedMultiplier};
+    r.AR = mods.get_naive_ar(primitives.AR);
+    r.CS = mods.get_naive_cs(primitives.CS);
+    r.OD = mods.get_naive_od(primitives.OD);
+    r.HP = mods.get_naive_hp(primitives.HP);
+
+    r.version = primitives.version;
+    r.stackLeniency = primitives.stackLeniency;
+    r.sliderMultiplier = primitives.sliderMultiplier;
+    r.sliderTickRate = primitives.sliderTickRate;
+    r.numCircles = primitives.getNumObjects<DBType::HITCIRCLE>();
+    r.numSliders = primitives.getNumObjects<DBType::SLIDER>();
+    r.numSpinners = primitives.getNumObjects<DBType::SPINNER>();
+    r.numObjects = primitives.getNumObjects();
+
+    // load difficulty hitobjects for star calculation
+    DiffCalc::LOAD_DIFFOBJ_RESULT diffResult = DiffCalc::loadDifficultyHitObjects(
+        primitives, r.AR, r.CS, speedMultiplier, flags::has<ModFlags::HardRock>(modFlags));
+
+    if(diffResult.error.errc) {
+        r.errorStage = OneMapResult::ErrorStage::DIFFOBJECTS;
+        r.error = diffResult.error.error_string();
+        return r;
+    }
+
+    r.maxCombo = diffResult.getTotalMaxCombo();
+    r.maxComboAtMid = diffResult.getMaxComboAtIndex(primitives.getNumObjects() / 2);
+    r.playableLength = (u32)(diffResult.diffobjects.back().baseEndTime - diffResult.diffobjects[0].baseTime);
+    r.breakDuration = diffResult.totalBreakDuration;
+
+    // calculate star rating
+    const DiffCalc::BeatmapDiffcalcData diffcalcData =
+        diffResult.diffcalcData(r.CS, r.HP, r.AR, r.OD, modFlags, speedMultiplier);
+
+    DiffCalc::StarCalcParams starParams{
+        .outAttributes = &r.attrs,
+        .beatmapData = diffcalcData,
+        .outAimStrains = &r.aimStrains,
+        .outSpeedStrains = &r.speedStrains,
+        .upToObjectIndex = -1,
+        .cancelCheck = {},
+        .outRawDifficulty = &r.raw,
+        .strainState = &diffResult.strainState,
+    };
+
+    r.totalStars = DiffCalc::calculateStarDiffForHitObjects(starParams);
+
+    // pp for a fixed set of score states. calculatePPv2 resolves the -1 sentinels and adjusts
+    // AR/OD in place, so every state gets its own copy taken before any of them runs.
+    const int numHitObjects = static_cast<int>(primitives.getNumObjects());
+    const int maxCombo = static_cast<int>(diffResult.getTotalMaxCombo());
+
+    // SS play
+    DiffCalc::PPv2CalcParams ssParams{.attributes = r.attrs,
+                                      .modFlags = modFlags,
+                                      .timescale = speedMultiplier,
+                                      .ar = r.AR,
+                                      .od = r.OD,
+                                      .numHitObjects = numHitObjects,
+                                      .numCircles = static_cast<int>(r.numCircles),
+                                      .numSliders = static_cast<int>(r.numSliders),
+                                      .numSpinners = static_cast<int>(r.numSpinners),
+                                      .maxPossibleCombo = maxCombo,
+                                      .combo = -1,
+                                      .misses = 0,
+                                      .c300 = -1,
+                                      .c100 = 0,
+                                      .c50 = 0,
+                                      .legacyTotalScore = 0,
+                                      .isMcOsuImported = false};
+
+    // a fixed imperfect play (combo drop + misses/100s/50s + legacy score), to also exercise the
+    // miss penalty, estimated sliderbreak and scorev1 misscount estimation paths
+    DiffCalc::PPv2CalcParams imperfectParams = ssParams;
+    imperfectParams.combo = (maxCombo * 9) / 10;
+    imperfectParams.misses = numHitObjects / 50;
+    imperfectParams.c100 = numHitObjects / 20;
+    imperfectParams.c50 = numHitObjects / 100;
+    imperfectParams.legacyTotalScore = r.attrs.MaximumLegacyComboScore / 2;
+
+    // a low accuracy play without legacy score, for the combo-based misscount estimation path
+    DiffCalc::PPv2CalcParams lowAccParams = ssParams;
+    lowAccParams.combo = maxCombo / 3;
+    lowAccParams.misses = numHitObjects / 10;
+    lowAccParams.c100 = numHitObjects / 5;
+    lowAccParams.c50 = numHitObjects / 25;
+
+    // and the imperfect play again as an mcosu-imported score, for the mcosu scorev1 path
+    DiffCalc::PPv2CalcParams mcosuParams = imperfectParams;
+    mcosuParams.legacyTotalScore = r.attrs.MaximumLegacyComboScore / 3;
+    mcosuParams.isMcOsuImported = true;
+
+    r.ppSS = DiffCalc::calculatePPv2(ssParams);
+    r.ssParams = ssParams;
+    r.ppImperfect = DiffCalc::calculatePPv2(imperfectParams);
+    r.ppLowAcc = DiffCalc::calculatePPv2(lowAccParams);
+    r.ppMcosuImperfect = DiffCalc::calculatePPv2(mcosuParams);
+
+    return r;
+}
+
+// strain digests (count + order-dependent sum + peak), enough to pin the section strain outputs
+struct StrainDigest {
+    double sum{0.0};
+    double max{0.0};
+};
+
+StrainDigest digestStrains(const std::vector<float> &strains) {
+    StrainDigest digest;
+    for(const double s : strains) {
+        digest.sum += s;
+        if(s > digest.max) digest.max = s;
+    }
+    return digest;
+}
+
+std::string writeJsonLine(const OneMapResult &r, bool dumpStrains) {
+    std::string out = std::format(R"({{"schema":1,"algo":{},"map":{},"mods":{},"flags":"{:#x}","speed":{})",
+                                  DiffCalc::PP_ALGORITHM_VERSION, jstr(r.map),
+                                  jstr(modsStringFromMods(r.modFlags, r.speedMultiplier)),
+                                  static_cast<uint64_t>(r.modFlags), jnum(r.speedMultiplier));
+
+    if(r.failed()) {
+        out += std::format(R"(,"error":{}}})", jstr(r.error));
+        return out;
+    }
+
+    out +=
+        std::format(R"(,"beatmap":{{"version":{},"ar":{},"cs":{},"od":{},"hp":{},"stackLeniency":{},)"
+                    R"("sliderMultiplier":{},"sliderTickRate":{},"circles":{},"sliders":{},"spinners":{},"objects":{},)"
+                    R"("maxCombo":{},"maxComboAtMid":{},"playableLength":{},"breakDuration":{}}})",
+                    r.version, jnum(r.AR), jnum(r.CS), jnum(r.OD), jnum(r.HP), jnum(r.stackLeniency),
+                    jnum(r.sliderMultiplier), jnum(r.sliderTickRate), r.numCircles, r.numSliders, r.numSpinners,
+                    r.numObjects, r.maxCombo, r.maxComboAtMid, r.playableLength, r.breakDuration);
+
+    out += std::format(R"(,"stars":{{"total":{},"aim":{},"speed":{}}})", jnum(r.totalStars),
+                       jnum(r.attrs.AimDifficulty), jnum(r.attrs.SpeedDifficulty));
+
+    out += ",\"attrs\":";
+    out += jsonDifficultyAttributes(r.attrs);
+    out += ",\"raw\":";
+    out += jsonRawDifficultyValues(r.raw);
+
+    const StrainDigest aim = digestStrains(r.aimStrains);
+    const StrainDigest speed = digestStrains(r.speedStrains);
+    out += std::format(R"(,"strains":{{"aimCount":{},"aimSum":{},"aimMax":{},"speedCount":{},)"
+                       R"("speedSum":{},"speedMax":{})",
+                       r.aimStrains.size(), jnum(aim.sum), jnum(aim.max), r.speedStrains.size(), jnum(speed.sum),
+                       jnum(speed.max));
+    if(dumpStrains) {
+        for(const auto &[name, strains] : {std::pair{"aim", &r.aimStrains}, std::pair{"speed", &r.speedStrains}}) {
+            out += std::format(R"(,"{}":[)", name);
+            for(size_t i = 0; i < strains->size(); ++i) {
+                if(i > 0) out += ',';
+                out += jnum((*strains)[i]);
+            }
+            out += ']';
+        }
+    }
+    out += '}';
+
+    out += std::format(R"(,"pp":{{"ss":{},"imperfect":{},"lowAcc":{},"mcosuImperfect":{}}})", jnum(r.ppSS),
+                       jnum(r.ppImperfect), jnum(r.ppLowAcc), jnum(r.ppMcosuImperfect));
+
+    out += R"(,"ssParams":)";
+    out += jsonPPv2CalcParams(r.ssParams);
+    out += '}';
+
+    return out;
+}
+
 // output results (with round-trip float precision, for exact comparisons between builds)
 void printHumanText(const OneMapResult &r) {
     switch(r.errorStage) {
@@ -192,15 +382,8 @@ void printHumanText(const OneMapResult &r) {
     std::cout << "  readingHidden: " << r.raw.readingHidden << '\n';
     std::cout << "  flashlightNoHidden: " << r.raw.flashlightNoHidden << '\n';
     std::cout << "  flashlightHidden: " << r.raw.flashlightHidden << '\n';
-    {
-        // strain digests (count + order-dependent sum), enough to pin the section strain outputs
-        double aimStrainSum = 0.0;
-        for(const double s : r.aimStrains) aimStrainSum += s;
-        double speedStrainSum = 0.0;
-        for(const double s : r.speedStrains) speedStrainSum += s;
-        std::cout << "aim strains: " << r.aimStrains.size() << " sum: " << aimStrainSum << '\n';
-        std::cout << "speed strains: " << r.speedStrains.size() << " sum: " << speedStrainSum << '\n';
-    }
+    std::cout << "aim strains: " << r.aimStrains.size() << " sum: " << digestStrains(r.aimStrains).sum << '\n';
+    std::cout << "speed strains: " << r.speedStrains.size() << " sum: " << digestStrains(r.speedStrains).sum << '\n';
     std::cout << "pp (SS): " << r.ppSS << '\n';
     std::cout << "pp (imperfect): " << r.ppImperfect << '\n';
     std::cout << "attributes (post-SS-calc):\n" << DiffCalc::PPv2CalcParamsToString(r.ssParams) << '\n';
@@ -255,11 +438,7 @@ int runBatch(const std::vector<std::string> &argv) {
     bool precalc = false;
     unsigned int jobs = std::thread::hardware_concurrency();
 
-    auto argError = [&argv](std::string_view message) {
-        std::cerr << "error: " << message << '\n';
-        std::cerr << "usage: " << argv[0] << ' ' << USAGE_PREFIX << USAGE_BATCH << '\n';
-        return 1;
-    };
+    auto argError = [&argv](std::string_view message) { return usageError(argv[0], USAGE_BATCH, message); };
 
     for(size_t i = 3; i < argv.size(); i++) {
         std::string_view arg = argv[i];
@@ -403,121 +582,66 @@ int runBatch(const std::vector<std::string> &argv) {
 
 namespace neomod::DiffCalcTool {
 
-std::string modsStringFromMods(ModFlags mods, float speed) {
-    using enum ModFlags;
-    using namespace flags::operators;
-
-    std::string modsString;
-
-    // only for exact values
-    const bool nc = speed == 1.5f && flags::has<NoPitchCorrection>(mods);
-    const bool dt = speed == 1.5f && !nc;  // only show dt/nc, not both
-    const bool ht = speed == 0.75f;
-
-    const bool pf = flags::has<Perfect>(mods);
-    const bool sd = !pf && flags::has<SuddenDeath>(mods);
-
-    if(flags::has<NoFail>(mods)) modsString.append("NF,");
-    if(flags::has<Easy>(mods)) modsString.append("EZ,");
-    if(flags::has<TouchDevice>(mods)) modsString.append("TD,");
-    if(flags::has<Hidden>(mods)) modsString.append("HD,");
-    if(flags::has<HardRock>(mods)) modsString.append("HR,");
-    if(flags::has<FreezeFrame>(mods)) modsString.append("FR,");
-    if(flags::has<Traceable>(mods)) modsString.append("TC,");
-    if(sd) modsString.append("SD,");
-    if(dt) modsString.append("DT,");
-    if(nc) modsString.append("NC,");
-    if(flags::has<DKS>(mods)) modsString.append("DKS,");
-    if(flags::has<Relax>(mods)) modsString.append("Relax,");
-    if(ht) modsString.append("HT,");
-    if(flags::has<Flashlight>(mods)) modsString.append("FL,");
-    if(flags::has<SpunOut>(mods)) modsString.append("SO,");
-    if(flags::has<Autopilot>(mods)) modsString.append("AP,");
-    if(pf) modsString.append("PF,");
-    if(flags::has<ScoreV2>(mods)) modsString.append("v2,");
-    if(flags::has<Target>(mods)) modsString.append("Target,");
-    if(flags::any<MirrorHorizontal | MirrorVertical>(mods)) modsString.append("Mirror,");
-    if(flags::has<FPoSu>(mods)) modsString.append("FPoSu,");
-    if(flags::has<Singletap>(mods)) modsString.append("1K,");
-    if(flags::has<NoKeylock>(mods)) modsString.append("4K,");
-
-    if(modsString.length() > 0) modsString.pop_back();  // remove trailing comma
-
-    return modsString;
+int usageError(std::string_view argv0, std::string_view usage, std::string_view message) {
+    std::cerr << "error: " << message << '\n';
+    std::cerr << "usage: " << argv0 << ' ' << USAGE_PREFIX << usage << '\n';
+    return 1;
 }
 
-// inverse of modsStringFromMods, keep the two in sync
 std::pair<ModFlags, float> modStringToModFlag(std::string_view CSVs) {
     using enum ModFlags;
     using namespace flags::operators;
 
+    // modsStringFromMods prints "Mirror" for either axis
+    static constexpr std::array<std::pair<std::string_view, ModFlags>, 22> NAMES{{
+        {"nf", NoFail},
+        {"ez", Easy},
+        {"td", TouchDevice},
+        {"hd", Hidden},
+        {"hr", HardRock},
+        {"fr", FreezeFrame},
+        {"tc", Traceable},
+        {"sd", SuddenDeath},
+        {"nc", NoPitchCorrection},
+        {"dks", DKS},
+        {"relax", Relax},
+        {"rx", Relax},
+        {"fl", Flashlight},
+        {"so", SpunOut},
+        {"ap", Autopilot},
+        {"pf", Perfect},
+        {"v2", ScoreV2},
+        {"target", Target},
+        {"mirror", MirrorHorizontal},
+        {"fposu", FPoSu},
+        {"1k", Singletap},
+        {"4k", NoKeylock},
+    }};
+
     ModFlags retFlags = None;
     float retSpeed = 1.0f;
     for(const auto modString : SString::split(SString::to_lower(CSVs), ',')) {
-        if(modString == "nf") {
-            retFlags |= NoFail;
-        } else if(modString == "ez") {
-            retFlags |= Easy;
-        } else if(modString == "td") {
-            retFlags |= TouchDevice;
-        } else if(modString == "hd") {
-            retFlags |= Hidden;
-        } else if(modString == "hr") {
-            retFlags |= HardRock;
-        } else if(modString == "fr") {
-            retFlags |= FreezeFrame;
-        } else if(modString == "tc") {
-            retFlags |= Traceable;
-        } else if(modString == "sd") {
-            retFlags |= SuddenDeath;
-        } else if(modString == "dt") {
-            retSpeed = 1.5f;
-        } else if(modString == "nc") {
-            retFlags |= NoPitchCorrection;
-            retSpeed = 1.5f;  // nightcore is doubletime + pitch
-        } else if(modString == "dks") {
-            retFlags |= DKS;
-        } else if(modString == "relax" || modString == "rx") {
-            retFlags |= Relax;
-        } else if(modString == "ht") {
-            retSpeed = 0.75f;
-        } else if(modString == "fl") {
-            retFlags |= Flashlight;
-        } else if(modString == "so") {
-            retFlags |= SpunOut;
-        } else if(modString == "ap") {
-            retFlags |= Autopilot;
-        } else if(modString == "pf") {
-            retFlags |= Perfect;
-        } else if(modString == "v2") {
-            retFlags |= ScoreV2;
-        } else if(modString == "target") {
-            retFlags |= Target;
-        } else if(modString == "mirror") {
-            retFlags |= MirrorHorizontal;  // modsStringFromMods prints "Mirror" for either axis
-        } else if(modString == "fposu") {
-            retFlags |= FPoSu;
-        } else if(modString == "1k") {
-            retFlags |= Singletap;
-        } else if(modString == "4k") {
-            retFlags |= NoKeylock;
-        }
+        // nightcore is doubletime + pitch
+        if(modString == "dt" || modString == "nc") retSpeed = 1.5f;
+        if(modString == "ht") retSpeed = 0.75f;
+        if(const auto it = Mc::ranges::find(NAMES, modString, &std::pair<std::string_view, ModFlags>::first);
+           it != NAMES.end())
+            retFlags |= it->second;
     }
     return {retFlags, retSpeed};
 }
 
 OneMapResult::ErrorStage loadPrimitivesFromPath(std::string_view path, Primitives::PRIMITIVE_CONTAINER &out,
                                                 std::string &error) {
-    std::vector<uint8_t> fileBuffer;
-    {
-        LiteFile file(std::string{path});
-        if(!file.canRead() || (file.getFileSize() == 0)) {
-            error = "could not read file";
-            return OneMapResult::ErrorStage::READ_FILE;
-        }
-        file.readToVector(fileBuffer);
-        // don't need to keep the file open anymore
+    std::ifstream file(std::string{path}, std::ios::in | std::ios::binary | std::ios::ate);
+    if(!file.good() || file.tellg() <= 0) {
+        error = "could not read file";
+        return OneMapResult::ErrorStage::READ_FILE;
     }
+    std::vector<uint8_t> fileBuffer(static_cast<size_t>(file.tellg()));
+    file.seekg(0, std::ios::beg);
+    if(!file.read(reinterpret_cast<char *>(fileBuffer.data()), static_cast<std::streamsize>(fileBuffer.size())))
+        fileBuffer.clear();
 
     out = Primitives::loadPrimitiveObjectsFromData(fileBuffer, {});
     if(out.error.errc) {
@@ -525,146 +649,6 @@ OneMapResult::ErrorStage loadPrimitivesFromPath(std::string_view path, Primitive
         return OneMapResult::ErrorStage::PRIMITIVES;
     }
     return OneMapResult::ErrorStage::NONE;
-}
-
-// star calc + pp for one already-loaded map with one (mods, speed) config. the container can be
-// reused across configs (slider times are only computed once), same as the game's mod sweeps.
-OneMapResult computeOneConfig(Primitives::PRIMITIVE_CONTAINER &primitives, std::string_view mapIdentity,
-                              ModFlags modFlags, float speedMultiplier) {
-    OneMapResult r{};
-    r.map = mapIdentity;
-    r.modFlags = modFlags;
-    r.speedMultiplier = speedMultiplier;
-    // HR/EZ adjust CS/AR/OD/HP the same way the game does before requesting a calc
-    const Replay::Mods mods{.flags = modFlags, .speed = speedMultiplier};
-    r.AR = mods.get_naive_ar(primitives.AR);
-    r.CS = mods.get_naive_cs(primitives.CS);
-    r.OD = mods.get_naive_od(primitives.OD);
-    r.HP = mods.get_naive_hp(primitives.HP);
-
-    r.version = primitives.version;
-    r.stackLeniency = primitives.stackLeniency;
-    r.sliderMultiplier = primitives.sliderMultiplier;
-    r.sliderTickRate = primitives.sliderTickRate;
-    r.numCircles = primitives.getNumObjects<DBType::HITCIRCLE>();
-    r.numSliders = primitives.getNumObjects<DBType::SLIDER>();
-    r.numSpinners = primitives.getNumObjects<DBType::SPINNER>();
-    r.numObjects = primitives.getNumObjects();
-
-    // load difficulty hitobjects for star calculation
-    DiffCalc::LOAD_DIFFOBJ_RESULT diffResult = DiffCalc::loadDifficultyHitObjects(
-        primitives, r.AR, r.CS, speedMultiplier, flags::has<ModFlags::HardRock>(modFlags));
-
-    if(diffResult.error.errc) {
-        r.errorStage = OneMapResult::ErrorStage::DIFFOBJECTS;
-        r.error = diffResult.error.error_string();
-        return r;
-    }
-
-    r.maxCombo = diffResult.getTotalMaxCombo();
-    r.maxComboAtMid = diffResult.getMaxComboAtIndex(primitives.getNumObjects() / 2);
-    r.playableLength = (u32)(diffResult.diffobjects.back().baseEndTime - diffResult.diffobjects[0].baseTime);
-    r.breakDuration = diffResult.totalBreakDuration;
-
-    // calculate star rating
-    DiffCalc::BeatmapDiffcalcData diffcalcData{.sortedHitObjects = diffResult.diffobjects,
-                                               .CS = r.CS,
-                                               .HP = r.HP,
-                                               .AR = r.AR,
-                                               .OD = r.OD,
-                                               .fileCS = diffResult.fileCS,
-                                               .fileHP = diffResult.fileHP,
-                                               .fileOD = diffResult.fileOD,
-                                               .hidden = flags::has<ModFlags::Hidden>(modFlags),
-                                               .relax = flags::has<ModFlags::Relax>(modFlags),
-                                               .autopilot = flags::has<ModFlags::Autopilot>(modFlags),
-                                               .touchDevice = flags::has<ModFlags::TouchDevice>(modFlags),
-                                               .flashlight = flags::has<ModFlags::Flashlight>(modFlags),
-                                               .speedMultiplier = speedMultiplier,
-                                               .breakDuration = diffResult.totalBreakDuration};
-
-    DiffCalc::StarCalcParams starParams{
-        .outAttributes = &r.attrs,
-        .beatmapData = diffcalcData,
-        .outAimStrains = &r.aimStrains,
-        .outSpeedStrains = &r.speedStrains,
-        .upToObjectIndex = -1,
-        .cancelCheck = {},
-        .outRawDifficulty = &r.raw,
-        .strainState = &diffResult.strainState,
-    };
-
-    r.totalStars = DiffCalc::calculateStarDiffForHitObjects(starParams);
-
-    // pp for a fixed set of score states. calculatePPv2 resolves the -1 sentinels and adjusts
-    // AR/OD in place, so every state gets its own copy taken before any of them runs.
-    const int numHitObjects = static_cast<int>(primitives.getNumObjects());
-    const int maxCombo = static_cast<int>(diffResult.getTotalMaxCombo());
-
-    // SS play
-    DiffCalc::PPv2CalcParams ssParams{.attributes = r.attrs,
-                                      .modFlags = modFlags,
-                                      .timescale = speedMultiplier,
-                                      .ar = r.AR,
-                                      .od = r.OD,
-                                      .numHitObjects = numHitObjects,
-                                      .numCircles = static_cast<int>(r.numCircles),
-                                      .numSliders = static_cast<int>(r.numSliders),
-                                      .numSpinners = static_cast<int>(r.numSpinners),
-                                      .maxPossibleCombo = maxCombo,
-                                      .combo = -1,
-                                      .misses = 0,
-                                      .c300 = -1,
-                                      .c100 = 0,
-                                      .c50 = 0,
-                                      .legacyTotalScore = 0,
-                                      .isMcOsuImported = false};
-
-    // a fixed imperfect play (combo drop + misses/100s/50s + legacy score), to also exercise the
-    // miss penalty, estimated sliderbreak and scorev1 misscount estimation paths
-    DiffCalc::PPv2CalcParams imperfectParams = ssParams;
-    imperfectParams.combo = (maxCombo * 9) / 10;
-    imperfectParams.misses = numHitObjects / 50;
-    imperfectParams.c100 = numHitObjects / 20;
-    imperfectParams.c50 = numHitObjects / 100;
-    imperfectParams.legacyTotalScore = r.attrs.MaximumLegacyComboScore / 2;
-
-    // a low accuracy play without legacy score, for the combo-based misscount estimation path
-    DiffCalc::PPv2CalcParams lowAccParams = ssParams;
-    lowAccParams.combo = maxCombo / 3;
-    lowAccParams.misses = numHitObjects / 10;
-    lowAccParams.c100 = numHitObjects / 5;
-    lowAccParams.c50 = numHitObjects / 25;
-
-    // and the imperfect play again as an mcosu-imported score, for the mcosu scorev1 path
-    DiffCalc::PPv2CalcParams mcosuParams = imperfectParams;
-    mcosuParams.legacyTotalScore = r.attrs.MaximumLegacyComboScore / 3;
-    mcosuParams.isMcOsuImported = true;
-
-    r.ppSS = DiffCalc::calculatePPv2(ssParams);
-    r.ssParams = ssParams;
-    r.ppImperfect = DiffCalc::calculatePPv2(imperfectParams);
-    r.ppLowAcc = DiffCalc::calculatePPv2(lowAccParams);
-    r.ppMcosuImperfect = DiffCalc::calculatePPv2(mcosuParams);
-
-    return r;
-}
-
-OneMapResult computeOneMap(std::string_view osuFilePath, ModFlags modFlags, float speedMultiplier) {
-    Primitives::PRIMITIVE_CONTAINER primitives;
-    std::string error;
-    const OneMapResult::ErrorStage errorStage = loadPrimitivesFromPath(osuFilePath, primitives, error);
-    if(errorStage != OneMapResult::ErrorStage::NONE) {
-        OneMapResult r{};
-        r.map = osuFilePath;
-        r.modFlags = modFlags;
-        r.speedMultiplier = speedMultiplier;
-        r.errorStage = errorStage;
-        r.error = std::move(error);
-        return r;
-    }
-
-    return computeOneConfig(primitives, osuFilePath, modFlags, speedMultiplier);
 }
 
 std::string jsonDifficultyAttributes(const DiffCalc::DifficultyAttributes &attrs) {
@@ -698,80 +682,6 @@ std::string jsonRawDifficultyValues(const DiffCalc::RawDifficultyValues &raw) {
                        jnum(flashlightNoHidden), jnum(flashlightHidden));
 }
 
-std::string writeJsonLine(const OneMapResult &r, bool dumpStrains) {
-    std::string out = std::format(R"({{"schema":1,"algo":{},"map":{},"mods":{},"flags":"{:#x}","speed":{})",
-                                  DiffCalc::PP_ALGORITHM_VERSION, jstr(r.map),
-                                  jstr(modsStringFromMods(r.modFlags, r.speedMultiplier)),
-                                  static_cast<uint64_t>(r.modFlags), jnum(r.speedMultiplier));
-
-    if(r.failed()) {
-        out += std::format(R"(,"error":{}}})", jstr(r.error));
-        return out;
-    }
-
-    out +=
-        std::format(R"(,"beatmap":{{"version":{},"ar":{},"cs":{},"od":{},"hp":{},"stackLeniency":{},)"
-                    R"("sliderMultiplier":{},"sliderTickRate":{},"circles":{},"sliders":{},"spinners":{},"objects":{},)"
-                    R"("maxCombo":{},"maxComboAtMid":{},"playableLength":{},"breakDuration":{}}})",
-                    r.version, jnum(r.AR), jnum(r.CS), jnum(r.OD), jnum(r.HP), jnum(r.stackLeniency),
-                    jnum(r.sliderMultiplier), jnum(r.sliderTickRate), r.numCircles, r.numSliders, r.numSpinners,
-                    r.numObjects, r.maxCombo, r.maxComboAtMid, r.playableLength, r.breakDuration);
-
-    out += std::format(R"(,"stars":{{"total":{},"aim":{},"speed":{}}})", jnum(r.totalStars),
-                       jnum(r.attrs.AimDifficulty), jnum(r.attrs.SpeedDifficulty));
-
-    out += ",\"attrs\":";
-    out += jsonDifficultyAttributes(r.attrs);
-    out += ",\"raw\":";
-    out += jsonRawDifficultyValues(r.raw);
-
-    {
-        // same digests as the text output (order-dependent sums), plus the peak
-        double aimStrainSum = 0.0;
-        double aimStrainMax = 0.0;
-        for(const double s : r.aimStrains) {
-            aimStrainSum += s;
-            if(s > aimStrainMax) aimStrainMax = s;
-        }
-        double speedStrainSum = 0.0;
-        double speedStrainMax = 0.0;
-        for(const double s : r.speedStrains) {
-            speedStrainSum += s;
-            if(s > speedStrainMax) speedStrainMax = s;
-        }
-        out += std::format(R"(,"strains":{{"aimCount":{},"aimSum":{},"aimMax":{},"speedCount":{},)"
-                           R"("speedSum":{},"speedMax":{})",
-                           r.aimStrains.size(), jnum(aimStrainSum), jnum(aimStrainMax), r.speedStrains.size(),
-                           jnum(speedStrainSum), jnum(speedStrainMax));
-        if(dumpStrains) {
-            out += R"(,"aim":[)";
-            for(size_t i = 0; i < r.aimStrains.size(); ++i) {
-                if(i > 0) out += ',';
-                out += jnum(r.aimStrains[i]);
-            }
-            out += R"(],"speed":[)";
-            for(size_t i = 0; i < r.speedStrains.size(); ++i) {
-                if(i > 0) out += ',';
-                out += jnum(r.speedStrains[i]);
-            }
-            out += ']';
-        }
-        out += '}';
-    }
-
-    out += std::format(R"(,"pp":{{"ss":{},"imperfect":{},"lowAcc":{},"mcosuImperfect":{}}})", jnum(r.ppSS),
-                       jnum(r.ppImperfect), jnum(r.ppLowAcc), jnum(r.ppMcosuImperfect));
-
-    out += R"(,"ssParams":)";
-    out += jsonPPv2CalcParams(r.ssParams);
-    out += '}';
-
-    return out;
-}
-
-// all config lines for one map, in config order. the primitives container is loaded once and
-// reused for every config. identity is what ends up in the "map" field (batch passes the input
-// path, the test suite passes the bare filename so goldens are location independent).
 std::string processMapForBatch(std::string_view path, std::string_view identity,
                                const std::vector<BatchConfig> &configs) {
     Primitives::PRIMITIVE_CONTAINER primitives;
@@ -779,22 +689,15 @@ std::string processMapForBatch(std::string_view path, std::string_view identity,
     const OneMapResult::ErrorStage errorStage = loadPrimitivesFromPath(path, primitives, error);
 
     std::string block;
-    if(errorStage != OneMapResult::ErrorStage::NONE) {
-        for(const auto &cfg : configs) {
-            OneMapResult r{};
-            r.map = identity;
-            r.modFlags = cfg.flags;
-            r.speedMultiplier = cfg.speed;
-            r.errorStage = errorStage;
-            r.error = error;
-            block += writeJsonLine(r, false);
-            block += '\n';
-        }
-        return block;
-    }
-
     for(const auto &cfg : configs) {
-        block += writeJsonLine(computeOneConfig(primitives, identity, cfg.flags, cfg.speed), false);
+        block += writeJsonLine(errorStage == OneMapResult::ErrorStage::NONE
+                                   ? computeOneConfig(primitives, identity, cfg.flags, cfg.speed)
+                                   : OneMapResult{.map = std::string{identity},
+                                                  .modFlags = cfg.flags,
+                                                  .speedMultiplier = cfg.speed,
+                                                  .errorStage = errorStage,
+                                                  .error = error},
+                               false);
         block += '\n';
     }
     return block;
@@ -924,7 +827,10 @@ int entrypoint(int argc_, char *argv_[]) {
         }
     }
 
-    OneMapResult result = computeOneMap(osuFilePath, modFlags, speedMultiplier);
+    Primitives::PRIMITIVE_CONTAINER primitives;
+    OneMapResult result{.map = osuFilePath, .modFlags = modFlags, .speedMultiplier = speedMultiplier};
+    result.errorStage = loadPrimitivesFromPath(osuFilePath, primitives, result.error);
+    if(!result.failed()) result = computeOneConfig(primitives, osuFilePath, modFlags, speedMultiplier);
 
     if(jsonOutput) {
         std::cout << writeJsonLine(result, dumpStrains) << '\n';

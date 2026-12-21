@@ -26,7 +26,8 @@ struct LivePPCalc::LivePPCalcImpl {
 
    public:
     struct LazyPPRes {  // to know what we are actually up-to-date with
-        AsyncPPC::pp_res res{};
+        f64 total_stars{0.0};
+        f64 pp{-1.0};
         i32 calc_index{-1};
     };
     BeatmapInterface *m_bmi;  // parent instance
@@ -45,12 +46,11 @@ struct LivePPCalc::LivePPCalcImpl {
         m_calculated_valid = (resPair.calc_index == curIdx);
         m_last_calculated = resPair.calc_index;
 
-        const bool changed = m_live_pp != resPair.res.pp || m_live_stars != resPair.res.total_stars;
-        m_live_pp = resPair.res.pp;
-        m_live_stars = resPair.res.total_stars;
+        const bool changed = m_live_pp != resPair.pp || m_live_stars != resPair.total_stars;
+        m_live_pp = resPair.pp;
+        m_live_stars = resPair.total_stars;
         return changed;
     }
-    inline void update_queued_idx(i32 queuedIdx) { m_last_queued = queuedIdx; }
 
     [[nodiscard]] inline bool needs_update(i32 curIdx) const {
         return !m_calculated_valid || (curIdx != m_last_calculated && curIdx >= 0);
@@ -107,9 +107,7 @@ struct LivePPCalc::LivePPCalcImpl {
 
     uwu::lazy_promise<std::function<LazyPPRes()>> m_calc_inst{{}};
 
-    LivePPCalcImpl() = delete;
     LivePPCalcImpl(BeatmapInterface *parent) : m_bmi(parent) {}
-    ~LivePPCalcImpl() = default;
 
     // designed in a way that most of the heavy lifting is done off-thread (inside the calc_inst invocation)
     bool update(const LiveScore &score) {
@@ -131,7 +129,7 @@ struct LivePPCalc::LivePPCalcImpl {
             return changed;
         }
 
-        update_queued_idx(cur_hobj);
+        m_last_queued = cur_hobj;
 
         const PlayedMap *played = judge->getMapData();
         m_calc_inst.enqueue([p =
@@ -160,35 +158,13 @@ struct LivePPCalc::LivePPCalcImpl {
 
             if(!p.data) return result;
 
-            AsyncPPC::pp_res &retInfo = result.res;
-
             auto &cache = p.get_latest_cached(old_cache);
             DiffCalc::LOAD_DIFFOBJ_RESULT &diffres = cache.diffres;
 
             if(diffres.error.errc) return result;  // uh-oh
 
-            const bool relax = flags::has<ModFlags::Relax>(p.mods.flags);
-            const bool td = flags::has<ModFlags::TouchDevice>(p.mods.flags);
-            const bool hidden = flags::has<ModFlags::Hidden>(p.mods.flags);
-            const bool autopilot = flags::has<ModFlags::Autopilot>(p.mods.flags);
-            const bool flashlight = flags::has<ModFlags::Flashlight>(p.mods.flags);
-            const bool modAuto = flags::has<ModFlags::Autoplay>(p.mods.flags);
-
-            DiffCalc::BeatmapDiffcalcData diffcalcData{.sortedHitObjects = diffres.diffobjects,
-                                                       .CS = p.CS,
-                                                       .HP = p.HP,
-                                                       .AR = p.AR,
-                                                       .OD = p.OD,
-                                                       .fileCS = diffres.fileCS,
-                                                       .fileHP = diffres.fileHP,
-                                                       .fileOD = diffres.fileOD,
-                                                       .hidden = hidden,
-                                                       .relax = relax,
-                                                       .autopilot = autopilot,
-                                                       .touchDevice = td,
-                                                       .flashlight = flashlight,
-                                                       .speedMultiplier = p.speed_multiplier,
-                                                       .breakDuration = diffres.totalBreakDuration};
+            const DiffCalc::BeatmapDiffcalcData diffcalcData =
+                diffres.diffcalcData(p.CS, p.HP, p.AR, p.OD, p.mods.flags, p.speed_multiplier);
 
             DiffCalc::DifficultyAttributes diffattrsOut{};
 
@@ -202,15 +178,7 @@ struct LivePPCalc::LivePPCalcImpl {
                                             .cancelCheck = {},
                                             .strainState = &diffres.strainState};
 
-            retInfo.total_stars = DiffCalc::calculateStarDiffForHitObjects(params);
-
-            retInfo.aim_stars = diffattrsOut.AimDifficulty;
-            retInfo.aim_slider_factor = diffattrsOut.SliderFactor;
-            retInfo.difficult_aim_sliders = diffattrsOut.AimDifficultSliderCount;
-            retInfo.difficult_aim_strains = diffattrsOut.AimDifficultStrainCount;
-            retInfo.speed_stars = diffattrsOut.SpeedDifficulty;
-            retInfo.speed_notes = diffattrsOut.SpeedNoteCount;
-            retInfo.difficult_speed_strains = diffattrsOut.SpeedDifficultStrainCount;
+            result.total_stars = DiffCalc::calculateStarDiffForHitObjects(params);
 
             DiffCalc::PPv2CalcParams ppv2pars{
                 .attributes = diffattrsOut,
@@ -234,18 +202,17 @@ struct LivePPCalc::LivePPCalcImpl {
             // HACKHACK: for auto, just ignore reality and calculate maximum pp of a perfect play up until this point
             // this allows calculation after seeking and dropping combo
             // need to re-simulate the play up until that point to be accurate
-            if(modAuto) {
+            if(flags::has<ModFlags::Autoplay>(p.mods.flags)) {
                 ppv2pars.combo = ppv2pars.maxPossibleCombo;
                 ppv2pars.c300 = ppv2pars.numHitObjects;
                 ppv2pars.c100 = ppv2pars.c50 = ppv2pars.misses = 0;
                 ppv2pars.legacyTotalScore = 0;  // no score-based misscount
             }
 
-            retInfo.pp = DiffCalc::calculatePPv2(ppv2pars);
+            result.pp = DiffCalc::calculatePPv2(ppv2pars);
 
             if(cv::debug_pp.getBool()) {
-                logRaw("[LivePPCalc] PP: {} params (post):\n{}", retInfo.pp,
-                       DiffCalc::PPv2CalcParamsToString(ppv2pars));
+                logRaw("[LivePPCalc] PP: {} params (post):\n{}", result.pp, DiffCalc::PPv2CalcParamsToString(ppv2pars));
             }
 
             result.calc_index = p.current_hitobject;

@@ -15,7 +15,6 @@
 #include <cassert>
 #include <numbers>
 #include <utility>
-#include <cstring>
 #include <type_traits>
 #include <span>
 #include <variant>
@@ -41,7 +40,7 @@
 #define SLIDER_END_INSIDE_CHECK_OFFSET (f64) cv::defaults::slider_end_inside_check_offset
 #define STARS_STACKING cv::defaults::stars_stacking
 
-#include <print>
+#include <format>
 #define FORMAT_STRING_ std::format
 
 #endif
@@ -413,56 +412,8 @@ DifficultyHitObject::DifficultyHitObject(TYPE type, vec2 pos, i32 time, i32 endT
 
 DifficultyHitObject::~DifficultyHitObject() = default;
 
-DifficultyHitObject::DifficultyHitObject(DifficultyHitObject &&dobj) noexcept
-    : pos(dobj.pos), originalPos(dobj.originalPos) {
-    // move
-    this->type = dobj.type;
-    this->time = dobj.time;
-    this->baseTime = dobj.baseTime;
-    this->endTime = dobj.endTime;
-    this->baseEndTime = dobj.baseEndTime;
-    this->spanDuration = dobj.spanDuration;
-    this->osuSliderCurveType = dobj.osuSliderCurveType;
-    this->pixelLength = dobj.pixelLength;
-    this->scoringTimes = std::move(dobj.scoringTimes);
-
-    this->curve = std::move(dobj.curve);
-    this->scheduledCurveAlloc = dobj.scheduledCurveAlloc;
-    this->scheduledCurveAllocControlPoints = std::move(dobj.scheduledCurveAllocControlPoints);
-    this->repeats = dobj.repeats;
-
-    this->stack = dobj.stack;
-
-    // reset source
-    dobj.curve = nullptr;
-    dobj.scheduledCurveAlloc = false;
-}
-
-DifficultyHitObject &DifficultyHitObject::operator=(DifficultyHitObject &&dobj) noexcept {
-    // self-assignment check
-    if(this == &dobj) return *this;
-
-    // move everything
-    this->type = dobj.type;
-    this->pos = dobj.pos;
-    this->time = dobj.time;
-    this->baseTime = dobj.baseTime;
-    this->endTime = dobj.endTime;
-    this->baseEndTime = dobj.baseEndTime;
-    this->spanDuration = dobj.spanDuration;
-    this->osuSliderCurveType = dobj.osuSliderCurveType;
-    this->pixelLength = dobj.pixelLength;
-    this->repeats = dobj.repeats;
-    this->stack = dobj.stack;
-    this->originalPos = dobj.originalPos;
-    this->scheduledCurveAlloc = dobj.scheduledCurveAlloc;
-
-    this->scoringTimes = std::move(dobj.scoringTimes);
-    this->scheduledCurveAllocControlPoints = std::move(dobj.scheduledCurveAllocControlPoints);
-    this->curve = std::move(dobj.curve);
-
-    return *this;
-}
+DifficultyHitObject::DifficultyHitObject(DifficultyHitObject &&) noexcept = default;
+DifficultyHitObject &DifficultyHitObject::operator=(DifficultyHitObject &&) noexcept = default;
 
 void DifficultyHitObject::updateStackPosition(f32 stackOffset, bool hardRock) {
     pos = originalPos - vec2((f32)stack * stackOffset, (f32)stack * stackOffset * (hardRock ? -1.0f : 1.0f));
@@ -487,18 +438,11 @@ vec2 DifficultyHitObject::getOriginalRawPosAt(i32 pos) const {
                 return curve->pointAt(0.0f);
             else
                 return curve->pointAt(1.0f);
-        } else
-            return curve->pointAt(getT(pos, false));
-    }
-}
-
-f32 DifficultyHitObject::getT(i32 pos, bool raw) const {
-    f32 t = (f32)((i32)pos - (i32)time) / spanDuration;
-    if(raw)
-        return t;
-    else {
-        f32 floorVal = (f32)std::floor(t);
-        return ((i32)floorVal % 2 == 0) ? t - floorVal : floorVal + 1 - t;
+        } else {
+            f32 t = (f32)((i32)pos - (i32)time) / spanDuration;
+            f32 floorVal = (f32)std::floor(t);
+            return curve->pointAt(((i32)floorVal % 2 == 0) ? t - floorVal : floorVal + 1 - t);
+        }
     }
 }
 
@@ -509,6 +453,25 @@ u32 LOAD_DIFFOBJ_RESULT::getMaxComboAtIndex(uSz index) const {
     }
     // otherwise return total
     return maxComboAtIndex.back();
+}
+
+BeatmapDiffcalcData LOAD_DIFFOBJ_RESULT::diffcalcData(f32 CS, f32 HP, f32 AR, f32 OD, ModFlags mods,
+                                                      f32 speedMultiplier) {
+    return {.sortedHitObjects = diffobjects,
+            .CS = CS,
+            .HP = HP,
+            .AR = AR,
+            .OD = OD,
+            .fileCS = fileCS,
+            .fileHP = fileHP,
+            .fileOD = fileOD,
+            .hidden = flags::has<ModFlags::Hidden>(mods),
+            .relax = flags::has<ModFlags::Relax>(mods),
+            .autopilot = flags::has<ModFlags::Autopilot>(mods),
+            .touchDevice = flags::has<ModFlags::TouchDevice>(mods),
+            .flashlight = flags::has<ModFlags::Flashlight>(mods),
+            .speedMultiplier = speedMultiplier,
+            .breakDuration = totalBreakDuration};
 }
 
 namespace {

@@ -18,7 +18,6 @@
 #include "BanchoPacket.h"
 #include "Logging.h"
 #include "UI.h"
-#else
 #endif
 
 using namespace flags::operators;
@@ -160,43 +159,23 @@ Mods Mods::from_legacy(LegacyFlags legacy_flags) {
 #ifndef BUILD_TOOLS_ONLY
 
 f32 Mods::get_naive_ar(const DatabaseBeatmap *map) const {
-    f32 baseAR = 5.0;
-    if(!map) {
-        debugLog("WARNING: NULL beatmap!!!");
-    } else {
-        baseAR = map->getAR();
-    }
-    return get_naive_ar(baseAR);
+    if(!map) debugLog("WARNING: NULL beatmap!!!");
+    return get_naive_ar(map ? map->getAR() : 5.f);
 }
 
 f32 Mods::get_naive_cs(const DatabaseBeatmap *map) const {
-    f32 baseCS = 5.0;
-    if(!map) {
-        debugLog("WARNING: NULL beatmap!!!");
-    } else {
-        baseCS = map->getCS();
-    }
-    return get_naive_cs(baseCS);
+    if(!map) debugLog("WARNING: NULL beatmap!!!");
+    return get_naive_cs(map ? map->getCS() : 5.f);
 }
 
 f32 Mods::get_naive_hp(const DatabaseBeatmap *map) const {
-    f32 baseHP = 5.0;
-    if(!map) {
-        debugLog("WARNING: NULL beatmap!!!");
-    } else {
-        baseHP = map->getHP();
-    }
-    return get_naive_hp(baseHP);
+    if(!map) debugLog("WARNING: NULL beatmap!!!");
+    return get_naive_hp(map ? map->getHP() : 5.f);
 }
 
 f32 Mods::get_naive_od(const DatabaseBeatmap *map) const {
-    f32 baseOD = 5.0;
-    if(!map) {
-        debugLog("WARNING: NULL beatmap!!!");
-    } else {
-        baseOD = map->getOD();
-    }
-    return get_naive_od(baseOD);
+    if(!map) debugLog("WARNING: NULL beatmap!!!");
+    return get_naive_od(map ? map->getOD() : 5.f);
 }
 
 f64 Mods::get_scorev1_multiplier() const {

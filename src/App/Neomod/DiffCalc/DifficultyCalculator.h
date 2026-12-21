@@ -21,11 +21,6 @@
 
 enum class ModFlags : u64;
 
-class ConVar;
-class DatabaseBeatmap;
-
-struct FinishedScore;
-
 namespace neomod {
 enum class SLIDERCURVETYPE : char;
 class SliderCurve;
@@ -80,7 +75,6 @@ class DifficultyHitObject {
 
     // for stacking calculations, always returns the unstacked original position at that point in time
     [[nodiscard]] vec2 getOriginalRawPosAt(i32 pos) const;
-    [[nodiscard]] f32 getT(i32 pos, bool raw) const;
 
     [[nodiscard]] inline i32 getDuration() const {
         // Sanity clamp because of that one Aspire map
@@ -116,6 +110,7 @@ class DifficultyHitObject {
 };
 
 struct LOAD_DIFFOBJ_RESULT;
+struct BeatmapDiffcalcData;
 
 // the objects of a map with the given AR, CS and speed (mods applied) and hardRock's stacking direction; calculates
 // the primitives' slider timing first if that hasn't happened yet
@@ -151,6 +146,9 @@ struct LOAD_DIFFOBJ_RESULT final {
 
     [[nodiscard]] u32 getTotalMaxCombo() const { return maxComboAtIndex.back(); }
     [[nodiscard]] u32 getMaxComboAtIndex(uSz diffobjIndex) const;
+
+    // the star calc input for these objects with the given (mod-adjusted) stats, mods and speed
+    [[nodiscard]] BeatmapDiffcalcData diffcalcData(f32 CS, f32 HP, f32 AR, f32 OD, ModFlags mods, f32 speedMultiplier);
 
    private:
     friend LOAD_DIFFOBJ_RESULT loadDifficultyHitObjects(Primitives::PRIMITIVE_CONTAINER &c, f32 AR, f32 CS,

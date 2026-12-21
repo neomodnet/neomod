@@ -124,25 +124,6 @@ std::string_view lineText(std::string_view line) {
     return line;
 }
 
-// splits like SString::split (a trailing empty field doesn't count) into the first N fields; returns how many there
-// are in all
-template <uSz N>
-uSz splitFields(std::string_view s, char delim, std::array<std::string_view, N> &out) {
-    uSz count = 0;
-    uSz start = 0;
-    for(uSz i = 0; i < s.size(); i++) {
-        if(s[i] != delim) continue;
-        if(count < N) out[count] = s.substr(start, i - start);
-        count++;
-        start = i + 1;
-    }
-    if(start < s.size()) {
-        if(count < N) out[count] = s.substr(start);
-        count++;
-    }
-    return count;
-}
-
 // calls fn for each field, the way SString::split splits
 template <typename F>
 void forEachField(std::string_view s, char delim, const F &&fn) {
@@ -153,6 +134,18 @@ void forEachField(std::string_view s, char delim, const F &&fn) {
         start = i + 1;
     }
     if(start < s.size()) fn(s.substr(start));
+}
+
+// splits like SString::split (a trailing empty field doesn't count) into the first N fields; returns how many there
+// are in all
+template <uSz N>
+uSz splitFields(std::string_view s, char delim, std::array<std::string_view, N> &out) {
+    uSz count = 0;
+    forEachField(s, delim, [&](std::string_view field) {
+        if(count < N) out[count] = field;
+        count++;
+    });
+    return count;
 }
 
 void parseHitSample(std::string_view field, BeatmapFile::HitSample &out) {

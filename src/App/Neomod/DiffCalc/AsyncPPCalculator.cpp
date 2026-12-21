@@ -2,8 +2,10 @@
 #include "AsyncPPCalculator.h"
 
 #include "AsyncPool.h"
+#include "ContainerRanges.h"
 #include "DatabaseBeatmap.h"
 #include "DifficultyCalculator.h"
+#include "ModFlags.h"
 #include "Osu.h"
 #include "SyncMutex.h"
 
@@ -95,9 +97,7 @@ pp_res not_computed() {
     return {
         .total_stars = -1.0,
         .aim_stars = -1.0,
-        .aim_slider_factor = -1.0,
         .speed_stars = -1.0,
-        .speed_notes = -1.0,
         .pp = -1.0,
     };
 }
@@ -111,13 +111,7 @@ void drain_work(const std::shared_ptr<calc_session>& s, const Sync::stop_token& 
             Sync::scoped_lock lock(s->work_mtx);
 
             // prefer high priority items, low priority ones only run outside of gameplay
-            auto pick = s->work.end();
-            for(auto it = s->work.begin(); it != s->work.end(); ++it) {
-                if(it->second) {
-                    pick = it;
-                    break;
-                }
-            }
+            auto pick = Mc::ranges::find_if(s->work, [](const auto& w) { return w.second; });
             if(pick == s->work.end() && !s->work.empty() && !osu->shouldPauseBGThreads()) {
                 pick = s->work.begin();
             }
@@ -136,32 +130,21 @@ void drain_work(const std::shared_ptr<calc_session>& s, const Sync::stop_token& 
 
         // skip if already computed (a request can get re-enqueued in the gap between the cache scan
         // and the work scan in query_result())
-        bool already_cached = false;
         {
             Sync::shared_lock cache_lock(s->cache_mtx);
-            for(const auto& [request, info] : s->cache) {
-                if(request == rqt) {
-                    already_cached = true;
-                    break;
-                }
-            }
+            if(Mc::ranges::any_of(s->cache, [&rqt](const auto& c) { return c.first == rqt; })) continue;
         }
-
-        if(already_cached) continue;
 
         if(stoken.stop_requested()) return;
 
         // find or compute hitobjects
         const bool rqtHardRock = flags::has<ModFlags::HardRock>(rqt.modFlags);
         hitobject_cache* computed_ho = nullptr;
-        for(auto& ho : s->ho_cache) {
-            if(ho.matches(rqt.speedOverride, rqt.AR, rqt.CS, rqtHardRock)) {
-                computed_ho = &ho;
-                break;
-            }
-        }
-
-        if(!computed_ho) {
+        if(auto it = Mc::ranges::find_if(
+               s->ho_cache, [&](const auto& ho) { return ho.matches(rqt.speedOverride, rqt.AR, rqt.CS, rqtHardRock); });
+           it != s->ho_cache.end()) {
+            computed_ho = &*it;
+        } else {
             hitobject_cache new_ho{
                 .speed = rqt.speedOverride,
                 .AR = rqt.AR,
@@ -199,14 +182,14 @@ void drain_work(const std::shared_ptr<calc_session>& s, const Sync::stop_token& 
 
         // find or compute difficulty info
         info_cache* computed_info = nullptr;
-        for(auto& info : s->inf_cache) {
-            if(info.matches(rqt.speedOverride, rqt.AR, rqt.HP, rqt.CS, rqt.OD, rqt.modFlags)) {
-                computed_info = &info;
-                break;
-            }
-        }
-
-        if(!computed_info) {
+        if(auto it = Mc::ranges::find_if(s->inf_cache,
+                                         [&rqt](const auto& info) {
+                                             return info.matches(rqt.speedOverride, rqt.AR, rqt.HP, rqt.CS, rqt.OD,
+                                                                 rqt.modFlags);
+                                         });
+           it != s->inf_cache.end()) {
+            computed_info = &*it;
+        } else {
             if(stoken.stop_requested()) return;
 
             info_cache new_info{.speed = rqt.speedOverride,
@@ -220,21 +203,8 @@ void drain_work(const std::shared_ptr<calc_session>& s, const Sync::stop_token& 
                                 .ap = flags::has<ModFlags::Autopilot>(rqt.modFlags),
                                 .fl = flags::has<ModFlags::Flashlight>(rqt.modFlags)};
 
-            DiffCalc::BeatmapDiffcalcData diffcalcData{.sortedHitObjects = computed_ho->diffres.diffobjects,
-                                                       .CS = new_info.CS,
-                                                       .HP = new_info.HP,
-                                                       .AR = new_info.AR,
-                                                       .OD = new_info.OD,
-                                                       .fileCS = computed_ho->diffres.fileCS,
-                                                       .fileHP = computed_ho->diffres.fileHP,
-                                                       .fileOD = computed_ho->diffres.fileOD,
-                                                       .hidden = new_info.hd,
-                                                       .relax = new_info.rx,
-                                                       .autopilot = new_info.ap,
-                                                       .touchDevice = new_info.td,
-                                                       .flashlight = new_info.fl,
-                                                       .speedMultiplier = new_info.speed,
-                                                       .breakDuration = computed_ho->diffres.totalBreakDuration};
+            const DiffCalc::BeatmapDiffcalcData diffcalcData =
+                computed_ho->diffres.diffcalcData(rqt.CS, rqt.HP, rqt.AR, rqt.OD, rqt.modFlags, rqt.speedOverride);
 
             // mod combos that don't affect strains (HD/RX/TD/HP toggles) reuse the shared vector's
             // computed fields and skip the whole preprocessing+strain pass.
@@ -255,12 +225,7 @@ void drain_work(const std::shared_ptr<calc_session>& s, const Sync::stop_token& 
 
             // TODO: get rid of duplicated pp_res shit (use new DifficultyAttributes)
             new_info.info.aim_stars = new_info.diffattrs.AimDifficulty;
-            new_info.info.aim_slider_factor = new_info.diffattrs.SliderFactor;
-            new_info.info.difficult_aim_sliders = new_info.diffattrs.AimDifficultSliderCount;
-            new_info.info.difficult_aim_strains = new_info.diffattrs.AimDifficultStrainCount;
             new_info.info.speed_stars = new_info.diffattrs.SpeedDifficulty;
-            new_info.info.speed_notes = new_info.diffattrs.SpeedNoteCount;
-            new_info.info.difficult_speed_strains = new_info.diffattrs.SpeedDifficultStrainCount;
 
             if(stoken.stop_requested()) return;
 
@@ -328,36 +293,23 @@ pp_res query_result(const pp_calc_request& rqt, bool ignoreBGThreadPause) {
 
     {
         Sync::shared_lock cache_lock(session->cache_mtx);
-        for(const auto& [request, info] : session->cache) {
-            if(request == rqt) {
-                return info;
-            }
-        }
+        if(auto it = Mc::ranges::find_if(session->cache, [&rqt](const auto& c) { return c.first == rqt; });
+           it != session->cache.end())
+            return it->second;
     }
 
     bool kick = false;
     {
         Sync::scoped_lock work_lock(session->work_mtx);
 
-        bool queued = (session->in_flight == rqt);
-        for(auto& [w, prio] : session->work) {
-            if(w == rqt) {
-                queued = true;
-                prio |= ignoreBGThreadPause;  // upgrade priority on re-poll
-                break;
-            }
-        }
-        if(!queued) {
+        if(auto it = Mc::ranges::find_if(session->work, [&rqt](const auto& w) { return w.first == rqt; });
+           it != session->work.end()) {
+            it->second |= ignoreBGThreadPause;  // upgrade priority on re-poll
+        } else if(session->in_flight != rqt) {
             session->work.emplace_back(rqt, ignoreBGThreadPause);
         }
 
-        bool any_highprio = false;
-        for(const auto& [w, prio] : session->work) {
-            if(prio) {
-                any_highprio = true;
-                break;
-            }
-        }
+        const bool any_highprio = Mc::ranges::any_of(session->work, [](const auto& w) { return w.second; });
 
         if(!session->worker_active && !session->work.empty() && (any_highprio || !osu->shouldPauseBGThreads())) {
             session->worker_active = true;

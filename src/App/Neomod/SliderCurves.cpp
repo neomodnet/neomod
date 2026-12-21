@@ -9,7 +9,6 @@
 #include <optional>
 
 #ifndef BUILD_TOOLS_ONLY
-#include "Engine.h"
 #include "Logging.h"
 #include "OsuConVars.h"
 #define SLIDER_CURVE_POINTS_SEPARATION cv::slider_curve_points_separation.getFloat()
@@ -538,9 +537,7 @@ SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, std::span<const vec2> control
 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init,hicpp-member-init)
 SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, std::span<const vec2> controlPoints, f32 ctorPixelLength,
                          f32 curvePointsSeparation)
-    : m_startAngle(0.f),
-      m_endAngle(0.f),
-      m_pixelLength(std::abs(ctorPixelLength)) {
+    : m_startAngle(0.f), m_endAngle(0.f), m_pixelLength(std::abs(ctorPixelLength)) {
     using enum SLIDERCURVETYPE;
     if(ctorType == PASSTHROUGH && controlPoints.size() == 3) {
         // TODO: to properly support all aspire sliders (e.g. Ping), need to use osu circular arc calc + subdivide line

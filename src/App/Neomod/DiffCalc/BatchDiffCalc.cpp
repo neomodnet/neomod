@@ -14,6 +14,7 @@
 #include "Osu.h"
 #include "ConVar.h"
 #include "DifficultyCalculator.h"
+#include "ModFlags.h"
 #include "score.h"
 #include "Timing.h"
 #include "Logging.h"
@@ -34,6 +35,7 @@ extern ConVar diffcalc_threads;
 }  // namespace cv
 
 using namespace neomod;
+using namespace flags::operators;
 
 namespace BatchDiffCalc {
 namespace {
@@ -88,8 +90,7 @@ namespace {
 struct ModParams {
     f32 ar{5.f}, cs{5.f}, od{5.f}, hp{5.f};
     f32 speed{1.f};
-    bool hd{false}, rx{false}, ap{false}, td{false}, fl{false};
-    bool hr{false};  // stacking offset direction (lazer stacks the flipped beatmap)
+    ModFlags mods{};
 
     bool operator==(const ModParams&) const = default;
 };
@@ -100,12 +101,7 @@ struct ModParamsHash {
         h ^= std::hash<f32>{}(p.cs) << 1;
         h ^= std::hash<f32>{}(p.od) << 2;
         h ^= std::hash<f32>{}(p.speed) << 3;
-        h ^= (p.hd ? 1 : 0) << 4;
-        h ^= (p.rx ? 1 : 0) << 5;
-        h ^= (p.ap ? 1 : 0) << 6;
-        h ^= (p.td ? 1 : 0) << 7;
-        h ^= (p.fl ? 1 : 0) << 8;
-        h ^= (p.hr ? 1 : 0) << 9;
+        h ^= std::hash<u64>{}(static_cast<u64>(p.mods)) << 4;
         return h;
     }
 };
@@ -131,7 +127,6 @@ struct WorkerContext {
     std::vector<BPMCalc::BPMTuple> bpm_calc_buf;
 };
 
-Timing::Timer recalc_timer;
 std::atomic<u32> errored_count{0};
 
 Sync::jthread coordinator_thread;
@@ -160,8 +155,8 @@ void process_score_group(const BeatmapDifficulty* map, const ModParams& params, 
                          Primitives::PRIMITIVE_CONTAINER& primitives, const Sync::stop_token& stoken) {
     if(scores.empty()) return;
 
-    auto diffres =
-        DiffCalc::loadDifficultyHitObjects(primitives, params.ar, params.cs, params.speed, params.hr, stoken);
+    auto diffres = DiffCalc::loadDifficultyHitObjects(primitives, params.ar, params.cs, params.speed,
+                                                      flags::has<ModFlags::HardRock>(params.mods), stoken);
     if(stoken.stop_requested()) return;
     if(diffres.error.errc) {
         const u32 item_failed_scores = scores.size();
@@ -172,21 +167,8 @@ void process_score_group(const BeatmapDifficulty* map, const ModParams& params, 
         return;
     }
 
-    DiffCalc::BeatmapDiffcalcData diffcalc_data{.sortedHitObjects = diffres.diffobjects,
-                                                .CS = params.cs,
-                                                .HP = params.hp,
-                                                .AR = params.ar,
-                                                .OD = params.od,
-                                                .fileCS = diffres.fileCS,
-                                                .fileHP = diffres.fileHP,
-                                                .fileOD = diffres.fileOD,
-                                                .hidden = params.hd,
-                                                .relax = params.rx,
-                                                .autopilot = params.ap,
-                                                .touchDevice = params.td,
-                                                .flashlight = params.fl,
-                                                .speedMultiplier = params.speed,
-                                                .breakDuration = diffres.totalBreakDuration};
+    const DiffCalc::BeatmapDiffcalcData diffcalc_data =
+        diffres.diffcalcData(params.cs, params.hp, params.ar, params.od, params.mods, params.speed);
 
     DiffCalc::DifficultyAttributes attributes{};
 
@@ -303,12 +285,8 @@ void build_work_queue(const Sync::stop_token& stoken) {
                 sw.params.od = score.mods.get_naive_od(diff->getOD());
                 sw.params.hp = score.mods.get_naive_hp(diff->getHP());
                 sw.params.speed = score.mods.speed;
-                sw.params.hd = score.mods.has(ModFlags::Hidden);
-                sw.params.rx = score.mods.has(ModFlags::Relax);
-                sw.params.ap = score.mods.has(ModFlags::Autopilot);
-                sw.params.td = score.mods.has(ModFlags::TouchDevice);
-                sw.params.fl = score.mods.has(ModFlags::Flashlight);
-                sw.params.hr = score.mods.has(ModFlags::HardRock);
+                sw.params.mods = score.mods.flags & (ModFlags::Hidden | ModFlags::Relax | ModFlags::Autopilot |
+                                                     ModFlags::TouchDevice | ModFlags::Flashlight | ModFlags::HardRock);
 
                 item.scores.push_back(std::move(sw));
                 score_count++;
@@ -462,7 +440,8 @@ void coordinator(const Sync::stop_token& stoken) {
     McThread::set_current_thread_prio(McThread::Priority::LOW);  // we don't really do anything here
 
     errored_count.store(0, std::memory_order_relaxed);
-    recalc_timer.reset();
+    Timing::Timer recalc_timer;
+    recalc_timer.start();
 
     build_work_queue(stoken);
     workqueue_ready.store(true, std::memory_order_release);

@@ -1,7 +1,6 @@
 #pragma once
 // Copyright (c) 2024, kiwec, All rights reserved.
 #include "types.h"
-#include "Replay.h"
 
 #include <vector>
 
@@ -13,12 +12,7 @@ namespace AsyncPPC {
 struct pp_res {
     f64 total_stars{0.0};
     f64 aim_stars{0.0};
-    f64 aim_slider_factor{0.0};
     f64 speed_stars{0.0};
-    f64 speed_notes{0.0};
-    f64 difficult_aim_sliders{0.0};
-    f64 difficult_aim_strains{0.0};
-    f64 difficult_speed_strains{0.0};
     f64 pp{-1.0};
 
     std::vector<f32> aimStrains{};

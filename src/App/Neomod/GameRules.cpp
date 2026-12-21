@@ -9,7 +9,6 @@
 #include "Osu.h"
 #include "GameplayJudge.h"
 #include "ConVar.h"
-#include "OsuConVars/DiffCalcDefaults.h"
 
 namespace cv {
 extern ConVar approachtime_max;
@@ -39,7 +38,6 @@ extern ConVar playfield_border_top_percent;
 
 #define OSU_RES likely(osu) ? osu->getVirtScreenSize() : Osu::osuBaseResolution
 
-#define BEATMAP_SPEED(map__) map__->getSpeedMultiplier()
 #define BEATMAP_OD(map__) map__->getOD()
 
 #else
@@ -60,7 +58,6 @@ extern ConVar playfield_border_top_percent;
 
 #define OSU_RES vec2{640.0f, 480.0f}
 
-#define BEATMAP_SPEED(map__) 1.f
 #define BEATMAP_OD(map__) 5.f
 
 #endif
@@ -81,12 +78,8 @@ float getMidApproachTime() { return APPROACHTIME_MID * (MOD_MILLHIOREF ? MOD_MIL
 
 float getMaxApproachTime() { return APPROACHTIME_MAX * (MOD_MILLHIOREF ? MOD_MILLHIOREF_MULTIPLIER : 1.0f); }
 
-float arToMilliseconds(float AR) {
-    return mapDifficultyRange(AR, APPROACHTIME_MIN, APPROACHTIME_MID, APPROACHTIME_MAX);
-}
-
 float arWithSpeed(float AR, float speed) {
-    float approachTime = arToMilliseconds(AR);
+    float approachTime = mapDifficultyRange(AR, APPROACHTIME_MIN, APPROACHTIME_MID, APPROACHTIME_MAX);
     return mapDifficultyRangeInv(approachTime / speed, APPROACHTIME_MIN, APPROACHTIME_MID, APPROACHTIME_MAX);
 }
 

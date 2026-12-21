@@ -51,17 +51,9 @@ void forEachBezierPiece(std::span<const vec2> points, F &&piece) {
 
 class SliderCurve final {
    public:
-    SliderCurve() = delete;
-
     // a pixelLength of 0 makes the curve as long as its control points, as osu! plays a slider without a length
     SliderCurve(SLIDERCURVETYPE type, std::span<const vec2> controlPoints, f32 pixelLength);
     SliderCurve(SLIDERCURVETYPE type, std::span<const vec2> controlPoints, f32 pixelLength, f32 curvePointsSeparation);
-
-    SliderCurve(const SliderCurve &) = default;
-    SliderCurve &operator=(const SliderCurve &) = default;
-    SliderCurve(SliderCurve &&) noexcept = default;
-    SliderCurve &operator=(SliderCurve &&) noexcept = default;
-    ~SliderCurve() = default;
 
     [[nodiscard]] vec2 pointAt(f32 t) const;  // NOTE: not adjusted for stacking/HR
 
@@ -117,5 +109,5 @@ class SliderCurve final {
     void constructBezier(std::span<const vec2> controlPoints, f32 curvePointsSeparation, bool line);
     void constructCatmull(std::span<const vec2> controlPoints, f32 curvePointsSeparation);
     void constructCircular(const CircularArc &arc, f32 curvePointsSeparation);
-};  // namespace neomod
+};
 }  // namespace neomod

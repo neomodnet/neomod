@@ -30,21 +30,22 @@ inline constexpr std::string_view USAGE_CROSSCHECK = "crosscheck [--suite <dir>]
 // default fixture/golden location, relative to the repo root
 inline constexpr std::string_view DEFAULT_SUITE_DIR = "tools/diffcalc/tests";
 
-std::string modsStringFromMods(ModFlags mods, float speed);
+// prints the error and the usage line of a subcommand, returns the exit code
+int usageError(std::string_view argv0, std::string_view usage, std::string_view message);
 
-// inverse of modsStringFromMods, keep the two in sync
+// inverse of modsStringFromMods (DiffCalcTool.cpp), keep the two in sync
 std::pair<ModFlags, float> modStringToModFlag(std::string_view CSVs);
 
 // everything computed for one (map, mods, speed) run, so output formatting is separate from calculation
 struct OneMapResult {
     enum class ErrorStage : uint8_t { NONE, READ_FILE, PRIMITIVES, DIFFOBJECTS };
 
-    std::string map;  // identity, path as given on input
+    std::string map{};  // identity, path as given on input
     ModFlags modFlags{};
     float speedMultiplier{1.f};
 
     ErrorStage errorStage{ErrorStage::NONE};
-    std::string error;
+    std::string error{};
 
     // effective [Difficulty] settings for this config: the parsed values (incl. the AR = OD
     // fallback) with HR/EZ applied via Mods::get_naive_*, same as the game's calc requests
@@ -71,15 +72,6 @@ struct OneMapResult {
 // reads and parses the .osu file; on failure returns the failed stage and fills error
 OneMapResult::ErrorStage loadPrimitivesFromPath(std::string_view path, Primitives::PRIMITIVE_CONTAINER &out,
                                                 std::string &error);
-
-// star calc + pp for one already-loaded map with one (mods, speed) config. the container can be
-// reused across configs (slider times are only computed once), same as the game's mod sweeps.
-OneMapResult computeOneConfig(Primitives::PRIMITIVE_CONTAINER &primitives, std::string_view mapIdentity,
-                              ModFlags modFlags, float speedMultiplier);
-
-OneMapResult computeOneMap(std::string_view osuFilePath, ModFlags modFlags, float speedMultiplier);
-
-std::string writeJsonLine(const OneMapResult &r, bool dumpStrains);
 
 // exhaustive per-field serializers (compile error when the structs gain/lose fields), also used
 // by the crosscheck mode for comparisons with field-level diff messages

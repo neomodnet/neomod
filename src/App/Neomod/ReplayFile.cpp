@@ -150,6 +150,14 @@ std::vector<Frame> get_frames(std::span<const u8> replay_data) {
 
     return replay_frames;
 }
+
+// returns the entire file contents, empty if it can't be read
+std::vector<u8> read_file(std::string_view path) {
+    std::vector<u8> data;
+    File file(path);
+    if(file.canRead()) file.readToVector(data);
+    return data;
+}
 }  // namespace
 
 std::vector<u8> compress_frames(const std::vector<Frame>& frames) {
@@ -205,11 +213,8 @@ std::vector<u8> compress_frames(const std::vector<Frame>& frames) {
 
 namespace {
 struct Info {
-    u8 gamemode;
-    u32 osu_version;
     MD5Hash map_md5;
     std::string username;
-    MD5Hash replay_md5;
     int num300s;
     int num100s;
     int num50s;
@@ -219,7 +224,6 @@ struct Info {
     u64 score;
     int comboMax;
     bool perfect;
-    std::string life_bar_graph;
     i64 timestamp;
     std::vector<Frame> frames;
     i64 score_id = 0;
@@ -370,16 +374,15 @@ Info from_bytes(std::span<const u8> data) {
 
     PacketReader replay{data};
 
-    info.gamemode = replay.read<u8>();
-    if(info.gamemode != 0) {
-        debugLog("Replay has unexpected gamemode {:d}!", info.gamemode);
+    if(const u8 gamemode = replay.read<u8>(); gamemode != 0) {
+        debugLog("Replay has unexpected gamemode {:d}!", gamemode);
         return info;
     }
 
-    info.osu_version = replay.read<u32>();
+    const u32 osu_version = replay.read<u32>();
     info.map_md5 = replay.read_hash_chars();
     info.username = replay.read_string();
-    info.replay_md5 = replay.read_hash_chars();
+    (void)replay.read_hash_chars();  // replay md5
     info.num300s = replay.read<u16>();
     info.num100s = replay.read<u16>();
     info.num50s = replay.read<u16>();
@@ -390,7 +393,7 @@ Info from_bytes(std::span<const u8> data) {
     info.comboMax = replay.read<u16>();
     info.perfect = replay.read<u8>();
     info.mods = Replay::Mods::from_legacy(replay.read<LegacyFlags>());
-    info.life_bar_graph = replay.read_string();
+    (void)replay.read_string();  // life bar graph
     info.timestamp = (replay.read<i64>() - UNIX_EPOCH_TICKS) / TICKS_PER_SECOND;
 
     i32 replay_size = replay.read<i32>();
@@ -401,13 +404,13 @@ Info from_bytes(std::span<const u8> data) {
 
     // https://github.com/ppy/osu/blob/a0e300c3/osu.Game/Scoring/Legacy/LegacyScoreDecoder.cs
     i64 score_id = 0;
-    if(info.osu_version >= 20140721) {
+    if(osu_version >= 20140721) {
         score_id = replay.read<i64>();
-    } else if(info.osu_version >= 20121008) {
+    } else if(osu_version >= 20121008) {
         score_id = replay.read<i32>();
     }
 
-    if(info.osu_version >= 40000000) {
+    if(osu_version >= 40000000) {
         // score_id = score_id, if only things could always be this simple
         info.score_id = score_id;
     } else {
@@ -418,7 +421,7 @@ Info from_bytes(std::span<const u8> data) {
     }
 
     // lazer replays append their score info as lzma-compressed json
-    if(info.osu_version >= 30000001 && info.osu_version < 40000000) {
+    if(osu_version >= 30000001 && osu_version < 40000000) {
         const i32 score_info_size = replay.read<i32>();
         const auto compressed_score_info = replay.read_span(score_info_size > 0 ? (uSz)score_info_size : 0);
 
@@ -430,7 +433,7 @@ Info from_bytes(std::span<const u8> data) {
     }
 
     // handle neomod mods
-    if(info.osu_version >= 40000000) {
+    if(osu_version >= 40000000) {
         auto mods = Replay::Mods::unpack(replay);
         // a truncated/absent block fails the reader
         if(replay.good()) info.mods = mods;
@@ -442,16 +445,8 @@ Info from_bytes(std::span<const u8> data) {
 }  // namespace
 
 bool load_osr(std::string_view osr_path, FinishedScore& score_out) {
-    uSz file_size = 0;
-    std::unique_ptr<u8[]> buffer;
-    {
-        File replay_file(osr_path);
-        if(!replay_file.canRead() || !(file_size = replay_file.getFileSize())) return false;
-        buffer = replay_file.takeFileBuffer();
-        if(!buffer) return false;
-    }
-
-    return load_osr(std::span<const u8>{buffer.get(), file_size}, score_out);
+    const std::vector<u8> data = read_file(osr_path);
+    return !data.empty() && load_osr(data, score_out);
 }
 
 bool load_osr(std::span<const u8> osr_data, FinishedScore& score_out) {
@@ -540,16 +535,10 @@ namespace {
 Sync::stop_source replay_dl_cancel;
 
 bool load_raw(std::string_view lzma_path, FinishedScore& score_out) {
-    uSz file_size = 0;
-    std::unique_ptr<u8[]> buffer;
-    {
-        File replay_file(lzma_path);
-        if(!replay_file.canRead() || !(file_size = replay_file.getFileSize())) return false;
-        buffer = replay_file.takeFileBuffer();
-        if(!buffer) return false;
-    }
+    const std::vector<u8> data = read_file(lzma_path);
+    if(data.empty()) return false;
 
-    score_out.replay = get_frames({buffer.get(), file_size});
+    score_out.replay = get_frames(data);
     return !score_out.replay.empty();
 }
 

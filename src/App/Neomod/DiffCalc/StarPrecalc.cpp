@@ -14,7 +14,7 @@ using namespace neomod;
 
 namespace StarPrecalc {
 
-MOD_COMBO_INDEX mod_combo_index(ModFlags flags) {
+MOD_COMBO_INDEX index_of(ModFlags flags, f32 speed) {
     using namespace flags::operators;
     using enum ModFlags;
 
@@ -32,18 +32,19 @@ MOD_COMBO_INDEX mod_combo_index(ModFlags flags) {
                                     0xFF,   // 5: EZ|HR (disallowed)
                                     5,      // 6: EZ|HD
                                     0xFF};  // 7: all (disallowed)
+    const uSz mi = LUT[key];
+    if(mi == INVALID_MODCOMBO) return INVALID_MODCOMBO;
 
-    return static_cast<MOD_COMBO_INDEX>(LUT[key]);
-}
+    // closest speed
+    uSz si = SPEEDS.size() - 1;
+    if(auto it = Mc::ranges::lower_bound(SPEEDS, speed); it == SPEEDS.begin()) {
+        si = 0;
+    } else if(it != SPEEDS.end()) {
+        auto prev = std::prev(it);
+        si = (speed - *prev <= *it - speed) ? std::distance(SPEEDS.begin(), prev) : std::distance(SPEEDS.begin(), it);
+    }
 
-// never fail, return closest
-uSz speed_index(f32 speed) {
-    auto it = Mc::ranges::lower_bound(SPEEDS, speed);
-    if(it == SPEEDS.begin()) return 0;
-    if(it == SPEEDS.end()) return SPEEDS.size() - 1;
-
-    auto prev = std::prev(it);
-    return (speed - *prev <= *it - speed) ? std::distance(SPEEDS.begin(), prev) : std::distance(SPEEDS.begin(), it);
+    return static_cast<MOD_COMBO_INDEX>(si * NUM_MOD_COMBOS + mi);
 }
 
 const char *dbgstr_idx(u8 idx) {
@@ -67,8 +68,6 @@ const char *dbgstr_idx(u8 idx) {
 
 Primitives::LoadError calculate(MapStars &out, Primitives::PRIMITIVE_CONTAINER &primitives, f32 base_ar, f32 base_cs,
                                 f32 base_od, f32 base_hp, const Sync::stop_token &stoken) {
-    using DiffCalc::DifficultyHitObject;
-
     // AR/CS/OD/HP variant: {multiplier for AR/OD/HP, multiplier for CS}
     // BASE=nomod, HR=1.4x (CS=1.3x), EZ=0.5x
     struct ArCsVariant {
@@ -103,7 +102,7 @@ Primitives::LoadError calculate(MapStars &out, Primitives::PRIMITIVE_CONTAINER &
     std::vector<f32> base_span_durations;
     std::vector<f32> base_scoring_times;
     for(const auto &obj : diffres.diffobjects) {
-        if(obj.type == DifficultyHitObject::TYPE::SLIDER) {
+        if(obj.isSlider()) {
             base_span_durations.push_back(obj.spanDuration);
             for(const auto &st : obj.scoringTimes) {
                 base_scoring_times.push_back(st.time);
@@ -117,7 +116,7 @@ Primitives::LoadError calculate(MapStars &out, Primitives::PRIMITIVE_CONTAINER &
         for(auto &obj : diffres.diffobjects) {
             obj.time = (i32)((f64)obj.baseTime * inv_speed);
             obj.endTime = (i32)((f64)obj.baseEndTime * inv_speed);
-            if(obj.type == DifficultyHitObject::TYPE::SLIDER) {
+            if(obj.isSlider()) {
                 obj.spanDuration = (f32)((f64)base_span_durations[si] * inv_speed);
                 for(auto &st : obj.scoringTimes) {
                     st.time = (f32)((f64)base_scoring_times[sti] * inv_speed);
@@ -150,20 +149,7 @@ Primitives::LoadError calculate(MapStars &out, Primitives::PRIMITIVE_CONTAINER &
             // HD=0: full calculation, saving raw difficulty values
             const u8 flat_idx = speed_idx * NUM_MOD_COMBOS + var.combo_idx[0];
 
-            DiffCalc::BeatmapDiffcalcData diffcalc_data{.sortedHitObjects = diffres.diffobjects,
-                                                        .CS = cs,
-                                                        .HP = hp,
-                                                        .AR = ar,
-                                                        .OD = od,
-                                                        .fileCS = diffres.fileCS,
-                                                        .fileHP = diffres.fileHP,
-                                                        .fileOD = diffres.fileOD,
-                                                        .hidden = false,
-                                                        .relax = false,
-                                                        .autopilot = false,
-                                                        .touchDevice = false,
-                                                        .speedMultiplier = speed,
-                                                        .breakDuration = primitives.totalBreakDuration};
+            DiffCalc::BeatmapDiffcalcData diffcalc_data = diffres.diffcalcData(cs, hp, ar, od, {}, speed);
 
             DiffCalc::RawDifficultyValues raw_diff{};
 

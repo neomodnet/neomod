@@ -202,22 +202,10 @@ struct CrosscheckSetup {
 CalcSnapshot calcOnce(DiffCalc::LOAD_DIFFOBJ_RESULT &loaded, const CrosscheckSetup &setup, int upToObjectIndex,
                       DiffCalc::StrainComputeState *strainState, bool attributes = true) {
     CalcSnapshot snap{};
-    const bool autopilot = flags::has<ModFlags::Autopilot>(setup.modFlags) != setup.autopilotOverride;
-    DiffCalc::BeatmapDiffcalcData diffcalcData{.sortedHitObjects = loaded.diffobjects,
-                                               .CS = setup.CS,
-                                               .HP = setup.HP,
-                                               .AR = setup.AR,
-                                               .OD = setup.odOverride < 0.f ? setup.OD : setup.odOverride,
-                                               .fileCS = loaded.fileCS,
-                                               .fileHP = loaded.fileHP,
-                                               .fileOD = loaded.fileOD,
-                                               .hidden = flags::has<ModFlags::Hidden>(setup.modFlags),
-                                               .relax = flags::has<ModFlags::Relax>(setup.modFlags),
-                                               .autopilot = autopilot,
-                                               .touchDevice = flags::has<ModFlags::TouchDevice>(setup.modFlags),
-                                               .flashlight = flags::has<ModFlags::Flashlight>(setup.modFlags),
-                                               .speedMultiplier = setup.speedMultiplier,
-                                               .breakDuration = loaded.totalBreakDuration};
+    DiffCalc::BeatmapDiffcalcData diffcalcData =
+        loaded.diffcalcData(setup.CS, setup.HP, setup.AR, setup.odOverride < 0.f ? setup.OD : setup.odOverride,
+                            setup.modFlags, setup.speedMultiplier);
+    diffcalcData.autopilot = diffcalcData.autopilot != setup.autopilotOverride;
     DiffCalc::StarCalcParams starParams{
         .outAttributes = attributes ? &snap.attrs : nullptr,
         .beatmapData = diffcalcData,
@@ -286,11 +274,7 @@ int runSuiteTest(const std::vector<std::string> &argv) {
     // "--tolerance" without a value: covers every supported toolchain against the checked-in goldens
     constexpr double cross_platform_tolerance = 1e-6;
 
-    auto argError = [&argv](std::string_view message) {
-        std::cerr << "error: " << message << '\n';
-        std::cerr << "usage: " << argv[0] << ' ' << USAGE_PREFIX << USAGE_TEST << '\n';
-        return 1;
-    };
+    auto argError = [&argv](std::string_view message) { return usageError(argv[0], USAGE_TEST, message); };
 
     for(size_t i = 3; i < argv.size(); i++) {
         std::string_view arg = argv[i];
@@ -434,11 +418,7 @@ int runCrosscheck(const std::vector<std::string> &argv) {
 
     std::string suiteDir{DEFAULT_SUITE_DIR};
 
-    auto argError = [&argv](std::string_view message) {
-        std::cerr << "error: " << message << '\n';
-        std::cerr << "usage: " << argv[0] << ' ' << USAGE_PREFIX << USAGE_CROSSCHECK << '\n';
-        return 1;
-    };
+    auto argError = [&argv](std::string_view message) { return usageError(argv[0], USAGE_CROSSCHECK, message); };
 
     for(size_t i = 3; i < argv.size(); i++) {
         std::string_view arg = argv[i];
@@ -529,19 +509,24 @@ int runCrosscheck(const std::vector<std::string> &argv) {
             // vector recomputed the same number of times (both sides pass-2)
             CrosscheckSetup odSetup = setup;
             odSetup.odOverride = setup.OD < 9.f ? setup.OD + 1.f : setup.OD - 1.f;
+            // after a recompute the strainState key holds the od override and the autopilot it ran with
+            auto checkStateKey = [&](bool recomputedAutopilot, std::string_view what) {
+                if(computeRuns &&
+                   !reused.strainState.matches(setup.CS, odSetup.odOverride, setup.AR, cfg.speed,
+                                               flags::has<ModFlags::Relax>(setup.modFlags), recomputedAutopilot,
+                                               flags::has<ModFlags::TouchDevice>(setup.modFlags),
+                                               flags::has<ModFlags::Flashlight>(setup.modFlags), true)) {
+                    fixtureFailures++;
+                    std::cout << "FAIL " << fixture << ' ' << label << " state-key: strainState does not record the "
+                              << what << '\n';
+                }
+            };
             const CalcSnapshot odRecomputed = calcOnce(reused, odSetup, -1, &reused.strainState);
             DiffCalc::LOAD_DIFFOBJ_RESULT reference = load();
             (void)calcOnce(reference, odSetup, -1, &reference.strainState);
             const CalcSnapshot odReference = calcOnce(reference, odSetup, -1, nullptr);
             check(label, "od-recompute", odReference, odRecomputed);
-            if(computeRuns && !reused.strainState.matches(setup.CS, odSetup.odOverride, setup.AR, cfg.speed,
-                                                          flags::has<ModFlags::Relax>(setup.modFlags), autopilot,
-                                                          flags::has<ModFlags::TouchDevice>(setup.modFlags),
-                                                          flags::has<ModFlags::Flashlight>(setup.modFlags), true)) {
-                fixtureFailures++;
-                std::cout << "FAIL " << fixture << ' ' << label
-                          << " state-key: strainState does not record the recomputed od\n";
-            }
+            checkStateKey(autopilot, "recomputed od");
 
             // (b2) autopilot key mismatch, same idea (both sides pass >= 2)
             CrosscheckSetup apSetup = odSetup;
@@ -549,14 +534,7 @@ int runCrosscheck(const std::vector<std::string> &argv) {
             const CalcSnapshot apRecomputed = calcOnce(reused, apSetup, -1, &reused.strainState);
             const CalcSnapshot apReference = calcOnce(reference, apSetup, -1, nullptr);
             check(label, "ap-recompute", apReference, apRecomputed);
-            if(computeRuns && !reused.strainState.matches(setup.CS, odSetup.odOverride, setup.AR, cfg.speed,
-                                                          flags::has<ModFlags::Relax>(setup.modFlags), !autopilot,
-                                                          flags::has<ModFlags::TouchDevice>(setup.modFlags),
-                                                          flags::has<ModFlags::Flashlight>(setup.modFlags), true)) {
-                fixtureFailures++;
-                std::cout << "FAIL " << fixture << ' ' << label
-                          << " state-key: strainState does not record the recomputed autopilot\n";
-            }
+            checkStateKey(!autopilot, "recomputed autopilot");
 
             // (d) recompute stability: pass-2 == pass-3 always; pass-1 == pass-2 only when all
             // slider curves were allocated up front (<= 5000 sliders)
