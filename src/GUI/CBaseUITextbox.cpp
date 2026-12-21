@@ -72,8 +72,13 @@ void CBaseUITextbox::draw() {
 
     // draw base frame
     if(this->bDrawFrame) {
-        g->setColor(this->frameColor);
-        g->drawRect(this->getPos(), this->getSize());
+        if(this->frameDarkColor != Color{} || this->frameBrightColor != Color{})
+            g->drawRect(this->getPos(), this->getSize(), this->frameDarkColor, this->frameBrightColor,
+                        this->frameBrightColor, this->frameDarkColor);
+        else {
+            g->setColor(this->frameColor);
+            g->drawRect(this->getPos(), this->getSize());
+        }
     }
 
     // draw text
@@ -458,6 +463,17 @@ void CBaseUITextbox::handleCaretKeyboardMove() {
         this->fTextScrollAddX -= std::abs(caretPosition - this->getSize().x) + this->getTextOffsetX();
 }
 
+void CBaseUITextbox::handleCaretKeyboardDelete() {
+    if(this->fTextWidth > this->getSize().x) {
+        const DrawnText drawn = this->getDrawnText();
+        const int caretPosition = this->iTextAddX +
+                                  this->font->getStringWidth(std::string_view{drawn.text}.substr(0, drawn.caret)) +
+                                  this->fTextScrollAddX;
+        if(caretPosition < (this->getSize().x - this->getTextOffsetX()))
+            this->fTextScrollAddX += std::abs(this->getSize().x - this->getTextOffsetX() - caretPosition);
+    }
+}
+
 void CBaseUITextbox::tickCaret() {
     this->caretColor.setA(1.f);
     this->fCaretBlinkStartTime = engine->getTime();
@@ -532,6 +548,9 @@ CBaseUITextbox *CBaseUITextbox::setText(std::string text) {
         this->handleCaretKeyboardMove();
     } else
         this->fTextScrollAddX = 0;
+
+    // TODO: force stop animation, it will fuck shit up
+    /// animation->moveSmoothEnd(&m_fTextScrollAddX, this->fTextScrollAddX, 0.1f);
 
     // center vertically
     const float addY = std::round(this->getSize().y / 2.0f + this->font->getHeight() / 2.0f);

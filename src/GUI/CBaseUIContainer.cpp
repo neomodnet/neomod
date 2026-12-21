@@ -1,5 +1,6 @@
 // Copyright (c) 2011, PG, All rights reserved.
 #include "CBaseUIContainer.h"
+#include "Algorithms.h"
 
 #include <utility>
 #include <vector>
@@ -79,6 +80,68 @@ CBaseUIContainer *CBaseUIContainer::addBaseUIElements(std::span<CBaseUIElement *
     return this;
 }
 
+CBaseUIContainer *CBaseUIContainer::addBaseUIElementBack(CBaseUIElement *element, vec2 pos) {
+    return this->addBaseUIElementBack(element, pos.x, pos.y);
+}
+
+CBaseUIContainer *CBaseUIContainer::addBaseUIElementBack(CBaseUIElement *element, float xPos, float yPos) {
+    assert(!!element && "tried to insert NULL element");
+
+    element->setRelPos(xPos, yPos);
+    element->setPos(this->rect.getPos() + element->relRect.getPos());
+    this->vElements.insert(this->vElements.begin(), element);
+
+    return this;
+}
+
+CBaseUIContainer *CBaseUIContainer::addBaseUIElementBack(CBaseUIElement *element) {
+    assert(!!element && "tried to insert NULL element");
+
+    element->relRect.setPos(element->rect.getPos());
+    element->setPos(this->rect.getPos() + element->relRect.getPos());
+    this->vElements.insert(this->vElements.begin(), element);
+
+    return this;
+}
+
+CBaseUIContainer *CBaseUIContainer::insertBaseUIElement(CBaseUIElement *element, CBaseUIElement *index) {
+    if(element == nullptr || index == nullptr) return this;
+
+    element->relRect.setPos(element->rect.getPos());
+    element->setPos(this->rect.getPos() + element->relRect.getPos());
+    for(ssize_t i = 0; i < this->vElements.size(); i++) {
+        if(this->vElements[i] == index) {
+            this->vElements.insert(
+                this->vElements.begin() + Mc::clamp<ssize_t>(i, 0, static_cast<ssize_t>(this->vElements.size())),
+                element);
+            return this;
+        }
+    }
+
+    debugLog("Warning: CBaseUIContainer::insertBaseUIElement() couldn't find index");
+
+    return this;
+}
+
+CBaseUIContainer *CBaseUIContainer::insertBaseUIElementBack(CBaseUIElement *element, CBaseUIElement *index) {
+    if(element == nullptr || index == nullptr) return this;
+
+    element->relRect.setPos(element->rect.getPos());
+    element->setPos(this->rect.getPos() + element->relRect.getPos());
+    for(ssize_t i = 0; i < this->vElements.size(); i++) {
+        if(this->vElements[i] == index) {
+            this->vElements.insert(
+                this->vElements.begin() + Mc::clamp<ssize_t>(i + 1, 0, static_cast<ssize_t>(this->vElements.size())),
+                element);
+            return this;
+        }
+    }
+
+    debugLog("Warning: CBaseUIContainer::insertBaseUIElementBack() couldn't find index");
+
+    return this;
+}
+
 CBaseUIContainer *CBaseUIContainer::removeBaseUIElement(CBaseUIElement *element) {
     for(ssize_t i = 0; i < this->vElements.size(); i++) {
         if(this->vElements[i] == element) {
@@ -104,6 +167,14 @@ CBaseUIContainer *CBaseUIContainer::deleteBaseUIElement(CBaseUIElement *element)
     debugLog("Warning: CBaseUIContainer::deleteBaseUIElement() couldn't find element");
 
     return this;
+}
+
+CBaseUIElement *CBaseUIContainer::getBaseUIElement(std::string_view name) {
+    for(size_t i = 0; i < this->vElements.size(); i++) {
+        if(this->vElements[i]->getName() == name) return this->vElements[i];
+    }
+    debugLog("CBaseUIContainer ERROR: GetBaseUIElement() \"{:s}\" does not exist!!!", name);
+    return nullptr;
 }
 
 void CBaseUIContainer::draw() {

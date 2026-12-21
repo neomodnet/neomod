@@ -482,7 +482,7 @@ void VisualProfiler::tick() {
         this->infoGatherer->update();
     }
 
-    const bool isFrozen = keyboard->isShiftDown();
+    const bool isFrozen = (keyboard->isShiftDown() && (!this->bRequiresAltShiftKeysToFreeze || keyboard->isAltDown()));
 
     if(cv::debug_vprof.getBool() || cv::vprof_spike.getBool()) {
         if(!isFrozen) {
@@ -689,6 +689,14 @@ void VisualProfiler::addInfoBladeAppTextLine(std::string text) {
         return;
 
     this->appTextLines.push_back(std::move(text));
+}
+
+void VisualProfiler::setProfile(ProfilerProfile *profile) {
+    this->profile = profile;
+
+    // force everything to get re-built for the new profile with the next frame
+    this->groups.clear();
+    this->bScheduledForceRebuildLineVao = true;
 }
 
 bool VisualProfiler::isEnabled() { return cv::vprof.getBool(); }

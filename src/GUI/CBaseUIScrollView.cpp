@@ -178,8 +178,13 @@ void CBaseUIScrollView::draw() {
 
     // draw base frame
     if(this->bDrawFrame) {
-        g->setColor(this->frameColor);
-        g->drawRect(this->getPos(), this->getSize());
+        if(this->frameDarkColor != Color{} || this->frameBrightColor != Color{})
+            g->drawRect(this->getPos(), this->getSize(), this->frameDarkColor, this->frameBrightColor,
+                        this->frameBrightColor, this->frameDarkColor);
+        else {
+            g->setColor(this->frameColor);
+            g->drawRect(this->getPos(), this->getSize());
+        }
     }
 
     // draw elements & scrollbars
@@ -336,11 +341,13 @@ bool CBaseUIScrollView::onWheel(WheelDelta vertical, WheelDelta horizontal) {
 
     bool consumed = false;
     if(this->bVerticalScrolling && vertical.delta != 0 && this->getSize().y < this->vScrollSize.y) {
-        this->scrollY(vertical.delta * cv::ui_scrollview_mousewheel_multiplier.getDouble());
+        this->scrollY(vertical.delta * this->fScrollMouseWheelMultiplier *
+                      cv::ui_scrollview_mousewheel_multiplier.getDouble());
         consumed = true;
     }
     if(this->bHorizontalScrolling && horizontal.delta != 0 && this->getSize().x < this->vScrollSize.x) {
-        this->scrollX(-horizontal.delta * cv::ui_scrollview_mousewheel_multiplier.getDouble());
+        this->scrollX(-horizontal.delta * this->fScrollMouseWheelMultiplier *
+                      cv::ui_scrollview_mousewheel_multiplier.getDouble());
         consumed = true;
     }
 

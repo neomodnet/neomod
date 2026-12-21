@@ -64,6 +64,14 @@ class CBaseUITextbox : public CBaseUIElement, public TextInputClient {
         this->frameColor = frameColor;
         return this;
     }
+    CBaseUITextbox *setFrameBrightColor(Color frameBrightColor) {
+        this->frameBrightColor = frameBrightColor;
+        return this;
+    }
+    CBaseUITextbox *setFrameDarkColor(Color frameDarkColor) {
+        this->frameDarkColor = frameDarkColor;
+        return this;
+    }
 
     CBaseUITextbox *setFont(McFont *font);
     CBaseUITextbox *setTextAddX(float textAddX) {
@@ -128,6 +136,7 @@ class CBaseUITextbox : public CBaseUIElement, public TextInputClient {
     // puts the caret at a byte position of the text; `select` extends the selection to there (starting one at the caret)
     void moveCaret(int position, bool select);
     void handleCaretKeyboardMove();
+    void handleCaretKeyboardDelete();
     void updateCaretX();
 
     [[nodiscard]] int getTextOffsetX() const;
@@ -160,6 +169,8 @@ class CBaseUITextbox : public CBaseUIElement, public TextInputClient {
 
     Color textColor;
     Color frameColor;
+    Color frameBrightColor{};
+    Color frameDarkColor{};
     Color caretColor;
     Color backgroundColor;
     Color selectionColor{rgb(0x56bcff)};

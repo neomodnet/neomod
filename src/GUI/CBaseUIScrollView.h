@@ -56,6 +56,14 @@ class CBaseUIScrollView : public CBaseUIElement {
         this->frameColor = frameColor;
         return this;
     }
+    CBaseUIScrollView *setFrameBrightColor(Color frameBrightColor) {
+        this->frameBrightColor = frameBrightColor;
+        return this;
+    }
+    CBaseUIScrollView *setFrameDarkColor(Color frameDarkColor) {
+        this->frameDarkColor = frameDarkColor;
+        return this;
+    }
     CBaseUIScrollView *setScrollbarColor(Color scrollbarColor) {
         this->scrollbarColor = scrollbarColor;
         return this;
@@ -115,6 +123,10 @@ class CBaseUIScrollView : public CBaseUIElement {
         return this;
     }
 
+    CBaseUIScrollView *setScrollMouseWheelMultiplier(f32 scrollMouseWheelMultiplier) {
+        this->fScrollMouseWheelMultiplier = scrollMouseWheelMultiplier;
+        return this;
+    }
     CBaseUIScrollView *setScrollbarSizeMultiplier(f32 scrollbarSizeMultiplier) {
         this->fScrollbarSizeMultiplier = scrollbarSizeMultiplier;
         return this;
@@ -220,12 +232,15 @@ class CBaseUIScrollView : public CBaseUIElement {
     // vars
     Color backgroundColor{Colors::BLACK};
     Color frameColor{Colors::WHITE};
+    Color frameBrightColor{};
+    Color frameDarkColor{};
     Color scrollbarColor{rgba(0xffffff, 0xaa)};
 
     AnimVec2D vScrollPos{1., 1.};
     dvec2 vScrollPosBackup{0., 0.};
     dvec2 vMouseBackup{0., 0.};
 
+    f32 fScrollMouseWheelMultiplier{1.f};
     f32 fScrollbarSizeMultiplier{1.f};
     f32 fScrollbarInsetTop{0.f};
     f32 fScrollbarInsetBottom{0.f};

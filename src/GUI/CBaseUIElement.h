@@ -129,6 +129,8 @@ class CBaseUIElement : public KeyboardListener {
     virtual bool isVisible();
 
     // engine rectangle contains rect
+    static bool isVisibleOnScreen(const McRect &rect);
+    [[nodiscard]] static bool isVisibleOnScreen(CBaseUIElement *elem);
     [[nodiscard]] bool isVisibleOnScreen() const;
 
     virtual bool isEnabled();

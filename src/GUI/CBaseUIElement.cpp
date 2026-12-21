@@ -61,7 +61,12 @@ bool CBaseUIElement::isActive() { return this->bActive || this->isBusy(); }
 bool CBaseUIElement::isVisible() { return this->bVisible; }
 
 // engine rectangle contains rect
-bool CBaseUIElement::isVisibleOnScreen() const { return engine->getScreenRect().intersects(this->rect); }
+// engine rectangle contains rect
+bool CBaseUIElement::isVisibleOnScreen(const McRect &rect) { return engine->getScreenRect().intersects(rect); }
+bool CBaseUIElement::isVisibleOnScreen(CBaseUIElement *elem) {
+    return CBaseUIElement::isVisibleOnScreen(elem->getRect());
+}
+bool CBaseUIElement::isVisibleOnScreen() const { return CBaseUIElement::isVisibleOnScreen(this->rect); }
 
 vec2 CBaseUIElement::getNaturalSize() { return {0.f, 0.f}; }
 

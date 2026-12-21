@@ -34,6 +34,7 @@ struct State final {
     bool stealCapture(CBaseUIElement *thief);
 
     [[nodiscard]] CBaseUIElement *getCaptor() const { return this->captor; }
+    [[nodiscard]] bool isCaptureLocked() const { return this->captorLocked; }
     [[nodiscard]] MouseButtonFlags getCaptorButtons() const { return this->captorButtons; }
     [[nodiscard]] u8 getClicks() const { return this->clicks; }
     [[nodiscard]] u8 getClicks(u64 part);
@@ -633,6 +634,7 @@ void offerTextTarget(CBaseUIElement *target) { return state.offerTextTarget(targ
 void lockCapture(const CBaseUIElement *who) { return state.lockCapture(who); }
 bool stealCapture(CBaseUIElement *thief) { return state.stealCapture(thief); }
 CBaseUIElement *getCaptor() { return state.getCaptor(); }
+bool isCaptureLocked() { return state.isCaptureLocked(); }
 MouseButtonFlags getCaptorButtons() { return state.getCaptorButtons(); }
 u8 getClicks() { return state.getClicks(); }
 u8 getClicks(u64 part) { return state.getClicks(part); }

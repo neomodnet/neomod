@@ -87,6 +87,7 @@ class CBaseUISlider : public CBaseUIElement {
         return this;
     }
     CBaseUISlider *setValue(float value, bool animate = true, bool call_callback = true);
+    CBaseUISlider *setInitialValue(float value);
 
     inline float getFloat() const { return this->fCurValue; }
     inline int getInt() const { return (int)this->fCurValue; }
