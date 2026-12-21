@@ -173,12 +173,13 @@ struct OptionsOverlayImpl final {
     void onNotelockSelectResetClicked();
     void onNotelockSelectResetUpdate();
 
-    // a startup setting picked from a list: it takes effect at the next start, unless a launch option overrides it
+    // a startup setting picked from a list: it takes effect at the next start, unless it switches live or a launch
+    // option overrides it
     struct StartupChoice {
         ConVar *cvar;
         std::vector<Mc::Startup::Choice> choices;
-        std::string inEffect;    // the value of what is running
-        std::string startValue;  // what the setting was when the game started
+        std::string_view (*getInEffect)();  // the value of what is running
+        std::string startValue;             // what the setting was when the game started
         bool switched;
         CBaseUIButton *button;
         CBaseUILabel *label;
@@ -188,7 +189,7 @@ struct OptionsOverlayImpl final {
     OptionsElement *openMenuElement{nullptr};  // the checkbox group or choice whose menu is open
     // adds nothing if there is nothing to pick
     void addStartupChoice(const std::string &text, ConVar *cvar, std::vector<Mc::Startup::Choice> choices,
-                          std::string_view inEffect, bool switched);
+                          std::string_view (*getInEffect)(), bool switched);
     void onStartupChoiceSelect(CBaseUIButton *button);
     void onStartupChoiceSelected(std::string_view name, int id);
     void updateStartupChoiceLabels();
@@ -1027,8 +1028,9 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     CBaseUIElement *sectionGraphics = this->addSection(_("Graphics"));
 
     this->addSubSection(_("Renderer"));
-    this->addStartupChoice(_("Select renderer"), &cv::r_renderer, Mc::Startup::rendererChoices(), env->getGraphicsAPI(),
-                           Mc::Startup::get().rendererSwitched);
+    this->addStartupChoice(
+        _("Select renderer"), &cv::r_renderer, Mc::Startup::rendererChoices(),
+        []() -> std::string_view { return env->getGraphicsAPI(); }, Mc::Startup::get().rendererSwitched);
     // makes the game run worse
     if constexpr(!Env::cfg(OS::WASM)) {
         this->addCheckbox(_("VSync"), _("If enabled: plz enjoy input lag."), &cv::vsync);
@@ -1155,9 +1157,10 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     CBaseUIElement *sectionAudio = this->addSection(_("Audio"));
 
     this->addSubSection(_("Devices"));
-    this->addStartupChoice(_("Select audio engine"), &cv::snd_engine, Mc::Startup::soundEngineChoices(),
-                           soundEngine->getTypeId() == SoundEngine::BASS ? "bass" : "soloud",
-                           Mc::Startup::get().soundEngineSwitched);
+    this->addStartupChoice(
+        _("Select audio engine"), &cv::snd_engine, Mc::Startup::soundEngineChoices(),
+        []() -> std::string_view { return soundEngine ? soundEngine->getEngineValue() : ""sv; },
+        Mc::Startup::get().soundEngineSwitched);
     {
         OptionsElement *outputDeviceSelect =
             this->addButton(_("Select output device"), _("Default"), true, &cv::snd_output_device);
@@ -1172,51 +1175,6 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
         this->outputDeviceLabel = (CBaseUILabel *)outputDeviceSelect->baseElems[1].get();
 
         {
-            UIButton *MAButton = this->newButton(_("MiniAudio"));
-            UIButton *SDLButton = this->newButton(_("SDL"));
-            static auto MAButton_static = MAButton;
-            static auto SDLButton_static = SDLButton;
-            MAButton_static = MAButton;  // always update
-            SDLButton_static = SDLButton;
-
-            const std::string backendText = _("Backend");
-            auto *backendLabel = new UILabel(0, 0, this->options->getSize().x, 50, backendText, backendText);
-            backendLabel->setDrawFrame(false);
-            backendLabel->setDrawBackground(false);
-            backendLabel->setVisible(true);
-            backendLabel->setTooltipText(
-                _("Pick the one you feel works best,\nthere should be very little difference."));
-            OptionsElement *soloudBackendSelect =
-                this->addElement(BTN, {MAButton, SDLButton, backendLabel}, &cv::snd_soloud_backend);
-
-            soloudBackendSelect->render_condition = {[]() -> bool {
-                bool ret =
-                    soundEngine ? soundEngine->getOutputDriverType() >= SoundEngine::OutputDriver::SOLOUD_MA : false;
-                return ret;
-            }};
-
-            static auto setActiveColors = []() -> void {
-                const std::string &current = cv::snd_soloud_backend.getString();
-                const bool MAactive = !SString::contains_ncase(current, "sdl");
-
-                constexpr const auto inactiveGrey = rgba(150, 150, 150, 255);
-                constexpr const auto activeGreen = rgba(50, 155, 50, 255);
-
-                MAButton_static->setColor(MAactive ? activeGreen : inactiveGrey);
-                SDLButton_static->setColor(MAactive ? inactiveGrey : activeGreen);
-            };
-
-            // set default active colors
-            setActiveColors();
-
-            MAButton->setClickCallback(
-                SA::MakeDelegate([](CBaseUIButton *btn) -> void { cv::snd_soloud_backend.setValue(btn->getName()); }));
-            SDLButton->setClickCallback(
-                SA::MakeDelegate([](CBaseUIButton *btn) -> void { cv::snd_soloud_backend.setValue(btn->getName()); }));
-
-            // need to use a change callback here because we already have a single-arg callback for the convar...
-            cv::snd_soloud_backend.setCallback([](float /**/, float /**/) -> void { setActiveColors(); });
-
             this->addCheckbox(
                 _("Auto-disable exclusive mode"),
                 _("Toggle exclusive mode off/on\nwhen losing/gaining focus, if already\nin exclusive mode."),
@@ -2067,7 +2025,6 @@ OptionsOverlayImpl::~OptionsOverlayImpl() {
     cv::options_slider_quality.removeAllCallbacks();
     cv::options_high_quality_sliders.removeAllCallbacks();
     cv::rich_presence_map_backgrounds.removeAllCallbacks();
-    cv::snd_soloud_backend.removeChangeCallback();  // SoLoudSoundEngine sets a single-arg callback
     cv::snd_soloud_decrease_periods.removeAllCallbacks();
 }
 
@@ -3285,6 +3242,7 @@ void OptionsOverlayImpl::onOutputDeviceChange() {
     }
 
     this->onOutputDeviceResetUpdate();
+    this->updateStartupChoiceLabels();
     this->scheduleLayoutUpdate();
 }
 
@@ -3426,7 +3384,7 @@ void OptionsOverlayImpl::onNotelockSelectResetUpdate() {
 }
 
 void OptionsOverlayImpl::addStartupChoice(const std::string &text, ConVar *cvar,
-                                          std::vector<Mc::Startup::Choice> choices, std::string_view inEffect,
+                                          std::vector<Mc::Startup::Choice> choices, std::string_view (*getInEffect)(),
                                           bool switched) {
     if(choices.empty()) return;
     OptionsElement *element = this->addButton(text, "", false, cvar);
@@ -3436,7 +3394,7 @@ void OptionsOverlayImpl::addStartupChoice(const std::string &text, ConVar *cvar,
     element->baseElems[1]->setName(std::string{cvar->getName()});
     this->startupChoices.push_back({.cvar = cvar,
                                     .choices = std::move(choices),
-                                    .inEffect = std::string{inEffect},
+                                    .getInEffect = getInEffect,
                                     .startValue = cvar->getString(),
                                     .switched = switched,
                                     .button = button,
@@ -3465,11 +3423,16 @@ void OptionsOverlayImpl::onStartupChoiceSelected(std::string_view /*name*/, int 
     const StartupChoice &choice = this->startupChoices[this->openStartupChoice];
     const std::string_view value = choice.choices[id].value;
     if(SString::strcase_equal(value, choice.cvar->getString())) return;
+    const std::string_view beforeEffect = choice.getInEffect();
     choice.cvar->setValue(value);
+    const std::string_view afterEffect = choice.getInEffect();
     this->updateStartupChoiceLabels();
 
-    // nothing to announce if the next start would be like this one
-    if(SString::strcase_equal(value, choice.startValue) || SString::strcase_equal(value, choice.inEffect)) return;
+    // nothing to announce if it already took effect, or the next start would be like this one
+    if(beforeEffect != afterEffect || SString::strcase_equal(value, choice.startValue) ||
+       SString::strcase_equal(value, afterEffect)) {
+        return;
+    }
 
     if(choice.switched) {
         // a restart would pass the launch option on
@@ -3488,8 +3451,8 @@ void OptionsOverlayImpl::updateStartupChoiceLabels() {
     for(const auto &choice : this->startupChoices) {
         std::string name = Mc::Startup::choiceName(choice.choices, choice.cvar->getString());
         // the automatic choice says what it came to
-        if(SString::strcase_equal(choice.cvar->getString(), choice.choices.front().value)) {
-            name = fmt::format("{} ({})", name, Mc::Startup::choiceName(choice.choices, choice.inEffect));
+        if(SString::strcase_equal(choice.cvar->getString(), "auto")) {
+            name = fmt::format("{} ({})", name, Mc::Startup::choiceName(choice.choices, choice.getInEffect()));
         }
         choice.label->setText(name);
     }

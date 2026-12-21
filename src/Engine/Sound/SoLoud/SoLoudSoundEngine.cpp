@@ -11,6 +11,7 @@
 #include "SString.h"
 #include "SoLoudSound.h"
 #include "LaunchArgs.h"
+#include "Startup.h"
 
 #include "App.h"
 #include "ConVar.h"
@@ -34,20 +35,6 @@ SoLoud::Soloud *soloud{nullptr};
 // factory
 Sound *SoLoudSoundEngine::createSound(std::string filepath, bool stream, bool overlayable, bool loop) {
     return new SoLoudSound(std::move(filepath), stream, overlayable, loop);
-}
-
-SoundEngine::OutputDriver SoLoudSoundEngine::getMAorSDLCV() {
-    OutputDriver out{OutputDriver::SOLOUD_MA};
-
-    const auto &cvBackend = cv::snd_soloud_backend.getString();
-
-    if(SString::contains_ncase(cvBackend, "sdl")) {
-        out = OutputDriver::SOLOUD_SDL;
-    } else {
-        out = OutputDriver::SOLOUD_MA;
-    }
-
-    return out;
 }
 
 unsigned int SoLoudSoundEngine::getResamplerFromCV() {
@@ -93,7 +80,8 @@ SoLoudSoundEngine::SoLoudSoundEngine() : SoundEngine() {
         Mc::clamp<int>(cv::snd_sanity_simultaneous_limit.getInt(), 64,
                        255);  // TODO: lower this minimum (it will crash if more than this many sounds play at once...)
 
-    OUTPUT_DEVICE defaultOutputDevice{.isDefault = true, .driver = getMAorSDLCV()};
+    this->activeBackend = Mc::Startup::get().preferSoLoudSDL ? OutputDriver::SOLOUD_SDL : OutputDriver::SOLOUD_MA;
+    OUTPUT_DEVICE defaultOutputDevice{.isDefault = true, .driver = this->activeBackend};
     cv::snd_output_device.setValue(defaultOutputDevice.name);
     this->outputDevices.push_back(defaultOutputDevice);
     this->currentOutputDevice = defaultOutputDevice;
@@ -114,7 +102,8 @@ void SoLoudSoundEngine::restart() {
 
         // after a switch the cvar still names a device of the other MA/SDL backend, so the device last used on this one
         // beats a fuzzy name match
-        const auto &lastDevice = (getMAorSDLCV() == OutputDriver::SOLOUD_MA) ? this->lastMADevice : this->lastSDLDevice;
+        const auto &lastDevice =
+            (this->activeBackend == OutputDriver::SOLOUD_MA) ? this->lastMADevice : this->lastSDLDevice;
         if(lastDevice.has_value() && wanted.name != cv::snd_output_device.getString()) {
             if(const auto &it = Mc::ranges::find(this->outputDevices, lastDevice->name, &OUTPUT_DEVICE::name);
                it != this->outputDevices.end()) {
@@ -553,22 +542,23 @@ void SoLoudSoundEngine::allowInternalCallbacks() {
 
     static auto backendSwitchCB = [](std::string_view arg) -> void {
         if(!soundEngine || soundEngine->getTypeId() != SndEngineType::SOLOUD) return;
+        // switching to BASS requires a restart
+        if(SString::strcase_equal(arg, "bass")) return;
 
         auto *enginePtr = static_cast<SoLoudSoundEngine *>(soundEngine);
         const auto curDriver = enginePtr->getOutputDriverType();
+        const auto desired = SString::contains_ncase(arg, "sdl"sv) ? OutputDriver::SOLOUD_SDL : OutputDriver::SOLOUD_MA;
 
-        const bool nowSDL = SString::contains_ncase(arg, "sdl"sv);
         // don't do anything if we're already ready with the same output driver
-        if(enginePtr->bWasBackendEverReady &&
-           ((nowSDL && curDriver == OutputDriver::SOLOUD_SDL) || (!nowSDL && curDriver == OutputDriver::SOLOUD_MA)))
-            return;
+        if(enginePtr->bWasBackendEverReady && curDriver == desired) return;
 
+        enginePtr->activeBackend = desired;
         // needed due to different device enumeration between backends
         enginePtr->bWasBackendEverReady = false;
         enginePtr->restart();
     };
 
-    cv::snd_soloud_backend.setCallback(backendSwitchCB);
+    cv::snd_engine.setCallback(backendSwitchCB);
     cv::snd_sanity_simultaneous_limit.setCallback(SA::MakeDelegate<&SoLoudSoundEngine::onMaxActiveChange>(this));
     cv::snd_output_device.setCallback(SA::MakeDelegate<&SoLoudSoundEngine::setOutputDeviceByName>(this));
     cv::snd_soloud_resampler.setCallback(SA::MakeDelegate<&SoLoudSoundEngine::restart>(this));
@@ -585,7 +575,6 @@ void SoLoudSoundEngine::allowInternalCallbacks() {
 
     const bool doRestart = !this->bWasBackendEverReady ||            //
                            !cv::snd_freq.isDefault() ||              //
-                           !cv::snd_soloud_backend.isDefault() ||    //
                            !cv::snd_soloud_resampler.isDefault() ||  //
                            !cv::snd_soloud_num_periods.isDefault();
 
@@ -613,7 +602,7 @@ SoLoudSoundEngine::~SoLoudSoundEngine() {
     SAFE_DELETE(soloud);
     cv::snd_freq.removeAllCallbacks();
     cv::cmd::snd_restart.removeAllCallbacks();
-    cv::snd_soloud_backend.removeAllCallbacks();
+    cv::snd_engine.removeAllCallbacks();
     cv::snd_sanity_simultaneous_limit.removeAllCallbacks();
     cv::snd_output_device.removeAllCallbacks();
     cv::snd_soloud_resampler.removeAllCallbacks();
@@ -634,7 +623,7 @@ void SoLoudSoundEngine::setMasterVolume(f32 volume) {
 void SoLoudSoundEngine::updateOutputDevices(bool printInfo) {
     using namespace SoLoud;
 
-    const auto currentDriver = getMAorSDLCV();
+    const auto currentDriver = this->activeBackend;
     const unsigned int MAorSDL = (currentDriver == OutputDriver::SOLOUD_MA) ? Soloud::MINIAUDIO : Soloud::SDL3;
 
     // reset these, because if the backend changed, it might enumerate devices differently
@@ -643,7 +632,8 @@ void SoLoudSoundEngine::updateOutputDevices(bool printInfo) {
     this->outputDevices.push_back(
         OUTPUT_DEVICE{.isDefault = true, .driver = currentDriver});  // re-add dummy default device
 
-    debugLog("SoundEngine: Using SoLoud backend: {:s}", cv::snd_soloud_backend.getString());
+    debugLog("SoundEngine: Using SoLoud backend: {:s}",
+             currentDriver == OutputDriver::SOLOUD_MA ? "MiniAudio" : "SDL3");
 
     // in case we can't go through devices to find the real default, use the current one as the default (or a
     // placeholder while nothing is open yet)
@@ -741,7 +731,7 @@ bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
     }
 
     const unsigned int MAorSDL =
-        (getMAorSDLCV() == OutputDriver::SOLOUD_MA) ? SoLoud::Soloud::MINIAUDIO : SoLoud::Soloud::SDL3;
+        (this->activeBackend == OutputDriver::SOLOUD_MA) ? SoLoud::Soloud::MINIAUDIO : SoLoud::Soloud::SDL3;
     const bool asio = (desiredDev.driver == OutputDriver::SOLOUD_ASIO);
 
     // roundoff clipping alters/"damages" the waveform, but it sounds weird without it
@@ -848,9 +838,8 @@ bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
     this->bReady = true;
 
     if(backend != SoLoud::Soloud::ASIO) {
-        // set the cvar to match the backend that's actually up (without running callbacks), the device list below is
-        // built for whatever it says
-        cv::snd_soloud_backend.setValue(soloud->getBackendString(), false);
+        // match the backend that's actually up (in case of fallback), the device list below is built for it
+        this->activeBackend = (backend == SoLoud::Soloud::SDL3) ? OutputDriver::SOLOUD_SDL : OutputDriver::SOLOUD_MA;
     }
 
     if(attempt > 0 && identifier) {

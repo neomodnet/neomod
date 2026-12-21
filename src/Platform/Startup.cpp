@@ -153,6 +153,7 @@ void resolve() {
     s_settings.soundEngineSwitched = has_arg(SND_BASS) || has_arg(SND_SOLOUD);
     s_settings.preferBASS = s_settings.soundEngineSwitched ? has_arg(SND_BASS).has_value()
                                                            : SString::strcase_equal(cv::snd_engine.getString(), "bass");
+    s_settings.preferSoLoudSDL = !s_settings.preferBASS && SString::contains_ncase(cv::snd_engine.getString(), "sdl");
     s_settings.highDPI = !has_arg(MISC_NO_DPI) && cv::win_highdpi.getBool();
     s_settings.dx11Exclusive = has_arg(MISC_DX11_EXCLUSIVE) || cv::r_dx11_exclusive.getBool();
 }
@@ -294,6 +295,11 @@ bool init() {
     using enum LaunchArgs::ArgSwitch;
 
     Console::loadEngineConfig();
+    // old engine.cfg values before neoloud was split into MiniAudio/SDL choices
+    if(SString::strcase_equal(cv::snd_engine.getString(), "soloud") ||
+       SString::strcase_equal(cv::snd_engine.getString(), "auto")) {
+        cv::snd_engine.clearValue(CvarEditor::CLIENT);
+    }
     // the language is the one of the system until the player picks one
     cv::language.setDefaultString(Environment::getDefaultLocale());
 
@@ -408,11 +414,16 @@ std::vector<Choice> rendererChoices() {
 }
 
 std::vector<Choice> soundEngineChoices() {
-    if constexpr(Env::cfg(AUD::SOLOUD) && Env::cfg(AUD::BASS)) {
-        return {{"auto"sv, _("Automatic")}, {"soloud"sv, "SoLoud"}, {"bass"sv, "BASS"}};
-    } else {
-        return {};
+    std::vector<Choice> choices;
+    if constexpr(Env::cfg(AUD::SOLOUD)) {
+        choices.push_back({"neoloud-miniaudio"sv, "neoloud (MiniAudio)"});
+        choices.push_back({"neoloud-sdl"sv, "neoloud (SDL)"});
     }
+    if constexpr(Env::cfg(AUD::BASS)) {
+        choices.push_back({"bass"sv, "BASS"});
+    }
+    if(choices.size() < 2) return {};
+    return choices;
 }
 
 std::string choiceName(std::span<const Choice> choices, std::string_view value) {

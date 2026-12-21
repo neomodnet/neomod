@@ -43,6 +43,8 @@ class BassSoundEngine final : public SoundEngine {
     void onFreqChanged(float oldValue, float newValue) override;
     void onParamChanged(float oldValue, float newValue) override;
 
+    [[nodiscard]] std::string_view getEngineValue() const override { return "bass"; }
+
     SOUND_ENGINE_TYPE(BassSoundEngine, BASS, SoundEngine)
 
    private:

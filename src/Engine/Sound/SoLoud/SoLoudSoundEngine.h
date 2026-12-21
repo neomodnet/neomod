@@ -50,6 +50,10 @@ class SoLoudSoundEngine final : public SoundEngine {
 
     void allowInternalCallbacks() override;
 
+    [[nodiscard]] std::string_view getEngineValue() const override {
+        return this->activeBackend == OutputDriver::SOLOUD_SDL ? "neoloud-sdl" : "neoloud-miniaudio";
+    }
+
     SOUND_ENGINE_TYPE(SoLoudSoundEngine, SOLOUD, SoundEngine)
    private:
     // internal helpers for play()
@@ -86,8 +90,7 @@ class SoLoudSoundEngine final : public SoundEngine {
     int iDeviceLostRestarts{0};
     bool bReopenWithDriverSettings{false};  // the asio driver changed its rate/buffer size itself, keep those
 
-    // for backend
-    static OutputDriver getMAorSDLCV();
+    OutputDriver activeBackend{OutputDriver::SOLOUD_MA};
     // parse resampler string from cvar
     static unsigned int getResamplerFromCV();
 };

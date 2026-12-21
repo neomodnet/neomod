@@ -157,9 +157,9 @@ CONVAR(snd_file_min_size, 51, CLIENT,
 CONVAR(snd_force_load_unknown, false, CLIENT, "force loading of assumed invalid audio files");
 CONVAR(snd_freq, 44100, CLIENT | NOSAVE, "output sampling rate in Hz");
 CONVAR(snd_soloud_buffer, 0, CLIENT | NOSAVE, "SoLoud audio device buffer size (recommended to leave this on 0/auto)");
-CONVAR(snd_engine, "auto"sv, CLIENT | STARTUP,
-       R"(audio engine to start with: "auto", "soloud" or "bass" (the other one is tried if it can't start))");
-CONVAR(snd_soloud_backend, "MiniAudio"sv, CLIENT, R"(SoLoud backend, "MiniAudio" or "SDL3" (MiniAudio is default))");
+CONVAR(
+    snd_engine, Env::cfg(AUD::SOLOUD) ? "neoloud-miniaudio"sv : "bass"sv, CLIENT | STARTUP,
+    R"(audio engine to start with: "neoloud-miniaudio", "neoloud-sdl" or "bass" (the others are tried if it can't start))");
 CONVAR(snd_sanity_simultaneous_limit, 128, CLIENT | NOSAVE,
        "The maximum number of overlayable sounds that are allowed to be active at once");
 CONVAR(snd_soloud_resampler, "linear", CLIENT,

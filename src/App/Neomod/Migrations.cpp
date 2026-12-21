@@ -20,6 +20,7 @@
 #include "OsuKeyBinds.h"
 #include "Parsing.h"
 #include "Paths.h"
+#include "SString.h"
 #include "UI.h"
 #include "crypto.h"
 
@@ -182,6 +183,13 @@ void run() {
                 shouldSave = true;
             }
         }
+    }
+
+    if(const auto backend = cvars().takeKeptValue("snd_soloud_backend")) {
+        if(SString::contains_ncase(*backend, "sdl") && cv::snd_engine.isDefault()) {
+            cv::snd_engine.setValue("neoloud-sdl");
+        }
+        shouldSave = true;
     }
 
     if(makeBackup && shouldSave) {

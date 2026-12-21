@@ -124,6 +124,8 @@ class SoundEngine {
 
     [[nodiscard]] inline std::string_view getOutputDeviceName() const { return this->currentOutputDevice.name; }
     [[nodiscard]] constexpr auto getOutputDriverType() const { return this->currentOutputDevice.driver; }
+    // what snd_engine calls the audio engine that is running (e.g. "neoloud-miniaudio", "neoloud-sdl", "bass")
+    [[nodiscard]] virtual std::string_view getEngineValue() const = 0;
     [[nodiscard]] constexpr float getVolume() const { return this->fMasterVolume; }
 
     // type inspection
