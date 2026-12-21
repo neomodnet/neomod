@@ -304,9 +304,6 @@ neomod_SOURCES = \
 	src/Engine/Renderer/Graphics.cpp \
 	src/Engine/Renderer/NullGraphics/NullGraphics.cpp \
 	src/Engine/Renderer/NullGraphics/NullImage.cpp \
-	src/Engine/Renderer/NullGraphics/NullRenderTarget.cpp \
-	src/Engine/Renderer/NullGraphics/NullShader.cpp \
-	src/Engine/Renderer/NullGraphics/NullVertexArrayObject.cpp \
 	src/Engine/Renderer/RenderTarget.cpp \
 	src/Engine/Renderer/Shader.cpp \
 	src/Engine/Renderer/VertexArrayObject.cpp \
@@ -335,7 +332,6 @@ neomod_SOURCES = \
 	src/GUI/CBaseUIElement.cpp \
 	src/GUI/CBaseUIEventCtx.cpp \
 	src/GUI/CBaseUIImage.cpp \
-	src/GUI/CBaseUIImageButton.cpp \
 	src/GUI/CBaseUILabel.cpp \
 	src/GUI/CBaseUIList.cpp \
 	src/GUI/CBaseUIMenu.cpp \
