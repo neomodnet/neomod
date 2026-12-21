@@ -27,6 +27,7 @@ class Resource;
 class DatabaseBeatmap;
 class SpectatorScreen;
 struct LiveReplayFrame;
+enum class LiveReplayAction : uint8_t;
 struct ScoreFrame;
 
 // this class handles the beatmap and general state of a play:
@@ -73,8 +74,6 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     // returns true if we are actually just in the pause menu doing nothing (but NOT in "continue" screen)
     [[nodiscard]] bool isActuallyPausedAndNotSpectating() const;
 
-    [[nodiscard]] vec2 legacyPixels2RawPixels(
-        vec2 coords) const;  // only used for bounds calculations atm (just scales, nothing else)
     [[nodiscard]] vec2 pixels2OsuCoords(vec2 pixelCoords) const;  // only used for positional audio atm
     [[nodiscard]] vec2 osuCoords2Pixels(
         vec2 coords) const override;  // hitobjects should use this one (includes lots of special behaviour)
@@ -102,9 +101,6 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     [[nodiscard]] vec2 getScreenSize() const override;
 
     // hitobjects
-    [[nodiscard]] inline f32 getHitcircleXMultiplier() const {
-        return this->fXMultiplier;
-    }  // multiply osu!pixels with this to get screen pixels
     [[nodiscard]] inline f32 getHitcircleDiameter() const override { return this->fHitcircleDiameter; }
     [[nodiscard]] inline f32 getRawHitcircleDiameter() const override { return this->fRawHitcircleDiameter; }
     [[nodiscard]] inline f32 getSliderFollowCircleDiameter() const override {
@@ -184,7 +180,6 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     [[nodiscard]] u32 getStartTimePlayable() const;
     [[nodiscard]] u32 getLength() const;
     [[nodiscard]] u32 getLengthPlayable() const;
-    [[nodiscard]] f32 getPercentFinished() const;
     [[nodiscard]] f32 getPercentFinishedPlayable() const;
 
     // live statistics
@@ -213,6 +208,8 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
 
     // getting spectated (live)
     void broadcast_spectator_frames();
+    // sends an action to the spectators (in a packet without frames)
+    void send_spectator_action(LiveReplayAction action);
     std::vector<LiveReplayFrame> frame_batch;
     f64 last_spectator_broadcast = 0;
     u16 spectator_sequence = 0;
@@ -306,21 +303,23 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     [[nodiscard]] inline f32 getBreakBackgroundFadeAnim() const { return this->fBreakBackgroundFade; }
 
     // beatmap state
-    bool bIsPlaying;
-    bool bIsPaused;
-    bool bIsWaiting;
+    bool bIsPlaying{false};
+    bool bIsPaused{false};
+    bool bIsWaiting{false};
     bool bLeadInStarted{false};
     i32 iLeadInMS{0};  // the lead-in's length in music time (0: none)
-    bool bIsRestartScheduled;
-    bool bIsRestartScheduledQuick;
+    bool bIsRestartScheduled{false};
+    bool bIsRestartScheduledQuick{false};
     i32 iRetries{0};
     MD5Hash retriesMD5;
-    bool bWasSeekFrame;
-    bool bTempSeekNF{false};
+    bool bWasSeekFrame{false};
 
    protected:
     // internal
     bool canDraw();
+
+    // start playing with mods applied only until end of the play
+    bool startWithMods(PlayKind kind, const Replay::Mods &mods);
 
     void actualRestart();
     // puts the music where the play starts, which waits there for its lead-in (see update2()); quick: a quick restart's
@@ -338,16 +337,16 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     void step(f64 frametime);
     void stopObjectSounds();
 
-    bool bShouldFlashWarningArrows;
-    f32 fShouldFlashSectionPass;
-    f32 fShouldFlashSectionFail;
-    bool bContinueScheduled;
+    bool bShouldFlashWarningArrows{false};
+    f32 fShouldFlashSectionPass{0.0f};
+    f32 fShouldFlashSectionFail{0.0f};
+    bool bContinueScheduled{false};
     f64 fPrevUnpauseTime{0.f};
 
-    f64 fCurMusicPos;
-    f64 fCurMusicPosWithOffsets;
+    f64 fCurMusicPos{0.0};
+    f64 fCurMusicPosWithOffsets{0.0};
     u64 iLastMusicPosUpdateTime{0};
-    bool bIsFirstMissSound;
+    bool bIsFirstMissSound{true};
     DBTimingInfo cur_timing_info{};
 
     // contains hitobjects, score, health
@@ -357,13 +356,13 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     Async::CancellableHandle<std::unique_ptr<Storyboard>> storyboardHandle;
     std::unique_ptr<Storyboard> storyboard;
 
-    AnimFloat fFailAnim;
-    AnimFloat fBreakBackgroundFade;
-    bool bInBreak;
-    bool bIsInSkippableSection;
+    AnimFloat fFailAnim{1.0f};
+    AnimFloat fBreakBackgroundFade{0.0f};
+    bool bInBreak{false};
+    bool bIsInSkippableSection{false};
     bool bSkipScheduled{false};
     bool bClickedSkipButton{false};  // (keeps the click on the skip button from seeking)
-    i32 iPreviousSectionPassFailTime;
+    i32 iPreviousSectionPassFailTime{-1};
     i32 iLastNightcoreBeatTime{std::numeric_limits<i32>::min()};
 
     struct KeyEvent {
@@ -373,7 +372,7 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     };
     std::vector<KeyEvent> key_events;
     std::vector<Click> all_clicks;
-    bool bClickedContinue;
+    bool bClickedContinue{false};
     u8 lastPressedKey{0};
 
     std::vector<u32> objectsToDraw;  // for drawHitObjects, temp buffer
@@ -408,17 +407,16 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     i32 iTestEndMS{0};
 
     // playfield
-    f32 fScaleFactor;
+    f32 fScaleFactor{1.0f};
     vec2 vPlayfieldCenter{0.f};
     vec2 vPlayfieldOffset{0.f};
     vec2 vPlayfieldSize{0.f};
 
     // hitobject scaling (screen px)
-    f32 fXMultiplier;
-    f32 fRawHitcircleDiameter{0.f};  // osu!px
+    f32 fRawHitcircleDiameter{27.35f * 2.0f};  // osu!px
     f32 fSliderFollowCircleDiameter{0.f};
-    f32 fNumberScale;
-    f32 fHitcircleOverlapScale;
+    f32 fNumberScale{1.0f};
+    f32 fHitcircleOverlapScale{1.0f};
 
     // auto
     vec2 vAutoCursorPos{0.f};
@@ -434,32 +432,32 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     LivePPCalc ppv2_calc;
 
     // dynamic slider vertex buffer and other recalculation checks (for live mod switching)
-    f32 fPrevHitCircleDiameter;
-    bool bWasHorizontalMirrorEnabled;
-    bool bWasVerticalMirrorEnabled;
-    bool bWasEZEnabled;
-    bool bWasMafhamEnabled;
-    f32 fPrevPlayfieldRotationFromConVar;
+    f32 fPrevHitCircleDiameter{0.0f};
+    bool bWasHorizontalMirrorEnabled{false};
+    bool bWasVerticalMirrorEnabled{false};
+    bool bWasEZEnabled{false};
+    bool bWasMafhamEnabled{false};
+    f32 fPrevPlayfieldRotationFromConVar{0.0f};
 
     // FL
     vec2 flashlight_position{0.f};
     Shader *flashlight_shader{nullptr};
 
     // custom
-    bool bIsPreLoading;
-    int iPreLoadingIndex;
-    bool bWasHREnabled;  // dynamic stack recalculation
+    bool bIsPreLoading{true};
+    int iPreLoadingIndex{0};
+    bool bWasHREnabled{false};  // dynamic stack recalculation
 
-    RenderTarget *mafhamActiveRenderTarget;
-    RenderTarget *mafhamFinishedRenderTarget;
-    bool bMafhamRenderScheduled;
-    int iMafhamHitObjectRenderIndex;  // scene buffering for rendering entire beatmaps at once with an acceptable
-                                      // framerate
-    int iMafhamPrevHitObjectIndex;
-    int iMafhamActiveRenderHitObjectIndex;
-    int iMafhamFinishedRenderHitObjectIndex;
-    bool bInMafhamRenderChunk;  // used by Slider to not animate the reverse arrow, and by Circle to not animate
-                                // note blocking shaking, while being rendered into the scene buffer
+    RenderTarget *mafhamActiveRenderTarget{nullptr};
+    RenderTarget *mafhamFinishedRenderTarget{nullptr};
+    bool bMafhamRenderScheduled{true};
+    int iMafhamHitObjectRenderIndex{0};  // scene buffering for rendering entire beatmaps at once with an acceptable
+                                         // framerate
+    int iMafhamPrevHitObjectIndex{0};
+    int iMafhamActiveRenderHitObjectIndex{0};
+    int iMafhamFinishedRenderHitObjectIndex{0};
+    bool bInMafhamRenderChunk{false};  // used by Slider to not animate the reverse arrow, and by Circle to not animate
+                                       // note blocking shaking, while being rendered into the scene buffer
 
     Smoke smoke;  // in replay coords
 };

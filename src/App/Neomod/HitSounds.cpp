@@ -302,8 +302,6 @@ void stopSliderSounds(const Skin &skin, const std::vector<Set_Slider_Hit> &speci
                                        SOUND_NAMES[triple.slider][triple.hit], triple.index);
 
             if(to_stop && to_stop->isPlaying()) {
-                // debugLog("stopping specific set {} {} {} {}", triple.set, triple.slider, triple.hit,
-                //          to_stop->getFilePath());
                 soundEngine->stop(to_stop);
             }
         }
@@ -321,7 +319,6 @@ void stopSliderSounds(const Skin &skin, const std::vector<Set_Slider_Hit> &speci
             if(slider_snd_ptr == nullptr) continue;  // ugly
             Sound *snd_memb = skin.*slider_snd_ptr;
             if(snd_memb != nullptr && snd_memb->isPlaying()) {
-                // debugLog("stopping {}", snd_memb->getFilePath());
                 soundEngine->stop(snd_memb);
             }
         }

@@ -1161,16 +1161,7 @@ CBaseUIContainer *MainMenu::setVisible(bool visible) {
 
         RichPresence::onMainMenu();
 
-        if(!BanchoState::spectators.empty()) {
-            Packet packet;
-            packet.id = OUTP_SPECTATE_FRAMES;
-            packet.write<i32>(0);
-            packet.write<u16>(0);
-            packet.write<u8>((u8)LiveReplayAction::NONE);
-            packet.write<ScoreFrame>(ScoreFrame::get());
-            packet.write<u16>(osu->getMapInterface()->spectator_sequence++);
-            BANCHO::Net::send_packet(packet);
-        }
+        osu->getMapInterface()->send_spectator_action(LiveReplayAction::NONE);
 
         this->updateLayout();
 

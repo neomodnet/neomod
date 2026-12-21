@@ -9,7 +9,6 @@
 #include "OsuConVars.h"
 #include "Engine.h"
 #include "Environment.h"
-#include "File.h"
 #include "OsuKeyBinds.h"
 #include "Keyboard.h"
 #include "ModFPoSu3DModels.h"
@@ -20,12 +19,10 @@
 #include "Skin.h"
 #include "SString.h"
 #include "UI.h"
-#include "Logging.h"
 #include "MakeDelegateWrapper.h"
 #include "Graphics.h"
 #include "Image.h"
 
-#include "UniString.h"
 #include "VertexArrayObject.h"
 #include "RenderTarget.h"
 #include "Rect.h"
@@ -39,16 +36,13 @@ namespace {
 class ModFPoSu3DModel {
     NOCOPY_NOMOVE(ModFPoSu3DModel)
    public:
-    ModFPoSu3DModel(std::string_view objFilePath, Image *texture = nullptr)
-        : ModFPoSu3DModel(objFilePath, texture, false) {}
-    ModFPoSu3DModel(std::string_view objFilePathOrContents, Image *texture, bool source);
+    explicit ModFPoSu3DModel(std::string_view objContents);
     ~ModFPoSu3DModel();
 
     void draw3D();
 
    private:
     VertexArrayObject *vao;
-    Image *texture;
 };
 }  // namespace
 
@@ -67,14 +61,12 @@ struct ModFPoSu::FPoSuImpl {
         vec3 a{0.f};
         vec3 b{0.f};
         float textureCoordinate;
-        // vec3 normal{0.f};
 
         VertexPair(vec3 a, vec3 b, float tc) : a(a), b(b), textureCoordinate(tc) { ; }
     };
 
     static float subdivide(std::list<VertexPair> &meshList, const std::list<VertexPair>::iterator &begin,
                            const std::list<VertexPair>::iterator &end, int n, float edgeDistance);
-    static vec3 normalFromTriangle(vec3 p1, vec3 p2, vec3 p3);
 
     Camera camera{{0, 0, 0}, {0, 0, -1}};
 
@@ -198,7 +190,7 @@ void ModFPoSu::draw() {
                 const Skin *skin = osu->getSkin();
                 if(cv::fposu_skybox.getBool() &&
                    (m_impl->skyboxModel ||  // lazy load 3d model
-                    (m_impl->skyboxModel = std::make_unique<ModFPoSu3DModel>(skyboxObj, nullptr, true)))) {
+                    (m_impl->skyboxModel = std::make_unique<ModFPoSu3DModel>(skyboxObj)))) {
                     if(const BasicSkinImage &skybox = skin->request(skin->i_skybox); skybox->isGPUReady()) {
                         g->pushTransform();
                         {
@@ -538,7 +530,6 @@ vec2 ModFPoSu::FPoSuImpl::intersectRayMesh(vec3 pos, vec3 dir) {
         const vec4 topLeft = (this->modelMatrix * vec4((*begin).a.x, (*begin).a.y, (*begin).a.z, 1.0f));
         const vec4 right = (this->modelMatrix * vec4((*next).a.x, (*next).a.y, (*next).a.z, 1.0f));
         const vec4 down = (this->modelMatrix * vec4((*begin).b.x, (*begin).b.y, (*begin).b.z, 1.0f));
-        // const vec3 normal = (modelMatrix * (*begin).normal).normalize();
 
         const vec3 TopLeft = vec3(topLeft.x, topLeft.y, topLeft.z);
         const vec3 Right = vec3(right.x, right.y, right.z);
@@ -604,7 +595,6 @@ vec3 ModFPoSu::FPoSuImpl::calculateUnProjectedVector(vec2 pos) {
         vec3 topLeft = (*begin).a;
         vec3 bottomLeft = (*begin).b;
         vec3 topRight = (*next).a;
-        // vec3 bottomRight = (*next).b;
 
         const float leftTC = (*begin).textureCoordinate;
         const float rightTC = (*next).textureCoordinate;
@@ -682,8 +672,6 @@ void ModFPoSu::FPoSuImpl::makePlayfield() {
         this->vao->addVertex(bottomRight);
         this->vao->addTexcoord(rightTC, bottomTC);
 
-        // (*begin).normal = normalFromTriangle(topLeft, topRight, bottomLeft);
-
         begin++;
         next++;
     }
@@ -694,95 +682,28 @@ void ModFPoSu::makeBackgroundCube() {
 
     const float size = cv::fposu_cube_size.getFloat();
 
-    // front
-    m_impl->vaoCube->addVertex(-size, -size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 1.0f);
-    m_impl->vaoCube->addVertex(size, -size, -size);
-    m_impl->vaoCube->addTexcoord(1.0f, 1.0f);
-    m_impl->vaoCube->addVertex(size, size, -size);
-    m_impl->vaoCube->addTexcoord(1.0f, 0.0f);
-
-    m_impl->vaoCube->addVertex(size, size, -size);
-    m_impl->vaoCube->addTexcoord(1.0f, 0.0f);
-    m_impl->vaoCube->addVertex(-size, size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 0.0f);
-    m_impl->vaoCube->addVertex(-size, -size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 1.0f);
-
-    // back
-    m_impl->vaoCube->addVertex(-size, -size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 1.0f);
-    m_impl->vaoCube->addVertex(size, -size, size);
-    m_impl->vaoCube->addTexcoord(0.0f, 1.0f);
-    m_impl->vaoCube->addVertex(size, size, size);
-    m_impl->vaoCube->addTexcoord(0.0f, 0.0f);
-
-    m_impl->vaoCube->addVertex(size, size, size);
-    m_impl->vaoCube->addTexcoord(0.0f, 0.0f);
-    m_impl->vaoCube->addVertex(-size, size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 0.0f);
-    m_impl->vaoCube->addVertex(-size, -size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 1.0f);
-
-    // left
-    m_impl->vaoCube->addVertex(-size, size, size);
-    m_impl->vaoCube->addTexcoord(0.0f, 0.0f);
-    m_impl->vaoCube->addVertex(-size, size, -size);
-    m_impl->vaoCube->addTexcoord(1.0f, 0.0f);
-    m_impl->vaoCube->addVertex(-size, -size, -size);
-    m_impl->vaoCube->addTexcoord(1.0f, 1.0f);
-
-    m_impl->vaoCube->addVertex(-size, -size, -size);
-    m_impl->vaoCube->addTexcoord(1.0f, 1.0f);
-    m_impl->vaoCube->addVertex(-size, -size, size);
-    m_impl->vaoCube->addTexcoord(0.0f, 1.0f);
-    m_impl->vaoCube->addVertex(-size, size, size);
-    m_impl->vaoCube->addTexcoord(0.0f, 0.0f);
-
-    // right
-    m_impl->vaoCube->addVertex(size, size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 0.0f);
-    m_impl->vaoCube->addVertex(size, size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 0.0f);
-    m_impl->vaoCube->addVertex(size, -size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 1.0f);
-
-    m_impl->vaoCube->addVertex(size, -size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 1.0f);
-    m_impl->vaoCube->addVertex(size, -size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 1.0f);
-    m_impl->vaoCube->addVertex(size, size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 0.0f);
-
-    // bottom
-    m_impl->vaoCube->addVertex(-size, -size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 0.0f);
-    m_impl->vaoCube->addVertex(size, -size, -size);
-    m_impl->vaoCube->addTexcoord(1.0f, 0.0f);
-    m_impl->vaoCube->addVertex(size, -size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 1.0f);
-
-    m_impl->vaoCube->addVertex(size, -size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 1.0f);
-    m_impl->vaoCube->addVertex(-size, -size, size);
-    m_impl->vaoCube->addTexcoord(0.0f, 1.0f);
-    m_impl->vaoCube->addVertex(-size, -size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 0.0f);
-
-    // top
-    m_impl->vaoCube->addVertex(-size, size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 1.0f);
-    m_impl->vaoCube->addVertex(size, size, -size);
-    m_impl->vaoCube->addTexcoord(1.0f, 1.0f);
-    m_impl->vaoCube->addVertex(size, size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 0.0f);
-
-    m_impl->vaoCube->addVertex(size, size, size);
-    m_impl->vaoCube->addTexcoord(1.0f, 0.0f);
-    m_impl->vaoCube->addVertex(-size, size, size);
-    m_impl->vaoCube->addTexcoord(0.0f, 0.0f);
-    m_impl->vaoCube->addVertex(-size, size, -size);
-    m_impl->vaoCube->addTexcoord(0.0f, 1.0f);
+    struct CubeVertex {
+        float x, y, z, u, v;
+    };
+    // two triangles for each face
+    static constexpr CubeVertex vertices[] = {
+        {-1, -1, -1, 0, 1}, {1, -1, -1, 1, 1}, {1, 1, -1, 1, 0},  // front
+        {1, 1, -1, 1, 0},   {-1, 1, -1, 0, 0}, {-1, -1, -1, 0, 1},
+        {-1, -1, 1, 1, 1},  {1, -1, 1, 0, 1},  {1, 1, 1, 0, 0},  // back
+        {1, 1, 1, 0, 0},    {-1, 1, 1, 1, 0},  {-1, -1, 1, 1, 1},
+        {-1, 1, 1, 0, 0},   {-1, 1, -1, 1, 0}, {-1, -1, -1, 1, 1},  // left
+        {-1, -1, -1, 1, 1}, {-1, -1, 1, 0, 1}, {-1, 1, 1, 0, 0},
+        {1, 1, 1, 1, 0},    {1, 1, -1, 0, 0},  {1, -1, -1, 0, 1},  // right
+        {1, -1, -1, 0, 1},  {1, -1, 1, 1, 1},  {1, 1, 1, 1, 0},
+        {-1, -1, -1, 0, 0}, {1, -1, -1, 1, 0}, {1, -1, 1, 1, 1},  // bottom
+        {1, -1, 1, 1, 1},   {-1, -1, 1, 0, 1}, {-1, -1, -1, 0, 0},
+        {-1, 1, -1, 0, 1},  {1, 1, -1, 1, 1},  {1, 1, 1, 1, 0},  // top
+        {1, 1, 1, 1, 0},    {-1, 1, 1, 0, 0},  {-1, 1, -1, 0, 1},
+    };
+    for(const auto &[x, y, z, u, v] : vertices) {
+        m_impl->vaoCube->addVertex(x * size, y * size, z * size);
+        m_impl->vaoCube->addTexcoord(u, v);
+    }
 }
 
 // convar callbacks
@@ -831,29 +752,14 @@ float ModFPoSu::FPoSuImpl::subdivide(std::list<VertexPair> &meshList, const std:
     return circumLength;
 }
 
-vec3 ModFPoSu::FPoSuImpl::normalFromTriangle(vec3 p1, vec3 p2, vec3 p3) {
-    const vec3 u = (p2 - p1);
-    const vec3 v = (p3 - p1);
-
-    return vec::normalize(vec::cross(u, v));
-}
-
-ModFPoSu3DModel::ModFPoSu3DModel(std::string_view objFilePathOrContents, Image *texture, bool source) {
-    this->texture = texture;
-
+ModFPoSu3DModel::ModFPoSu3DModel(std::string_view objContents) {
     this->vao = resourceManager->createVertexArrayObject(DrawPrimitive::TRIANGLES);
 
     // load
     struct RAW_FACE {
-        int vertexIndex1{};
-        int vertexIndex2{};
-        int vertexIndex3{};
-        int uvIndex1{};
-        int uvIndex2{};
-        int uvIndex3{};
-        int normalIndex1{};
-        int normalIndex2{};
-        int normalIndex3{};
+        int vertexIndex[3]{};
+        int uvIndex[3]{};
+        int normalIndex[3]{};
     };
 
     // load model data
@@ -863,22 +769,7 @@ ModFPoSu3DModel::ModFPoSu3DModel(std::string_view objFilePathOrContents, Image *
     std::vector<vec3> rawNormals;
     std::vector<RAW_FACE> rawFaces;
     {
-        std::string fileContents;
-        if(!source) {
-            std::string filePath = "models/";
-            filePath.append(objFilePathOrContents);
-
-            std::string stdFileContents;
-            if(File f(filePath); f.canRead()) {
-                stdFileContents = f.readToString();
-            } else {
-                debugLog("Failed to load {:s}", objFilePathOrContents);
-            }
-            fileContents = UniString::to_utf8(stdFileContents.c_str(), stdFileContents.size());
-        }
-
-        for(const std::string &line :
-            SString::split_newlines<std::string>(source ? std::string_view{objFilePathOrContents} : fileContents)) {
+        for(const std::string &line : SString::split_newlines<std::string>(objContents)) {
             if(line.starts_with("v ")) {
                 vec3 vertex{0.f};
                 vec3 rgb{0.f};
@@ -898,15 +789,12 @@ ModFPoSu3DModel::ModFPoSu3DModel(std::string_view objFilePathOrContents, Image *
                     rawNormals.push_back(normal);
             } else if(line.starts_with("f ")) {
                 RAW_FACE face;
-                if(sscanf(line.c_str(), "f %i/%i/%i %i/%i/%i %i/%i/%i ", &face.vertexIndex1, &face.uvIndex1,
-                          &face.normalIndex1, &face.vertexIndex2, &face.uvIndex2, &face.normalIndex2,
-                          &face.vertexIndex3, &face.uvIndex3, &face.normalIndex3) == 9 ||
-                   sscanf(line.c_str(), "f %i//%i %i//%i %i//%i ", &face.vertexIndex1, &face.normalIndex1,
-                          &face.vertexIndex2, &face.normalIndex2, &face.vertexIndex3, &face.normalIndex3) == 6 ||
-                   sscanf(line.c_str(), "f %i/%i/ %i/%i/ %i/%i/ ", &face.vertexIndex1, &face.uvIndex1,
-                          &face.vertexIndex2, &face.uvIndex2, &face.vertexIndex3, &face.uvIndex3) == 6 ||
-                   sscanf(line.c_str(), "f %i/%i %i/%i %i/%i ", &face.vertexIndex1, &face.uvIndex1, &face.vertexIndex2,
-                          &face.uvIndex2, &face.vertexIndex3, &face.uvIndex3) == 6) {
+                int *v = face.vertexIndex, *uv = face.uvIndex, *n = face.normalIndex;
+                if(sscanf(line.c_str(), "f %i/%i/%i %i/%i/%i %i/%i/%i ", &v[0], &uv[0], &n[0], &v[1], &uv[1], &n[1],
+                          &v[2], &uv[2], &n[2]) == 9 ||
+                   sscanf(line.c_str(), "f %i//%i %i//%i %i//%i ", &v[0], &n[0], &v[1], &n[1], &v[2], &n[2]) == 6 ||
+                   sscanf(line.c_str(), "f %i/%i/ %i/%i/ %i/%i/ ", &v[0], &uv[0], &v[1], &uv[1], &v[2], &uv[2]) == 6 ||
+                   sscanf(line.c_str(), "f %i/%i %i/%i %i/%i ", &v[0], &uv[0], &v[1], &uv[1], &v[2], &uv[2]) == 6) {
                     rawFaces.push_back(face);
                 }
             }
@@ -922,34 +810,20 @@ ModFPoSu3DModel::ModFPoSu3DModel(std::string_view objFilePathOrContents, Image *
         bool hasAtLeastOneTriangle = false;
 
         for(const auto &face : rawFaces) {
-            if((size_t)(face.vertexIndex1 - 1) < rawVertices.size() &&
-               (size_t)(face.vertexIndex2 - 1) < rawVertices.size() &&
-               (size_t)(face.vertexIndex3 - 1) < rawVertices.size() &&
-               (!hasTexcoords || (size_t)(face.uvIndex1 - 1) < rawTexcoords.size()) &&
-               (!hasTexcoords || (size_t)(face.uvIndex2 - 1) < rawTexcoords.size()) &&
-               (!hasTexcoords || (size_t)(face.uvIndex3 - 1) < rawTexcoords.size()) &&
-               (!hasColors || (size_t)(face.vertexIndex1 - 1) < rawColors.size()) &&
-               (!hasColors || (size_t)(face.vertexIndex2 - 1) < rawColors.size()) &&
-               (!hasColors || (size_t)(face.vertexIndex3 - 1) < rawColors.size()) &&
-               (!hasNormals || (size_t)(face.normalIndex1 - 1) < rawNormals.size()) &&
-               (!hasNormals || (size_t)(face.normalIndex2 - 1) < rawNormals.size()) &&
-               (!hasNormals || (size_t)(face.normalIndex3 - 1) < rawNormals.size())) {
-                hasAtLeastOneTriangle = true;
+            const auto valid = [&](int k) {
+                return (size_t)(face.vertexIndex[k] - 1) < rawVertices.size() &&
+                       (!hasTexcoords || (size_t)(face.uvIndex[k] - 1) < rawTexcoords.size()) &&
+                       (!hasColors || (size_t)(face.vertexIndex[k] - 1) < rawColors.size()) &&
+                       (!hasNormals || (size_t)(face.normalIndex[k] - 1) < rawNormals.size());
+            };
+            if(!valid(0) || !valid(1) || !valid(2)) continue;
 
-                this->vao->addVertex(rawVertices[(size_t)(face.vertexIndex1 - 1)]);
-                if(hasTexcoords) this->vao->addTexcoord(rawTexcoords[(size_t)(face.uvIndex1 - 1)]);
-                if(hasColors) this->vao->addColor(rawColors[(size_t)(face.vertexIndex1 - 1)]);
-                if(hasNormals) this->vao->addNormal(rawNormals[(size_t)(face.normalIndex1 - 1)]);
-
-                this->vao->addVertex(rawVertices[(size_t)(face.vertexIndex2 - 1)]);
-                if(hasTexcoords) this->vao->addTexcoord(rawTexcoords[(size_t)(face.uvIndex2 - 1)]);
-                if(hasColors) this->vao->addColor(rawColors[(size_t)(face.vertexIndex2 - 1)]);
-                if(hasNormals) this->vao->addNormal(rawNormals[(size_t)(face.normalIndex2 - 1)]);
-
-                this->vao->addVertex(rawVertices[(size_t)(face.vertexIndex3 - 1)]);
-                if(hasTexcoords) this->vao->addTexcoord(rawTexcoords[(size_t)(face.uvIndex3 - 1)]);
-                if(hasColors) this->vao->addColor(rawColors[(size_t)(face.vertexIndex3 - 1)]);
-                if(hasNormals) this->vao->addNormal(rawNormals[(size_t)(face.normalIndex3 - 1)]);
+            hasAtLeastOneTriangle = true;
+            for(int k = 0; k < 3; k++) {
+                this->vao->addVertex(rawVertices[(size_t)(face.vertexIndex[k] - 1)]);
+                if(hasTexcoords) this->vao->addTexcoord(rawTexcoords[(size_t)(face.uvIndex[k] - 1)]);
+                if(hasColors) this->vao->addColor(rawColors[(size_t)(face.vertexIndex[k] - 1)]);
+                if(hasNormals) this->vao->addNormal(rawNormals[(size_t)(face.normalIndex[k] - 1)]);
             }
         }
 
@@ -960,10 +834,4 @@ ModFPoSu3DModel::ModFPoSu3DModel(std::string_view objFilePathOrContents, Image *
 
 ModFPoSu3DModel::~ModFPoSu3DModel() { resourceManager->destroyResource(this->vao); }
 
-void ModFPoSu3DModel::draw3D() {
-    if(this->texture != nullptr) this->texture->bind();
-
-    g->drawVAO(this->vao);
-
-    if(this->texture != nullptr) this->texture->unbind();
-}
+void ModFPoSu3DModel::draw3D() { g->drawVAO(this->vao); }

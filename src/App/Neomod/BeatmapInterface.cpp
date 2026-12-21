@@ -1,6 +1,7 @@
 // Copyright (c) 2015, PG, All rights reserved.
 #include "BeatmapInterface.h"
 #include "Algorithms.h"
+#include "ContainerRanges.h"
 
 #include <array>
 #include <cmath>
@@ -16,7 +17,6 @@
 #include "BanchoProtocol.h"
 #include "BanchoSubmitter.h"
 #include "BanchoUsers.h"
-#include "BeatmapInterface.h"
 #include "Chat.h"
 #include "ConVarHandler.h"
 #include "OsuConVars.h"
@@ -76,62 +76,7 @@ static void end_play_mod_session() {
     }
 }
 
-BeatmapInterface::BeatmapInterface(MusicTrack &music) : music(music), ppv2_calc(this) {
-    // vars
-    this->bIsPlaying = false;
-    this->bIsPaused = false;
-    this->bIsWaiting = false;
-    this->bIsRestartScheduled = false;
-    this->bIsRestartScheduledQuick = false;
-
-    this->bIsInSkippableSection = false;
-    this->bShouldFlashWarningArrows = false;
-    this->fShouldFlashSectionPass = 0.0f;
-    this->fShouldFlashSectionFail = 0.0f;
-    this->bContinueScheduled = false;
-
-    this->beatmap = nullptr;
-
-    this->fCurMusicPos = 0.0;
-    this->fCurMusicPosWithOffsets = 0.0;
-    this->bWasSeekFrame = false;
-    this->bIsFirstMissSound = true;
-
-    this->fFailAnim = 1.0f;
-
-    this->fBreakBackgroundFade = 0.0f;
-    this->bInBreak = false;
-    this->iPreviousSectionPassFailTime = -1;
-
-    this->bClickedContinue = false;
-
-    this->fScaleFactor = 1.0f;
-
-    this->fXMultiplier = 1.0f;
-    this->fNumberScale = 1.0f;
-    this->fHitcircleOverlapScale = 1.0f;
-    this->fRawHitcircleDiameter = 27.35f * 2.0f;
-    this->fSliderFollowCircleDiameter = 0.0f;
-
-    this->bWasHREnabled = false;
-    this->fPrevHitCircleDiameter = 0.0f;
-    this->bWasHorizontalMirrorEnabled = false;
-    this->bWasVerticalMirrorEnabled = false;
-    this->bWasEZEnabled = false;
-    this->bWasMafhamEnabled = false;
-    this->fPrevPlayfieldRotationFromConVar = 0.0f;
-    this->bIsPreLoading = true;
-    this->iPreLoadingIndex = 0;
-
-    this->mafhamActiveRenderTarget = nullptr;
-    this->mafhamFinishedRenderTarget = nullptr;
-    this->bMafhamRenderScheduled = true;
-    this->iMafhamHitObjectRenderIndex = 0;
-    this->iMafhamPrevHitObjectIndex = 0;
-    this->iMafhamActiveRenderHitObjectIndex = 0;
-    this->iMafhamFinishedRenderHitObjectIndex = 0;
-    this->bInMafhamRenderChunk = false;
-}
+BeatmapInterface::BeatmapInterface(MusicTrack &music) : music(music), ppv2_calc(this) {}
 
 BeatmapInterface::~BeatmapInterface() { this->unloadObjects(); }
 
@@ -300,30 +245,20 @@ void BeatmapInterface::skipEmptySection() {
     if(this->isInOutro()) {
         // (past its end, the play ends)
         this->music.setPosition(*this->getStoryboardEnd() + 1);
-        this->bWasSeekFrame = true;
     } else if(!cv::end_skip.getBool() && nextHitObjectDelta < 0) {
         this->music.setPosition(Mc::max(this->music.getLengthMS(), (u32)1) - 1);
-        this->bWasSeekFrame = true;
     } else {
         this->music.setPosition(Mc::max(nextHitObjectTime - (i32)(offset * offsetMultiplier), (i32)0));
-        this->bWasSeekFrame = true;
     }
+    this->bWasSeekFrame = true;
 
     soundEngine->play(this->getSkin()->s_menu_hit);
 
-    if(this->kind != PlayKind::TEST && !BanchoState::spectators.empty()) {
+    if(this->kind != PlayKind::TEST) {
         // TODO @kiwec: how does skip work? does client jump to latest time or just skip beginning?
         //              is signaling skip even necessary?
         this->broadcast_spectator_frames();
-
-        Packet packet;
-        packet.id = OUTP_SPECTATE_FRAMES;
-        packet.write<i32>(0);
-        packet.write<u16>(0);
-        packet.write<u8>((u8)LiveReplayAction::SKIP);
-        packet.write<ScoreFrame>(ScoreFrame::get());
-        packet.write<u16>(this->spectator_sequence++);
-        BANCHO::Net::send_packet(packet);
+        this->send_spectator_action(LiveReplayAction::SKIP);
     }
 }
 
@@ -445,14 +380,7 @@ bool BeatmapInterface::play() {
         this->last_spectator_broadcast = engine->getTime();
         RichPresence::onPlayStart();
         if(!BanchoState::spectators.empty()) {
-            Packet packet;
-            packet.id = OUTP_SPECTATE_FRAMES;
-            packet.write<i32>(0);
-            packet.write<u16>(0);  // 0 frames, we're just signaling map start
-            packet.write<u8>((u8)LiveReplayAction::NEW_SONG);
-            packet.write<ScoreFrame>(ScoreFrame::get());
-            packet.write<u16>(this->spectator_sequence++);
-            BANCHO::Net::send_packet(packet);
+            this->send_spectator_action(LiveReplayAction::NEW_SONG);
 
             if(cv::spec_share_map.getBool()) {
                 ui->getChat()->addChannel("#spectator", true);
@@ -483,18 +411,8 @@ bool BeatmapInterface::watch(const FinishedScore &score, u32 start_ms) {
     osu->watched_user_name = score.playerName;
     osu->watched_user_id = score.player_id;
     this->replay_data = score;
-    this->kind = PlayKind::REPLAY;
 
-    // the replay's mods are only for watching it (see stop())
-    Replay::Mods::begin_session(true);
-    Replay::Mods::use(score.mods, true);
-
-    if(!this->start()) {
-        // Map failed to load
-        end_play_mod_session();
-        this->kind = PlayKind::PLAY;
-        return false;
-    }
+    if(!this->startWithMods(PlayKind::REPLAY, score.mods)) return false;
 
     this->judge->replay = score.replay;
 
@@ -543,18 +461,8 @@ bool BeatmapInterface::spectate() {
     score.client = "peppy-unknown";
     score.server = BanchoState::endpoint;
     score.mods = Replay::Mods::from_legacy(user_info->mods);
-    this->kind = PlayKind::SPECTATE;
 
-    // the spectated player's mods are only for watching them play (see stop())
-    Replay::Mods::begin_session(true);
-    Replay::Mods::use(score.mods, true);
-
-    if(!this->start()) {
-        // Map failed to load
-        end_play_mod_session();
-        this->kind = PlayKind::PLAY;
-        return false;
-    }
+    if(!this->startWithMods(PlayKind::SPECTATE, score.mods)) return false;
 
     this->judge->replay.clear();
     this->score_frames.clear();
@@ -563,18 +471,10 @@ bool BeatmapInterface::spectate() {
 }
 
 bool BeatmapInterface::test(i32 startMS) {
-    this->kind = PlayKind::TEST;
     this->iTestStartMS = this->iTestEndMS = startMS;
 
-    // without the player's mods, which are back once it ends (see stop())
-    Replay::Mods::begin_session();
-    Replay::Mods::use(Replay::Mods{});
-
-    if(!this->start()) {
-        end_play_mod_session();
-        this->kind = PlayKind::PLAY;
-        return false;
-    }
+    // without the player's mods
+    if(!this->startWithMods(PlayKind::TEST, Replay::Mods{})) return false;
     RichPresence::onPlayStart();
     return true;
 }
@@ -584,6 +484,17 @@ void BeatmapInterface::quitTestHere() {
     // (until it starts, its time is its start)
     this->iTestEndMS = this->bIsWaiting ? this->iTestStartMS : this->getJudgeMusicPos();
     this->stop(true);
+}
+
+bool BeatmapInterface::startWithMods(PlayKind kind, const Replay::Mods &mods) {
+    this->kind = kind;
+    Replay::Mods::begin_session(this->isWatching());
+    Replay::Mods::use(mods, this->isWatching());
+
+    if(this->start()) return true;
+    end_play_mod_session();
+    this->kind = PlayKind::PLAY;
+    return false;
 }
 
 bool BeatmapInterface::start() {
@@ -1027,9 +938,7 @@ void BeatmapInterface::stop(bool quit) {
             ui->getRoomScreen()->ragequit();
         } else {
             ui->getRoomScreen()->onClientScoreChange(true);
-            Packet packet;
-            packet.id = OUTP_FINISH_MATCH;
-            BANCHO::Net::send_packet(packet);
+            BANCHO::Net::send_packet(Packet{OUTP_FINISH_MATCH});
         }
     } else {
         osu->onPlayEnd(score, quit, kind == PlayKind::PLAY);
@@ -1083,9 +992,7 @@ bool BeatmapInterface::failPlay(bool force_death) {
 
         // Only sent on first death, since there is no packet for reviving
         if(BanchoState::is_playing_a_multi_map() && !osu->getScore()->hasDied()) {
-            Packet packet;
-            packet.id = OUTP_MATCH_FAILED;
-            BANCHO::Net::send_packet(packet);
+            BANCHO::Net::send_packet(Packet{OUTP_MATCH_FAILED});
         }
 
         if(cv::drain_kill_notification_duration.getFloat() > 0.0f) {
@@ -1207,13 +1114,6 @@ u32 BeatmapInterface::getLengthPlayable() const {
         return this->getLength();
 }
 
-f32 BeatmapInterface::getPercentFinished() const {
-    if(f64 length = this->getLength(); length > 0.)
-        return (f64)this->getTime() / length;
-    else
-        return 0.f;
-}
-
 f32 BeatmapInterface::getPercentFinishedPlayable() const {
     if(this->bIsWaiting) {
         // (through the lead-in)
@@ -1307,10 +1207,7 @@ void BeatmapInterface::onExtraClick() {
         soundEngine->play(this->getSkin()->s_combobreak);
 }
 
-void BeatmapInterface::onHealthGain(f64 healthBefore) {
-    ui->getHUD()->animateKiBulge();
-    if(healthBefore > 0.9) ui->getHUD()->animateKiExplode();
-}
+void BeatmapInterface::onHealthGain(f64 /*healthBefore*/) { ui->getHUD()->animateKiBulge(); }
 
 namespace {
 // a sound's panning from where it happens on the playfield as drawn (mirrors, rotation, mods), as played
@@ -1387,7 +1284,6 @@ std::vector<HitSoundUtils::Set_Slider_Hit> BeatmapInterface::updateSliderSlideSo
                                    soundPanAt(*this, rawPos), 0.f);
     }
 
-    // debugLog("not sliding, stopping");
     if(!started.empty()) HitSoundUtils::stopSliderSounds(*skin, started);
     return {};
 }
@@ -2003,9 +1899,7 @@ void BeatmapInterface::update() {
     if(!this->player_loaded && BanchoState::is_playing_a_multi_map() && !this->isActuallyLoading()) {
         this->player_loaded = true;
 
-        Packet packet;
-        packet.id = OUTP_MATCH_LOAD_COMPLETE;
-        BANCHO::Net::send_packet(packet);
+        BANCHO::Net::send_packet(Packet{OUTP_MATCH_LOAD_COMPLETE});
     }
 
     if(this->isLoading() || was_preloading) {
@@ -2300,9 +2194,7 @@ void BeatmapInterface::update2() {
         this->bClickedSkipButton = true;
 
         if(BanchoState::is_playing_a_multi_map()) {
-            Packet packet;
-            packet.id = OUTP_MATCH_SKIP_REQUEST;
-            BANCHO::Net::send_packet(packet);
+            BANCHO::Net::send_packet(Packet{OUTP_MATCH_SKIP_REQUEST});
         }
     }
 
@@ -2342,19 +2234,13 @@ void BeatmapInterface::update2() {
         const i32 gapSize = nextHitObjectTime - (previousHitObjectTime + legacyOffset);
         const f64 nextDelta = (nextHitObjectTime - this->fCurMusicPosWithOffsets);
         const bool drawWarningArrows = gapSize > minGapSize && nextDelta > 0;
-        if(drawWarningArrows &&
-           ((cv::avoid_flashes.getBool() && nextDelta <= lastVisibleMin + blinkDelta * 13 &&
-             nextDelta > lastVisibleMin) ||
-            (nextDelta <= lastVisibleMin + blinkDelta * 13 && nextDelta > lastVisibleMin + blinkDelta * 12) ||
-            (nextDelta <= lastVisibleMin + blinkDelta * 11 && nextDelta > lastVisibleMin + blinkDelta * 10) ||
-            (nextDelta <= lastVisibleMin + blinkDelta * 9 && nextDelta > lastVisibleMin + blinkDelta * 8) ||
-            (nextDelta <= lastVisibleMin + blinkDelta * 7 && nextDelta > lastVisibleMin + blinkDelta * 6) ||
-            (nextDelta <= lastVisibleMin + blinkDelta * 5 && nextDelta > lastVisibleMin + blinkDelta * 4) ||
-            (nextDelta <= lastVisibleMin + blinkDelta * 3 && nextDelta > lastVisibleMin + blinkDelta * 2) ||
-            (nextDelta <= lastVisibleMin + blinkDelta * 1 && nextDelta > lastVisibleMin)))
-            this->bShouldFlashWarningArrows = true;
-        else
-            this->bShouldFlashWarningArrows = false;
+        bool flash =
+            cv::avoid_flashes.getBool() && nextDelta <= lastVisibleMin + blinkDelta * 13 && nextDelta > lastVisibleMin;
+        for(i32 i = 1; i <= 13; i += 2) {
+            flash = flash ||
+                    (nextDelta <= lastVisibleMin + blinkDelta * i && nextDelta > lastVisibleMin + blinkDelta * (i - 1));
+        }
+        this->bShouldFlashWarningArrows = drawWarningArrows && flash;
     }
 
     // background fade during breaks
@@ -2451,17 +2337,10 @@ void BeatmapInterface::update2() {
     if(this->kind == PlayKind::SPECTATE && replay.size() >= 2) {
         const auto &current_frame = replay[this->current_frame_idx];
 
-        i32 score_frame_idx = -1;
-        for(i32 i = 0; i < this->score_frames.size(); i++) {
-            if(this->score_frames[i].time == current_frame.cur_music_pos) {
-                score_frame_idx = i;
-                break;
-            }
-        }
-
-        if(score_frame_idx != -1) {
+        if(const auto it = Mc::ranges::find(this->score_frames, current_frame.cur_music_pos, &ScoreFrame::time);
+           it != this->score_frames.end()) {
             auto *score = osu->getScore();
-            auto fixed_score = this->score_frames[score_frame_idx];
+            const ScoreFrame &fixed_score = *it;
             score->iNum300s = fixed_score.num300;
             score->iNum100s = fixed_score.num100;
             score->iNum50s = fixed_score.num50;
@@ -2579,8 +2458,7 @@ void BeatmapInterface::playNightcoreBeats(bool wasSeekFrame) {
 void BeatmapInterface::broadcast_spectator_frames() {
     if(BanchoState::spectators.empty()) return;
 
-    Packet packet;
-    packet.id = OUTP_SPECTATE_FRAMES;
+    Packet packet{OUTP_SPECTATE_FRAMES};
     packet.write<i32>(0);
     packet.write<u16>(this->frame_batch.size());
     for(auto batch : this->frame_batch) {
@@ -2593,6 +2471,18 @@ void BeatmapInterface::broadcast_spectator_frames() {
 
     this->frame_batch.clear();
     this->last_spectator_broadcast = engine->getTime();
+}
+
+void BeatmapInterface::send_spectator_action(LiveReplayAction action) {
+    if(BanchoState::spectators.empty()) return;
+
+    Packet packet{OUTP_SPECTATE_FRAMES};
+    packet.write<i32>(0);
+    packet.write<u16>(0);  // 0 frames
+    packet.write<u8>((u8)action);
+    packet.write<ScoreFrame>(ScoreFrame::get());
+    packet.write<u16>(this->spectator_sequence++);
+    BANCHO::Net::send_packet(packet);
 }
 
 void BeatmapInterface::write_frame(const Replay::Frame &frame, bool force) {
@@ -2757,12 +2647,6 @@ bool BeatmapInterface::isActuallyLoading() const {
     return !soundEngine->isReady() || this->music.isLoading() || this->bIsPreLoading;
 }
 
-vec2 BeatmapInterface::legacyPixels2RawPixels(vec2 coords) const {
-    // just scale
-    coords *= this->fScaleFactor;
-    return coords;
-}
-
 namespace {
 // HACKHACK: this is the worst hack possible (engine->isDrawing()), but it works
 // the problem is that the coordinate conversions are called while draw()ing and update()ing
@@ -2879,14 +2763,10 @@ bool BeatmapInterface::isCursorOnContinuePoint() const {
 }
 
 vec2 BeatmapInterface::getCursorPos() const {
-    if(cv::mod_fps.getBool() && !this->bIsPaused) {
-        if(osu->getModAuto() || osu->getModAutopilot()) {
-            return this->vAutoCursorPos;
-        } else {
-            return this->vPlayfieldCenter;
-        }
-    } else if(osu->getModAuto() || osu->getModAutopilot()) {
+    if(osu->getModAuto() || osu->getModAutopilot()) {
         return this->vAutoCursorPos;
+    } else if(cv::mod_fps.getBool() && !this->bIsPaused) {
+        return this->vPlayfieldCenter;
     } else {
         vec2 pos = this->getMousePos();
         if(cv::mod_shirone.getBool() && osu->getScore()->getCombo() > 0) {
@@ -2952,8 +2832,8 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
 
     const f64 totalStars = DiffCalc::calculateStarDiffForHitObjects(params);
 
-    const auto aimStars = (f32)diffAttributesOut.AimDifficulty;
-    const auto speedStars = (f32)diffAttributesOut.SpeedDifficulty;
+    const f32 aimStars = (f32)diffAttributesOut.AimDifficulty;
+    const f32 speedStars = (f32)diffAttributesOut.SpeedDifficulty;
 
     auto *liveScore = osu->getScore();
 
@@ -2991,8 +2871,6 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     const f32 pp = DiffCalc::calculatePPv2(ppv2calcparams);
 
     liveScore->setStarsTomTotal(totalStars);
-    liveScore->setStarsTomAim(aimStars);
-    liveScore->setStarsTomSpeed(speedStars);
     liveScore->setPPv2(pp);
 
     // save local score, but only under certain conditions
@@ -3075,18 +2953,8 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
         }
     }
 
-    if(!BanchoState::spectators.empty()) {
-        this->broadcast_spectator_frames();
-
-        Packet packet;
-        packet.id = OUTP_SPECTATE_FRAMES;
-        packet.write<i32>(0);
-        packet.write<u16>(0);
-        packet.write<u8>((u8)(isComplete ? LiveReplayAction::COMPLETION : LiveReplayAction::FAIL));
-        packet.write<ScoreFrame>(ScoreFrame::get());
-        packet.write<u16>(this->spectator_sequence++);
-        BANCHO::Net::send_packet(packet);
-    }
+    this->broadcast_spectator_frames();
+    this->send_spectator_action(isComplete ? LiveReplayAction::COMPLETION : LiveReplayAction::FAIL);
 
     osu->getScore()->setComboFull(maxPossibleCombo);  // used in RankingScreen/UIRankingScreenRankingPanel
 
@@ -3109,7 +2977,6 @@ void BeatmapInterface::updateHitobjectMetrics() {
     const auto &skin = this->getSkin();
 
     this->fRawHitcircleDiameter = GameRules::getRawHitCircleDiameter(this->getCS());
-    this->fXMultiplier = GameRules::getHitCircleXMultiplier();
     this->fHitcircleDiameter = GameRules::getRawHitCircleDiameter(this->getCS()) * GameRules::getHitCircleXMultiplier();
 
     this->fNumberScale = PlayfieldView::numberScale(skin, this->fRawHitcircleDiameter, this->fHitcircleDiameter);

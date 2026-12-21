@@ -102,21 +102,15 @@ void HitObjectDrawing::drawHitResult(const PlayfieldView &view, vec2 pos, LiveHi
                 hitDeltaRangePercent = Mc::clamp<f32>(
                     hitDeltaRangePercent * cv::hitresult_delta_colorize_multiplier.getFloat(), -1.0f, 1.0f);
 
+                const f32 percent = cv::hitresult_delta_colorize_interpolate.getBool()
+                                        ? hitDeltaRangePercent / 2.0f + 0.5f
+                                        : (hitDeltaRangePercent < 0.0f ? -1.0f : 1.0f);
                 const f32 rf = lerp3f(cv::hitresult_delta_colorize_early_r.getFloat() / 255.0f, 1.0f,
-                                      cv::hitresult_delta_colorize_late_r.getFloat() / 255.0f,
-                                      cv::hitresult_delta_colorize_interpolate.getBool()
-                                          ? hitDeltaRangePercent / 2.0f + 0.5f
-                                          : (hitDeltaRangePercent < 0.0f ? -1.0f : 1.0f));
+                                      cv::hitresult_delta_colorize_late_r.getFloat() / 255.0f, percent);
                 const f32 gf = lerp3f(cv::hitresult_delta_colorize_early_g.getFloat() / 255.0f, 1.0f,
-                                      cv::hitresult_delta_colorize_late_g.getFloat() / 255.0f,
-                                      cv::hitresult_delta_colorize_interpolate.getBool()
-                                          ? hitDeltaRangePercent / 2.0f + 0.5f
-                                          : (hitDeltaRangePercent < 0.0f ? -1.0f : 1.0f));
+                                      cv::hitresult_delta_colorize_late_g.getFloat() / 255.0f, percent);
                 const f32 bf = lerp3f(cv::hitresult_delta_colorize_early_b.getFloat() / 255.0f, 1.0f,
-                                      cv::hitresult_delta_colorize_late_b.getFloat() / 255.0f,
-                                      cv::hitresult_delta_colorize_interpolate.getBool()
-                                          ? hitDeltaRangePercent / 2.0f + 0.5f
-                                          : (hitDeltaRangePercent < 0.0f ? -1.0f : 1.0f));
+                                      cv::hitresult_delta_colorize_late_b.getFloat() / 255.0f, percent);
 
                 g->setColor(argb(1.0f, rf, gf, bf));
             }
@@ -136,55 +130,38 @@ void HitObjectDrawing::drawHitResult(const PlayfieldView &view, vec2 pos, LiveHi
     {
         const f32 osuCoordScaleMultiplier = hitcircleDiameter / rawHitcircleDiameter;
 
-        bool doScaleOrRotateAnim = true;
+        // the image of the result, and whether the skin has a particle for it
+        const SkinImage *image = nullptr;
         bool hasParticle = true;
-        f32 hitImageScale = 1.0f;
-
         switch(result) {
             using enum LiveHitResult;
             case HIT_MISS:
-                doScaleOrRotateAnim = skin->i_hit0.getNumImages() == 1;
-                hitImageScale = (rawHitcircleDiameter / skin->i_hit0.getSizeBaseRaw().x) * osuCoordScaleMultiplier;
+                image = &skin->i_hit0;
                 break;
-
             case HIT_50:
-                doScaleOrRotateAnim = skin->i_hit50.getNumImages() == 1;
+                image = &skin->i_hit50;
                 hasParticle = skin->i_particle50 != MISSING_TEXTURE;
-                hitImageScale = (rawHitcircleDiameter / skin->i_hit50.getSizeBaseRaw().x) * osuCoordScaleMultiplier;
                 break;
-
             case HIT_100:
-                doScaleOrRotateAnim = skin->i_hit100.getNumImages() == 1;
-                hasParticle = skin->i_particle100 != MISSING_TEXTURE;
-                hitImageScale = (rawHitcircleDiameter / skin->i_hit100.getSizeBaseRaw().x) * osuCoordScaleMultiplier;
-                break;
-
-            case HIT_300:
-                doScaleOrRotateAnim = skin->i_hit300.getNumImages() == 1;
-                hasParticle = skin->i_particle300 != MISSING_TEXTURE;
-                hitImageScale = (rawHitcircleDiameter / skin->i_hit300.getSizeBaseRaw().x) * osuCoordScaleMultiplier;
-                break;
-
             case HIT_100K:
-                doScaleOrRotateAnim = skin->i_hit100k.getNumImages() == 1;
+                image = result == HIT_100 ? &skin->i_hit100 : &skin->i_hit100k;
                 hasParticle = skin->i_particle100 != MISSING_TEXTURE;
-                hitImageScale = (rawHitcircleDiameter / skin->i_hit100k.getSizeBaseRaw().x) * osuCoordScaleMultiplier;
                 break;
-
+            case HIT_300:
             case HIT_300K:
-                doScaleOrRotateAnim = skin->i_hit300k.getNumImages() == 1;
-                hasParticle = skin->i_particle300 != MISSING_TEXTURE;
-                hitImageScale = (rawHitcircleDiameter / skin->i_hit300k.getSizeBaseRaw().x) * osuCoordScaleMultiplier;
-                break;
-
             case HIT_300G:
-                doScaleOrRotateAnim = skin->i_hit300g.getNumImages() == 1;
+                image = result == HIT_300 ? &skin->i_hit300 : result == HIT_300K ? &skin->i_hit300k : &skin->i_hit300g;
                 hasParticle = skin->i_particle300 != MISSING_TEXTURE;
-                hitImageScale = (rawHitcircleDiameter / skin->i_hit300g.getSizeBaseRaw().x) * osuCoordScaleMultiplier;
                 break;
-
             default:
                 break;
+        }
+
+        bool doScaleOrRotateAnim = true;
+        f32 hitImageScale = 1.0f;
+        if(image) {
+            doScaleOrRotateAnim = image->getNumImages() == 1;
+            hitImageScale = (rawHitcircleDiameter / image->getSizeBaseRaw().x) * osuCoordScaleMultiplier;
         }
 
         // non-misses have a special scale animation (the type of which depends on hasParticle)
@@ -210,66 +187,27 @@ void HitObjectDrawing::drawHitResult(const PlayfieldView &view, vec2 pos, LiveHi
             // the skin hasParticle. in this case only the copy does the wobble anim, while the main result just scales
         }
 
-        switch(result) {
-            using enum LiveHitResult;
+        if(result == LiveHitResult::HIT_MISS) {
+            // special case: animated misses don't move down, and skins with version <= 1 also don't move down
+            vec2 downAnim{0.f};
+            if(skin->i_hit0.getNumImages() < 2 && skin->version > 1.0f)
+                downAnim.y =
+                    std::lerp(-5.0f, 40.0f, Mc::clamp<f32>(animPercent * animPercent * animPercent, 0.0f, 1.0f)) *
+                    osuCoordScaleMultiplier;
 
-            case HIT_MISS: {
-                // special case: animated misses don't move down, and skins with version <= 1 also don't move down
-                vec2 downAnim{0.f};
-                if(skin->i_hit0.getNumImages() < 2 && skin->version > 1.0f)
-                    downAnim.y =
-                        std::lerp(-5.0f, 40.0f, Mc::clamp<f32>(animPercent * animPercent * animPercent, 0.0f, 1.0f)) *
-                        osuCoordScaleMultiplier;
+            f32 missScale = 1.0f + Mc::clamp<f32>((1.0f - (animPercent / fadeInEndPercent)), 0.0f, 1.0f) *
+                                       (cv::hitresult_miss_fadein_scale.getFloat() - 1.0f);
+            if(!cv::hitresult_animated.getBool()) missScale = 1.0f;
 
-                f32 missScale = 1.0f + Mc::clamp<f32>((1.0f - (animPercent / fadeInEndPercent)), 0.0f, 1.0f) *
-                                           (cv::hitresult_miss_fadein_scale.getFloat() - 1.0f);
-                if(!cv::hitresult_animated.getBool()) missScale = 1.0f;
+            // TODO: rotation anim (only for all non-animated skins), rot = rng(-0.15f, 0.15f), anim1 = 120 ms to
+            // rot, anim2 = rest to rot*2, all ease in
 
-                // TODO: rotation anim (only for all non-animated skins), rot = rng(-0.15f, 0.15f), anim1 = 120 ms to
-                // rot, anim2 = rest to rot*2, all ease in
-
-                skin->i_hit0.drawRaw(pos + downAnim, (doScaleOrRotateAnim ? missScale : 1.0f) * hitImageScale *
-                                                         cv::hitresult_scale.getFloat());
-            } break;
-
-            case HIT_50:
-                skin->i_hit50.drawRaw(
-                    pos, (doScaleOrRotateAnim ? scale : 1.0f) * hitImageScale * cv::hitresult_scale.getFloat());
-                break;
-
-            case HIT_100:
-                skin->i_hit100.drawRaw(
-                    pos, (doScaleOrRotateAnim ? scale : 1.0f) * hitImageScale * cv::hitresult_scale.getFloat());
-                break;
-
-            case HIT_300:
-                if(cv::hitresult_draw_300s.getBool()) {
-                    skin->i_hit300.drawRaw(
-                        pos, (doScaleOrRotateAnim ? scale : 1.0f) * hitImageScale * cv::hitresult_scale.getFloat());
-                }
-                break;
-
-            case HIT_100K:
-                skin->i_hit100k.drawRaw(
-                    pos, (doScaleOrRotateAnim ? scale : 1.0f) * hitImageScale * cv::hitresult_scale.getFloat());
-                break;
-
-            case HIT_300K:
-                if(cv::hitresult_draw_300s.getBool()) {
-                    skin->i_hit300k.drawRaw(
-                        pos, (doScaleOrRotateAnim ? scale : 1.0f) * hitImageScale * cv::hitresult_scale.getFloat());
-                }
-                break;
-
-            case HIT_300G:
-                if(cv::hitresult_draw_300s.getBool()) {
-                    skin->i_hit300g.drawRaw(
-                        pos, (doScaleOrRotateAnim ? scale : 1.0f) * hitImageScale * cv::hitresult_scale.getFloat());
-                }
-                break;
-
-            default:
-                break;
+            skin->i_hit0.drawRaw(pos + downAnim, (doScaleOrRotateAnim ? missScale : 1.0f) * hitImageScale *
+                                                     cv::hitresult_scale.getFloat());
+        } else if(image && ((result != LiveHitResult::HIT_300 && result != LiveHitResult::HIT_300K &&
+                             result != LiveHitResult::HIT_300G) ||
+                            cv::hitresult_draw_300s.getBool())) {
+            image->drawRaw(pos, (doScaleOrRotateAnim ? scale : 1.0f) * hitImageScale * cv::hitresult_scale.getFloat());
         }
     }
     g->popTransform();
@@ -306,17 +244,13 @@ void drawHitResultAnim(const PlayfieldView &view, const HitObjects &objects, uSz
                                         animPercentInv, hitresultanim.deltaRangePercent);
     }
 }
-}  // namespace
 
-namespace {
 void drawHitResults(const PlayfieldView &view, const HitObjects &objects, uSz index) {
     const HitObjectLook &l = objects.looks[index];
     drawHitResultAnim(view, objects, index, l.result1);
     drawHitResultAnim(view, objects, index, l.result2);
 }
-}  // namespace
 
-namespace {
 bool isVisibleWith(const HitObjects &objects, uSz index, f64 curPosMS, ModFlags mods, i32 approachTimeMS) {
     const i32 visibleTms =
         (flags::has<ModFlags::FreezeFrame>(mods) ? objects.comboStartTimes[index] : objects.clickTimes[index]);
@@ -753,10 +687,6 @@ void Circle::drawApproachCircle(const PlayfieldView &view, vec2 rawPos, i32 numb
 void Circle::drawCircle(const PlayfieldView &view, vec2 rawPos, i32 number, i32 colorCounter, i32 colorOffset,
                         f32 colorRGBMultiplier, f32 /*approachScale*/, f32 alpha, f32 numberAlpha, bool drawNumber,
                         bool /*overrideHDApproachCircle*/) {
-    // approach circle
-    /// drawApproachCircle(skin, pos, comboColor, hitcircleDiameter, approachScale, alpha, modHD,
-    /// overrideHDApproachCircle); // they are now drawn separately in draw2()
-
     drawCircleIn(view, rawPos, number, colorCounter,
                  Colors::scale(view.getComboColor(colorCounter, colorOffset),
                                colorRGBMultiplier * cv::circle_color_saturation.getFloat()),
@@ -1091,9 +1021,7 @@ void drawCircleObject(const PlayfieldView &view, HitObjects &objects, uSz index)
                            numberAlpha, true, l.overrideHDApproachCircle);
     }
 }
-}  // namespace
 
-namespace {
 void drawCircleObject2(const PlayfieldView &view, HitObjects &objects, uSz index) {
     const HitObjectLook &l = objects.looks[index];
     const CircleState &s = objects.circleAt(index);
@@ -1125,9 +1053,7 @@ void drawCircleObject2(const PlayfieldView &view, HitObjects &objects, uSz index
                                l.hittableDimRGBColorMultiplierPct, s.waiting && !hd ? 1.0f : l.approachScale,
                                s.waiting && !hd ? 1.0f : l.alphaForApproachCircle, l.overrideHDApproachCircle);
 }
-}  // namespace
 
-namespace {
 // the drawn part of the curve while snaking in or shrinking
 std::pair<f32, f32> snakeRange(const HitObjects &objects, uSz index) {
     const SliderState &s = objects.sliderAt(index);
@@ -1141,9 +1067,7 @@ std::pair<f32, f32> snakeRange(const HitObjects &objects, uSz index) {
     }
     return {from, to};
 }
-}  // namespace
 
-namespace {
 void addSliderBody(const PlayfieldView &view, const HitObjects &objects, uSz index, f32 alpha, f32 from, f32 to,
                    SliderRenderer::Batch &batch) {
     const HitObjectLook &l = objects.looks[index];
@@ -1193,9 +1117,7 @@ void addSliderBody(const PlayfieldView &view, const HitObjects &objects, uSz ind
     }
     batch.add((u32)index, body);
 }
-}  // namespace
 
-namespace {
 // adds the live body to batch, or the one fading out after the end
 void addSliderBody(const PlayfieldView &view, const HitObjects &objects, uSz index, SliderRenderer::Batch &batch) {
     const HitObjectLook &l = objects.looks[index];
@@ -1235,9 +1157,7 @@ void addSliderBody(const PlayfieldView &view, const HitObjects &objects, uSz ind
                                                .alpha = 1.0f - s.endSliderBodyFadeAnimation,
                                                .sliderTimeForRainbow = objects.clickTimes[index]});
 }
-}  // namespace
 
-namespace {
 void drawSliderHead(const PlayfieldView &view, const HitObjects &objects, uSz index, f32 alpha) {
     const HitObjectLook &l = objects.looks[index];
     const SliderState &s = objects.sliderAt(index);
@@ -1266,9 +1186,7 @@ void drawSliderHead(const PlayfieldView &view, const HitObjects &objects, uSz in
                                       alpha, alpha, !s.hideNumberAfterFirstRepeatHit, l.overrideHDApproachCircle);
     }
 }
-}  // namespace
 
-namespace {
 void drawSliderTail(const PlayfieldView &view, const HitObjects &objects, uSz index, f32 alpha, f32 sliderSnake) {
     const HitObjectLook &l = objects.looks[index];
     const SliderState &s = objects.sliderAt(index);
@@ -1283,9 +1201,7 @@ void drawSliderTail(const PlayfieldView &view, const HitObjects &objects, uSz in
                                 objects.colorOffsets[index], l.hittableDimRGBColorMultiplierPct, 1.0f, alpha, 0.0f,
                                 false, false);
 }
-}  // namespace
 
-namespace {
 void drawSliderTrueEnd(const PlayfieldView &view, const HitObjects &objects, uSz index, f32 alpha, f32 sliderSnake) {
     const SliderState &s = objects.sliderAt(index);
 
@@ -1303,9 +1219,7 @@ void drawSliderTrueEnd(const PlayfieldView &view, const HitObjects &objects, uSz
     Circle::drawSliderTrueEnd(view, s.pointAt(percent), objects.colorCounters[index], objects.colorOffsets[index],
                               objects.looks[index].hittableDimRGBColorMultiplierPct, alpha);
 }
-}  // namespace
 
-namespace {
 void drawSliderObject(const PlayfieldView &view, HitObjects &objects, uSz index, SliderRenderer::Batch &batch) {
     const HitObjectLook &l = objects.looks[index];
     SliderState &s = objects.sliderAt(index);
@@ -1536,9 +1450,7 @@ void drawSliderObject(const PlayfieldView &view, HitObjects &objects, uSz index,
         }
     }
 }
-}  // namespace
 
-namespace {
 void drawSliderObject2(const PlayfieldView &view, const HitObjects &objects, uSz index, bool drawApproachCircle,
                        bool drawOnlyApproachCircle) {
     const HitObjectLook &l = objects.looks[index];
@@ -1637,9 +1549,7 @@ void drawSliderObject2(const PlayfieldView &view, const HitObjects &objects, uSz
         }
     }
 }
-}  // namespace
 
-namespace {
 void rebuildSliderMesh(const PlayfieldView &view, HitObjects &objects, uSz index) {
     SliderState &s = objects.sliderAt(index);
     // base mesh (background) (raw unscaled, size in raw osu coordinates centered at (0, 0, 0))

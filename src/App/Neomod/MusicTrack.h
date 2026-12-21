@@ -78,7 +78,6 @@ class MusicTrack final {
     [[nodiscard]] bool isPlaying() const;
     [[nodiscard]] bool isFinished() const;
     [[nodiscard]] bool isLooped() const { return this->loop; }
-    [[nodiscard]] bool isSlowedDown() const { return this->slowdown < 1.f; }
     // the clock: this frame's time in ms, without offsets (the stream's position, smoothed by interpolate_music_pos)
     [[nodiscard]] f64 getTime() const { return this->time; }
     // what to add to the time for a map's time: the universal offsets and the slow-rate compensation at the track's

@@ -140,10 +140,8 @@ class GameplayJudge final {
     [[nodiscard]] f64 getHitWindow50() const;
     [[nodiscard]] f32 getApproachRateForSpeedMultiplier() const;
     [[nodiscard]] f32 getRawARForSpeedMultiplier() const;
-    [[nodiscard]] f32 getConstantApproachRateForSpeedMultiplier() const;
     [[nodiscard]] f32 getOverallDifficultyForSpeedMultiplier() const;
     [[nodiscard]] f32 getRawODForSpeedMultiplier() const;
-    [[nodiscard]] f32 getConstantOverallDifficultyForSpeedMultiplier() const;
     [[nodiscard]] u32 getScoreV1DifficultyMultiplier() const;
     [[nodiscard]] LiveHitResult getHitResult(i32 delta) const;
 
@@ -202,7 +200,6 @@ class GameplayJudge final {
                                bool ignoreOnHitErrorBar = false, bool hitErrorBarOnly = false, bool ignoreCombo = false,
                                bool ignoreScore = false, bool ignoreHealth = false);
     void addSliderBreak();
-    void addScorePoints(int points, bool isSpinner = false);
 
     // and what they play and show besides that (see Listener)
     void playHitSound(neomod::DatabaseBeatmapTypes::HITSAMPLE_BITS samples, vec2 rawPos, i32 delta, i32 timeMS = -1);
@@ -267,8 +264,7 @@ class GameplayJudge final {
     void missSlider(u32 i, i32 curPosMS);
     void hitSlider(u32 i, LiveHitResult result, i32 delta, bool isEndCircle, f32 targetDelta = 0.0f,
                    f32 targetAngle = 0.0f, bool isEndResultFromStrictTrackingMod = false);
-    void hitSliderRepeat(u32 i, const neomod::SliderClick &click);
-    void hitSliderTick(u32 i, const neomod::SliderClick &click);
+    void hitSliderClick(u32 i, const neomod::SliderClick &click);  // a repeat or a tick
     void resetSlider(u32 i, i32 curPosMS);
     void addSliderHitAnim(u32 i, u8 typeFlags, f32 duration);
     // whatever changes the cursor position or the keys that count calls this

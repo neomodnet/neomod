@@ -702,7 +702,7 @@ void GameplayJudge::updateSlider(u32 i, i32 curPosMS) {
             if(s.heldTillEndForLenienceHack || flags::has<ModFlags::Autoplay>(curIFaceMods)) {
                 this->addHitResult((i32)i, LiveHitResult::HIT_SLIDER30, 0, false, true, true, false, true,
                                    false);  // increase combo and health
-                this->addScorePoints(30);
+                this->score.addPoints(30, false);
             } else {
                 // special case: missing the endcircle drains HIT_MISS_SLIDERBREAK health (and not HIT_MISS health)
                 // NOTE: yes, this will drain twice for the end of a slider (once here, and once for the judgement of
@@ -723,11 +723,7 @@ void GameplayJudge::updateSlider(u32 i, i32 curPosMS) {
             // same as the tail: only count points that passed after tracking began
             if(click.successful && s.slideStartTimeMS > click.timeMS) click.successful = false;
 
-            if(click.type == 0) {
-                this->hitSliderRepeat(i, click);
-            } else {
-                this->hitSliderTick(i, click);
-            }
+            this->hitSliderClick(i, click);
         }
 
         missStartCircleAfter((i32)this->getHitWindow50());
@@ -798,8 +794,6 @@ void GameplayJudge::updateSlider(u32 i, i32 curPosMS) {
                     else
                         s.endResult = LiveHitResult::HIT_MISS;
 
-                    // debugLog("percent = {:f}", percent);
-
                     if(!s.heldTillEnd && cv::slider_end_miss_breaks_combo.getBool()) this->addSliderBreak();
                 } else
                     isEndResultComingFromStrictTrackingMod = true;
@@ -843,10 +837,7 @@ void GameplayJudge::missSlider(u32 i, i32 curPosMS) {
                     click.finished = true;
                     click.successful = false;
 
-                    if(click.type == 0)
-                        this->hitSliderRepeat(i, click);
-                    else
-                        this->hitSliderTick(i, click);
+                    this->hitSliderClick(i, click);
                 }
             }
         }
@@ -921,8 +912,6 @@ void GameplayJudge::hitSlider(u32 i, LiveHitResult result, i32 delta, bool isEnd
 
     // start + end of a slider add +30 points, if successful
 
-    // debugLog("isEndCircle = {:d},    s.iCurRepeat = {:d}", (i32)isEndCircle, iCurRepeat);
-
     // sound and hit animation and also sliderbreak combo drop
     {
         if(result == LiveHitResult::HIT_MISS) {
@@ -960,7 +949,6 @@ void GameplayJudge::hitSlider(u32 i, LiveHitResult result, i32 delta, bool isEnd
                                                      cv::slider_body_fade_out_time_multiplier.getFloat(),
                                                  anim::QuadOut);
             }
-            // debugLog("stopping due to end body fadeout");
             this->stopSliderSounds(s.lastSliderSampleSets);
         }
     }
@@ -998,7 +986,7 @@ void GameplayJudge::hitSlider(u32 i, LiveHitResult result, i32 delta, bool isEnd
 
             this->addHitResult((i32)i, resultForHealth, 0, false, true, true, true, true,
                                false);  // only increase health
-            this->addScorePoints(30);
+            this->score.addPoints(30, false);
         } else {
             // special case: missing the startcircle drains HIT_MISS_SLIDERBREAK health (and not HIT_MISS health)
             // (in osu!stable, letting the startcircle of a combo's last slider pass also ends that combo's geki/katu
@@ -1042,78 +1030,36 @@ void GameplayJudge::hitSlider(u32 i, LiveHitResult result, i32 delta, bool isEnd
     s.curRepeatCounterForHitSounds++;
 }
 
-void GameplayJudge::hitSliderRepeat(u32 i, const SliderClick &click) {
+void GameplayJudge::hitSliderClick(u32 i, const SliderClick &click) {
     HitObjects &objs = this->hitobjects;
     SliderState &s = objs.sliderAt(i);
     if(s.numCtrlPoints == 0) return;
 
-    // repeat hit of a slider adds +30 points, if successful
-
-    // sound and hit animation
-    if(!click.successful) {
-        this->addSliderBreak();
-    } else {
-        // NOTE: iCurRepeatCounterForHitSounds starts at 1
-        this->playHitSound(s.repeatSamples(s.curRepeatCounterForHitSounds), s.curPointRaw, 0, click.timeMS);
-
-        if(this->animatesHits()) {
-            f32 animation_multiplier = this->view->getSpeedAdjustedAnimationSpeed();
-            f32 tick_pulse_time = cv::slider_followcircle_tick_pulse_time.getFloat() * animation_multiplier;
-
-            s.followCircleTickAnimationScale = 0.0f;
-            s.followCircleTickAnimationScale.set(1.0f, tick_pulse_time, anim::Linear);
-
-            const f32 fadeoutTimeSecs = GameRules::getFadeOutTime(this->view->getBaseAnimationSpeed());
-
-            if(click.sliderend) {
-                this->addSliderHitAnim(i, SliderHitAnim::TAIL, fadeoutTimeSecs);
-            } else {
-                this->addSliderHitAnim(i, SliderHitAnim::HEAD, fadeoutTimeSecs);
-            }
-        }
-    }
-
-    // add score
-    if(!click.successful) {
-        // add health manually
-        // special case: missing a repeat drains HIT_MISS_SLIDERBREAK health (and not HIT_MISS health)
-        this->addHitResult((i32)i, LiveHitResult::HIT_MISS_SLIDERBREAK, 0, false, true, true, true, true,
-                           false);  // only decrease health
-    } else {
-        this->addHitResult((i32)i, LiveHitResult::HIT_SLIDER30, 0, false, true, true, false, true,
-                           false);  // not end of combo, ignore in hiterrorbar, ignore for accuracy, increase
-                                    // combo, don't count towards score, increase health
-
-        // add bonus score manually
-        this->addScorePoints(30);
-    }
-
-    s.curRepeatCounterForHitSounds++;
-}
-
-void GameplayJudge::hitSliderTick(u32 i, const SliderClick &click) {
-    HitObjects &objs = this->hitobjects;
-    SliderState &s = objs.sliderAt(i);
-    if(s.numCtrlPoints == 0) return;
-
-    // tick hit of a slider adds +10 points, if successful
+    // repeat hit of a slider adds +30 points, tick hit +10 points, if successful
+    const bool isRepeat = click.type == 0;
 
     // tick drawing visibility
-    i32 numMissingTickClicks = 0;
-    for(const auto &c : s.clicks) {
-        if(c.type == 1 && c.tickIndex == click.tickIndex && !c.finished) {
-            numMissingTickClicks++;
-        }
-    }
-    if(numMissingTickClicks == 0) {
+    if(!isRepeat && Mc::ranges::none_of(s.clicks, [&click](const SliderClick &c) {
+           return c.type == 1 && c.tickIndex == click.tickIndex && !c.finished;
+       })) {
         s.ticks[click.tickIndex].finished = true;
     }
 
-    // sound and hit animation
     if(!click.successful) {
         this->addSliderBreak();
+
+        // add health manually
+        // special case: missing a repeat or tick drains HIT_MISS_SLIDERBREAK health (and not HIT_MISS health)
+        this->addHitResult((i32)i, LiveHitResult::HIT_MISS_SLIDERBREAK, 0, false, true, true, true, true,
+                           false);  // only decrease health
     } else {
-        this->playSliderTickSound(objs.samples[i], s.curPointRaw, click.timeMS);
+        // sound and hit animation
+        if(isRepeat) {
+            // NOTE: iCurRepeatCounterForHitSounds starts at 1
+            this->playHitSound(s.repeatSamples(s.curRepeatCounterForHitSounds), s.curPointRaw, 0, click.timeMS);
+        } else {
+            this->playSliderTickSound(objs.samples[i], s.curPointRaw, click.timeMS);
+        }
 
         if(this->animatesHits()) {
             f32 animation_multiplier = this->view->getSpeedAdjustedAnimationSpeed();
@@ -1121,23 +1067,23 @@ void GameplayJudge::hitSliderTick(u32 i, const SliderClick &click) {
 
             s.followCircleTickAnimationScale = 0.0f;
             s.followCircleTickAnimationScale.set(1.0f, tick_pulse_time, anim::Linear);
-        }
-    }
 
-    // add score
-    if(!click.successful) {
-        // add health manually
-        // special case: missing a tick drains HIT_MISS_SLIDERBREAK health (and not HIT_MISS health)
-        this->addHitResult((i32)i, LiveHitResult::HIT_MISS_SLIDERBREAK, 0, false, true, true, true, true,
-                           false);  // only decrease health
-    } else {
-        this->addHitResult((i32)i, LiveHitResult::HIT_SLIDER10, 0, false, true, true, false, true,
+            if(isRepeat) {
+                this->addSliderHitAnim(i, click.sliderend ? SliderHitAnim::TAIL : SliderHitAnim::HEAD,
+                                       GameRules::getFadeOutTime(this->view->getBaseAnimationSpeed()));
+            }
+        }
+
+        this->addHitResult((i32)i, isRepeat ? LiveHitResult::HIT_SLIDER30 : LiveHitResult::HIT_SLIDER10, 0, false, true,
+                           true, false, true,
                            false);  // not end of combo, ignore in hiterrorbar, ignore for accuracy, increase
                                     // combo, don't count towards score, increase health
 
         // add bonus score manually
-        this->addScorePoints(10);
+        this->score.addPoints(isRepeat ? 30 : 10, false);
     }
+
+    if(isRepeat) s.curRepeatCounterForHitSounds++;
 }
 
 void GameplayJudge::resetSlider(u32 i, i32 curPosMS) {
@@ -1145,7 +1091,6 @@ void GameplayJudge::resetSlider(u32 i, i32 curPosMS) {
     SliderState &s = objs.sliderAt(i);
     this->resetCommon(i);
 
-    // debugLog("stopping due to onReset");
     this->stopSliderSounds(s.lastSliderSampleSets);
     if(this->view != nullptr) {
         s.followCircleTickAnimationScale.stop();
@@ -1419,11 +1364,11 @@ void GameplayJudge::rotateSpinner(u32 i, f32 rad, i32 curPosMS) {
             this->playSpinnerBonusSound(objs.samples[i]);
             this->addHitResult((i32)i, LiveHitResult::HIT_SPINNERBONUS, 0, false, true, true, true, true,
                                false);  // only increase health
-            this->addScorePoints(1100, true);
+            this->score.addPoints(1100, true);
         } else {
             this->addHitResult((i32)i, LiveHitResult::HIT_SPINNERSPIN, 0, false, true, true, true, true,
                                false);  // only increase health
-            if(halfSpin % 2 == 0) this->addScorePoints(100, true);
+            if(halfSpin % 2 == 0) this->score.addPoints(100, true);
         }
     }
 
@@ -1600,12 +1545,6 @@ f32 GameplayJudge::getRawARForSpeedMultiplier() const {
                                             GameRules::getMaxApproachTime());
 }
 
-f32 GameplayJudge::getConstantApproachRateForSpeedMultiplier() const {
-    return GameRules::mapDifficultyRangeInv((f32)this->getRawApproachTime() * this->getSpeedMultiplier(),
-                                            GameRules::getMinApproachTime(), GameRules::getMidApproachTime(),
-                                            GameRules::getMaxApproachTime());
-}
-
 f32 GameplayJudge::getOverallDifficultyForSpeedMultiplier() const {
     return GameRules::mapDifficultyRangeInv((f32)this->getHitWindow300() * (1.0f / this->getSpeedMultiplier()),
                                             GameRules::MIN_HITWINDOW_300, GameRules::MID_HITWINDOW_300,
@@ -1614,12 +1553,6 @@ f32 GameplayJudge::getOverallDifficultyForSpeedMultiplier() const {
 
 f32 GameplayJudge::getRawODForSpeedMultiplier() const {
     return GameRules::mapDifficultyRangeInv((f32)this->getRawHitWindow300() * (1.0f / this->getSpeedMultiplier()),
-                                            GameRules::MIN_HITWINDOW_300, GameRules::MID_HITWINDOW_300,
-                                            GameRules::MAX_HITWINDOW_300);
-}
-
-f32 GameplayJudge::getConstantOverallDifficultyForSpeedMultiplier() const {
-    return GameRules::mapDifficultyRangeInv((f32)this->getRawHitWindow300() * this->getSpeedMultiplier(),
                                             GameRules::MIN_HITWINDOW_300, GameRules::MID_HITWINDOW_300,
                                             GameRules::MAX_HITWINDOW_300);
 }
@@ -1814,20 +1747,19 @@ LiveHitResult GameplayJudge::addHitResult(i32 object, LiveHitResult hit, i32 del
 
             if(comboEndBitmask == 0) {
                 returnedHit = HIT_300G;
-                this->addHealth(this->score.getHealthIncrease(this, returnedHit), true);
-                this->score.addHitResultComboEnd(returnedHit);
             } else if((comboEndBitmask & 2) == 0) {
                 if(hit == HIT_100) {
                     returnedHit = HIT_100K;
-                    this->addHealth(this->score.getHealthIncrease(this, returnedHit), true);
-                    this->score.addHitResultComboEnd(returnedHit);
                 } else if(hit == HIT_300) {
                     returnedHit = HIT_300K;
-                    this->addHealth(this->score.getHealthIncrease(this, returnedHit), true);
-                    this->score.addHitResultComboEnd(returnedHit);
                 }
             } else if(hit != HIT_MISS && hit != HIT_MISS_SLIDERBREAK)
                 this->addHealth(this->score.getHealthIncrease(this, HIT_MU), true);
+
+            if(returnedHit != HIT_MISS) {
+                this->addHealth(this->score.getHealthIncrease(this, returnedHit), true);
+                this->score.addHitResultComboEnd(returnedHit);
+            }
 
             this->score.setComboEndBitmask(0);
             this->bLastComboPerfect = returnedHit == HIT_300G;
@@ -1857,8 +1789,6 @@ void GameplayJudge::addSliderBreak() {
     if(this->listener) this->listener->onComboBreak();
     this->score.addSliderBreak();
 }
-
-void GameplayJudge::addScorePoints(int points, bool isSpinner) { this->score.addPoints(points, isSpinner); }
 
 void GameplayJudge::playHitSound(DatabaseBeatmapTypes::HITSAMPLE_BITS samples, vec2 rawPos, i32 delta, i32 timeMS) {
     if(this->listener) this->listener->playHitSound(samples, rawPos, delta, timeMS);
@@ -2061,10 +1991,8 @@ void GameplayJudge::update(f64 frameTimeSecs) {
             if(notelockType > 0) {
                 objs.blocked[i] = blockNextNotes;
 
-                if(notelockType == 1)  // neomod
-                {
-                    // (nothing, handled in (2) block)
-                } else if(notelockType == 2)  // osu!stable
+                // neomod: nothing, handled in (2) block
+                if(notelockType == 2)  // osu!stable
                 {
                     if(!objs.finished[i]) {
                         blockNextNotes = true;
@@ -2138,41 +2066,22 @@ void GameplayJudge::update(f64 frameTimeSecs) {
 
                 blockNextNotes = false;
 
-                if(notelockType == 1)  // neomod
-                {
-                    // auto miss all previous unfinished hitobjects, always
+                // neomod: auto miss all previous unfinished hitobjects, always
+                // osu!lazer 2020: only the ones with a time (center) before the current music time
+                // osu!stable: nothing, handled in (1) and (2.1) blocks
+                if(notelockType == 1 || notelockType == 3) {
                     // (can stop reverse iteration once we get to the first finished hitobject)
-
                     for(int m = i - 1; m >= 0; m--) {
                         if(objs.finished[m]) break;
 
                         // spinners are completely ignored (transparent)
                         if(objs.types[m] == HitObjectType::SPINNER) continue;
+
+                        if(notelockType == 3 && this->iCurMusicPos <= objs.clickTimes[m]) continue;
 
                         // NOTE: 2b exception. only force miss if objects are not overlapping.
                         if(objs.clickTimes[i] > objs.endTimes[m]) {
                             this->missObject(m, this->iCurMusicPos);
-                        }
-                    }
-                } else if(notelockType == 2)  // osu!stable
-                {
-                    // (nothing, handled in (1) and (2.1) blocks)
-                } else if(notelockType == 3)  // osu!lazer 2020
-                {
-                    // auto miss all previous unfinished hitobjects if the current music time is > their time (center)
-                    // (can stop reverse iteration once we get to the first finished hitobject)
-
-                    for(int m = i - 1; m >= 0; m--) {
-                        if(objs.finished[m]) break;
-
-                        // spinners are completely ignored (transparent)
-                        if(objs.types[m] == HitObjectType::SPINNER) continue;
-
-                        if(this->iCurMusicPos > objs.clickTimes[m]) {
-                            // NOTE: 2b exception. only force miss if objects are not overlapping.
-                            if(objs.clickTimes[i] > objs.endTimes[m]) {
-                                this->missObject(m, this->iCurMusicPos);
-                            }
                         }
                     }
                 }
@@ -2506,10 +2415,7 @@ void GameplayJudge::updateAutoCursorPos() {
     else {
         // interpolation
         f32 percent = 1.0f;
-        if((nextTime == 0 && prevTime == 0) || (nextTime - prevTime) == 0)
-            percent = 1.0f;
-        else
-            percent = (f32)((i32)curMusicPos - prevTime) / (f32)(nextTime - prevTime);
+        if(nextTime != prevTime) percent = (f32)((i32)curMusicPos - prevTime) / (f32)(nextTime - prevTime);
 
         percent = Mc::clamp<f32>(percent, 0.0f, 1.0f);
 
@@ -2585,15 +2491,6 @@ void GameplayJudge::computeDrainRate() {
         // https://osu.ppy.sh/home/changelog/stable40/20190513.2
 
         struct TestPlayer {
-            TestPlayer(f64 hpBarMaximum) {
-                this->hpBarMaximum = hpBarMaximum;
-
-                this->hpMultiplierNormal = 1.0;
-                this->hpMultiplierComboEnd = 1.0;
-
-                this->resetHealth();
-            }
-
             void resetHealth() {
                 this->health = this->hpBarMaximum;
                 this->healthUncapped = this->hpBarMaximum;
@@ -2622,15 +2519,15 @@ void GameplayJudge::computeDrainRate() {
                 if(this->healthUncapped < 0.0) this->healthUncapped = 0.0;
             }
 
-            f64 hpBarMaximum;
+            f64 hpBarMaximum{200.0};
 
-            f64 health;
-            f64 healthUncapped;
+            f64 health{hpBarMaximum};
+            f64 healthUncapped{hpBarMaximum};
 
-            f64 hpMultiplierNormal;
-            f64 hpMultiplierComboEnd;
+            f64 hpMultiplierNormal{1.0};
+            f64 hpMultiplierComboEnd{1.0};
         };
-        TestPlayer testPlayer(200.0);
+        TestPlayer testPlayer;
 
         const f64 HP = this->getHP();
         const int version = this->getMapVersion();
@@ -2641,6 +2538,11 @@ void GameplayJudge::computeDrainRate() {
         const f64 lowestHpComboEnd = GameRules::mapDifficultyRange(HP, 198.0, 170.0, 80.0);
         const f64 lowestHpEnd = GameRules::mapDifficultyRange(HP, 198.0, 180.0, 80.0);
         const f64 HpRecoveryAvailable = GameRules::mapDifficultyRange(HP, 8.0, 4.0, 0.0);
+
+        const auto gainHealth = [&](LiveHitResult hit) {
+            testPlayer.increaseHealth(LiveScore::getHealthIncrease(hit, HP, testPlayer.hpMultiplierNormal,
+                                                                   testPlayer.hpMultiplierComboEnd, 1.0));
+        };
 
         bool fail = false;
 
@@ -2691,51 +2593,28 @@ void GameplayJudge::computeDrainRate() {
                     // nested hitobjects
                     if(isSlider) {
                         // startcircle
-                        testPlayer.increaseHealth(
-                            LiveScore::getHealthIncrease(LiveHitResult::HIT_SLIDER30, HP, testPlayer.hpMultiplierNormal,
-                                                         testPlayer.hpMultiplierComboEnd, 1.0));  // slider30
+                        gainHealth(LiveHitResult::HIT_SLIDER30);
 
                         // ticks + repeats + repeat ticks
-                        const std::vector<SliderClick> &clicks = objs.sliderAt(i).clicks;
-                        for(const auto &click : clicks) {
-                            switch(click.type) {
-                                case 0:  // repeat
-                                    testPlayer.increaseHealth(LiveScore::getHealthIncrease(
-                                        LiveHitResult::HIT_SLIDER30, HP, testPlayer.hpMultiplierNormal,
-                                        testPlayer.hpMultiplierComboEnd, 1.0));  // slider30
-                                    break;
-                                case 1:  // tick
-                                    testPlayer.increaseHealth(LiveScore::getHealthIncrease(
-                                        LiveHitResult::HIT_SLIDER10, HP, testPlayer.hpMultiplierNormal,
-                                        testPlayer.hpMultiplierComboEnd, 1.0));  // slider10
-                                    break;
-                            }
+                        for(const auto &click : objs.sliderAt(i).clicks) {
+                            if(click.type == 0) gainHealth(LiveHitResult::HIT_SLIDER30);  // repeat
+                            if(click.type == 1) gainHealth(LiveHitResult::HIT_SLIDER10);  // tick
                         }
 
                         // endcircle
-                        testPlayer.increaseHealth(
-                            LiveScore::getHealthIncrease(LiveHitResult::HIT_SLIDER30, HP, testPlayer.hpMultiplierNormal,
-                                                         testPlayer.hpMultiplierComboEnd, 1.0));  // slider30
+                        gainHealth(LiveHitResult::HIT_SLIDER30);
                     } else if(isSpinner) {
                         const i32 halfSpinsNeeded = GameRules::getSpinnerHalfSpinsRequired(this, duration);
-                        for(i32 r = 0; r < halfSpinsNeeded; r++) {
-                            testPlayer.increaseHealth(LiveScore::getHealthIncrease(
-                                LiveHitResult::HIT_SPINNERSPIN, HP, testPlayer.hpMultiplierNormal,
-                                testPlayer.hpMultiplierComboEnd, 1.0));  // spinnerspin
-                        }
+                        for(i32 r = 0; r < halfSpinsNeeded; r++) gainHealth(LiveHitResult::HIT_SPINNERSPIN);
                     }
 
                     if(!(maxLongObjectDrop > 0.0) || (testPlayer.health - maxLongObjectDrop) > lowestHpEver) {
                         // regular hit (for every hitobject)
-                        testPlayer.increaseHealth(
-                            LiveScore::getHealthIncrease(LiveHitResult::HIT_300, HP, testPlayer.hpMultiplierNormal,
-                                                         testPlayer.hpMultiplierComboEnd, 1.0));  // 300
+                        gainHealth(LiveHitResult::HIT_300);
 
                         // end of combo (new combo starts at next hitobject)
                         if((i == this->hitobjects.size() - 1) || this->hitobjects.endsCombo[i]) {
-                            testPlayer.increaseHealth(
-                                LiveScore::getHealthIncrease(LiveHitResult::HIT_300G, HP, testPlayer.hpMultiplierNormal,
-                                                             testPlayer.hpMultiplierComboEnd, 1.0));  // geki
+                            gainHealth(LiveHitResult::HIT_300G);  // geki
 
                             if(testPlayer.health < lowestHpComboEnd) {
                                 if(++comboTooLowCount > 2) {

@@ -13,7 +13,6 @@
 #include "OsuConVars.h"
 #include "MakeDelegateWrapper.h"
 #include "Engine.h"
-#include "BanchoNetworking.h"
 #include "HUD.h"
 #include "i18n.h"
 #include "KeyBindings.h"
@@ -323,27 +322,16 @@ CBaseUIContainer *PauseOverlay::setVisible(bool visible) {
     this->setContinueEnabled(!osu->getMapInterface()->hasFailed());
 
     if(can_pause) {
-        const auto sendToSpectators = [](LiveReplayAction action) {
-            if(BanchoState::spectators.empty()) return;
-            Packet packet;
-            packet.id = OUTP_SPECTATE_FRAMES;
-            packet.write<i32>(0);
-            packet.write<u16>(0);
-            packet.write<u8>((u8)action);
-            packet.write<ScoreFrame>(ScoreFrame::get());
-            packet.write<u16>(osu->getMapInterface()->spectator_sequence++);
-            BANCHO::Net::send_packet(packet);
-        };
         if(visible) {
             if(this->bContinueEnabled) {
                 RichPresence::setBanchoStatus("Taking a break", Action::PAUSED);
-                sendToSpectators(LiveReplayAction::PAUSE);
+                osu->getMapInterface()->send_spectator_action(LiveReplayAction::PAUSE);
             } else {
                 RichPresence::setBanchoStatus("Failed", Action::SUBMITTING);
             }
         } else {
             RichPresence::onPlayStart();
-            sendToSpectators(LiveReplayAction::UNPAUSE);
+            osu->getMapInterface()->send_spectator_action(LiveReplayAction::UNPAUSE);
         }
     }
 

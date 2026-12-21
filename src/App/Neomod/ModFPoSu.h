@@ -25,8 +25,6 @@ class ModFPoSu final {
     void onKeyDown(KeyboardEvent &key);
     void onKeyUp(KeyboardEvent &key);
 
-    //[[nodiscard]] inline const Camera *getCamera() const { return this->camera; }
-
     [[nodiscard]] bool isCrosshairIntersectingScreen() const;
 
     void resetCamera();
