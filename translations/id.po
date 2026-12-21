@@ -5521,9 +5521,33 @@ msgstr "Akurasi: {:.2f}%"
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."
 msgstr "Penyimpanan browser penuh, perubahan tidak dapat disimpan. Hapus beberapa beatmap untuk mengosongkan ruang."
 
-#: src/Engine/Sound/SoundEngine.cpp
+#: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+#, c++-format
+msgid "Couldn't open any audio output ({})."
+msgstr "Tidak dapat membuka output audio apa pun ({})."
+
+#: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+#, c++-format
+msgid "Couldn't open output device \"{}\" ({}), using the default device instead."
+msgstr "Tidak dapat membuka perangkat output \"{}\" ({}), menggunakan perangkat bawaan sebagai gantinya."
+
+#: src/Engine/Sound/SoundBackend.cpp
 msgid "No sound"
 msgstr "Tanpa suara"
+
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't load {}, see the log for details."
+msgstr "Tidak dapat memuat {}, lihat log untuk detailnya."
+
+#: src/Engine/Sound/SoundEngine.cpp
+msgid "Sound Error"
+msgstr "Kesalahan Suara"
+
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't switch the audio engine to {}."
+msgstr "Tidak dapat mengganti mesin audio ke {}."
 
 #: src/Platform/Startup.cpp
 msgid "Startup settings"

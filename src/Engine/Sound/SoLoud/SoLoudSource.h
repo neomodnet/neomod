@@ -1,32 +1,32 @@
 #pragma once
 // Copyright (c) 2025, WH, All rights reserved.
-#ifndef SOLOUD_SOUND_H
-#define SOLOUD_SOUND_H
+#ifndef SOLOUD_SOURCE_H
+#define SOLOUD_SOURCE_H
 #include "config.h"
 
 #ifdef MCENGINE_FEATURE_SOLOUD
-#include "Sound.h"
+#include "SoundBackend.h"
 
 #include <memory>
 
 // fwd decls to avoid include external soloud headers here
 namespace SoLoud {
-class Soloud;
 class AudioSource;
 }  // namespace SoLoud
 
-// defined in SoLoudSoundEngine, soloud instance singleton pointer
-extern SoLoud::Soloud *soloud;
-
-class SoLoudSound final : public Sound {
-    NOCOPY_NOMOVE(SoLoudSound)
-    friend class SoLoudSoundEngine;
-
+class SoLoudSource final : public SoundSource {
+    NOCOPY_NOMOVE(SoLoudSource)
    public:
-    SoLoudSound(std::string filepath, bool stream, bool overlayable, bool loop);
-    ~SoLoudSound() override;
+    explicit SoLoudSource(Sound &snd);
+    ~SoLoudSource() override;
 
-    // Sound interface implementation
+    // decodes the sound's file (or sets up its decoder, for streams); false if it can't be loaded
+    bool load();
+
+    bool play(f32 pan, f32 pitch, f32 playVolume, bool startPaused) override;
+    void pause() override;
+    void stop() override;
+
     void setPositionUS(u64 us) override;
     void setSpeed(float speed, bool preservePitch) override;
     void setPitch(float pitch) override;
@@ -34,28 +34,21 @@ class SoLoudSound final : public Sound {
     void setPan(float pan) override;
     void setLoop(bool loop) override;
 
-    u64 getPositionUS() const override;
-    u64 getLengthUS() const override;
-    float getSpeed() const override;
-    float getPitch() const override;
+    [[nodiscard]] u64 getPositionUS() const override;
+    [[nodiscard]] u64 getLengthUS() const override;
+    [[nodiscard]] float getFrequency() const override { return this->fFrequency; }
 
-    inline float getFrequency() const override { return this->fFrequency; }
+    [[nodiscard]] bool isPlaying() const override;
+    [[nodiscard]] bool isFinished() const override;
 
-    bool isPlaying() const override;
-    bool isFinished() const override;
-
-    // inspection
-    SOUND_TYPE(SoLoudSound, SOLOUD, Sound)
    protected:
-    void init() override;
-    void initAsync() override;
-    void destroy() override;
-
     void setHandleVolume(SOUNDHANDLE handle, float volume) override;
     [[nodiscard]] bool isHandleValid(SOUNDHANDLE queryHandle) const override;
 
    private:
-    SOUNDHANDLE getHandle();
+    // play() with a voice of a non-overlayable sound that is still around
+    bool updateExistingVoice(f32 pan, f32 rate, f32 playVolume, bool startPaused);
+    bool playNewVoice(f32 pan, f32 rate, f32 playVolume, bool startPaused);
 
     // push the sound's speed/pitch/frequency onto the active voice (streams only)
     void applyVoiceRate();

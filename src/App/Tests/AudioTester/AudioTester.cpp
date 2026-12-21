@@ -17,8 +17,8 @@
 #include "Environment.h"
 #include "Paths.h"
 
-#include "SoLoudSoundEngine.h"
-#include "BassSoundEngine.h"
+#include "SoLoudBackend.h"
+#include "SoundEngine.h"
 
 #include "soloud.h"
 
@@ -70,15 +70,14 @@ class AudioTesterImpl {
     std::vector<BassComparisonResult> m_compResults;
     bool m_compDone{false};
 
+    // the library that isn't running, alongside the one that is (outlives the sounds)
+    std::unique_ptr<SoundEngine> m_otherEngine;
+    SoundEngine *m_soloud{nullptr};
+    SoundEngine *m_bass{nullptr};
+
     std::unique_ptr<Sound> m_bassSnd{nullptr};
     std::unique_ptr<Sound> m_soloudSnd{nullptr};
     std::string m_wavPath;
-
-    // very hacky
-    SoLoudSoundEngine *m_soloud{nullptr};
-    BassSoundEngine *m_bass{nullptr};
-
-    bool m_bCreatedSoLoud{false};
 };
 
 // speeds to test in BASS comparison (kept small, ~17.5s total test time)
@@ -92,41 +91,19 @@ AudioTesterImpl::AudioTesterImpl() {
 
     assert(soundEngine);
 
-    // ultra hacky
-    if(soundEngine && soundEngine->getTypeId() == SoundEngine::SOLOUD) {
-        m_soloud = static_cast<SoLoudSoundEngine *>(soundEngine);
-
-        m_bass = new BassSoundEngine();
-        if(!m_bass || !m_bass->succeeded()) {
-            SAFE_DELETE(m_bass);
-            debugLog("BASS failed to initialize");
-            return;
-        }
-    } else {
-        m_bass = static_cast<BassSoundEngine *>(soundEngine);
-        if(!m_bass || !m_bass->succeeded()) {
-            debugLog("BASS failed to initialize");
-            return;
-        }
-
-        m_bCreatedSoLoud = true;
-        m_soloud = new SoLoudSoundEngine();
-        if(!m_soloud || !m_soloud->succeeded()) {
-            SAFE_DELETE(m_soloud);
-            debugLog("SoLoud failed to initialize");
-            return;
-        }
+    const bool bassRuns = soundEngine->getType() == SoundEngine::Type::BASS;
+    m_otherEngine = std::make_unique<SoundEngine>(bassRuns ? SoundEngine::Type::SOLOUD : SoundEngine::Type::BASS);
+    if(!m_otherEngine->succeeded()) {
+        debugLog("{} failed to initialize", bassRuns ? "SoLoud" : "BASS");
+        m_otherEngine.reset();
+        return;
     }
+    m_bass = bassRuns ? soundEngine : m_otherEngine.get();
+    m_soloud = bassRuns ? m_otherEngine.get() : soundEngine;
 
-    // i don't know why these are inconsistent but whatever
-    {
-        m_soloud->restart();
-        m_soloud->setOutputDevice(m_soloud->getDefaultDevice());
-    }
-    {
-        m_bass->updateOutputDevices(true);
-        m_bass->setOutputDevice(m_bass->getDefaultDevice());
-    }
+    // (a test app doesn't start the sound engine)
+    m_soloud->restart();
+    m_bass->restart();
 
     // generate WAV for bass comparison (will be used when user presses B)
     const std::string tempDir = fmt::format("{}/.tmp/", Mc::Paths::cache());  // ~/.cache/neomod, on linux (probably)
@@ -148,17 +125,6 @@ AudioTesterImpl::~AudioTesterImpl() {
     // clean up WAV file
     if(!m_wavPath.empty()) {
         std::remove(m_wavPath.c_str());
-    }
-
-    if(m_bass) {
-        if(!m_bCreatedSoLoud) {
-            SAFE_DELETE(m_bass);
-        }
-    }
-    if(m_soloud) {
-        if(m_bCreatedSoLoud) {
-            SAFE_DELETE(m_soloud);
-        }
     }
 }
 

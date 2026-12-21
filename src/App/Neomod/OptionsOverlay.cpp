@@ -3428,15 +3428,18 @@ void OptionsOverlayImpl::onStartupChoiceSelect(CBaseUIButton *button) {
 void OptionsOverlayImpl::onStartupChoiceSelected(std::string_view /*name*/, int id) {
     const StartupChoice &choice = this->startupChoices[this->openStartupChoice];
     const std::string_view value = choice.choices[id].value;
-    if(SString::strcase_equal(value, choice.cvar->getString())) return;
     const std::string_view beforeEffect = choice.getInEffect();
+    // (the value it already has is still worth setting while something else runs: a launch option overrode it, and it
+    // can switch live)
+    if(SString::strcase_equal(value, choice.cvar->getString()) && SString::strcase_equal(value, beforeEffect)) return;
     choice.cvar->setValue(value);
     const std::string_view afterEffect = choice.getInEffect();
     this->updateStartupChoiceLabels();
 
-    // nothing to announce if it already took effect, or the next start would be like this one
-    if(beforeEffect != afterEffect || SString::strcase_equal(value, choice.startValue) ||
-       SString::strcase_equal(value, afterEffect)) {
+    // nothing to announce if it already took effect, the setting didn't take it (whatever refused says why), or the next
+    // start would be like this one
+    if(beforeEffect != afterEffect || !SString::strcase_equal(value, choice.cvar->getString()) ||
+       SString::strcase_equal(value, choice.startValue) || SString::strcase_equal(value, afterEffect)) {
         return;
     }
 

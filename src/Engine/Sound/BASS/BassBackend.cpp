@@ -4,23 +4,35 @@
 #ifdef MCENGINE_FEATURE_BASS
 
 #include "BassManager.h"
-#include "BassSoundEngine.h"
-#include "BassSound.h"
+#include "BassBackend.h"
+#include "BassSource.h"
 
 #include "Algorithms.h"
 #include "ConVar.h"
 #include "Engine.h"
-#include "ResourceManager.h"
-#include "Sound.h"
 #include "Logging.h"
 #include "App.h"
 
+#include <array>
 #include <cmath>
-#include <utility>
 
-// factory
-Sound *BassSoundEngine::createSound(std::string filepath, bool stream, bool overlayable, bool loop) {
-    return new BassSound(std::move(filepath), stream, overlayable, loop);
+namespace {
+#ifdef MCENGINE_PLATFORM_WINDOWS
+constexpr std::array RESTART_CONVARS{
+    &cv::win_snd_wasapi_exclusive,       &cv::win_snd_wasapi_buffer_size,   &cv::win_snd_wasapi_period_size,
+    &cv::win_snd_wasapi_event_callbacks, &cv::snd_rate_transpose_algorithm,
+};
+#else
+constexpr std::array RESTART_CONVARS{&cv::snd_rate_transpose_algorithm};
+#endif
+}  // namespace
+
+std::span<ConVar *const> BassBackend::getRestartConVars() const { return RESTART_CONVARS; }
+
+std::unique_ptr<SoundSource> BassBackend::load(Sound &snd) {
+    auto source = std::make_unique<BassSource>(*this, snd);
+    if(!source->load()) return nullptr;
+    return source;
 }
 
 #ifdef _WIN32
@@ -53,11 +65,10 @@ static uint32_t ASIO_clamp(const BASS_ASIO_INFO &info, uint32_t buflen) {
 }
 #endif
 
-BassSoundEngine::BassSoundEngine() : SoundEngine() {
+BassBackend::BassBackend() {
     if(!BassManager::init())  // this checks the library versions as well
     {
-        engine->showMessageErrorFatal("Fatal Sound Error",
-                                      fmt::format("Failed to load BASS feature: {:s} !", BassManager::getFailedLoad()));
+        debugLog("Failed to load BASS feature: {:s}", BassManager::getFailedLoad());
         return;
     }
 
@@ -72,26 +83,19 @@ BassSoundEngine::BassSoundEngine() : SoundEngine() {
     // if set to 1, increases sample playback latency by 10 ms
     BASS_SetConfig(BASS_CONFIG_VISTA_TRUEPOS, 0);
 
-    BassSound::setupTransposerAlgorithm();
-    this->currentOutputDevice = {
-        .id = 0,
-        .enabled = true,
-        .isDefault = true,
-        .name = "No sound",
-        .driver = OutputDriver::NONE,
-    };
+    this->currentOutputDevice = noDevice();
 
     this->bInitSuccess = true;
 }
 
-BassSoundEngine::~BassSoundEngine() {
+BassBackend::~BassBackend() {
     if(this->bInitSuccess) {
-        this->shutdown();
+        this->close();
     }
     BassManager::cleanup();
 }
 
-void BassSoundEngine::updateOutputDevices(bool /*printInfo*/) {
+void BassBackend::enumerateDevices() {
     this->outputDevices.clear();
 
     BASS_DEVICEINFO deviceInfo;
@@ -99,7 +103,7 @@ void BassSoundEngine::updateOutputDevices(bool /*printInfo*/) {
         const bool isEnabled = (deviceInfo.flags & BASS_DEVICE_ENABLED);
         const bool isDefault = (deviceInfo.flags & BASS_DEVICE_DEFAULT);
 
-        SoundEngine::OUTPUT_DEVICE soundDevice;
+        OUTPUT_DEVICE soundDevice;
         soundDevice.id = d;
         soundDevice.name = this->uniqueDeviceName(deviceInfo.name);
         soundDevice.enabled = isEnabled;
@@ -114,7 +118,7 @@ void BassSoundEngine::updateOutputDevices(bool /*printInfo*/) {
 #ifdef _WIN32
     BASS_ASIO_DEVICEINFO asioDeviceInfo;
     for(int d = 0; (BASS_ASIO_GetDeviceInfo(d, &asioDeviceInfo) == TRUE); d++) {
-        SoundEngine::OUTPUT_DEVICE soundDevice;
+        OUTPUT_DEVICE soundDevice;
         soundDevice.id = d;
         soundDevice.name = asioDeviceInfo.name;
         soundDevice.enabled = true;
@@ -154,7 +158,7 @@ void BassSoundEngine::updateOutputDevices(bool /*printInfo*/) {
         const bool isInput = (wasapiDeviceInfo.flags & BASS_DEVICE_INPUT);
         if(isInput) continue;
 
-        SoundEngine::OUTPUT_DEVICE soundDevice;
+        OUTPUT_DEVICE soundDevice;
         soundDevice.id = d;
         soundDevice.name = this->uniqueDeviceName(wasapiDeviceInfo.name);
         soundDevice.enabled = isEnabled;
@@ -171,9 +175,9 @@ void BassSoundEngine::updateOutputDevices(bool /*printInfo*/) {
 
 // The BASS mixer is used for every sound driver, but it's useful to be able to
 // initialize it later on some drivers where we know the best available frequency.
-bool BassSoundEngine::init_bass_mixer(const SoundEngine::OUTPUT_DEVICE &device) {
+bool BassBackend::init_bass_mixer(const OUTPUT_DEVICE &device) {
     auto bass_flags = BASS_DEVICE_STEREO | BASS_DEVICE_FREQ | BASS_DEVICE_NOSPEAKER;
-    auto freq = cv::snd_freq.getInt();
+    const int freq = cv::snd_freq.getInt() > 0 ? cv::snd_freq.getInt() : 44100;
 
     // We initialize a "No sound" device for measuring loudness and mixing sounds,
     // regardless of the device we'll use for actual output.
@@ -216,16 +220,22 @@ bool BassSoundEngine::init_bass_mixer(const SoundEngine::OUTPUT_DEVICE &device) 
     return true;
 }
 
-bool BassSoundEngine::initializeOutputDevice(const SoundEngine::OUTPUT_DEVICE &device) {
-    debugLog("BassSoundEngine: initializeOutputDevice( {:s} ) ...", device.name);
+bool BassBackend::open(const OUTPUT_DEVICE &device, bool /*keepDriverSettings*/) {
+    const bool opened = this->initializeOutputDevice(device);
+    if(!opened) this->currentOutputDevice = noDevice();
+    return opened;
+}
 
-    this->shutdown();
+bool BassBackend::initializeOutputDevice(const OUTPUT_DEVICE &device) {
+    debugLog("BassBackend: initializeOutputDevice( {:s} ) ...", device.name);
+
+    this->close();
+    BassSource::updateTransposerAlgorithm();
 
     if(device.driver == OutputDriver::NONE || (device.driver == OutputDriver::BASS && device.id == 0)) {
         this->ready_since = -1.0;
         this->currentOutputDevice = device;
-        cv::snd_output_device.setValue(this->currentOutputDevice.name);
-        debugLog("BassSoundEngine: Output Device = \"{:s}\"", this->currentOutputDevice.name);
+        debugLog("BassBackend: Output Device = \"{:s}\"", this->currentOutputDevice.name);
 
         return true;
     }
@@ -328,7 +338,7 @@ bool BassSoundEngine::initializeOutputDevice(const SoundEngine::OUTPUT_DEVICE &d
             debugLog("WASAPI: Failed to get device info");
             return false;
         }
-        cv::snd_freq.setValue(info.mixfreq);
+        cv::snd_freq.setValue(info.mixfreq, false);
         if(!init_bass_mixer(device)) {
             return false;
         }
@@ -365,15 +375,12 @@ bool BassSoundEngine::initializeOutputDevice(const SoundEngine::OUTPUT_DEVICE &d
 
     this->ready_since = engine->getTime();
     this->currentOutputDevice = device;
-    cv::snd_output_device.setValue(this->currentOutputDevice.name);
-    debugLog("BassSoundEngine: Output Device = \"{:s}\"", this->currentOutputDevice.name);
+    debugLog("BassBackend: Output Device = \"{:s}\"", this->currentOutputDevice.name);
 
     return true;
 }
 
-void BassSoundEngine::restart() { this->setOutputDevice(this->currentOutputDevice); }
-
-void BassSoundEngine::shutdown() {
+void BassBackend::close() {
     if(this->currentOutputDevice.driver == OutputDriver::BASS) {
         BASS_SetDevice(this->currentOutputDevice.id);
         BASS_Free();
@@ -393,168 +400,16 @@ void BassSoundEngine::shutdown() {
     BASS_Free();  // free "No sound" device
 }
 
-bool BassSoundEngine::play(Sound *snd, f32 pan, f32 pitch, f32 playVolume, bool startPaused) {
-    if(!this->isReady() || !snd || !snd->isReady()) return false;
-
-    auto bassSound = snd->as<BassSound>();
-    if(!bassSound->isStream()) {
-        // starting paused is only implemented for streams right now.
-        startPaused = false;
-    }
-
-    if(!bassSound->isStream() && !bassSound->isOverlayable() && !bassSound->getActiveHandles().empty()) {
-        logIfCV(debug_snd, "Attempted to play non-overlayable {} while it's still playing!", snd->getName());
-        return false;
-    }
-
-    auto handle = bassSound->getNewHandle();
-    if(!handle) {
-        debugLog("BassSoundEngine::play() failed to get channel, errorcode {:d}", BASS_ErrorGetCode());
-        return false;
-    }
-
-    if(!startPaused && bassSound->getLastPlayTime() == engine->getTime()) {
-        logIfCV(debug_snd, "Played {} twice in the same update loop!", snd->getName());
-        if(cv::snd_restrict_play_frame.getBool()) {
-            return false;
-        }
-    }
-
-    // NOTE: BASS documentation says setting FREQ/PAN/VOL won't work on DECODE streams, but it works just fine...
-    pan = Mc::clamp<float>(pan, -1.0f, 1.0f);
-    BASS_ChannelSetAttribute(handle, BASS_ATTRIB_VOL, bassSound->getBaseVolume() * playVolume);
-    BASS_ChannelSetAttribute(handle, BASS_ATTRIB_PAN, pan);
-    BASS_ChannelSetAttribute(handle, BASS_ATTRIB_NORAMP, bassSound->isStream() ? 0 : 1);
-    if(pitch != 0.0f) {
-        f32 freq = cv::snd_freq.getFloat();
-        BASS_ChannelGetAttribute(handle, BASS_ATTRIB_FREQ, &freq);
-        BASS_ChannelSetAttribute(handle, BASS_ATTRIB_FREQ, std::pow(2.0f, pitch) * freq);
-    }
-
-    BASS_ChannelFlags(handle, bassSound->isLooped() ? BASS_SAMPLE_LOOP : 0, BASS_SAMPLE_LOOP);
-
-    if(bassSound->bPaused) {
-        assert(bassSound->bStream);
-
-        // update handle params for existing handle
-        PlaybackParams newParams{.pan = pan, .pitch = pitch, .volume = playVolume};
-        bassSound->activeHandleCache[handle] = newParams;
-
-        bool success = true;
-        if(!startPaused) {
-            success = this->actuallyPlay(bassSound, handle, bassSound->paused_position_us);
-        }
-
-        return success;
-    }
-
-    if(BASS_Mixer_ChannelGetMixer(handle) != 0) {
-        logIfCV(debug_snd, "Attempted to play {}, but channel is already playing!", snd->getName());
-        return false;
-    }
-
-    auto flags = BASS_MIXER_DOWNMIX;
-    if(startPaused) flags |= BASS_MIXER_CHAN_PAUSE;
-    if(!snd->isStream()) flags |= BASS_STREAM_AUTOFREE | BASS_MIXER_NORAMPIN;
-
-    if(!BASS_Mixer_StreamAddChannel(this->g_bassOutputMixer, handle, flags)) {
-        debugLog("BASS_Mixer_StreamAddChannel() failed ({:d})!", BASS_ErrorGetCode());
-
-        // We called getNewHandle(), and it created a new channel. But since it wasn't
-        // added to any mixer, it will never get AUTOFREEd - so we need to free it here.
-        if(!snd->isStream()) {
-            BASS_ChannelFree(handle);
-        }
-
-        return false;
-    }
-
-    bool succeeded = true;
-    if(!startPaused) {
-        succeeded = this->actuallyPlay(bassSound, handle, 0);
-    } else {
-        bassSound->bPaused = true;
-    }
-
-    if(succeeded) {
-        PlaybackParams newParams{.pan = pan, .pitch = pitch, .volume = playVolume};
-        bassSound->addActiveInstance(handle, newParams);
-    }
-
-    return succeeded;
-}
-
-bool BassSoundEngine::actuallyPlay(BassSound *bassSound, SOUNDHANDLE playHandle, u64 positionUS) {
-    assert(bassSound);
-    // Make sure the mixer is playing! Duh.
-    if(bassSound->bPaused && this->currentOutputDevice.driver == OutputDriver::BASS) {
-        if(BASS_ChannelIsActive(this->g_bassOutputMixer) != BASS_ACTIVE_PLAYING) {
-            if(!BASS_ChannelPlay(this->g_bassOutputMixer, true)) {
-                debugLog("BassSoundEngine::play() couldn't BASS_ChannelPlay(), errorcode {:d}", BASS_ErrorGetCode());
-                return false;
-            }
-        }
-    }
-
-    if(bassSound->isStream()) {
-        // set position, and unpause the channel if paused
-        bassSound->setPositionUS(positionUS);
-        if(bassSound->bPaused) {
-            BASS_Mixer_ChannelFlags(playHandle, 0, BASS_MIXER_CHAN_PAUSE);
-        }
-    }
-
-    bassSound->bPaused = false;
-    bassSound->bStarted = true;
-
-    bassSound->setLastPlayTime(engine->getTime());
-
-    logIfCV(debug_snd, "Playing {:s}", bassSound->getFilePath().c_str());
-
-    return true;
-}
-
-void BassSoundEngine::pause(Sound *snd) {
-    if(!this->isReady() || !snd || !snd->isReady()) return;
-    assert(snd->isStream());  // can't call pause() on a sample
-
-    auto bassSound = snd->as<BassSound>();
-    if(!bassSound->isPlaying()) return;
-
-    const u64 posUS = bassSound->getPositionUS();
-    BASS_Mixer_ChannelFlags(bassSound->srchandle, BASS_MIXER_CHAN_PAUSE, BASS_MIXER_CHAN_PAUSE);
-    bassSound->bPaused = true;
-    bassSound->paused_position_us = posUS;
-}
-
-void BassSoundEngine::stop(Sound *snd) {
-    if(!this->isReady() || snd == nullptr || !snd->isReady()) return;
-
-    auto bassSound = snd->as<BassSound>();
-    if(!bassSound->isPlaying()) return;
-
-    if(snd->isStream()) {
-        BASS_Mixer_ChannelFlags(bassSound->srchandle, BASS_MIXER_CHAN_PAUSE, BASS_MIXER_CHAN_PAUSE);
-        bassSound->bPaused = true;
-        bassSound->setPositionUS(0);
-    } else {
-        for(auto &[handle, _] : bassSound->getActiveHandles()) {
-            BASS_Mixer_ChannelRemove(handle);
-            // sample channels get AUTOFREEd
-        }
-    }
-}
-
-bool BassSoundEngine::isReady() {
+bool BassBackend::isReady() const {
     if(this->ready_since == -1.0) return false;
     return this->ready_since + (double)cv::snd_ready_delay.getFloat() < engine->getTime();
 }
 
-bool BassSoundEngine::hasExclusiveOutput() {
+bool BassBackend::hasExclusiveOutput() const {
     return this->isASIO() || (this->isWASAPI() && cv::win_snd_wasapi_exclusive.getBool());
 }
 
-std::optional<SoundEngine::OutputBufferLimits> BassSoundEngine::getOutputBufferLimits() {
+std::optional<SoundEngine::OutputBufferLimits> BassBackend::getOutputBufferLimits() const {
 #ifdef _WIN32
     BASS_ASIO_INFO info{};
     if(this->isASIO() && BASS_ASIO_GetInfo(&info)) {
@@ -567,7 +422,7 @@ std::optional<SoundEngine::OutputBufferLimits> BassSoundEngine::getOutputBufferL
     return std::nullopt;
 }
 
-std::optional<unsigned int> BassSoundEngine::getOutputLatency() {
+std::optional<unsigned int> BassBackend::getOutputLatency() const {
 #ifdef _WIN32
     if(this->isASIO()) {
         const DWORD latency = BASS_ASIO_GetLatency(false);
@@ -577,70 +432,33 @@ std::optional<unsigned int> BassSoundEngine::getOutputLatency() {
     return std::nullopt;
 }
 
-void BassSoundEngine::openDeviceControlPanel() {
+void BassBackend::openDeviceControlPanel() {
 #ifdef _WIN32
     if(this->isASIO()) BASS_ASIO_ControlPanel();
 #endif
 }
 
-void BassSoundEngine::setOutputDevice(const SoundEngine::OUTPUT_DEVICE &device) {
-    // (not in initializeOutputDevice(): the app's first init has no device to change from, so nobody hears of it)
-    this->notifyDeviceChange(DeviceChange::BEFORE);
-
-    // TODO: This is blocking main thread, can freeze for a long time on some sound cards
-    auto previous = this->currentOutputDevice;
-    if(!this->initializeOutputDevice(device)) {
-        if((device.id == previous.id && device.driver == previous.driver) || !this->initializeOutputDevice(previous)) {
-            // We failed to reinitialize the device, don't start an infinite loop, just give up
-            this->currentOutputDevice = {
-                .id = 0,
-                .enabled = true,
-                .isDefault = true,
-                .name = "No sound",
-                .driver = OutputDriver::NONE,
-            };
-        }
-    }
-
-    this->notifyDeviceChange(DeviceChange::AFTER);
-}
-
-void BassSoundEngine::setMasterVolume(float volume) {
-    if(!this->isReady()) return;
-
-    this->fMasterVolume = Mc::clamp<float>(volume, 0.0f, 1.0f);
+void BassBackend::setMasterVolume(float volume) {
     if(this->currentOutputDevice.driver == OutputDriver::BASS_ASIO) {
 #ifdef _WIN32
-        BASS_ASIO_ChannelSetVolume(false, 0, this->fMasterVolume);
-        BASS_ASIO_ChannelSetVolume(false, 1, this->fMasterVolume);
+        BASS_ASIO_ChannelSetVolume(false, 0, volume);
+        BASS_ASIO_ChannelSetVolume(false, 1, volume);
 #endif
     } else if(this->currentOutputDevice.driver == OutputDriver::BASS_WASAPI) {
 #ifdef _WIN32
         if(hasExclusiveOutput()) {
             // Device volume doesn't seem to work, so we'll use DSP instead
-            BASS_ChannelSetAttribute(this->g_bassOutputMixer, BASS_ATTRIB_VOLDSP, this->fMasterVolume);
+            BASS_ChannelSetAttribute(this->g_bassOutputMixer, BASS_ATTRIB_VOLDSP, volume);
         } else {
-            BASS_WASAPI_SetVolume(BASS_WASAPI_CURVE_WINDOWS | BASS_WASAPI_VOL_SESSION, this->fMasterVolume);
+            BASS_WASAPI_SetVolume(BASS_WASAPI_CURVE_WINDOWS | BASS_WASAPI_VOL_SESSION, volume);
         }
 #endif
     } else {
         // 0 (silent) - 10000 (full).
-        BASS_SetConfig(BASS_CONFIG_GVOL_SAMPLE, (DWORD)(this->fMasterVolume * 10000));
-        BASS_SetConfig(BASS_CONFIG_GVOL_STREAM, (DWORD)(this->fMasterVolume * 10000));
-        BASS_SetConfig(BASS_CONFIG_GVOL_MUSIC, (DWORD)(this->fMasterVolume * 10000));
+        BASS_SetConfig(BASS_CONFIG_GVOL_SAMPLE, (DWORD)(volume * 10000));
+        BASS_SetConfig(BASS_CONFIG_GVOL_STREAM, (DWORD)(volume * 10000));
+        BASS_SetConfig(BASS_CONFIG_GVOL_MUSIC, (DWORD)(volume * 10000));
     }
-}
-
-void BassSoundEngine::onFreqChanged(float oldFreq, float newFreq) {
-    if(!this->isReady() || oldFreq == newFreq) return;
-    this->restart();
-}
-
-void BassSoundEngine::onParamChanged(float oldValue, float newValue) {
-    const int oldValueMS = static_cast<int>(std::round(oldValue * 1000.0f));
-    const int newValueMS = static_cast<int>(std::round(newValue * 1000.0f));
-
-    if(oldValueMS != newValueMS) this->restart();
 }
 
 #endif

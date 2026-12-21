@@ -120,8 +120,8 @@ Engine::Engine() {
         networkHandler = new NetworkHandler();
         this->runtime_assert(!!networkHandler, "Network handler failed to initialize!");
 
-        soundEngine = SoundEngine::initialize();
-        this->runtime_assert(!!soundEngine && soundEngine->succeeded(), "Sound engine failed to initialize!");
+        soundEngine = new SoundEngine();
+        this->runtime_assert(soundEngine->succeeded(), "Sound engine failed to initialize!");
 
         resourceManager = new ResourceManager();
         this->runtime_assert(!!resourceManager, "Resource manager menu failed to initialize!");

@@ -156,7 +156,7 @@ bool init() {
     // load all the libraries here
     BASS_LIBRARIES(LOAD_LIBRARY)
 
-    if(!loadPlugin("bassflac")) {
+    if(!(plBassFlac = loadPlugin("bassflac"))) {
         cleanup();
         return false;
     }

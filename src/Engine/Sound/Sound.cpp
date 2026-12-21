@@ -6,6 +6,7 @@
 #include "File.h"
 #include "SyncMutex.h"
 #include "ResourceManager.h"
+#include "SoundBackend.h"
 #include "SoundEngine.h"
 #include "SString.h"
 #include "Logging.h"
@@ -19,17 +20,19 @@ struct Sound::RebuildInfo {
     std::string path;
 };
 
-Sound::Sound(std::string filepath, bool stream, bool overlayable, bool loop)
+Sound::Sound(SoundEngine &owner, std::string filepath, bool stream, bool overlayable, bool loop)
     : Resource(SOUND, std::move(filepath),
                /*doFilesystemExistenceCheck=*/false),  // we check filesystem status in async load
+      owner(owner),
       bStream(stream),
       bIsLooped(loop),
       bIsOverlayable(overlayable),
-      rebuildInfo(new RebuildInfo()) {
-    this->activeHandleCache.reserve(5);
-}
+      rebuildInfo(new RebuildInfo()) {}
 
-Sound::~Sound() = default;
+Sound::~Sound() {
+    this->destroy();
+    this->owner.forget(this);
+}
 
 void Sound::initAsync() {
     std::string toLoad = this->takeRebuildPath();
@@ -61,6 +64,27 @@ void Sound::initAsync() {
 
     // this is technically racy, since sFilePath is not synchronized, and we are probably running async
     this->sFilePath = toLoad;
+
+    if(this->bIgnored || this->isInterrupted()) return;
+    this->source = this->owner.backend->load(*this);
+    if(this->source) this->setAsyncReady(true);
+}
+
+void Sound::init() {
+    if(this->source) this->setReady(true);
+}
+
+void Sound::destroy() {
+    if(!this->isAsyncReady()) {
+        this->interruptLoad();
+    }
+
+    this->source.reset();
+
+    this->setReady(false);
+    this->setAsyncReady(false);
+    this->fLastPlayTime = 0.0;
+    this->bIgnored = false;
 }
 
 std::string Sound::takeRebuildPath() {
@@ -96,23 +120,44 @@ bool Sound::isValidAudioFile(std::string_view filePath, std::string_view fileExt
     return false;  // don't let unsupported formats be read
 }
 
-const std::unordered_map<SOUNDHANDLE, PlaybackParams>& Sound::getActiveHandles() {
-    // update cache with actual validity from backend
-    std::erase_if(this->activeHandleCache,
-                  [this](const auto& handleInstance) { return !this->isHandleValid(handleInstance.first); });
-    return this->activeHandleCache;
+void Sound::setPositionUS(u64 us) {
+    if(this->isReady()) this->source->setPositionUS(us);
 }
 
-void Sound::addActiveInstance(SOUNDHANDLE handle, PlaybackParams instance) {
-    this->activeHandleCache[handle] = instance;
+void Sound::setSpeed(float speed, bool preservePitch) {
+    if(this->isReady()) this->source->setSpeed(Mc::clamp<float>(speed, 0.05f, 50.0f), preservePitch);
+}
+
+void Sound::setPitch(float pitch) {
+    if(this->isReady()) this->source->setPitch(Mc::clamp<float>(pitch, 0.0f, 2.0f));
+}
+
+void Sound::setFrequency(float frequency) {
+    if(this->isReady()) {
+        this->source->setFrequency(frequency > 99.0f ? Mc::clamp<float>(frequency, 100.0f, 100000.0f) : 0.0f);
+    }
+}
+
+void Sound::setPan(float pan) {
+    if(this->isReady()) this->source->setPan(Mc::clamp<float>(pan, -1.0f, 1.0f));
+}
+
+void Sound::setLoop(bool loop) {
+    if(!this->isReady()) return;
+    this->bIsLooped = loop;
+    this->source->setLoop(loop);
 }
 
 void Sound::setBaseVolume(float volume) {
     this->fBaseVolume = Mc::clamp<float>(volume, 0.0f, 2.0f);
-
-    // propagate the changed volume to the active voice handles
-    for(const auto& [handle, instance] : this->getActiveHandles()) {
-        const auto& vol = instance.volume;
-        this->setHandleVolume(handle, this->fBaseVolume * vol);
-    }
+    if(this->isReady()) this->source->setBaseVolume(this->fBaseVolume);
 }
+
+u64 Sound::getPositionUS() const { return this->isReady() ? this->source->getPositionUS() : 0; }
+u64 Sound::getLengthUS() const { return this->isReady() ? this->source->getLengthUS() : 0; }
+float Sound::getFrequency() const { return this->isReady() ? this->source->getFrequency() : 0.0f; }
+float Sound::getPan() const { return this->isReady() ? this->source->getPan() : 0.0f; }
+float Sound::getSpeed() const { return this->isReady() ? this->source->getSpeed() : 1.0f; }
+float Sound::getPitch() const { return this->isReady() ? this->source->getPitch() : 1.0f; }
+bool Sound::isPlaying() const { return this->isReady() && this->source->isPlaying(); }
+bool Sound::isFinished() const { return this->isReady() && this->source->isFinished(); }

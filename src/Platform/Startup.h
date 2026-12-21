@@ -19,7 +19,6 @@ struct Settings {
     bool rendererChosen;              // r_renderer picked the first one
     std::string_view sdlgpuDriver;    // the API SDL_gpu tries first (SDL's name for the driver), if any
     bool preferBASS;                  // BASS before SoLoud
-    bool preferSoLoudSDL;             // SDL3 before MiniAudio
     bool highDPI;                     // the full resolution of high DPI displays (and DPI awareness on Windows)
     bool dx11Exclusive;               // exclusive fullscreen instead of flip presentation
 

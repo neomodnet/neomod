@@ -6,8 +6,7 @@
 #include "Database.h"
 #include "Osu.h"
 #include "Engine.h"
-#include "Sound.h"
-#include "SoundEngine.h"
+#include "LoudnessMeter.h"
 #include "Thread.h"
 #include "Timing.h"
 #include "Logging.h"
@@ -16,20 +15,7 @@
 #include "SyncMutex.h"
 #include "ContainerRanges.h"
 #include "Hashing.h"
-#include "UniString.h"
 #include "Algorithms.h"
-
-#ifdef MCENGINE_FEATURE_BASS
-#include "BassManager.h"
-#endif
-
-#ifdef MCENGINE_FEATURE_SOLOUD
-#include "soloud_wavstream.h"
-#include "soloud_loudness.h"
-#include "soloud_file.h"
-#include "soloud_error.h"
-#include "File.h"
-#endif
 
 #include <atomic>
 #include <deque>
@@ -40,164 +26,26 @@
 
 namespace VolNormalization {
 namespace {
-// the audio backend in use is fixed at startup (the soundEngine can be restarted but never
-// swapped between BASS and SoLoud), so each worker picks its backend once and caches it.
-enum class Backend : u8 { NONE, BASS, SOLOUD };
-
-// per-worker scratch state. holds the dedup cache for the audio file we just decoded
-// (different diffs in a beatmapset share an audio file), plus the BASS scratch buffer.
+// per-worker scratch state: the meter, and the dedup cache for the audio file we just measured (different diffs in a
+// beatmapset share an audio file)
 struct WorkerCtx {
-    Backend backend{Backend::NONE};
+    LoudnessMeter meter;
     std::string last_song;
     f32 last_loudness{0.f};
-#ifdef MCENGINE_FEATURE_BASS
-    std::array<f32, 44100> bass_buf{};
-#endif
-#ifdef MCENGINE_FEATURE_SOLOUD
-    SoLoud::WavStream soloud_ws{};
-#endif
 };
-
-// one-shot per-worker setup: pick backend, run BASS init if needed.
-// must be called once before the worker's first calc_one() call.
-void init_worker_ctx(WorkerCtx &ctx) {
-#ifdef MCENGINE_FEATURE_BASS
-    if(soundEngine->getTypeId() == SoundEngine::BASS) {
-        ctx.backend = Backend::BASS;
-        while(!BassManager::isLoaded()) {  // this should never happen, but just in case
-            Timing::sleepMS(100);
-        }
-        BASS_SetDevice(0);
-        BASS_SetConfig(BASS_CONFIG_UPDATETHREADS, 0);
-        return;
-    }
-#endif
-#ifdef MCENGINE_FEATURE_SOLOUD
-    if(soundEngine->getTypeId() == SoundEngine::SOLOUD) {
-        ctx.backend = Backend::SOLOUD;
-        ctx.soloud_ws.setLooping(false);
-        ctx.soloud_ws.setAutoStop(true);
-        return;
-    }
-#endif
-}
-
-#ifdef MCENGINE_FEATURE_BASS
-// returns the integrated loudness (real or fallback).
-f32 calc_one_bass(const std::string &song_path, WorkerCtx &ctx, f32 fallback_loudness) {
-    struct UString {
-        UString(std::string_view path) : narrow(path) {
-            if constexpr(Env::cfg(OS::WINDOWS)) {
-                wide = UniString::to_wide(narrow);
-            }
-        }
-        [[nodiscard]] auto plat_str() const {
-            if constexpr(Env::cfg(OS::WINDOWS)) {
-                return wide.c_str();
-            } else {
-                return narrow.c_str();
-            }
-        }
-        std::string narrow;
-        std::wstring wide;
-    };
-
-    UString song{song_path};
-
-    constexpr unsigned int flags = BASS_STREAM_DECODE | BASS_SAMPLE_MONO | (Env::cfg(OS::WINDOWS) ? BASS_UNICODE : 0U);
-    auto decoder = BASS_StreamCreateFile(BASS_FILE_NAME, song.plat_str(), 0, 0, flags);
-    if(!decoder) {
-        if(cv::debug_snd.getBool()) {
-            BassManager::printBassError(fmt::format("BASS_StreamCreateFile({:s})", song.narrow), BASS_ErrorGetCode());
-        }
-        return fallback_loudness;
-    }
-
-    auto loudness = BASS_Loudness_Start(decoder, BASS_LOUDNESS_INTEGRATED, 0);
-    if(!loudness) {
-        BassManager::printBassError("BASS_Loudness_Start()", BASS_ErrorGetCode());
-        BASS_ChannelFree(decoder);
-        return fallback_loudness;
-    }
-
-    for(int res = 0; res >= 0; res = (int)BASS_ChannelGetData(decoder, ctx.bass_buf.data(), ctx.bass_buf.size())) {
-    }
-
-    BASS_ChannelFree(decoder);
-
-    f32 integrated_loudness = fallback_loudness;
-    const bool succeeded = BASS_Loudness_GetLevel(loudness, BASS_LOUDNESS_INTEGRATED, &integrated_loudness);
-    const int errc = succeeded ? 0 : BASS_ErrorGetCode();
-
-    BASS_Loudness_Stop(loudness);
-
-    if(!succeeded || integrated_loudness == -HUGE_VAL) {
-        debugLog("No loudness information available for '{:s}' {}", song.narrow,
-                 !succeeded ? BassManager::getErrorString(errc) : "(silent song?)");
-        integrated_loudness = fallback_loudness;
-    }
-
-    ctx.last_song = song_path;
-    ctx.last_loudness = integrated_loudness;
-    return integrated_loudness;
-}
-#endif
-
-#ifdef MCENGINE_FEATURE_SOLOUD
-f32 calc_one_soloud(const std::string &song_path, WorkerCtx &ctx, f32 fallback_loudness) {
-    FILE *fp = File::fopen_c(song_path, "rb");
-    if(!fp) {
-        logIfCV(debug_snd, "Failed to open '{:s}' for loudness calc", song_path.c_str());
-        return fallback_loudness;
-    }
-
-    SoLoud::DiskFile df(fp);
-    if(ctx.soloud_ws.loadFile(&df) != SoLoud::SO_NO_ERROR) {
-        logIfCV(debug_snd, "Failed to decode '{:s}' for loudness calc", song_path.c_str());
-        return fallback_loudness;
-    }
-
-    f32 integrated_loudness = fallback_loudness;
-    SoLoud::result ret = SoLoud::Loudness::integratedLoudness(ctx.soloud_ws, integrated_loudness);
-
-    if(ret != SoLoud::SO_NO_ERROR || integrated_loudness == -HUGE_VAL) {
-        debugLog("No loudness information available for '{:s}' {}", song_path.c_str(),
-                 ret != SoLoud::SO_NO_ERROR ? "(decode error)" : "(silent song?)");
-        integrated_loudness = fallback_loudness;
-    }
-
-    ctx.last_song = song_path;
-    ctx.last_loudness = integrated_loudness;
-    return integrated_loudness;
-}
-#endif
 
 // the integrated loudness of an audio file (real, or the fallback if it can't be measured). never returns 0.f, so
 // storing it in DatabaseBeatmap::loudness unambiguously means "calculated".
-// caller must have run init_worker_ctx(ctx) first.
 f32 calc_one(const std::string &song_path, WorkerCtx &ctx) {
-    f32 result = cv::loudness_fallback.getFloat();
+    const f32 fallback = cv::loudness_fallback.getFloat();
 
     // (nothing to measure, and it would match a fresh worker's empty dedup cache)
-    if(song_path.empty()) return result;
+    if(song_path.empty()) return fallback;
     if(song_path == ctx.last_song) return ctx.last_loudness;
 
-    switch(ctx.backend) {
-#ifdef MCENGINE_FEATURE_BASS
-        case Backend::BASS:
-            result = calc_one_bass(song_path, ctx, result);
-            break;
-#endif
-#ifdef MCENGINE_FEATURE_SOLOUD
-        case Backend::SOLOUD:
-            result = calc_one_soloud(song_path, ctx, result);
-            break;
-#endif
-        default:
-            break;
-    }
-
-    return result;
+    ctx.last_song = song_path;
+    ctx.last_loudness = ctx.meter.measure(song_path).value_or(fallback);
+    return ctx.last_loudness;
 }
 
 struct LoudnessCalcThread {
@@ -221,7 +69,6 @@ struct LoudnessCalcThread {
         McThread::set_current_thread_prio(McThread::Priority::LOW);
 
         WorkerCtx ctx;
-        init_worker_ctx(ctx);
 
         for(auto *map : this->maps) {
             while(osu->shouldPauseBGThreads() && !stoken.stop_requested()) {
@@ -290,7 +137,6 @@ struct PriorityWorker {
         McThread::set_current_thread_prio(McThread::Priority::LOW);
 
         WorkerCtx ctx;
-        init_worker_ctx(ctx);
 
         while(!stoken.stop_requested()) {
             DatabaseBeatmap *map = nullptr;

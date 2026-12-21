@@ -5521,9 +5521,33 @@ msgstr "Точність: {:.2f}%"
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."
 msgstr "Сховище браузера заповнене, зміни не можуть бути збережені. Видаліть кілька бітмапів, щоб звільнити місце."
 
-#: src/Engine/Sound/SoundEngine.cpp
+#: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+#, c++-format
+msgid "Couldn't open any audio output ({})."
+msgstr "Не вдалося відкрити жоден аудіовихід ({})."
+
+#: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+#, c++-format
+msgid "Couldn't open output device \"{}\" ({}), using the default device instead."
+msgstr "Не вдалося відкрити пристрій виводу \"{}\" ({}), натомість використовується типовий пристрій."
+
+#: src/Engine/Sound/SoundBackend.cpp
 msgid "No sound"
 msgstr "Без звуку"
+
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't load {}, see the log for details."
+msgstr "Не вдалося завантажити {}, подробиці в журналі."
+
+#: src/Engine/Sound/SoundEngine.cpp
+msgid "Sound Error"
+msgstr "Помилка звуку"
+
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't switch the audio engine to {}."
+msgstr "Не вдалося перемкнути звуковий рушій на {}."
 
 #: src/Platform/Startup.cpp
 msgid "Startup settings"

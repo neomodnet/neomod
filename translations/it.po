@@ -5521,9 +5521,33 @@ msgstr "Precisione: {:.2f}%"
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."
 msgstr "La memoria del browser è piena, le modifiche non possono essere salvate. Elimina alcune beatmap per liberare spazio."
 
-#: src/Engine/Sound/SoundEngine.cpp
+#: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+#, c++-format
+msgid "Couldn't open any audio output ({})."
+msgstr "Impossibile aprire un'uscita audio ({})."
+
+#: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+#, c++-format
+msgid "Couldn't open output device \"{}\" ({}), using the default device instead."
+msgstr "Impossibile aprire il dispositivo di uscita \"{}\" ({}), verrà usato il dispositivo predefinito."
+
+#: src/Engine/Sound/SoundBackend.cpp
 msgid "No sound"
 msgstr "Nessun suono"
+
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't load {}, see the log for details."
+msgstr "Impossibile caricare {}, consulta il log per i dettagli."
+
+#: src/Engine/Sound/SoundEngine.cpp
+msgid "Sound Error"
+msgstr "Errore audio"
+
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't switch the audio engine to {}."
+msgstr "Impossibile passare al motore audio {}."
 
 #: src/Platform/Startup.cpp
 msgid "Startup settings"

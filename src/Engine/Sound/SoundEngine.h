@@ -6,29 +6,28 @@
 #include "Delegate.h"
 #include "Registration.h"
 
+#include <array>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
-#include <array>
 
-#define SOUND_ENGINE_TYPE(ClassName, TypeID, ParentClass)               \
-    static constexpr TypeId TYPE_ID = TypeID;                           \
-    [[nodiscard]] TypeId getTypeId() const override { return TYPE_ID; } \
-    [[nodiscard]] bool isTypeOf(TypeId typeId) const override {         \
-        return typeId == TYPE_ID || ParentClass::isTypeOf(typeId);      \
-    }
-
+class Resource;
 class Sound;
-using SOUNDHANDLE = uint32_t;
+class SoundBackend;
 
+// plays Sounds through an audio library (BASS or neoloud, see SoundBackend) and the output device it opened. the
+// library can be switched while the game runs (snd_engine): the Sounds it made stay valid across that and across output
+// device changes, it reloads them itself. main thread only
 class SoundEngine {
     NOCOPY_NOMOVE(SoundEngine)
-
     friend class Sound;
 
    public:
+    enum class Type : u8 { BASS, SOLOUD };
+
     enum class OutputDriver : uint8_t {
         NONE,
         BASS,         // directsound/wasapi non-exclusive mode/alsa
@@ -39,7 +38,6 @@ class SoundEngine {
         SOLOUD_ASIO   // exclusive mode (windows only)
     };
 
-   protected:
     struct OUTPUT_DEVICE {
         int id{-1};
         bool isInit{false};
@@ -48,41 +46,6 @@ class SoundEngine {
         std::string name{"Default"};
         OutputDriver driver{OutputDriver::NONE};
     };
-
-   public:
-    using TypeId = uint8_t;
-    enum SndEngineType : TypeId { BASS, SOLOUD, MAX };
-
-    SoundEngine() = default;
-    virtual ~SoundEngine();
-
-    // Factory method to create the appropriate sound engine
-    static SoundEngine *initialize();
-    // checked on startup by engine
-    [[nodiscard]] inline bool succeeded() const { return this->bInitSuccess; }
-
-    // Sound* object factory (based on active backend)
-    virtual Sound *createSound(std::string filepath, bool stream, bool overlayable, bool loop) = 0;
-
-    virtual void restart() = 0;
-    virtual void shutdown() { ; }
-    virtual void update() { ; }
-    virtual void onFocusGained() = 0;
-    virtual void onFocusLost() = 0;
-
-    // Here, 'volume' means the volume for this play() call, NOT for the sound itself
-    // e.g. when calling setVolume(), you're applying a modifier to all currently playing samples of that sound
-    virtual bool play(Sound *snd, f32 pan = 0.f, f32 pitch = 0.f, f32 playVolume = 1.f, bool startPaused = false) = 0;
-
-    // Get a sound ready for playback, but don't start it yet.
-    inline bool enqueue(Sound *snd, f32 pan = 0.f, f32 pitch = 0.f, f32 playVolume = 1.f) {
-        return this->play(snd, pan, pitch, playVolume, true);
-    }
-
-    virtual void pause(Sound *snd) = 0;
-    virtual void stop(Sound *snd) = 0;
-
-    virtual bool isReady() = 0;
 
     // buffer sizes (in sample frames) the current output device accepts, for drivers that expose them (ASIO)
     // granularity > 0 means steps of that many frames counted from the minimum, -1 means powers of two counted from the
@@ -94,71 +57,110 @@ class SoundEngine {
         int granularity{0};
     };
 
-    virtual bool isASIO() { return false; }
-    virtual std::optional<OutputBufferLimits> getOutputBufferLimits() { return std::nullopt; }
+    // the library the startup settings pick, or the next one that loads; nothing is open until start()
+    SoundEngine();
+    // only this library (succeeded() says whether it loaded)
+    explicit SoundEngine(Type type);
+    ~SoundEngine();
+
+    // checked on startup by engine
+    [[nodiscard]] bool succeeded() const { return this->backend != nullptr; }
+
+    Sound *createSound(std::string filepath, bool stream, bool overlayable, bool loop);
+
+    // opens the output device the convars name and follows their changes from then on (snd_engine switches the
+    // library). called once the app has read its config, so that loading it doesn't reopen anything
+    void start();
+    // reopens the output device
+    void restart();
+    // reopens a lost output device
+    void update();
+    void shutdown();
+    void onFocusGained();
+    void onFocusLost();
+
+    // Here, 'volume' means the volume for this play() call, NOT for the sound itself
+    // e.g. when calling setVolume(), you're applying a modifier to all currently playing samples of that sound
+    // `pitch` is in octaves (0 plays it as it is)
+    bool play(Sound *snd, f32 pan = 0.f, f32 pitch = 0.f, f32 playVolume = 1.f, bool startPaused = false);
+
+    // Get a sound ready for playback, but don't start it yet.
+    inline bool enqueue(Sound *snd, f32 pan = 0.f, f32 pitch = 0.f, f32 playVolume = 1.f) {
+        return this->play(snd, pan, pitch, playVolume, true);
+    }
+
+    void pause(Sound *snd);
+    void stop(Sound *snd);
+
+    [[nodiscard]] bool isReady() const;
+
+    [[nodiscard]] bool isASIO() const;
+    // (main thread only: asio drivers refuse calls from any thread but the one that loaded them)
+    [[nodiscard]] std::optional<OutputBufferLimits> getOutputBufferLimits() const;
     // output latency of the current device in sample frames, for drivers that report it (ASIO)
-    virtual std::optional<unsigned int> getOutputLatency() { return std::nullopt; }
-    virtual void openDeviceControlPanel() { ; }
+    [[nodiscard]] std::optional<unsigned int> getOutputLatency() const;
+    void openDeviceControlPanel();
 
-    virtual void setOutputDevice(const OUTPUT_DEVICE &device) = 0;
-    virtual void setMasterVolume(float volume) = 0;
+    void setOutputDevice(const OUTPUT_DEVICE &device);
+    void setMasterVolume(float volume);
 
-    OUTPUT_DEVICE getDefaultDevice();
-    OUTPUT_DEVICE getWantedDevice();
-    std::vector<OUTPUT_DEVICE> getOutputDevices();
+    [[nodiscard]] OUTPUT_DEVICE getDefaultDevice() const;
+    [[nodiscard]] std::vector<OUTPUT_DEVICE> getOutputDevices() const;
 
-    virtual void updateOutputDevices(bool printInfo) = 0;
-    virtual bool initializeOutputDevice(const OUTPUT_DEVICE &device) = 0;
-
-    virtual void onFreqChanged(float /* oldValue */, float /* newValue */) { ; }
-    virtual void onParamChanged(float /* oldValue */, float /* newValue */) { ; }
-
-    // around every change of the output device (restarts, device switches, a lost device reopened), `before` runs while
-    // the old one is still up and `after` once the change is done (either may be empty), on the main thread, for as long
-    // as the returned Registration lives
+    // around every change of the output device (restarts, device switches, a lost device reopened, a switch of the
+    // library), `before` runs while the old one is still up and `after` once the change is done (either may be empty),
+    // on the main thread, for as long as the returned Registration lives. Sounds can't play in between, and are still
+    // loading again after it
     using AudioOutputChangedCallback = SA::delegate<void()>;
     Mc::Registration addDeviceChangeListener(AudioOutputChangedCallback before, AudioOutputChangedCallback after);
 
-    // call this once app init is done, i.e. configs are read, so convar callbacks aren't spuriously fired during init
-    virtual void allowInternalCallbacks() { ; }
-
-    [[nodiscard]] inline std::string_view getOutputDeviceName() const { return this->currentOutputDevice.name; }
-    [[nodiscard]] constexpr auto getOutputDriverType() const { return this->currentOutputDevice.driver; }
+    [[nodiscard]] std::string_view getOutputDeviceName() const;
+    [[nodiscard]] OutputDriver getOutputDriverType() const;
+    [[nodiscard]] Type getType() const;
     // what snd_engine calls the audio engine that is running (e.g. "neoloud-miniaudio", "neoloud-sdl", "bass")
-    [[nodiscard]] virtual std::string_view getEngineValue() const = 0;
+    [[nodiscard]] std::string_view getEngineValue() const;
     [[nodiscard]] constexpr float getVolume() const { return this->fMasterVolume; }
 
-    // type inspection
-    [[nodiscard]] virtual TypeId getTypeId() const = 0;
-    [[nodiscard]] virtual bool isTypeOf(TypeId /*type_id*/) const { return false; }
-    template <typename T>
-    [[nodiscard]] bool isType() const {
-        return isTypeOf(T::TYPE_ID);
-    }
-    template <typename T>
-    T *as() {
-        return isType<T>() ? static_cast<T *>(this) : nullptr;
-    }
-    template <typename T>
-    const T *as() const {
-        return isType<T>() ? static_cast<const T *>(this) : nullptr;
-    }
+   private:
+    // the one path every output change takes: unloads every Sound, opens the output again (with the library `type`,
+    // the running one unless that's a switch) and reloads them
+    void reopen(Type type, bool keepDriverSettings);
+    // opens the output device snd_output_device names (or the previous one if that fails)
+    bool openOutput(bool keepDriverSettings);
+    // every Sound's load that is in flight is waited for and every source freed: what they were made from goes away.
+    // returns the Sounds to load again
+    std::vector<Resource *> unloadSounds();
+    void hookBackendConVars(const SoundBackend &of, bool hook);
 
-   protected:
-    std::vector<OUTPUT_DEVICE> outputDevices;
-    OUTPUT_DEVICE currentOutputDevice;
+    // convar callbacks
+    void onEngineChange(std::string_view value);
+    void onOutputDeviceChange(std::string_view name);
+    void onRestartConVarChange(std::string_view oldValue, std::string_view newValue);
+    void onAsioBufferSizeChange(std::string_view oldValue, std::string_view newValue);
+
+    // for Sound
+    void forget(Sound *snd);
+
+    // every library that ran so far, by Type: they stay (closed) until the engine goes, since the libraries expect to be
+    // loaded once (neoloud unloads its FFmpeg decoders along with its instance, decoders outside the output use them too)
+    std::array<std::unique_ptr<SoundBackend>, 2> backends;
+    SoundBackend *backend{nullptr};  // the one that runs
+
+    std::vector<Sound *> sounds;  // every Sound this made that still exists
+
+    // the output device last used with each snd_engine value, for switching back to it
+    std::vector<std::pair<std::string, std::string>> lastDevices;
 
     float fMasterVolume{1.0f};
+    bool bStarted{false};
 
-    bool bInitSuccess{false};
-
-    [[nodiscard]] std::string uniqueDeviceName(std::string_view name) const;
+    // device loss recovery, see update()
+    double fLastDeviceLostRestart{0.0};
+    int iDeviceLostRestarts{0};
 
     enum class DeviceChange : uint8_t { BEFORE, AFTER };
     // runs the listeners' callbacks for `change`, in the order they were added
     void notifyDeviceChange(DeviceChange change);
-
-   private:
     void endDeviceChangeListener(u64 id, Mc::Registration::End how);
 
     struct DeviceChangeListenerEntry {

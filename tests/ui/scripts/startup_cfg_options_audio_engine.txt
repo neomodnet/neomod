@@ -1,0 +1,55 @@
+# picking an audio engine in the options switches to it right away (no restart toast) and saves it in engine.cfg.
+# the save is async (read old cfg -> write), hence the wait for the file i/o; the final options_save_on_back 0 keeps
+# the exit path from saving again.
+# uitest-file: cfg/engine.cfg|language en
+# uitest-log: 0 This takes effect after a restart
+# uitest-log: 1 SoundEngine: switched from neoloud-miniaudio to bass
+# uitest-log: 1 SoundEngine: switched from bass to neoloud-sdl
+# uitest-cfg: engine.cfg|snd_engine neoloud-sdl
+debug_fixed_frametime 0.0166667
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+set_active_ui_screen optionsoverlay
+@wait 20
+sendtext audio engine
+@wait 20
+ui_assert text snd_engine neoloud (MiniAudio)
+# "Select audio engine", then BASS in its list (neoloud (MiniAudio), neoloud (SDL), BASS)
+mouse_to 256 378
+@wait 2
+mouse_down
+mouse_up
+@wait 10
+ui_assert visible options_contextmenu 1
+mouse_to 256 437
+@wait 2
+mouse_down
+mouse_up
+@wait 10
+ui_assert convar snd_engine bass
+ui_assert text snd_engine BASS
+# neoloud (SDL)
+mouse_to 256 378
+@wait 2
+mouse_down
+mouse_up
+@wait 10
+mouse_to 256 407
+@wait 2
+mouse_down
+mouse_up
+@wait 10
+ui_assert convar snd_engine neoloud-sdl
+ui_assert text snd_engine neoloud (SDL)
+sendkey Escape
+@wait 5
+sendkey Escape
+@wait 5
+ui_assert visible optionsoverlay 0
+ui_wait io busy 0
+options_save_on_back 0
+exit

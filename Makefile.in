@@ -449,20 +449,21 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/Engine/Resources/ResourceManager/AsyncResourceLoader.cpp \
 	src/Engine/Resources/ResourceManager/ResourceManager.cpp \
 	src/Engine/Resources/TextureAtlas.cpp \
+	src/Engine/Sound/LoudnessMeter.cpp \
 	src/Engine/Sound/PlaybackInterpolator.cpp \
-	src/Engine/Sound/Sound.cpp src/Engine/Sound/SoundEngine.cpp \
-	src/Engine/SysMon.cpp src/Engine/Thread.cpp \
-	src/Engine/Timing.cpp src/Engine/URLHistory.cpp \
-	src/Engine/i18n.cpp src/GUI/CBaseUIBox.cpp \
-	src/GUI/CBaseUIButton.cpp src/GUI/CBaseUICheckbox.cpp \
-	src/GUI/CBaseUIColorButton.cpp src/GUI/CBaseUIColorPicker.cpp \
-	src/GUI/CBaseUIContainer.cpp src/GUI/CBaseUIDispatch.cpp \
-	src/GUI/CBaseUIDropdown.cpp src/GUI/CBaseUIElement.cpp \
-	src/GUI/CBaseUIEventCtx.cpp src/GUI/CBaseUIImage.cpp \
-	src/GUI/CBaseUILabel.cpp src/GUI/CBaseUIList.cpp \
-	src/GUI/CBaseUIMenu.cpp src/GUI/CBaseUIMenuBar.cpp \
-	src/GUI/CBaseUINumberField.cpp src/GUI/CBaseUIPopupLayer.cpp \
-	src/GUI/CBaseUIScrollView.cpp \
+	src/Engine/Sound/Sound.cpp src/Engine/Sound/SoundBackend.cpp \
+	src/Engine/Sound/SoundEngine.cpp src/Engine/SysMon.cpp \
+	src/Engine/Thread.cpp src/Engine/Timing.cpp \
+	src/Engine/URLHistory.cpp src/Engine/i18n.cpp \
+	src/GUI/CBaseUIBox.cpp src/GUI/CBaseUIButton.cpp \
+	src/GUI/CBaseUICheckbox.cpp src/GUI/CBaseUIColorButton.cpp \
+	src/GUI/CBaseUIColorPicker.cpp src/GUI/CBaseUIContainer.cpp \
+	src/GUI/CBaseUIDispatch.cpp src/GUI/CBaseUIDropdown.cpp \
+	src/GUI/CBaseUIElement.cpp src/GUI/CBaseUIEventCtx.cpp \
+	src/GUI/CBaseUIImage.cpp src/GUI/CBaseUILabel.cpp \
+	src/GUI/CBaseUIList.cpp src/GUI/CBaseUIMenu.cpp \
+	src/GUI/CBaseUIMenuBar.cpp src/GUI/CBaseUINumberField.cpp \
+	src/GUI/CBaseUIPopupLayer.cpp src/GUI/CBaseUIScrollView.cpp \
 	src/GUI/CBaseUISelectableTextView.cpp \
 	src/GUI/CBaseUISlider.cpp src/GUI/CBaseUIStyledButton.cpp \
 	src/GUI/CBaseUIStyledLabel.cpp \
@@ -502,11 +503,11 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/Engine/Renderer/SDLGPU/SDLGPUShader.cpp \
 	src/Engine/Renderer/SDLGPU/SDLGPUVertexArrayObject.cpp \
 	libraries/glad/glad_egl.cpp libraries/glad/glad_gl.cpp \
-	src/Engine/Sound/SoLoud/SoLoudSound.cpp \
-	src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp \
+	src/Engine/Sound/SoLoud/SoLoudBackend.cpp \
+	src/Engine/Sound/SoLoud/SoLoudSource.cpp \
 	src/Engine/Sound/BASS/BassManager.cpp \
-	src/Engine/Sound/BASS/BassSound.cpp \
-	src/Engine/Sound/BASS/BassSoundEngine.cpp \
+	src/Engine/Sound/BASS/BassBackend.cpp \
+	src/Engine/Sound/BASS/BassSource.cpp \
 	src/App/Tests/AlgorithmsTest.cpp \
 	src/App/Tests/AsyncPoolTest.cpp \
 	src/App/Tests/AudioTester/AudioTester.cpp \
@@ -587,11 +588,11 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 @USE_OPENGLES_FALSE@@USE_OPENGL_TRUE@@WASM_PLATFORM_FALSE@	libraries/glad/neomod-glad_gl.$(OBJEXT)
 @USE_OPENGLES_TRUE@@WASM_PLATFORM_FALSE@am__objects_5 = libraries/glad/neomod-glad_egl.$(OBJEXT) \
 @USE_OPENGLES_TRUE@@WASM_PLATFORM_FALSE@	libraries/glad/neomod-glad_gl.$(OBJEXT)
-@USE_SOLOUD_TRUE@am__objects_6 = src/Engine/Sound/SoLoud/neomod-SoLoudSound.$(OBJEXT) \
-@USE_SOLOUD_TRUE@	src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.$(OBJEXT)
+@USE_SOLOUD_TRUE@am__objects_6 = src/Engine/Sound/SoLoud/neomod-SoLoudBackend.$(OBJEXT) \
+@USE_SOLOUD_TRUE@	src/Engine/Sound/SoLoud/neomod-SoLoudSource.$(OBJEXT)
 @USE_BASS_TRUE@am__objects_7 = src/Engine/Sound/BASS/neomod-BassManager.$(OBJEXT) \
-@USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassSound.$(OBJEXT) \
-@USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassSoundEngine.$(OBJEXT)
+@USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassBackend.$(OBJEXT) \
+@USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassSource.$(OBJEXT)
 am__objects_8 =
 @BUILD_TESTS_TRUE@am__objects_9 = src/App/Tests/neomod-AlgorithmsTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-AsyncPoolTest.$(OBJEXT) \
@@ -829,8 +830,10 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	src/Engine/Resources/ResourceManager/neomod-AsyncResourceLoader.$(OBJEXT) \
 	src/Engine/Resources/ResourceManager/neomod-ResourceManager.$(OBJEXT) \
 	src/Engine/Resources/neomod-TextureAtlas.$(OBJEXT) \
+	src/Engine/Sound/neomod-LoudnessMeter.$(OBJEXT) \
 	src/Engine/Sound/neomod-PlaybackInterpolator.$(OBJEXT) \
 	src/Engine/Sound/neomod-Sound.$(OBJEXT) \
+	src/Engine/Sound/neomod-SoundBackend.$(OBJEXT) \
 	src/Engine/Sound/neomod-SoundEngine.$(OBJEXT) \
 	src/Engine/neomod-SysMon.$(OBJEXT) \
 	src/Engine/neomod-Thread.$(OBJEXT) \
@@ -1212,14 +1215,16 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/Engine/Resources/$(DEPDIR)/neomod-TextureAtlas.Po \
 	src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-AsyncResourceLoader.Po \
 	src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-ResourceManager.Po \
+	src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Po \
 	src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Po \
 	src/Engine/Sound/$(DEPDIR)/neomod-Sound.Po \
+	src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Po \
 	src/Engine/Sound/$(DEPDIR)/neomod-SoundEngine.Po \
+	src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Po \
 	src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassManager.Po \
-	src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Po \
-	src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Po \
-	src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Po \
-	src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Po \
+	src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Po \
+	src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Po \
+	src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUIBox.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUIButton.Po \
 	src/GUI/$(DEPDIR)/neomod-CBaseUICheckbox.Po \
@@ -1713,14 +1718,14 @@ PATH := $(DEPS_PREFIX):$(shell echo $$PATH)
 @USE_SDLGPU_TRUE@	$(NULL)
 
 @USE_SOLOUD_TRUE@SOLOUD_SOURCES := \
-@USE_SOLOUD_TRUE@	src/Engine/Sound/SoLoud/SoLoudSound.cpp \
-@USE_SOLOUD_TRUE@	src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp \
+@USE_SOLOUD_TRUE@	src/Engine/Sound/SoLoud/SoLoudBackend.cpp \
+@USE_SOLOUD_TRUE@	src/Engine/Sound/SoLoud/SoLoudSource.cpp \
 @USE_SOLOUD_TRUE@	$(NULL)
 
 @USE_BASS_TRUE@BASS_SOURCES := \
 @USE_BASS_TRUE@	src/Engine/Sound/BASS/BassManager.cpp \
-@USE_BASS_TRUE@	src/Engine/Sound/BASS/BassSound.cpp \
-@USE_BASS_TRUE@	src/Engine/Sound/BASS/BassSoundEngine.cpp \
+@USE_BASS_TRUE@	src/Engine/Sound/BASS/BassBackend.cpp \
+@USE_BASS_TRUE@	src/Engine/Sound/BASS/BassSource.cpp \
 @USE_BASS_TRUE@	$(NULL)
 
 @WIN_PLATFORM_TRUE@WIN_SOURCES := \
@@ -1934,20 +1939,21 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/Engine/Resources/ResourceManager/AsyncResourceLoader.cpp \
 	src/Engine/Resources/ResourceManager/ResourceManager.cpp \
 	src/Engine/Resources/TextureAtlas.cpp \
+	src/Engine/Sound/LoudnessMeter.cpp \
 	src/Engine/Sound/PlaybackInterpolator.cpp \
-	src/Engine/Sound/Sound.cpp src/Engine/Sound/SoundEngine.cpp \
-	src/Engine/SysMon.cpp src/Engine/Thread.cpp \
-	src/Engine/Timing.cpp src/Engine/URLHistory.cpp \
-	src/Engine/i18n.cpp src/GUI/CBaseUIBox.cpp \
-	src/GUI/CBaseUIButton.cpp src/GUI/CBaseUICheckbox.cpp \
-	src/GUI/CBaseUIColorButton.cpp src/GUI/CBaseUIColorPicker.cpp \
-	src/GUI/CBaseUIContainer.cpp src/GUI/CBaseUIDispatch.cpp \
-	src/GUI/CBaseUIDropdown.cpp src/GUI/CBaseUIElement.cpp \
-	src/GUI/CBaseUIEventCtx.cpp src/GUI/CBaseUIImage.cpp \
-	src/GUI/CBaseUILabel.cpp src/GUI/CBaseUIList.cpp \
-	src/GUI/CBaseUIMenu.cpp src/GUI/CBaseUIMenuBar.cpp \
-	src/GUI/CBaseUINumberField.cpp src/GUI/CBaseUIPopupLayer.cpp \
-	src/GUI/CBaseUIScrollView.cpp \
+	src/Engine/Sound/Sound.cpp src/Engine/Sound/SoundBackend.cpp \
+	src/Engine/Sound/SoundEngine.cpp src/Engine/SysMon.cpp \
+	src/Engine/Thread.cpp src/Engine/Timing.cpp \
+	src/Engine/URLHistory.cpp src/Engine/i18n.cpp \
+	src/GUI/CBaseUIBox.cpp src/GUI/CBaseUIButton.cpp \
+	src/GUI/CBaseUICheckbox.cpp src/GUI/CBaseUIColorButton.cpp \
+	src/GUI/CBaseUIColorPicker.cpp src/GUI/CBaseUIContainer.cpp \
+	src/GUI/CBaseUIDispatch.cpp src/GUI/CBaseUIDropdown.cpp \
+	src/GUI/CBaseUIElement.cpp src/GUI/CBaseUIEventCtx.cpp \
+	src/GUI/CBaseUIImage.cpp src/GUI/CBaseUILabel.cpp \
+	src/GUI/CBaseUIList.cpp src/GUI/CBaseUIMenu.cpp \
+	src/GUI/CBaseUIMenuBar.cpp src/GUI/CBaseUINumberField.cpp \
+	src/GUI/CBaseUIPopupLayer.cpp src/GUI/CBaseUIScrollView.cpp \
 	src/GUI/CBaseUISelectableTextView.cpp \
 	src/GUI/CBaseUISlider.cpp src/GUI/CBaseUIStyledButton.cpp \
 	src/GUI/CBaseUIStyledLabel.cpp \
@@ -3504,10 +3510,16 @@ src/Engine/Sound/$(am__dirstamp):
 src/Engine/Sound/$(DEPDIR)/$(am__dirstamp):
 	@$(MKDIR_P) src/Engine/Sound/$(DEPDIR)
 	@: >>src/Engine/Sound/$(DEPDIR)/$(am__dirstamp)
+src/Engine/Sound/neomod-LoudnessMeter.$(OBJEXT):  \
+	src/Engine/Sound/$(am__dirstamp) \
+	src/Engine/Sound/$(DEPDIR)/$(am__dirstamp)
 src/Engine/Sound/neomod-PlaybackInterpolator.$(OBJEXT):  \
 	src/Engine/Sound/$(am__dirstamp) \
 	src/Engine/Sound/$(DEPDIR)/$(am__dirstamp)
 src/Engine/Sound/neomod-Sound.$(OBJEXT):  \
+	src/Engine/Sound/$(am__dirstamp) \
+	src/Engine/Sound/$(DEPDIR)/$(am__dirstamp)
+src/Engine/Sound/neomod-SoundBackend.$(OBJEXT):  \
 	src/Engine/Sound/$(am__dirstamp) \
 	src/Engine/Sound/$(DEPDIR)/$(am__dirstamp)
 src/Engine/Sound/neomod-SoundEngine.$(OBJEXT):  \
@@ -3766,10 +3778,10 @@ src/Engine/Sound/SoLoud/$(am__dirstamp):
 src/Engine/Sound/SoLoud/$(DEPDIR)/$(am__dirstamp):
 	@$(MKDIR_P) src/Engine/Sound/SoLoud/$(DEPDIR)
 	@: >>src/Engine/Sound/SoLoud/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Sound/SoLoud/neomod-SoLoudSound.$(OBJEXT):  \
+src/Engine/Sound/SoLoud/neomod-SoLoudBackend.$(OBJEXT):  \
 	src/Engine/Sound/SoLoud/$(am__dirstamp) \
 	src/Engine/Sound/SoLoud/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.$(OBJEXT):  \
+src/Engine/Sound/SoLoud/neomod-SoLoudSource.$(OBJEXT):  \
 	src/Engine/Sound/SoLoud/$(am__dirstamp) \
 	src/Engine/Sound/SoLoud/$(DEPDIR)/$(am__dirstamp)
 src/Engine/Sound/BASS/$(am__dirstamp):
@@ -3781,10 +3793,10 @@ src/Engine/Sound/BASS/$(DEPDIR)/$(am__dirstamp):
 src/Engine/Sound/BASS/neomod-BassManager.$(OBJEXT):  \
 	src/Engine/Sound/BASS/$(am__dirstamp) \
 	src/Engine/Sound/BASS/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Sound/BASS/neomod-BassSound.$(OBJEXT):  \
+src/Engine/Sound/BASS/neomod-BassBackend.$(OBJEXT):  \
 	src/Engine/Sound/BASS/$(am__dirstamp) \
 	src/Engine/Sound/BASS/$(DEPDIR)/$(am__dirstamp)
-src/Engine/Sound/BASS/neomod-BassSoundEngine.$(OBJEXT):  \
+src/Engine/Sound/BASS/neomod-BassSource.$(OBJEXT):  \
 	src/Engine/Sound/BASS/$(am__dirstamp) \
 	src/Engine/Sound/BASS/$(DEPDIR)/$(am__dirstamp)
 src/App/Tests/$(am__dirstamp):
@@ -4366,14 +4378,16 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Resources/$(DEPDIR)/neomod-TextureAtlas.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-AsyncResourceLoader.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-ResourceManager.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/$(DEPDIR)/neomod-Sound.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/$(DEPDIR)/neomod-SoundEngine.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassManager.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIBox.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUIButton.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/GUI/$(DEPDIR)/neomod-CBaseUICheckbox.Po@am__quote@ # am--include-marker
@@ -7421,6 +7435,20 @@ src/Engine/Resources/neomod-TextureAtlas.obj: src/Engine/Resources/TextureAtlas.
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Resources/neomod-TextureAtlas.obj `if test -f 'src/Engine/Resources/TextureAtlas.cpp'; then $(CYGPATH_W) 'src/Engine/Resources/TextureAtlas.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Resources/TextureAtlas.cpp'; fi`
 
+src/Engine/Sound/neomod-LoudnessMeter.o: src/Engine/Sound/LoudnessMeter.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/neomod-LoudnessMeter.o -MD -MP -MF src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Tpo -c -o src/Engine/Sound/neomod-LoudnessMeter.o `test -f 'src/Engine/Sound/LoudnessMeter.cpp' || echo '$(srcdir)/'`src/Engine/Sound/LoudnessMeter.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Tpo src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/LoudnessMeter.cpp' object='src/Engine/Sound/neomod-LoudnessMeter.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/neomod-LoudnessMeter.o `test -f 'src/Engine/Sound/LoudnessMeter.cpp' || echo '$(srcdir)/'`src/Engine/Sound/LoudnessMeter.cpp
+
+src/Engine/Sound/neomod-LoudnessMeter.obj: src/Engine/Sound/LoudnessMeter.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/neomod-LoudnessMeter.obj -MD -MP -MF src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Tpo -c -o src/Engine/Sound/neomod-LoudnessMeter.obj `if test -f 'src/Engine/Sound/LoudnessMeter.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/LoudnessMeter.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/LoudnessMeter.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Tpo src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/LoudnessMeter.cpp' object='src/Engine/Sound/neomod-LoudnessMeter.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/neomod-LoudnessMeter.obj `if test -f 'src/Engine/Sound/LoudnessMeter.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/LoudnessMeter.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/LoudnessMeter.cpp'; fi`
+
 src/Engine/Sound/neomod-PlaybackInterpolator.o: src/Engine/Sound/PlaybackInterpolator.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/neomod-PlaybackInterpolator.o -MD -MP -MF src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Tpo -c -o src/Engine/Sound/neomod-PlaybackInterpolator.o `test -f 'src/Engine/Sound/PlaybackInterpolator.cpp' || echo '$(srcdir)/'`src/Engine/Sound/PlaybackInterpolator.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Tpo src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Po
@@ -7448,6 +7476,20 @@ src/Engine/Sound/neomod-Sound.obj: src/Engine/Sound/Sound.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/Sound.cpp' object='src/Engine/Sound/neomod-Sound.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/neomod-Sound.obj `if test -f 'src/Engine/Sound/Sound.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/Sound.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/Sound.cpp'; fi`
+
+src/Engine/Sound/neomod-SoundBackend.o: src/Engine/Sound/SoundBackend.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/neomod-SoundBackend.o -MD -MP -MF src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Tpo -c -o src/Engine/Sound/neomod-SoundBackend.o `test -f 'src/Engine/Sound/SoundBackend.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoundBackend.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Tpo src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoundBackend.cpp' object='src/Engine/Sound/neomod-SoundBackend.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/neomod-SoundBackend.o `test -f 'src/Engine/Sound/SoundBackend.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoundBackend.cpp
+
+src/Engine/Sound/neomod-SoundBackend.obj: src/Engine/Sound/SoundBackend.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/neomod-SoundBackend.obj -MD -MP -MF src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Tpo -c -o src/Engine/Sound/neomod-SoundBackend.obj `if test -f 'src/Engine/Sound/SoundBackend.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoundBackend.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoundBackend.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Tpo src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoundBackend.cpp' object='src/Engine/Sound/neomod-SoundBackend.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/neomod-SoundBackend.obj `if test -f 'src/Engine/Sound/SoundBackend.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoundBackend.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoundBackend.cpp'; fi`
 
 src/Engine/Sound/neomod-SoundEngine.o: src/Engine/Sound/SoundEngine.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/neomod-SoundEngine.o -MD -MP -MF src/Engine/Sound/$(DEPDIR)/neomod-SoundEngine.Tpo -c -o src/Engine/Sound/neomod-SoundEngine.o `test -f 'src/Engine/Sound/SoundEngine.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoundEngine.cpp
@@ -8555,33 +8597,33 @@ libraries/glad/neomod-glad_gl.obj: libraries/glad/glad_gl.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o libraries/glad/neomod-glad_gl.obj `if test -f 'libraries/glad/glad_gl.cpp'; then $(CYGPATH_W) 'libraries/glad/glad_gl.cpp'; else $(CYGPATH_W) '$(srcdir)/libraries/glad/glad_gl.cpp'; fi`
 
-src/Engine/Sound/SoLoud/neomod-SoLoudSound.o: src/Engine/Sound/SoLoud/SoLoudSound.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/SoLoud/neomod-SoLoudSound.o -MD -MP -MF src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Tpo -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSound.o `test -f 'src/Engine/Sound/SoLoud/SoLoudSound.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoLoud/SoLoudSound.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Tpo src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoLoud/SoLoudSound.cpp' object='src/Engine/Sound/SoLoud/neomod-SoLoudSound.o' libtool=no @AMDEPBACKSLASH@
+src/Engine/Sound/SoLoud/neomod-SoLoudBackend.o: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/SoLoud/neomod-SoLoudBackend.o -MD -MP -MF src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Tpo -c -o src/Engine/Sound/SoLoud/neomod-SoLoudBackend.o `test -f 'src/Engine/Sound/SoLoud/SoLoudBackend.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Tpo src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoLoud/SoLoudBackend.cpp' object='src/Engine/Sound/SoLoud/neomod-SoLoudBackend.o' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSound.o `test -f 'src/Engine/Sound/SoLoud/SoLoudSound.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoLoud/SoLoudSound.cpp
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/SoLoud/neomod-SoLoudBackend.o `test -f 'src/Engine/Sound/SoLoud/SoLoudBackend.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoLoud/SoLoudBackend.cpp
 
-src/Engine/Sound/SoLoud/neomod-SoLoudSound.obj: src/Engine/Sound/SoLoud/SoLoudSound.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/SoLoud/neomod-SoLoudSound.obj -MD -MP -MF src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Tpo -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSound.obj `if test -f 'src/Engine/Sound/SoLoud/SoLoudSound.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoLoud/SoLoudSound.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoLoud/SoLoudSound.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Tpo src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoLoud/SoLoudSound.cpp' object='src/Engine/Sound/SoLoud/neomod-SoLoudSound.obj' libtool=no @AMDEPBACKSLASH@
+src/Engine/Sound/SoLoud/neomod-SoLoudBackend.obj: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/SoLoud/neomod-SoLoudBackend.obj -MD -MP -MF src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Tpo -c -o src/Engine/Sound/SoLoud/neomod-SoLoudBackend.obj `if test -f 'src/Engine/Sound/SoLoud/SoLoudBackend.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoLoud/SoLoudBackend.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoLoud/SoLoudBackend.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Tpo src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoLoud/SoLoudBackend.cpp' object='src/Engine/Sound/SoLoud/neomod-SoLoudBackend.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSound.obj `if test -f 'src/Engine/Sound/SoLoud/SoLoudSound.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoLoud/SoLoudSound.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoLoud/SoLoudSound.cpp'; fi`
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/SoLoud/neomod-SoLoudBackend.obj `if test -f 'src/Engine/Sound/SoLoud/SoLoudBackend.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoLoud/SoLoudBackend.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoLoud/SoLoudBackend.cpp'; fi`
 
-src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.o: src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.o -MD -MP -MF src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Tpo -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.o `test -f 'src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Tpo src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp' object='src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.o' libtool=no @AMDEPBACKSLASH@
+src/Engine/Sound/SoLoud/neomod-SoLoudSource.o: src/Engine/Sound/SoLoud/SoLoudSource.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/SoLoud/neomod-SoLoudSource.o -MD -MP -MF src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Tpo -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSource.o `test -f 'src/Engine/Sound/SoLoud/SoLoudSource.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoLoud/SoLoudSource.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Tpo src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoLoud/SoLoudSource.cpp' object='src/Engine/Sound/SoLoud/neomod-SoLoudSource.o' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.o `test -f 'src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSource.o `test -f 'src/Engine/Sound/SoLoud/SoLoudSource.cpp' || echo '$(srcdir)/'`src/Engine/Sound/SoLoud/SoLoudSource.cpp
 
-src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.obj: src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.obj -MD -MP -MF src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Tpo -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.obj `if test -f 'src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Tpo src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp' object='src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.obj' libtool=no @AMDEPBACKSLASH@
+src/Engine/Sound/SoLoud/neomod-SoLoudSource.obj: src/Engine/Sound/SoLoud/SoLoudSource.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/SoLoud/neomod-SoLoudSource.obj -MD -MP -MF src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Tpo -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSource.obj `if test -f 'src/Engine/Sound/SoLoud/SoLoudSource.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoLoud/SoLoudSource.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoLoud/SoLoudSource.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Tpo src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/SoLoud/SoLoudSource.cpp' object='src/Engine/Sound/SoLoud/neomod-SoLoudSource.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSoundEngine.obj `if test -f 'src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp'; fi`
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/SoLoud/neomod-SoLoudSource.obj `if test -f 'src/Engine/Sound/SoLoud/SoLoudSource.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/SoLoud/SoLoudSource.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/SoLoud/SoLoudSource.cpp'; fi`
 
 src/Engine/Sound/BASS/neomod-BassManager.o: src/Engine/Sound/BASS/BassManager.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/BASS/neomod-BassManager.o -MD -MP -MF src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassManager.Tpo -c -o src/Engine/Sound/BASS/neomod-BassManager.o `test -f 'src/Engine/Sound/BASS/BassManager.cpp' || echo '$(srcdir)/'`src/Engine/Sound/BASS/BassManager.cpp
@@ -8597,33 +8639,33 @@ src/Engine/Sound/BASS/neomod-BassManager.obj: src/Engine/Sound/BASS/BassManager.
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassManager.obj `if test -f 'src/Engine/Sound/BASS/BassManager.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassManager.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassManager.cpp'; fi`
 
-src/Engine/Sound/BASS/neomod-BassSound.o: src/Engine/Sound/BASS/BassSound.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/BASS/neomod-BassSound.o -MD -MP -MF src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Tpo -c -o src/Engine/Sound/BASS/neomod-BassSound.o `test -f 'src/Engine/Sound/BASS/BassSound.cpp' || echo '$(srcdir)/'`src/Engine/Sound/BASS/BassSound.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Tpo src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/BASS/BassSound.cpp' object='src/Engine/Sound/BASS/neomod-BassSound.o' libtool=no @AMDEPBACKSLASH@
+src/Engine/Sound/BASS/neomod-BassBackend.o: src/Engine/Sound/BASS/BassBackend.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/BASS/neomod-BassBackend.o -MD -MP -MF src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Tpo -c -o src/Engine/Sound/BASS/neomod-BassBackend.o `test -f 'src/Engine/Sound/BASS/BassBackend.cpp' || echo '$(srcdir)/'`src/Engine/Sound/BASS/BassBackend.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Tpo src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/BASS/BassBackend.cpp' object='src/Engine/Sound/BASS/neomod-BassBackend.o' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassSound.o `test -f 'src/Engine/Sound/BASS/BassSound.cpp' || echo '$(srcdir)/'`src/Engine/Sound/BASS/BassSound.cpp
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassBackend.o `test -f 'src/Engine/Sound/BASS/BassBackend.cpp' || echo '$(srcdir)/'`src/Engine/Sound/BASS/BassBackend.cpp
 
-src/Engine/Sound/BASS/neomod-BassSound.obj: src/Engine/Sound/BASS/BassSound.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/BASS/neomod-BassSound.obj -MD -MP -MF src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Tpo -c -o src/Engine/Sound/BASS/neomod-BassSound.obj `if test -f 'src/Engine/Sound/BASS/BassSound.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassSound.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassSound.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Tpo src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/BASS/BassSound.cpp' object='src/Engine/Sound/BASS/neomod-BassSound.obj' libtool=no @AMDEPBACKSLASH@
+src/Engine/Sound/BASS/neomod-BassBackend.obj: src/Engine/Sound/BASS/BassBackend.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/BASS/neomod-BassBackend.obj -MD -MP -MF src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Tpo -c -o src/Engine/Sound/BASS/neomod-BassBackend.obj `if test -f 'src/Engine/Sound/BASS/BassBackend.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassBackend.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassBackend.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Tpo src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/BASS/BassBackend.cpp' object='src/Engine/Sound/BASS/neomod-BassBackend.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassSound.obj `if test -f 'src/Engine/Sound/BASS/BassSound.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassSound.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassSound.cpp'; fi`
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassBackend.obj `if test -f 'src/Engine/Sound/BASS/BassBackend.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassBackend.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassBackend.cpp'; fi`
 
-src/Engine/Sound/BASS/neomod-BassSoundEngine.o: src/Engine/Sound/BASS/BassSoundEngine.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/BASS/neomod-BassSoundEngine.o -MD -MP -MF src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Tpo -c -o src/Engine/Sound/BASS/neomod-BassSoundEngine.o `test -f 'src/Engine/Sound/BASS/BassSoundEngine.cpp' || echo '$(srcdir)/'`src/Engine/Sound/BASS/BassSoundEngine.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Tpo src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/BASS/BassSoundEngine.cpp' object='src/Engine/Sound/BASS/neomod-BassSoundEngine.o' libtool=no @AMDEPBACKSLASH@
+src/Engine/Sound/BASS/neomod-BassSource.o: src/Engine/Sound/BASS/BassSource.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/BASS/neomod-BassSource.o -MD -MP -MF src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Tpo -c -o src/Engine/Sound/BASS/neomod-BassSource.o `test -f 'src/Engine/Sound/BASS/BassSource.cpp' || echo '$(srcdir)/'`src/Engine/Sound/BASS/BassSource.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Tpo src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/BASS/BassSource.cpp' object='src/Engine/Sound/BASS/neomod-BassSource.o' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassSoundEngine.o `test -f 'src/Engine/Sound/BASS/BassSoundEngine.cpp' || echo '$(srcdir)/'`src/Engine/Sound/BASS/BassSoundEngine.cpp
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassSource.o `test -f 'src/Engine/Sound/BASS/BassSource.cpp' || echo '$(srcdir)/'`src/Engine/Sound/BASS/BassSource.cpp
 
-src/Engine/Sound/BASS/neomod-BassSoundEngine.obj: src/Engine/Sound/BASS/BassSoundEngine.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/BASS/neomod-BassSoundEngine.obj -MD -MP -MF src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Tpo -c -o src/Engine/Sound/BASS/neomod-BassSoundEngine.obj `if test -f 'src/Engine/Sound/BASS/BassSoundEngine.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassSoundEngine.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassSoundEngine.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Tpo src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/BASS/BassSoundEngine.cpp' object='src/Engine/Sound/BASS/neomod-BassSoundEngine.obj' libtool=no @AMDEPBACKSLASH@
+src/Engine/Sound/BASS/neomod-BassSource.obj: src/Engine/Sound/BASS/BassSource.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Engine/Sound/BASS/neomod-BassSource.obj -MD -MP -MF src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Tpo -c -o src/Engine/Sound/BASS/neomod-BassSource.obj `if test -f 'src/Engine/Sound/BASS/BassSource.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassSource.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassSource.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Tpo src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Engine/Sound/BASS/BassSource.cpp' object='src/Engine/Sound/BASS/neomod-BassSource.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassSoundEngine.obj `if test -f 'src/Engine/Sound/BASS/BassSoundEngine.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassSoundEngine.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassSoundEngine.cpp'; fi`
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassSource.obj `if test -f 'src/Engine/Sound/BASS/BassSource.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassSource.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassSource.cpp'; fi`
 
 src/App/Tests/neomod-AlgorithmsTest.o: src/App/Tests/AlgorithmsTest.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/neomod-AlgorithmsTest.o -MD -MP -MF src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Tpo -c -o src/App/Tests/neomod-AlgorithmsTest.o `test -f 'src/App/Tests/AlgorithmsTest.cpp' || echo '$(srcdir)/'`src/App/Tests/AlgorithmsTest.cpp
@@ -10249,14 +10291,16 @@ distclean: distclean-am
 	-rm -f src/Engine/Resources/$(DEPDIR)/neomod-TextureAtlas.Po
 	-rm -f src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-AsyncResourceLoader.Po
 	-rm -f src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-ResourceManager.Po
+	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Po
 	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Po
 	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-Sound.Po
+	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Po
 	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-SoundEngine.Po
+	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Po
 	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassManager.Po
-	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Po
-	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Po
-	-rm -f src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Po
-	-rm -f src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Po
+	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Po
+	-rm -f src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Po
+	-rm -f src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIBox.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIButton.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUICheckbox.Po
@@ -10655,14 +10699,16 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/Engine/Resources/$(DEPDIR)/neomod-TextureAtlas.Po
 	-rm -f src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-AsyncResourceLoader.Po
 	-rm -f src/Engine/Resources/ResourceManager/$(DEPDIR)/neomod-ResourceManager.Po
+	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-LoudnessMeter.Po
 	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-PlaybackInterpolator.Po
 	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-Sound.Po
+	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-SoundBackend.Po
 	-rm -f src/Engine/Sound/$(DEPDIR)/neomod-SoundEngine.Po
+	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassBackend.Po
 	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassManager.Po
-	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSound.Po
-	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSoundEngine.Po
-	-rm -f src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSound.Po
-	-rm -f src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSoundEngine.Po
+	-rm -f src/Engine/Sound/BASS/$(DEPDIR)/neomod-BassSource.Po
+	-rm -f src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudBackend.Po
+	-rm -f src/Engine/Sound/SoLoud/$(DEPDIR)/neomod-SoLoudSource.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIBox.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUIButton.Po
 	-rm -f src/GUI/$(DEPDIR)/neomod-CBaseUICheckbox.Po

@@ -3,28 +3,26 @@
 
 #ifdef MCENGINE_FEATURE_SOLOUD
 
-#include "SoLoudSoundEngine.h"
+#include "SoLoudBackend.h"
 
 #include "Algorithms.h"
-#include "MakeDelegateWrapper.h"
 #include "ContainerRanges.h"
 #include "SString.h"
-#include "SoLoudSound.h"
-#include "LaunchArgs.h"
-#include "Startup.h"
+#include "SoLoudSource.h"
 
 #include "App.h"
 #include "ConVar.h"
-#include "Engine.h"
 #include "Logging.h"
+#include "i18n.h"
 #include "Parsing.h"
 
 #include "Environment.h"
-#include "ResourceManager.h"
 
-#include <utility>
+#include <array>
+#include <bit>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #include "soloud.h"
 #include <SDL3/SDL_hints.h>
@@ -32,12 +30,20 @@
 
 SoLoud::Soloud *soloud{nullptr};
 
-// factory
-Sound *SoLoudSoundEngine::createSound(std::string filepath, bool stream, bool overlayable, bool loop) {
-    return new SoLoudSound(std::move(filepath), stream, overlayable, loop);
+namespace {
+constexpr std::array RESTART_CONVARS{&cv::snd_soloud_resampler, &cv::snd_soloud_num_periods,
+                                     &cv::snd_sanity_simultaneous_limit};
+}  // namespace
+
+std::span<ConVar *const> SoLoudBackend::getRestartConVars() const { return RESTART_CONVARS; }
+
+std::unique_ptr<SoundSource> SoLoudBackend::load(Sound &snd) {
+    auto source = std::make_unique<SoLoudSource>(snd);
+    if(!source->load()) return nullptr;
+    return source;
 }
 
-unsigned int SoLoudSoundEngine::getResamplerFromCV() {
+unsigned int SoLoudBackend::getResamplerFromCV() {
     unsigned int resampler{SoLoud::Soloud::RESAMPLER_LINEAR};
 
     const auto &cvResampler = cv::snd_soloud_resampler.getString();
@@ -65,7 +71,7 @@ static void soloud_log_cb(const char *message, void * /*userdata*/) {
     }
 }
 
-SoLoudSoundEngine::SoLoudSoundEngine() : SoundEngine() {
+SoLoudBackend::SoLoudBackend() {
     // both the same for now
     SoLoud::setStdoutLogFunction(soloud_log_cb, nullptr);
     SoLoud::setStderrLogFunction(soloud_log_cb, nullptr);
@@ -73,257 +79,29 @@ SoLoudSoundEngine::SoLoudSoundEngine() : SoundEngine() {
         soloud = new SoLoud::Soloud();
     }
 
-    // let it be auto-negotiated (the snd_freq callback will adjust if needed, if this is manually set in a config)
-    cv::snd_freq.setDefaultDouble(SoLoud::Soloud::AUTO);
+    // initialize num periods convar to == envvar if set
+    if(const std::string numPeriodsEnvVar = Environment::getEnvVariable("SOLOUD_MINIAUDIO_PERIODS");
+       !numPeriodsEnvVar.empty()) {
+        int numPeriods = 0;
+        if(Parsing::strto_s(numPeriodsEnvVar, numPeriods); numPeriods > 0 && numPeriods <= 64) {
+            cv::snd_soloud_num_periods.setValue(numPeriods, false);
+        }
+    }
 
     this->iMaxActiveVoices =
         Mc::clamp<int>(cv::snd_sanity_simultaneous_limit.getInt(), 64,
                        255);  // TODO: lower this minimum (it will crash if more than this many sounds play at once...)
 
-    this->activeBackend = Mc::Startup::get().preferSoLoudSDL ? OutputDriver::SOLOUD_SDL : OutputDriver::SOLOUD_MA;
-    OUTPUT_DEVICE defaultOutputDevice{.isDefault = true, .driver = this->activeBackend};
-    cv::snd_output_device.setValue(defaultOutputDevice.name);
-    this->outputDevices.push_back(defaultOutputDevice);
-    this->currentOutputDevice = defaultOutputDevice;
+    this->currentOutputDevice = {.isDefault = true, .driver = this->activeBackend};
+    this->outputDevices.push_back(this->currentOutputDevice);
 
     this->mSoloudDevices = {};
     this->bInitSuccess = true;
 }
 
-void SoLoudSoundEngine::restart() {
-    OUTPUT_DEVICE wanted;
-    if(this->bWasBackendEverReady) {
-        wanted = this->getWantedDevice();
-    } else {
-        // fresh init or a backend switch: the device list for the backend the cvar picks has to exist before the wanted
-        // device can be looked up in it (enumeration doesn't need an initialized soloud)
-        this->updateOutputDevices(false);
-        wanted = this->getWantedDevice();
+bool SoLoudBackend::isDeviceLost() const { return this->bReady && soloud->isDeviceLost(); }
 
-        // after a switch the cvar still names a device of the other MA/SDL backend, so the device last used on this one
-        // beats a fuzzy name match
-        const auto &lastDevice =
-            (this->activeBackend == OutputDriver::SOLOUD_MA) ? this->lastMADevice : this->lastSDLDevice;
-        if(lastDevice.has_value() && wanted.name != cv::snd_output_device.getString()) {
-            if(const auto &it = Mc::ranges::find(this->outputDevices, lastDevice->name, &OUTPUT_DEVICE::name);
-               it != this->outputDevices.end()) {
-                wanted = *it;
-            }
-        }
-    }
-
-    this->setOutputDeviceInt(wanted, true);
-}
-
-void SoLoudSoundEngine::update() {
-    if(!this->bReady || !soloud->isDeviceLost()) return;
-
-    // the driver asked to be reopened (buffer size/sample rate changed in its control panel) or the device went away
-    // (unplugged, disabled); reopen it at most once a second, and give up on it if that keeps happening
-    const double now = engine->getTime();
-    if(now - this->fLastDeviceLostRestart < 1.0) return;
-    if(now - this->fLastDeviceLostRestart > 10.0) this->iDeviceLostRestarts = 0;
-    this->fLastDeviceLostRestart = now;
-
-    if(++this->iDeviceLostRestarts > 3) {
-        debugLog("SoundEngine: output device \"{}\" keeps getting lost, falling back to the default device",
-                 this->currentOutputDevice.name);
-        this->iDeviceLostRestarts = 0;
-        this->setOutputDeviceInt(this->getDefaultDevice(), true);
-    } else {
-        debugLog("SoundEngine: output device \"{}\" was lost, reopening it", this->currentOutputDevice.name);
-        // an asio driver that changed its own settings is reopened with those, not with what the cvars asked for
-        this->bReopenWithDriverSettings = true;
-        this->restart();
-    }
-}
-
-bool SoLoudSoundEngine::play(Sound *snd, f32 pan, f32 pitch, f32 playVolume, bool startPaused) {
-    if(!this->isReady() || snd == nullptr || !snd->isReady()) return false;
-
-    // @spec: adding 1 here because kiwec changed the calling code in some way that i dont understand yet
-    pitch += 1.0f;
-
-    pan = Mc::clamp<f32>(pan, -1.0f, 1.0f);
-    pitch = Mc::clamp<f32>(pitch, 0.01f, 2.0f);
-
-    auto *soloudSound = snd->as<SoLoudSound>();
-    if(!soloudSound) return false;
-
-    auto existingHandle = soloudSound->getHandle();
-
-    // check if we have a non-stale voice handle for the most recently played instance
-    if(existingHandle != 0 && !soloud->isValidVoiceHandle(existingHandle)) {
-        existingHandle = 0;
-        soloudSound->handle = 0;
-    }
-
-    if(existingHandle != 0 && !soloudSound->isOverlayable()) {
-        // if we do and it's not overlayable, update this last instance
-        return this->updateExistingSound(soloudSound, existingHandle, pan, pitch, playVolume, startPaused);
-    } else {
-        // otherwise try playing a new instance
-        return this->playSound(soloudSound, pan, pitch, playVolume, startPaused);
-    }
-}
-
-bool SoLoudSoundEngine::updateExistingSound(SoLoudSound *soloudSound, SOUNDHANDLE handle, f32 pan, f32 pitch,
-                                            f32 playVolume, bool startPaused) {
-    assert(soloudSound);
-
-    // TODO(spec): don't do pitch += 1.0f; in play(), and do soundEngine->play(music, 0, music->getPitch())
-    // for both bass/soloud
-    // workaround for now
-    if(!soloudSound->isStream()) {
-        if(soloudSound->getPitch() != pitch) {
-            soloudSound->setPitch(pitch);
-        }
-
-        if(soloudSound->getPan() != pan) {
-            soloudSound->setPan(pan);
-        }
-    }
-
-    soloudSound->setHandleVolume(handle, soloudSound->getBaseVolume() * playVolume);
-
-    // update existing handle in cache with new params
-    PlaybackParams newParams{.pan = pan, .pitch = pitch, .volume = playVolume};
-    soloudSound->activeHandleCache[handle] = newParams;
-
-    // make sure it's not paused
-    if(!startPaused) {
-        soloud->setPause(handle, false);
-        soloudSound->setLastPlayTime(engine->getTime());
-
-        // invalidate caches
-        soloudSound->soloud_paused_handle_cache_time = 0.;
-        soloudSound->cached_pause_state = false;
-    }
-
-    logIfCV(debug_snd, "handle was already valid, for non-overlayable sound {}", soloudSound->getName());
-    return true;
-}
-
-bool SoLoudSoundEngine::playSound(SoLoudSound *soloudSound, f32 pan, f32 pitch, f32 playVolume, bool startPaused) {
-    assert(soloudSound);
-
-    // check if we should allow playing this frame
-    const bool allowPlayFrame =
-        startPaused || (!soloudSound->isOverlayable() || !cv::snd_restrict_play_frame.getBool() ||
-                        engine->getTime() > soloudSound->getLastPlayTime());
-    if(!allowPlayFrame) return false;
-
-    logIfCV(debug_snd,
-            "SoLoudSoundEngine: Attempting to play {:s} (stream={:d}) with speed={:f}, pitch={:f}, playVolume={:f} "
-            "(effective volume={:f})",
-            soloudSound->sFilePath, soloudSound->bStream ? 1 : 0, soloudSound->fSpeed, pitch, playVolume,
-            soloudSound->fBaseVolume * playVolume);
-
-    // play the sound with appropriate method
-    SOUNDHANDLE handle = 0;
-
-    if(soloudSound->bStream) {
-        // streaming audio (music) - start it at 0 volume and fade it in when we play it (to avoid clicks/pops)
-        handle = soloud->play(*soloudSound->audioSource, 0, pan, true /* paused */);
-        if(handle)
-            // protect the music channel (don't let it get interrupted when many sounds play back at once)
-            // NOTE: this doesn't seem to work 100% properly, not sure why... need to setMaxActiveVoiceCount
-            // higher than the default 16 as a workaround, otherwise rapidly overlapping samples like from
-            // buzzsliders can cause glitches in music playback
-            soloud->setProtectVoice(handle, true);
-    } else {
-        // samples start at their final volume
-        handle = soloud->play(*soloudSound->audioSource, soloudSound->fBaseVolume * playVolume, pan, true /* paused */);
-    }
-
-    // finalize playback
-    if(handle == 0) {
-        logIfCV(debug_snd, "SoLoudSoundEngine: Failed to play sound {:s}", soloudSound->sFilePath);
-        return false;
-    }
-
-    // store the handle and mark playback time
-    soloudSound->handle = handle;
-
-    // invalidate caches (they still describe the previous voice, also when this one starts paused)
-    soloudSound->soloud_paused_handle_cache_time = 0.;
-    soloudSound->cached_pause_state = startPaused;
-
-    PlaybackParams newInstance{.pan = pan, .pitch = pitch, .volume = playVolume};
-    soloudSound->addActiveInstance(handle, newInstance);
-
-    const bool debug = cv::debug_snd.getBool();
-
-    if(!soloudSound->bStream) {
-        // calculate final pitch by combining all pitch modifiers
-        const f32 playbackPitch = pitch * soloudSound->getPitch() * soloudSound->getSpeed();
-
-        // set relative play speed (affects both pitch and speed)
-        soloud->setRelativePlaySpeed(handle, playbackPitch);
-
-        logIf(debug,
-              "SoLoudSoundEngine: {} non-streaming audio with playbackPitch={:f} (pitch={:f} * "
-              "soundPitch={:f}, soundSpeed={:f})",
-              startPaused ? "enqueuing" : "playing", playbackPitch, pitch, soloudSound->getPitch(),
-              soloudSound->getSpeed());
-    } else {
-        // FIXME: sanity reset for streams
-        soloudSound->setPitch(pitch);
-        soloudSound->setPan(pan);
-        // the new voice starts at the engine defaults (file rate, speed 1)
-        soloudSound->applyVoiceRate();
-
-        logIf(debug, "SoLoudSoundEngine: {} streaming audio with speed={:f}, pitch={:f}",
-              startPaused ? "enqueuing" : "playing", soloudSound->getSpeed(), soloudSound->getPitch());
-    }
-
-    // exit early if we don't want to play yet
-    if(startPaused) return true;
-
-    // fade it in if it's a stream (since we started it paused with 0 volume)
-    if(soloudSound->bStream) {
-        const f32 targetVol = soloudSound->fBaseVolume * playVolume;
-        logIfCV(debug_snd, "fading in to {:.2f}", targetVol);
-
-        // (hardcoded 10ms since it's annoying to adjust fadein on BASS, and there are too many backend-specific convars already)
-        soloud->fadeVolume(handle, targetVol, 10.f / 1000.f);
-    }
-
-    // now unpause it
-    soloud->setPause(handle, false);
-    soloudSound->setLastPlayTime(engine->getTime());
-
-    return true;
-}
-
-void SoLoudSoundEngine::pause(Sound *snd) {
-    if(!this->isReady() || snd == nullptr || !snd->isReady()) return;
-
-    auto *soloudSound = snd->as<SoLoudSound>();
-    if(!soloudSound || soloudSound->handle == 0) return;
-
-    soloud->setPause(soloudSound->handle, true);
-    soloudSound->setLastPlayTime(0.0);
-
-    // invalidate caches
-    soloudSound->soloud_paused_handle_cache_time = 0.;
-    soloudSound->cached_pause_state = true;
-}
-
-void SoLoudSoundEngine::stop(Sound *snd) {
-    if(!this->isReady() || snd == nullptr || !snd->isReady()) return;
-
-    auto *soloudSound = snd->as<SoLoudSound>();
-    if(!soloudSound || soloudSound->handle == 0) return;
-
-    soloudSound->setPositionMS(0);
-    soloudSound->setLastPlayTime(0.0);
-    soloudSound->setFrequency(0.0);
-    soloud->stop(soloudSound->handle);
-    soloudSound->handle = 0;
-}
-
-std::optional<SoundEngine::OutputBufferLimits> SoLoudSoundEngine::getOutputBufferLimits() {
+std::optional<SoundEngine::OutputBufferLimits> SoLoudBackend::getOutputBufferLimits() const {
     OutputBufferLimits limits{};
     if(!this->bReady || soloud->getBufferSizeLimits(&limits.minSize, &limits.maxSize, &limits.preferredSize,
                                                     &limits.granularity) != SoLoud::SO_NO_ERROR)
@@ -331,13 +109,13 @@ std::optional<SoundEngine::OutputBufferLimits> SoLoudSoundEngine::getOutputBuffe
     return limits;
 }
 
-std::optional<unsigned int> SoLoudSoundEngine::getOutputLatency() {
+std::optional<unsigned int> SoLoudBackend::getOutputLatency() const {
     unsigned int latency = 0;
     if(!this->bReady || soloud->getDeviceLatency(&latency) != SoLoud::SO_NO_ERROR) return std::nullopt;
     return latency;
 }
 
-void SoLoudSoundEngine::openDeviceControlPanel() {
+void SoLoudBackend::openDeviceControlPanel() {
     if(!this->bReady) return;
 
     // (most drivers block in here until their panel is closed; changes that need the device reopened show up in update())
@@ -345,32 +123,8 @@ void SoLoudSoundEngine::openDeviceControlPanel() {
         debugLog("SoundEngine: couldn't open the output device's control panel ({})", soloud->getErrorString(res));
 }
 
-void SoLoudSoundEngine::setOutputDeviceByName(std::string_view desiredDeviceName) {
-    for(const auto &device : this->outputDevices) {
-        if(device.name == desiredDeviceName) {
-            this->setOutputDeviceInt(device);
-            return;
-        }
-    }
-
-    debugLog("couldn't find output device \"{:s}\"!", desiredDeviceName);
-    this->initializeOutputDevice(this->getDefaultDevice());  // initialize default
-}
-
-void SoLoudSoundEngine::setOutputDevice(const SoundEngine::OUTPUT_DEVICE &device) {
-    this->setOutputDeviceInt(device, false);
-}
-
-void SoLoudSoundEngine::updateLastDevice() {
-    if(this->currentOutputDevice.driver == OutputDriver::SOLOUD_MA) {
-        this->lastMADevice = this->currentOutputDevice;
-    } else if(this->currentOutputDevice.driver == OutputDriver::SOLOUD_SDL) {
-        this->lastSDLDevice = this->currentOutputDevice;
-    }
-}
-
 // this is a stupid amount of code to do something very simple (change from a device with (Exclusive)<->(Shared) suffix)
-bool SoLoudSoundEngine::switchShareModes(const std::optional<OUTPUT_DEVICE> &toKnownDevice) {
+bool SoLoudBackend::switchShareModes(const std::optional<OUTPUT_DEVICE> &toKnownDevice) {
     if constexpr(!Env::cfg(OS::WINDOWS)) return false;
     if(this->currentOutputDevice.driver != OutputDriver::SOLOUD_MA) return false;
     if(this->outputDevices.size() < 2 || this->mSoloudDevices.size() < 2) return false;
@@ -445,182 +199,54 @@ bool SoLoudSoundEngine::switchShareModes(const std::optional<OUTPUT_DEVICE> &toK
     return false;
 }
 
-void SoLoudSoundEngine::onFocusGained() {
+void SoLoudBackend::onFocusGained() {
     if(cv::snd_disable_exclusive_unfocused.getBool() && cv::snd_soloud_prefer_exclusive.getBool() &&
        this->currentOutputDevice.name.find("(Shared)") != std::string::npos) {
         this->switchShareModes();
     }
 }
 
-void SoLoudSoundEngine::onFocusLost() {
+void SoLoudBackend::onFocusLost() {
     if(cv::snd_disable_exclusive_unfocused.getBool() && cv::snd_soloud_prefer_exclusive.getBool() &&
        this->currentOutputDevice.name.find("(Exclusive)") != std::string::npos) {
         this->switchShareModes();
     }
 }
 
-bool SoLoudSoundEngine::setOutputDeviceInt(const SoundEngine::OUTPUT_DEVICE &desiredDevice, bool force) {
-    auto dumpOutputDevices = [&]() {
-        const auto &curDev = this->currentOutputDevice;
-        debugLog("CURRENT id: {} drv: {} enbl: {} def: {} init: {} name: {}", curDev.id, (u8)curDev.driver,
-                 curDev.enabled, curDev.isDefault, curDev.isInit, curDev.name);
-        for(const auto &dev : this->outputDevices) {
-            debugLog("OUR id: {} name: {} drv: {} enbl: {} def: {} init: {}", dev.id, dev.name, (u8)dev.driver,
-                     dev.enabled, dev.isDefault, dev.isInit, dev.name);
-        }
-        for(const auto &[id, dev] : this->mSoloudDevices) {
-            debugLog("SOLOUD id: {} name: {} def: {} excl: {} identifier: {}", id,
-                     std::string_view{dev.name.data(), strlen(dev.name.data())}, dev.isDefault, dev.isExclusive,
-                     std::string_view{dev.identifier.data(), strlen(dev.identifier.data())});
-        }
-    };
-
-    auto onOut = [&](bool ret) -> bool {
-        cv::snd_output_device.setValue(this->currentOutputDevice.name, false);
-        this->updateLastDevice();
-        if(cv::debug_snd.getBool()) dumpOutputDevices();
-        return ret;
-    };
-
-    if(force || !this->bReady || !this->bWasBackendEverReady) {
-        // TODO: This is blocking main thread, can freeze for a long time on some sound cards
-        auto previous = this->currentOutputDevice;
-        if(!this->initializeOutputDevice(desiredDevice)) {
-            if((desiredDevice.id == previous.id && desiredDevice.driver == previous.driver) ||
-               !this->initializeOutputDevice(previous)) {
-                // We failed to reinitialize the device, don't start an infinite loop, just give up
-                this->currentOutputDevice = {};
-                return onOut(false);
-            }
-        }
-        return onOut(true);
+bool SoLoudBackend::setDeviceInPlace(const OUTPUT_DEVICE &device) {
+    // (only the share mode of a miniaudio device changes)
+    if(!this->switchShareModes(device)) return false;
+    if(const auto &it = this->mSoloudDevices.find(device.id); it != this->mSoloudDevices.end()) {
+        // since this was a manual change, update the preference convar to reflect the choice
+        cv::snd_soloud_prefer_exclusive.setValue(it->second.isExclusive);
     }
-
-    // non-forced device change, post-init
-    // first, check if we're only changing the share mode (miniaudio+windows only)
-    if(this->switchShareModes(desiredDevice)) {
-        if(const auto &it = this->mSoloudDevices.find(desiredDevice.id); it != this->mSoloudDevices.end()) {
-            // since this was a manual change, update the preference convar to reflect the choice
-            cv::snd_soloud_prefer_exclusive.setValue(it->second.isExclusive);
-        }
-        return onOut(true);
-    }
-
-    // otherwise, full reinit
-    for(const auto &device : this->outputDevices) {
-        if(device.name == desiredDevice.name) {
-            if(device.id != this->currentOutputDevice.id &&
-               !(device.isDefault && this->currentOutputDevice.isDefault)) {
-                auto previous = this->currentOutputDevice;
-                logIfCV(debug_snd, "switching devices, current id {} default {}, new id {} default {}", previous.id,
-                        previous.isDefault, device.id, device.isDefault);
-                if(!this->initializeOutputDevice(desiredDevice)) this->initializeOutputDevice(previous);
-            } else {
-                // multiple ids can map to the same device (e.g. default device), just update the name
-                this->currentOutputDevice.name = device.name;
-
-                debugLog("\"{:s}\" already is the current device.", desiredDevice.name);
-                return onOut(false);
-            }
-
-            return onOut(true);
-        }
-    }
-
-    debugLog("couldn't find output device \"{:s}\"!", desiredDevice.name);
-    return onOut(false);
+    return true;
 }
 
-// delay setting these until after everything is fully init, so we don't restart multiple times while reading config
-void SoLoudSoundEngine::allowInternalCallbacks() {
-    // convar callbacks
-    cv::snd_freq.setCallback(SA::MakeDelegate<&SoLoudSoundEngine::restart>(this));
-    cv::cmd::snd_restart.setCallback(SA::MakeDelegate<&SoLoudSoundEngine::restart>(this));
-    cv::asio_buffer_size.setCallback([]() -> void {
-        if(soundEngine && soundEngine->isASIO()) soundEngine->restart();
-    });
-
-    static auto backendSwitchCB = [](std::string_view arg) -> void {
-        if(!soundEngine || soundEngine->getTypeId() != SndEngineType::SOLOUD) return;
-        // switching to BASS requires a restart
-        if(SString::strcase_equal(arg, "bass")) return;
-
-        auto *enginePtr = static_cast<SoLoudSoundEngine *>(soundEngine);
-        const auto curDriver = enginePtr->getOutputDriverType();
-        const auto desired = SString::contains_ncase(arg, "sdl"sv) ? OutputDriver::SOLOUD_SDL : OutputDriver::SOLOUD_MA;
-
-        // don't do anything if we're already ready with the same output driver
-        if(enginePtr->bWasBackendEverReady && curDriver == desired) return;
-
-        enginePtr->activeBackend = desired;
-        // needed due to different device enumeration between backends
-        enginePtr->bWasBackendEverReady = false;
-        enginePtr->restart();
-    };
-
-    cv::snd_engine.setCallback(backendSwitchCB);
-    cv::snd_sanity_simultaneous_limit.setCallback(SA::MakeDelegate<&SoLoudSoundEngine::onMaxActiveChange>(this));
-    cv::snd_output_device.setCallback(SA::MakeDelegate<&SoLoudSoundEngine::setOutputDeviceByName>(this));
-    cv::snd_soloud_resampler.setCallback(SA::MakeDelegate<&SoLoudSoundEngine::restart>(this));
-
-    // initialize num periods convar to == envvar if set
-    if(const std::string numPeriodsEnvVar = Environment::getEnvVariable("SOLOUD_MINIAUDIO_PERIODS");
-       !numPeriodsEnvVar.empty()) {
-        int numPeriods = 0;
-        if(Parsing::strto_s(numPeriodsEnvVar, numPeriods); numPeriods > 0 && numPeriods <= 64) {
-            cv::snd_soloud_num_periods.setValue(numPeriods);
-        }
-    }
-    cv::snd_soloud_num_periods.setCallback(SA::MakeDelegate<&SoLoudSoundEngine::restart>(this));
-
-    const bool doRestart = !this->bWasBackendEverReady ||            //
-                           !cv::snd_freq.isDefault() ||              //
-                           !cv::snd_soloud_resampler.isDefault() ||  //
-                           !cv::snd_soloud_num_periods.isDefault();
-
-    if(doRestart) {
-        this->restart();
-    }
-
-    const bool doMaxActive =
-        cv::snd_sanity_simultaneous_limit.getDefaultFloat() != cv::snd_sanity_simultaneous_limit.getFloat();
-    if(doMaxActive) {
-        this->onMaxActiveChange(cv::snd_sanity_simultaneous_limit.getFloat());
-    }
-
-    // if we restarted already, then we already set the output device to the desired one
-    const bool doChangeOutput = !doRestart && !cv::snd_output_device.isDefault();
-    if(doChangeOutput) {
-        this->setOutputDeviceByName(cv::snd_output_device.getString());
-    }
-}
-
-SoLoudSoundEngine::~SoLoudSoundEngine() {
-    if(soloud && this->isReady()) {
-        soloud->deinit();
-    }
+SoLoudBackend::~SoLoudBackend() {
+    this->close();
     SAFE_DELETE(soloud);
-    cv::snd_freq.removeAllCallbacks();
-    cv::cmd::snd_restart.removeAllCallbacks();
-    cv::snd_engine.removeAllCallbacks();
-    cv::snd_sanity_simultaneous_limit.removeAllCallbacks();
-    cv::snd_output_device.removeAllCallbacks();
-    cv::snd_soloud_resampler.removeAllCallbacks();
-    cv::snd_soloud_num_periods.removeAllCallbacks();
-    cv::asio_buffer_size.removeAllCallbacks();
 }
 
-void SoLoudSoundEngine::setMasterVolume(f32 volume) {
-    if(!this->isReady()) return;
-
-    this->fMasterVolume = Mc::clamp<f32>(volume, 0.0f, 1.0f);
-
-    // if (cv::debug_snd.getBool())
-    // 	debugLog("setting global volume to {:f}", fVolume);
-    soloud->setGlobalVolume(this->fMasterVolume);
+void SoLoudBackend::close() {
+    if(soloud && this->bReady) {
+        soloud->deinit();
+        this->bReady = false;
+    }
 }
 
-void SoLoudSoundEngine::updateOutputDevices(bool printInfo) {
+void SoLoudBackend::setMasterVolume(f32 volume) {
+    if(!this->bReady) return;
+    soloud->setGlobalVolume(volume);
+}
+
+void SoLoudBackend::enumerateDevices() {
+    this->activeBackend =
+        SString::contains_ncase(cv::snd_engine.getString(), "sdl") ? OutputDriver::SOLOUD_SDL : OutputDriver::SOLOUD_MA;
+    this->updateOutputDevices(false);
+}
+
+void SoLoudBackend::updateOutputDevices(bool printInfo) {
     using namespace SoLoud;
 
     const auto currentDriver = this->activeBackend;
@@ -711,18 +337,14 @@ void SoLoudSoundEngine::updateOutputDevices(bool printInfo) {
     }
 }
 
-bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
+bool SoLoudBackend::open(const OUTPUT_DEVICE &device, bool keepDriverSettings) {
     // (copy, the reference may point into outputDevices which gets rebuilt below)
     OUTPUT_DEVICE desiredDev = device;
 
-    this->notifyDeviceChange(DeviceChange::BEFORE);
     debugLog("id {} name {}", desiredDev.id, desiredDev.name);
 
     // cleanup potential previous device
-    if(this->isReady()) {
-        soloud->deinit();
-        this->bReady = false;
-    }
+    this->close();
 
     // update miniaudio periods env var to cvar value
     if((!cv::snd_soloud_num_periods.isDefault() && !cv::snd_soloud_num_periods.getString().empty()) ||
@@ -740,10 +362,8 @@ bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
     const bool wantExclusive =
         (desiredDev.name.find("(Exclusive)") != std::string::npos) || cv::snd_soloud_prefer_exclusive.getBool();
 
-    unsigned int sampleRate =
-        (cv::snd_freq.getVal<unsigned int>() == static_cast<unsigned int>(cv::snd_freq.getDefaultFloat())
-             ? (unsigned int)SoLoud::Soloud::AUTO
-             : cv::snd_freq.getVal<unsigned int>());
+    // auto-negotiated unless asked for (snd_freq is 0 by default)
+    unsigned int sampleRate = cv::snd_freq.getVal<unsigned int>();
     if(sampleRate < 22500 || sampleRate > 192000) sampleRate = SoLoud::Soloud::AUTO;
 
     unsigned int automaticBufferSize = (unsigned int)SoLoud::Soloud::AUTO;
@@ -770,11 +390,10 @@ bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
     // asio: the driver's current rate and preferred buffer size unless the asio cvars ask for something specific
     // (soloud clamps the size to what the driver allows); after the driver changed those itself (control panel,
     // external clock) it's reopened with what it has now, otherwise the reopen would just change it back
-    const bool driverSettings = std::exchange(this->bReopenWithDriverSettings, false);
-    const unsigned int asioSampleRate = (!driverSettings && cv::asio_freq.getInt() > 0)
+    const unsigned int asioSampleRate = (!keepDriverSettings && cv::asio_freq.getInt() > 0)
                                             ? cv::asio_freq.getVal<unsigned int>()
                                             : (unsigned int)SoLoud::Soloud::AUTO;
-    const unsigned int asioBufferSize = (!driverSettings && cv::asio_buffer_size.getInt() > 0)
+    const unsigned int asioBufferSize = (!keepDriverSettings && cv::asio_buffer_size.getInt() > 0)
                                             ? cv::asio_buffer_size.getVal<unsigned int>()
                                             : (unsigned int)SoLoud::Soloud::AUTO;
 
@@ -829,9 +448,9 @@ bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
     }
 
     if(result != SoLoud::SO_NO_ERROR) {
-        this->bReady = false;
-        engine->showMessageError("Sound Error",
-                                 fmt::format("SoLoud::Soloud::init() failed ({})!", soloud->getErrorString(result)));
+        app->showNotification({tformat("Couldn't open any audio output ({}).", soloud->getErrorString(result)),
+                               NotificationPreset::ERROR});
+        this->currentOutputDevice = noDevice();
         return false;
     }
 
@@ -843,8 +462,8 @@ bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
     }
 
     if(attempt > 0 && identifier) {
-        app->showNotification({fmt::format("Couldn't open output device \"{}\" ({}), using the default device instead.",
-                                           desiredDev.name, soloud->getErrorString(requestedResult)),
+        app->showNotification({tformat("Couldn't open output device \"{}\" ({}), using the default device instead.",
+                                       desiredDev.name, soloud->getErrorString(requestedResult)),
                                NotificationPreset::ERROR});
     }
 
@@ -890,12 +509,7 @@ bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
             // update "fake" default convar string (avoid saving to configs)
             cv::snd_output_device.setDefaultString(this->currentOutputDevice.name);
         }
-
-        cv::snd_output_device.setValue(this->currentOutputDevice.name, false);
     }
-
-    this->updateLastDevice();
-    this->bWasBackendEverReady = true;
 
     // it's 0.95 by default, for some reason
     soloud->setPostClipScaler(0.99f);
@@ -905,7 +519,7 @@ bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
 
     cv::snd_freq.setValue(soloud->getBackendSamplerate(),
                           false);  // set the cvar to match the actual output sample rate (without running callbacks)
-    if(this->isASIO()) {
+    if(backend == SoLoud::Soloud::ASIO) {
         // ditto, the size the driver actually negotiated (asio_buffer_size <= 0 asks for its preferred one)
         cv::asio_buffer_size.setValue(soloud->getBackendBufferSize(), false);
     } else if(cv::snd_soloud_buffer.getFloat() != cv::snd_soloud_buffer.getDefaultFloat()) {
@@ -931,14 +545,10 @@ bool SoLoudSoundEngine::initializeOutputDevice(const OUTPUT_DEVICE &device) {
                 std::string_view{inf.name.data(), strlen(inf.name.data())});
     }
 
-    // init global volume
-    this->setMasterVolume(this->fMasterVolume);
-
-    this->notifyDeviceChange(DeviceChange::AFTER);
     return true;
 }
 
-void SoLoudSoundEngine::onMaxActiveChange(f32 newMax) {
+void SoLoudBackend::onMaxActiveChange(f32 newMax) {
     if(!soloud || !this->isReady()) return;
     const auto desired = Mc::clamp<unsigned int>(static_cast<unsigned int>(newMax), 64, 255);
     if(std::cmp_not_equal(soloud->getMaxActiveVoiceCount(), desired)) {

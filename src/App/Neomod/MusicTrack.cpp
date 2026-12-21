@@ -40,7 +40,7 @@ bool MusicTrack::update() {
     const f64 now = Timing::getTimeReal<f64>();
     const f64 elapsed = now - std::exchange(this->lastUpdate, now);
     // (a stream that's still loading isn't where the time is yet: a seek waits for the load)
-    if(!this->isReady() || this->isLoading() || this->deviceChanging) return finished;
+    if(!this->isReady() || this->isLoading()) return finished;
 
     // virtual time: before the song and past its end the time runs by itself while the track plays, until it comes into
     // the song
@@ -343,7 +343,7 @@ i32 MusicTrack::getOffset(const DatabaseBeatmap *map, i32 version) const {
         cv::universal_offset_norate.getInt();
 
     // this is unnecessary with soloud, maybe necessary with bass
-    if(soundEngine->getTypeId() == SoundEngine::BASS) {
+    if(soundEngine->getType() == SoundEngine::Type::BASS) {
         if(this->speed < 1.f && cv::compensate_music_speed.getBool() && this->preservePitch) {
             offset += (i32)(((1.f - this->speed) / 0.75f) * 5);  // osu (new)
         }
@@ -360,20 +360,12 @@ f64 MusicTrack::getPositionPct() const {
     return length > 0 ? Mc::clamp((f64)this->time / length, 0.0, 1.0) : 0.0;
 }
 
-void MusicTrack::onDeviceChangeBefore() {
-    // (when a device fails to open, SoLoud reports the change again for the previous one, with the stream stopped)
-    if(std::exchange(this->deviceChanging, true)) return;
-    this->resumeAfterDeviceChange = this->isPlaying();
-}
+void MusicTrack::onDeviceChangeBefore() { this->resumeAfterDeviceChange = this->isPlaying(); }
 
 void MusicTrack::onDeviceChangeAfter() {
-    this->deviceChanging = false;
     if(!this->stream) return;
 
-    // the stream again from its file (BASS frees every stream along with its device), where it was
-    // TODO(spec): is this even right? why do we only unload music after already destroying/restarting soundengine
-    resourceManager->destroyResource(this->stream);
-    this->stream = resourceManager->loadSoundAbs(this->path, "", true /* stream */, false, false);
+    // the sound engine is loading the stream again, it goes on from where it was
     this->loadFinished = false;
     this->seekOnLoad = true;
     this->finishLoad();

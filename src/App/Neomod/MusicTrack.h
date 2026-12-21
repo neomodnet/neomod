@@ -133,7 +133,6 @@ class MusicTrack final {
     u32 holds{0};
 
     // across a device change
-    bool deviceChanging{false};
     bool resumeAfterDeviceChange{false};
 
     // TODO related to storing loudness in DatabaseBeatmap:

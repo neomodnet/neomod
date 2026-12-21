@@ -388,10 +388,12 @@ void AboutScreen::buildChangelog() {
     CHANGELOG v45_05;
     v45_05.title = "45.05 (" CHANGELOG_TIMESTAMP ")";
     v45_05.changes = {
+        R"(- The audio engine (neoloud/BASS) can now be switched without restarting the game)",
         R"(- Fixed skin elements being drawn slightly offset with mipmaps enabled on OpenGL (NVIDIA))",
         R"(- Sped up recalculating star ratings of the song database)",
         R"(- Fixed clicking "Select skin" with no skins installed scrolling to the top of the options menu)",
         R"(- Fixed a possible hang after looking up many files with mismatched filename case on Linux/macOS)",
+        R"(- Fixed storyboard sounds going silent after changing the output device on BASS)",
     };
     changelogs.push_back(std::move(v45_05));
 

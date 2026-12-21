@@ -210,7 +210,7 @@ using bass_EXTERN::WASAPIPROC;
 };
     // open the libraries and populate the function pointers
     bool init();
-	// close the libraries (BassSoundEngine destructor)
+	// close the libraries (BassBackend destructor)
 	void cleanup();
     bool isLoaded();
 

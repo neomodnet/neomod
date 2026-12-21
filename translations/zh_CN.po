@@ -5521,9 +5521,33 @@ msgstr "准确率：{:.2f}%"
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."
 msgstr "浏览器存储空间已满，无法保存更改。请删除一些谱面以释放空间。"
 
-#: src/Engine/Sound/SoundEngine.cpp
+#: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+#, c++-format
+msgid "Couldn't open any audio output ({})."
+msgstr "无法打开任何音频输出（{}）。"
+
+#: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
+#, c++-format
+msgid "Couldn't open output device \"{}\" ({}), using the default device instead."
+msgstr "无法打开输出设备“{}”（{}），改用默认设备。"
+
+#: src/Engine/Sound/SoundBackend.cpp
 msgid "No sound"
 msgstr "无声音"
+
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't load {}, see the log for details."
+msgstr "无法加载 {}，详情请查看日志。"
+
+#: src/Engine/Sound/SoundEngine.cpp
+msgid "Sound Error"
+msgstr "声音错误"
+
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't switch the audio engine to {}."
+msgstr "无法将音频引擎切换为 {}。"
 
 #: src/Platform/Startup.cpp
 msgid "Startup settings"

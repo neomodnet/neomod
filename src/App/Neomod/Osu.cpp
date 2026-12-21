@@ -72,6 +72,7 @@
 #include "AsyncPool.h"
 #include "AsyncIOHandler.h"
 #include "SongBrowser/VolNormalization.h"
+#include "LoudnessMeter.h"
 #include "DiffCalc/BatchDiffCalc.h"
 #include "SongBrowser/SongBrowser.h"
 #include "SoundEngine.h"
@@ -571,13 +572,6 @@ Osu::~Osu() {
         cv::mod_fullalternate.removeAllCallbacks();
         cv::mod_singletap.removeAllCallbacks();
         cv::mod_no_keylock.removeAllCallbacks();
-        cv::win_snd_wasapi_exclusive.removeAllCallbacks();
-        cv::win_snd_wasapi_buffer_size.removeAllCallbacks();
-        cv::win_snd_wasapi_period_size.removeAllCallbacks();
-        cv::win_snd_wasapi_event_callbacks.removeAllCallbacks();
-        cv::asio_buffer_size.removeAllCallbacks();
-        cv::snd_freq.removeAllCallbacks();
-        cv::snd_output_device.removeAllCallbacks();
     }
 
     neomod::cleanup_system_integrations();
@@ -2164,8 +2158,8 @@ bool Osu::isBleedingEdge() {
 
 // part 1 of callback
 void Osu::audioRestartCallbackBefore() {
-    // abort loudness calc (needed especially for BASS since BASS_Free() is global)
-    VolNormalization::shutdown();
+    // abort loudness calc
+    if constexpr(LoudnessMeter::NEEDS_OUTPUT) VolNormalization::shutdown();
 }
 
 // the actual reset will be sandwiched between these during restart
@@ -2174,43 +2168,20 @@ void Osu::audioRestartCallbackAfter() {
     if(this->UIReady()) {
         auto *options = this->ui_memb->getOptionsOverlay();
         options->onOutputDeviceChange();
-        if(this->skin) {
-            this->skin->reloadSounds();
-        }
         options->scheduleLayoutUpdate();
     }
 
     // resume loudness calc
-    if(db) {
+    if(LoudnessMeter::NEEDS_OUTPUT && db) {
         VolNormalization::start_calc(db->loudness_to_calc);
     }
 }
 
 void Osu::setupAudio() {
-    if(Env::cfg(AUD::BASS) && soundEngine->getTypeId() == SoundEngine::BASS) {
-        soundEngine->updateOutputDevices(true);
-        soundEngine->initializeOutputDevice(soundEngine->getWantedDevice());
-        cv::snd_output_device.setValue(soundEngine->getOutputDeviceName());
-        cv::snd_freq.setCallback(SA::MakeDelegate<&SoundEngine::onFreqChanged>(soundEngine));
-        cv::cmd::snd_restart.setCallback(SA::MakeDelegate<&SoundEngine::restart>(soundEngine));
-        cv::win_snd_wasapi_exclusive.setCallback(SA::MakeDelegate<&SoundEngine::onParamChanged>(soundEngine));
-        cv::win_snd_wasapi_buffer_size.setCallback(SA::MakeDelegate<&SoundEngine::onParamChanged>(soundEngine));
-        cv::win_snd_wasapi_period_size.setCallback(SA::MakeDelegate<&SoundEngine::onParamChanged>(soundEngine));
-        cv::win_snd_wasapi_event_callbacks.setCallback(SA::MakeDelegate<&SoundEngine::onParamChanged>(soundEngine));
-        cv::asio_buffer_size.setCallback(SA::MakeDelegate<&SoundEngine::onParamChanged>(soundEngine));
-        cv::snd_output_device.setCallback(
-            []() -> void { osu && osu->UIReady() ? ui->getOptionsOverlay()->scheduleLayoutUpdate() : (void)0; });
-    }
-
     this->audioDeviceListener =
         soundEngine->addDeviceChangeListener(SA::MakeDelegate<&Osu::audioRestartCallbackBefore>(this),
                                              SA::MakeDelegate<&Osu::audioRestartCallbackAfter>(this));
-
-    if(Env::cfg(AUD::SOLOUD) && soundEngine->getTypeId() == SoundEngine::SOLOUD) {  // bass works differently
-        // this sets convar callbacks for things that require a soundengine reinit, do it
-        // only after init so config files don't restart it over and over again
-        soundEngine->allowInternalCallbacks();
-    }
+    soundEngine->start();
 }
 
 // guaranteed to never return an empty string

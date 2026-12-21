@@ -155,11 +155,11 @@ CONVAR(snd_file_min_size, 51, CLIENT,
        "minimum file size in bytes for WAV files to be considered valid (everything below will "
        "fail to load), this is a workaround for BASS crashes");
 CONVAR(snd_force_load_unknown, false, CLIENT, "force loading of assumed invalid audio files");
-CONVAR(snd_freq, 44100, CLIENT | NOSAVE, "output sampling rate in Hz");
+CONVAR(snd_freq, 0, CLIENT | NOSAVE, "output sampling rate in Hz (0: neoloud picks the device's, BASS 44100)");
 CONVAR(snd_soloud_buffer, 0, CLIENT | NOSAVE, "SoLoud audio device buffer size (recommended to leave this on 0/auto)");
 CONVAR(
     snd_engine, Env::cfg(AUD::SOLOUD) ? "neoloud-miniaudio"sv : "bass"sv, CLIENT | STARTUP,
-    R"(audio engine to start with: "neoloud-miniaudio", "neoloud-sdl" or "bass" (the others are tried if it can't start))");
+    R"(audio engine: "neoloud-miniaudio", "neoloud-sdl" or "bass" (switches while the game runs; at the start, the others are tried if it can't))");
 CONVAR(snd_sanity_simultaneous_limit, 128, CLIENT | NOSAVE,
        "The maximum number of overlayable sounds that are allowed to be active at once");
 CONVAR(snd_soloud_resampler, "linear", CLIENT,

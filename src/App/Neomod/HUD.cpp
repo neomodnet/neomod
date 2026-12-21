@@ -2517,7 +2517,7 @@ void HUD::drawRuntimeInfo() {
     // this information shouldn't scale with DPI
     McFont *font = engine->getConsoleFont();
 
-    static const std::string infoString = []() -> std::string {
+    static const std::string buildString = []() -> std::string {
         const char *osstr{};
         switch(Env::getOS()) {
             case OS::WINDOWS:
@@ -2537,18 +2537,20 @@ void HUD::drawRuntimeInfo() {
                 break;
         }
 
-        return fmt::format("{}.{}-{}.{}.{}",                 //
+        return fmt::format("{}.{}-{}.{}",                    //
                            cv::build_timestamp.getString(),  //
                            osstr,                            //
                            MC_ARCHSTR, /* e.g. x32/x64/arm64 for windows or x86/x86-64/aarch64 for non-windows */
                            env->usingDX11()         ? "dx"
                            : env->usingSDLGPU()     ? "sdlgpu"
                            : Env::cfg(REND::GLES32) ? "gles"
-                                                    : "gl",  //
-                           soundEngine->getTypeId() == SoundEngine::BASS ? "bss" : "sld");
+                                                    : "gl");
     }();
+    // (the audio engine can be switched while the game runs)
+    const std::string infoString =
+        fmt::format("{}.{}", buildString, soundEngine->getType() == SoundEngine::Type::BASS ? "bss" : "sld");
 
-    static const i32 infoStringWidth = font->getStringWidth(infoString);
+    const i32 infoStringWidth = font->getStringWidth(infoString);
     static const i32 fontHeight = font->getHeight();
 
     g->pushTransform();

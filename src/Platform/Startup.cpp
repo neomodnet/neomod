@@ -153,7 +153,6 @@ void resolve() {
     s_settings.soundEngineSwitched = has_arg(SND_BASS) || has_arg(SND_SOLOUD);
     s_settings.preferBASS = s_settings.soundEngineSwitched ? has_arg(SND_BASS).has_value()
                                                            : SString::strcase_equal(cv::snd_engine.getString(), "bass");
-    s_settings.preferSoLoudSDL = !s_settings.preferBASS && SString::contains_ncase(cv::snd_engine.getString(), "sdl");
     s_settings.highDPI = !has_arg(MISC_NO_DPI) && cv::win_highdpi.getBool();
     s_settings.dx11Exclusive = has_arg(MISC_DX11_EXCLUSIVE) || cv::r_dx11_exclusive.getBool();
 }

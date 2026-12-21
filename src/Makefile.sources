@@ -34,16 +34,16 @@ endif
 
 if USE_SOLOUD
 SOLOUD_SOURCES := \
-	src/Engine/Sound/SoLoud/SoLoudSound.cpp \
-	src/Engine/Sound/SoLoud/SoLoudSoundEngine.cpp \
+	src/Engine/Sound/SoLoud/SoLoudBackend.cpp \
+	src/Engine/Sound/SoLoud/SoLoudSource.cpp \
 	$(NULL)
 endif
 
 if USE_BASS
 BASS_SOURCES := \
 	src/Engine/Sound/BASS/BassManager.cpp \
-	src/Engine/Sound/BASS/BassSound.cpp \
-	src/Engine/Sound/BASS/BassSoundEngine.cpp \
+	src/Engine/Sound/BASS/BassBackend.cpp \
+	src/Engine/Sound/BASS/BassSource.cpp \
 	$(NULL)
 endif
 
@@ -313,8 +313,10 @@ neomod_SOURCES = \
 	src/Engine/Resources/ResourceManager/AsyncResourceLoader.cpp \
 	src/Engine/Resources/ResourceManager/ResourceManager.cpp \
 	src/Engine/Resources/TextureAtlas.cpp \
+	src/Engine/Sound/LoudnessMeter.cpp \
 	src/Engine/Sound/PlaybackInterpolator.cpp \
 	src/Engine/Sound/Sound.cpp \
+	src/Engine/Sound/SoundBackend.cpp \
 	src/Engine/Sound/SoundEngine.cpp \
 	src/Engine/SysMon.cpp \
 	src/Engine/Thread.cpp \
