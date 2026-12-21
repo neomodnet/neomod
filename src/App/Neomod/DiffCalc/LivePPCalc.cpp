@@ -1,6 +1,7 @@
 // Copyright (c) 2024, kiwec, 2025, WH, All rights reserved.
 #include "LivePPCalc.h"
 
+#include "AsyncPool.h"
 #include "Logging.h"
 
 #include "Osu.h"
@@ -9,7 +10,6 @@
 #include "DatabaseBeatmap.h"
 #include "DifficultyCalculator.h"
 #include "MD5Hash.h"
-#include "uwu.h"
 #include "ConVar.h"
 
 #include <memory>
@@ -86,43 +86,63 @@ struct LivePPCalc::LivePPCalcImpl {
 
         // to avoid rebuilding diffres unless something changes
         // (the star calc detects OD/autopilot changes itself via diffres.strainState)
-        [[nodiscard]] LazyCalcParamCache &get_latest_cached(LazyCalcParamCache &c) const {
+        [[nodiscard]] bool update_cache(LazyCalcParamCache &c, const Sync::stop_token &stoken) const {
             const bool hardRock = flags::has<ModFlags::HardRock>(this->mods.flags);
 
             // rebuild as necessary
             if(c.md5 != this->md5 || c.AR != this->AR || c.CS != this->CS ||
                c.speed_multiplier != this->speed_multiplier || c.hardRock != hardRock) {
+                auto diffres = DatabaseBeatmap::loadDifficultyHitObjects(*this->data, this->AR, this->CS,
+                                                                         this->speed_multiplier, hardRock, stoken);
+                if(stoken.stop_requested()) return false;
+
                 c.md5 = this->md5;
                 c.AR = this->AR;
                 c.CS = this->CS;
                 c.speed_multiplier = this->speed_multiplier;
                 c.hardRock = hardRock;
-                // get new diffres
-                c.diffres = DatabaseBeatmap::loadDifficultyHitObjects(*this->data, this->AR, this->CS,
-                                                                      this->speed_multiplier, hardRock);
+                c.diffres = std::move(diffres);
             }
-            return c;
+            return true;
         }
     };
 
-    uwu::lazy_promise<std::function<LazyPPRes()>> m_calc_inst{{}};
+    Async::CancellableHandle<LazyPPRes> m_inflight;
+    bool m_inflight_stale{false};
 
     LivePPCalcImpl(BeatmapInterface *parent) : m_bmi(parent) {}
 
-    // designed in a way that most of the heavy lifting is done off-thread (inside the calc_inst invocation)
+    ~LivePPCalcImpl() {
+        if(m_inflight.valid()) {
+            m_inflight.cancel();
+            m_inflight.wait();
+        }
+    }
+
+    // designed in a way that most of the heavy lifting is done off-thread
     bool update(const LiveScore &score) {
         const GameplayJudge *judge = m_bmi->getJudge();
         if(!judge) return false;
         const i32 cur_hobj = judge->getCurrentHitObjectIndex();
 
-        if(!needs_update(cur_hobj)) {
-            return false;
-        }
-
         // get most recent results and update hud
         bool changed = false;
-        if(auto maybe_res = m_calc_inst.try_get(); maybe_res != std::nullopt) {
-            changed = update_calc_res(cur_hobj, *maybe_res);
+        if(m_inflight.valid() && m_inflight.is_ready()) {
+            const LazyPPRes res = m_inflight.get();
+            if(!m_inflight_stale) {
+                changed = update_calc_res(cur_hobj, res);
+            }
+            m_inflight_stale = false;
+        }
+
+        if(!needs_update(cur_hobj)) {
+            return changed;
+        }
+
+        // only one task touches m_param_cache at a time; once it finishes, the next update
+        // submits directly for whatever cur_hobj is then
+        if(m_inflight.valid()) {
+            return changed;
         }
 
         if(!needs_queue(cur_hobj)) {
@@ -132,96 +152,106 @@ struct LivePPCalc::LivePPCalcImpl {
         m_last_queued = cur_hobj;
 
         const PlayedMap *played = judge->getMapData();
-        m_calc_inst.enqueue([p =
-                                 LazyCalcParams{
-                                     .data = played ? played->data : nullptr,          //
-                                     .md5 = played ? played->md5 : MD5Hash{},          //
-                                     .legacy_total_score = score.getScore(),           //
-                                     .CS = m_bmi->getCS(),                             //
-                                     .AR = m_bmi->getAR(),                             //
-                                     .HP = m_bmi->getHP(),                             //
-                                     .OD = m_bmi->getOD(),                             //
-                                     .speed_multiplier = m_bmi->getSpeedMultiplier(),  //
-                                     .current_hitobject = cur_hobj,                    //
-                                     .nb_circles = judge->getNumCirclesFinished(),     //
-                                     .nb_sliders = judge->getNumSlidersFinished(),     //
-                                     .nb_spinners = judge->getNumSpinnersFinished(),   //
-                                     .highest_combo = score.getComboMax(),             //
-                                     .nb_misses = score.getNumMisses(),                //
-                                     .nb_300s = score.getNum300s(),                    //
-                                     .nb_100s = score.getNum100s(),                    //
-                                     .nb_50s = score.getNum50s(),                      //
-                                     .mods = score.mods,                               //
-                                 },
-                             &old_cache = m_param_cache](void) -> LazyPPRes {
-            LazyPPRes result;
+        m_inflight = Async::submit_cancellable(
+            [p =
+                 LazyCalcParams{
+                     .data = played ? played->data : nullptr,          //
+                     .md5 = played ? played->md5 : MD5Hash{},          //
+                     .legacy_total_score = score.getScore(),           //
+                     .CS = m_bmi->getCS(),                             //
+                     .AR = m_bmi->getAR(),                             //
+                     .HP = m_bmi->getHP(),                             //
+                     .OD = m_bmi->getOD(),                             //
+                     .speed_multiplier = m_bmi->getSpeedMultiplier(),  //
+                     .current_hitobject = cur_hobj,                    //
+                     .nb_circles = judge->getNumCirclesFinished(),     //
+                     .nb_sliders = judge->getNumSlidersFinished(),     //
+                     .nb_spinners = judge->getNumSpinnersFinished(),   //
+                     .highest_combo = score.getComboMax(),             //
+                     .nb_misses = score.getNumMisses(),                //
+                     .nb_300s = score.getNum300s(),                    //
+                     .nb_100s = score.getNum100s(),                    //
+                     .nb_50s = score.getNum50s(),                      //
+                     .mods = score.mods,                               //
+                 },
+             &old_cache = m_param_cache](const Sync::stop_token &stoken) -> LazyPPRes {
+                LazyPPRes result;
 
-            if(!p.data) return result;
+                if(!p.data || stoken.stop_requested()) return result;
+                if(!p.update_cache(old_cache, stoken)) return result;
 
-            auto &cache = p.get_latest_cached(old_cache);
-            DiffCalc::LOAD_DIFFOBJ_RESULT &diffres = cache.diffres;
+                DiffCalc::LOAD_DIFFOBJ_RESULT &diffres = old_cache.diffres;
 
-            if(diffres.error.errc) return result;  // uh-oh
+                if(diffres.error.errc) return result;  // uh-oh
 
-            const DiffCalc::BeatmapDiffcalcData diffcalcData =
-                diffres.diffcalcData(p.CS, p.HP, p.AR, p.OD, p.mods.flags, p.speed_multiplier);
+                const DiffCalc::BeatmapDiffcalcData diffcalcData =
+                    diffres.diffcalcData(p.CS, p.HP, p.AR, p.OD, p.mods.flags, p.speed_multiplier);
 
-            DiffCalc::DifficultyAttributes diffattrsOut{};
+                DiffCalc::DifficultyAttributes diffattrsOut{};
 
-            // the first call computes the per-object fields for the whole map, later calls with a
-            // larger upToObjectIndex reuse them via diffres.strainState
-            DiffCalc::StarCalcParams params{.outAttributes = &diffattrsOut,
-                                            .beatmapData = diffcalcData,
-                                            .outAimStrains = nullptr,
-                                            .outSpeedStrains = nullptr,
-                                            .upToObjectIndex = p.current_hitobject,
-                                            .cancelCheck = {},
-                                            .strainState = &diffres.strainState};
+                // the first call computes the per-object fields for the whole map, later calls with a
+                // larger upToObjectIndex reuse them via diffres.strainState
+                DiffCalc::StarCalcParams params{.outAttributes = &diffattrsOut,
+                                                .beatmapData = diffcalcData,
+                                                .outAimStrains = nullptr,
+                                                .outSpeedStrains = nullptr,
+                                                .upToObjectIndex = p.current_hitobject,
+                                                .cancelCheck = stoken,
+                                                .strainState = &diffres.strainState};
 
-            result.total_stars = DiffCalc::calculateStarDiffForHitObjects(params);
+                result.total_stars = DiffCalc::calculateStarDiffForHitObjects(params);
+                if(stoken.stop_requested()) return result;
 
-            DiffCalc::PPv2CalcParams ppv2pars{
-                .attributes = diffattrsOut,
-                .modFlags = p.mods.flags,
-                .timescale = p.mods.speed,
-                .ar = p.AR,
-                .od = p.OD,
-                .numHitObjects = p.current_hitobject,
-                .numCircles = p.nb_circles,
-                .numSliders = p.nb_sliders,
-                .numSpinners = p.nb_spinners,
-                .maxPossibleCombo = (i32)diffres.getMaxComboAtIndex(p.current_hitobject < 0 ? 0 : p.current_hitobject),
-                .combo = p.highest_combo,
-                .misses = p.nb_misses,
-                .c300 = p.nb_300s,
-                .c100 = p.nb_100s,
-                .c50 = p.nb_50s,
-                .legacyTotalScore = (u32)p.legacy_total_score,
-                .isMcOsuImported = false};
+                DiffCalc::PPv2CalcParams ppv2pars{
+                    .attributes = diffattrsOut,
+                    .modFlags = p.mods.flags,
+                    .timescale = p.mods.speed,
+                    .ar = p.AR,
+                    .od = p.OD,
+                    .numHitObjects = p.current_hitobject,
+                    .numCircles = p.nb_circles,
+                    .numSliders = p.nb_sliders,
+                    .numSpinners = p.nb_spinners,
+                    .maxPossibleCombo =
+                        (i32)diffres.getMaxComboAtIndex(p.current_hitobject < 0 ? 0 : p.current_hitobject),
+                    .combo = p.highest_combo,
+                    .misses = p.nb_misses,
+                    .c300 = p.nb_300s,
+                    .c100 = p.nb_100s,
+                    .c50 = p.nb_50s,
+                    .legacyTotalScore = (u32)p.legacy_total_score,
+                    .isMcOsuImported = false};
 
-            // HACKHACK: for auto, just ignore reality and calculate maximum pp of a perfect play up until this point
-            // this allows calculation after seeking and dropping combo
-            // need to re-simulate the play up until that point to be accurate
-            if(flags::has<ModFlags::Autoplay>(p.mods.flags)) {
-                ppv2pars.combo = ppv2pars.maxPossibleCombo;
-                ppv2pars.c300 = ppv2pars.numHitObjects;
-                ppv2pars.c100 = ppv2pars.c50 = ppv2pars.misses = 0;
-                ppv2pars.legacyTotalScore = 0;  // no score-based misscount
-            }
+                // HACKHACK: for auto, just ignore reality and calculate maximum pp of a perfect play up until this point
+                // this allows calculation after seeking and dropping combo
+                // need to re-simulate the play up until that point to be accurate
+                if(flags::has<ModFlags::Autoplay>(p.mods.flags)) {
+                    ppv2pars.combo = ppv2pars.maxPossibleCombo;
+                    ppv2pars.c300 = ppv2pars.numHitObjects;
+                    ppv2pars.c100 = ppv2pars.c50 = ppv2pars.misses = 0;
+                    ppv2pars.legacyTotalScore = 0;  // no score-based misscount
+                }
 
-            result.pp = DiffCalc::calculatePPv2(ppv2pars);
+                result.pp = DiffCalc::calculatePPv2(ppv2pars);
 
-            if(cv::debug_pp.getBool()) {
-                logRaw("[LivePPCalc] PP: {} params (post):\n{}", result.pp, DiffCalc::PPv2CalcParamsToString(ppv2pars));
-            }
+                if(cv::debug_pp.getBool()) {
+                    logRaw("[LivePPCalc] PP: {} params (post):\n{}", result.pp,
+                           DiffCalc::PPv2CalcParamsToString(ppv2pars));
+                }
 
-            result.calc_index = p.current_hitobject;
-            return result;
-        });
+                result.calc_index = p.current_hitobject;
+                return result;
+            },
+            Lane::Background);
         return changed;
     }
 
     void invalidate() {
+        if(m_inflight.valid()) {
+            m_inflight.cancel();
+            m_inflight_stale = true;
+        }
+
         m_last_calculated = -1;
         m_last_queued = -1;
         m_calculated_valid = false;
