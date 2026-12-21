@@ -3056,26 +3056,6 @@ msgid "Select output device"
 msgstr "Seleziona dispositivo di uscita"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Backend"
-msgstr "Backend"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "MiniAudio"
-msgstr "MiniAudio"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "SDL"
-msgstr "SDL"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid ""
-"Pick the one you feel works best,\n"
-"there should be very little difference."
-msgstr ""
-"Scegli quello che funziona meglio per te,\n"
-"la differenza dovrebbe essere minima."
-
-#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Auto-disable exclusive mode"
 msgstr "Disattiva automaticamente la modalità esclusiva"
 
@@ -5307,10 +5287,6 @@ msgid "{:d} stars"
 msgstr "{:d} stelle"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Under 60 BPM"
-msgstr "Sotto i 60 BPM"
-
-#: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Under 120 BPM"
 msgstr "Sotto i 120 BPM"
 
@@ -5323,12 +5299,16 @@ msgid "Under 240 BPM"
 msgstr "Sotto i 240 BPM"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Under 300 BPM"
-msgstr "Sotto i 300 BPM"
+msgid "Under 60 BPM"
+msgstr "Sotto i 60 BPM"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Over 300 BPM"
 msgstr "Oltre 300 BPM"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Under 300 BPM"
+msgstr "Sotto i 300 BPM"
 
 #. TRANSLATORS: song browser groups of beatmaps by when they were added, each without the ones before it
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
@@ -5368,12 +5348,12 @@ msgid "4 minutes or less"
 msgstr "4 minuti o meno"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "5 minutes or less"
-msgstr "5 minuti o meno"
-
-#: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "10 minutes or less"
 msgstr "10 minuti o meno"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "5 minutes or less"
+msgstr "5 minuti o meno"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Over 10 minutes"

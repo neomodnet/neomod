@@ -3056,26 +3056,6 @@ msgid "Select output device"
 msgstr "Вибрати пристрій виводу"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Backend"
-msgstr "Бекенд"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "MiniAudio"
-msgstr "MiniAudio"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "SDL"
-msgstr "SDL"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid ""
-"Pick the one you feel works best,\n"
-"there should be very little difference."
-msgstr ""
-"Виберіть той, що працює найкраще,\n"
-"різниця має бути мінімальною."
-
-#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Auto-disable exclusive mode"
 msgstr "Автовимкнення ексклюзивного режиму"
 
@@ -5307,10 +5287,6 @@ msgid "{:d} stars"
 msgstr "Зірок: {:d}"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Under 60 BPM"
-msgstr "До 60 BPM"
-
-#: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Under 120 BPM"
 msgstr "До 120 BPM"
 
@@ -5323,12 +5299,16 @@ msgid "Under 240 BPM"
 msgstr "До 240 BPM"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Under 300 BPM"
-msgstr "До 300 BPM"
+msgid "Under 60 BPM"
+msgstr "До 60 BPM"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Over 300 BPM"
 msgstr "Понад 300 BPM"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Under 300 BPM"
+msgstr "До 300 BPM"
 
 #. TRANSLATORS: song browser groups of beatmaps by when they were added, each without the ones before it
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
@@ -5368,12 +5348,12 @@ msgid "4 minutes or less"
 msgstr "4 хвилини або менше"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "5 minutes or less"
-msgstr "5 хвилин або менше"
-
-#: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "10 minutes or less"
 msgstr "10 хвилин або менше"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "5 minutes or less"
+msgstr "5 хвилин або менше"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Over 10 minutes"

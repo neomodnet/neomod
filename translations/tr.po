@@ -3056,26 +3056,6 @@ msgid "Select output device"
 msgstr "Çıkış Cihazı Seç"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Backend"
-msgstr "Arka uç"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "MiniAudio"
-msgstr "MiniAudio"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid "SDL"
-msgstr "SDL"
-
-#: src/App/Neomod/OptionsOverlay.cpp
-msgid ""
-"Pick the one you feel works best,\n"
-"there should be very little difference."
-msgstr ""
-"En iyi çalıştığını düşündüğünü seç,\n"
-"fark çok az olmalı."
-
-#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Auto-disable exclusive mode"
 msgstr "Özel modu otomatik kapat"
 
@@ -5307,10 +5287,6 @@ msgid "{:d} stars"
 msgstr "{:d} yıldız"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Under 60 BPM"
-msgstr "60 BPM altı"
-
-#: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Under 120 BPM"
 msgstr "120 BPM altı"
 
@@ -5323,12 +5299,16 @@ msgid "Under 240 BPM"
 msgstr "240 BPM altı"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "Under 300 BPM"
-msgstr "300 BPM altı"
+msgid "Under 60 BPM"
+msgstr "60 BPM altı"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Over 300 BPM"
 msgstr "300 BPM üstü"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "Under 300 BPM"
+msgstr "300 BPM altı"
 
 #. TRANSLATORS: song browser groups of beatmaps by when they were added, each without the ones before it
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
@@ -5368,12 +5348,12 @@ msgid "4 minutes or less"
 msgstr "4 dakika veya daha az"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
-msgid "5 minutes or less"
-msgstr "5 dakika veya daha az"
-
-#: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "10 minutes or less"
 msgstr "10 dakika veya daha az"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+msgid "5 minutes or less"
+msgstr "5 dakika veya daha az"
 
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Over 10 minutes"
