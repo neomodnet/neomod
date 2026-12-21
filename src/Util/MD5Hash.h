@@ -113,6 +113,11 @@ constexpr inline MD5Hash MD5Hash::sentinel{std::array<char, 32>{                
 namespace std {
 
 template <>
+struct hash<MD5String> {
+    uint64_t operator()(const MD5String &md5) const noexcept { return hash<string_view>{}(md5.string()); }
+};
+
+template <>
 struct hash<MD5Hash> {
     uint64_t operator()(const MD5Hash &md5) const noexcept {
         return hash<string_view>{}(string_view(reinterpret_cast<const char *>(md5.data()), md5.size()));
