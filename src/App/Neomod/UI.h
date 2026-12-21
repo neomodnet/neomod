@@ -128,15 +128,11 @@ struct UI final {
     [[nodiscard]] inline UIScreen* getActiveScreen() const { return this->active_screen; }
     // the shown screen has the os cursor instead of the game cursor (see UIScreen::usesOSCursor())
     [[nodiscard]] bool showsOSCursor() const;
-    inline void setScreen(std::nullptr_t) { this->hide(); }
     void setScreen(UIScreen* screen);
 
-    // queryable with peekOverlay or removable with popOverlay
+    // removable with popOverlay
     // when pushed, the pushed overlay is set visible (but the parent is not set invisible)
-    MC_UNREVOCABLE UIOverlay* pushOverlay(std::unique_ptr<UIOverlay> overlay);
-
-    // returns false if overlay has been destroyed
-    [[nodiscard]] bool peekOverlay(UIOverlay* overlay) const;
+    MC_UNREVOCABLE void pushOverlay(std::unique_ptr<UIOverlay> overlay);
 
     // when popped, the parent is set visible/active
     std::unique_ptr<UIOverlay> popOverlay(UIOverlay* overlay);
@@ -158,7 +154,11 @@ struct UI final {
     // ui_validate_ticks support (debug builds): logs UITEST FAIL for screens skipped by the tick pass
     void validateTicks() const;
 
-    // walks LAYER_ORDER top -> bottom (with extra_overlays spliced in) until consumed, skipping the layers the press opened
+    // visits LAYER_ORDER top -> bottom, with extra_overlays spliced in last-pushed-first below EXTRAS_SPLICE, until
+    // visit returns true. visit gets the layer and its screens[] index (-1 for an extra overlay)
+    template <typename Visit>
+    void walkLayers(Visit&& visit);
+    // walks the layers until consumed, skipping the layers the press opened
     void routeKey(KeyboardEvent& e, void (CBaseUIElement::*handler)(KeyboardEvent&), std::string_view traceName);
     // what typed text goes to: the first layer in routeKey's order that says (UIScreen::getTextTarget)
     [[nodiscard]] CBaseUIElement* getTextTarget();

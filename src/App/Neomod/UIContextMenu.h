@@ -135,17 +135,12 @@ class UIContextMenuButton final : public CBaseUIButton {
     NOCOPY_NOMOVE(UIContextMenuButton)
    public:
     UIContextMenuButton(float xPos, float yPos, float xSize, float ySize, std::string name, std::string text, int id);
-    ~UIContextMenuButton() override { ; }
-
     void draw() override;
-    void updateInput(CBaseUIEventCtx &c) override;
 
     void onMouseInside() override;
     void onMouseDownInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
 
     [[nodiscard]] inline int getID() const { return this->iID; }
-
-    void setTooltipText(std::string_view text);
 
     using RemoveCallback = SA::delegate<void(UIContextMenuButton *)>;
     void setRemoveCallback(RemoveCallback removeCallback) { this->removeCallback = std::move(removeCallback); }
@@ -159,15 +154,12 @@ class UIContextMenuButton final : public CBaseUIButton {
 
     int iID;
     RemoveCallback removeCallback = {};
-
-    std::vector<std::string> tooltipTextLines;
 };
 
 class UIContextMenuCheckbox final : public UICheckbox {
     NOCOPY_NOMOVE(UIContextMenuCheckbox)
    public:
     UIContextMenuCheckbox(float xPos, float yPos, float xSize, float ySize, std::string name, std::string text, int id);
-    ~UIContextMenuCheckbox() override { ; }
 
     void onMouseInside() override;
 
@@ -184,7 +176,6 @@ class UIContextMenuTextbox final : public CBaseUITextbox {
     NOCOPY_NOMOVE(UIContextMenuTextbox)
    public:
     UIContextMenuTextbox(float xPos, float yPos, float xSize, float ySize, std::string name, int id);
-    ~UIContextMenuTextbox() override { ; }
 
     [[nodiscard]] inline int getID() const { return this->iID; }
 

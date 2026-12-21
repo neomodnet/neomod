@@ -50,12 +50,9 @@ class UIOverlay : public UIScreen {
     UIScreen *parent{nullptr};
 
    public:
-    UIOverlay() : UIScreen() {}
-    UIOverlay(UIScreen *parent);
+    // a null parent makes getParent return the current active screen
+    UIOverlay(UIScreen *parent) : parent(parent) {}
     ~UIOverlay() override = default;
 
     UIScreen *getParent();
-
-    // setParent(nullptr) will make getParent return the current active screen
-    void setParent(UIScreen *parent);
 };

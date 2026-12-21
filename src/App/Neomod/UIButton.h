@@ -1,6 +1,5 @@
 #pragma once
 // Copyright (c) 2016, PG, All rights reserved.
-#include "AnimationHandler.h"
 #include "CBaseUIButton.h"
 
 class UIButton : public CBaseUIButton {
@@ -25,7 +24,6 @@ class UIButton : public CBaseUIButton {
     void onMouseInside() override;
     void onMouseOutside() override;
 
-    void animateClickColor();
     bool is_loading = false;
 
     // HACKHACK: enough is enough
@@ -37,7 +35,6 @@ class UIButton : public CBaseUIButton {
 
     bool bDefaultSkin{false};
     Color color{Colors::WHITE};
-    AnimFloat fClickAnim;
     float fHoverAlpha{0.f};
 
     std::vector<std::string> tooltipTextLines;

@@ -2,7 +2,7 @@
 // Copyright (c) 2025, kiwec, 2026, WH, All rights reserved.
 #include "CBaseUILabel.h"
 
-class UILabel final : public CBaseUILabel {
+class UILabel : public CBaseUILabel {
    public:
     UILabel(float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0, std::string name = {},
             std::string text = {})
@@ -10,9 +10,6 @@ class UILabel final : public CBaseUILabel {
 
     void updateInput(CBaseUIEventCtx &c) override;
     void setTooltipText(std::string_view text);
-
-    // debugging
-    [[nodiscard]] std::string getTooltipText() const;
 
    private:
     void onFocusStolen() override;

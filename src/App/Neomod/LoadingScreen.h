@@ -5,9 +5,6 @@
 
 #include <string>
 
-class LoadingScreen;
-class Image;
-
 class LoadingScreen : public UIOverlay {
     NOCOPY_NOMOVE(LoadingScreen)
    public:
@@ -33,8 +30,6 @@ class LoadingScreen : public UIOverlay {
 
    protected:
     virtual void drawBackground();
-    virtual void drawProgress();
-    virtual void drawLoadingSpinner();
     // the status line drawProgress shows
     [[nodiscard]] virtual std::string getProgressMessage() const;
 
@@ -43,11 +38,13 @@ class LoadingScreen : public UIOverlay {
     f32 progress{0.f};
 
    private:
+    void drawProgress();
+    void drawLoadingSpinner();
+
     void onFinished() {
         if(this->onFinishedCalled) return;
         this->onFinishedCalled = true;
         this->finish();
-        return;
     }
 
     bool onFinishedCalled{false};

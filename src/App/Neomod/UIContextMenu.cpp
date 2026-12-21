@@ -10,7 +10,6 @@
 #include "CBaseUIEventCtx.h"
 #include "CBaseUIScrollView.h"
 #include "ContainerRanges.h"
-#include "OsuConVars.h"
 #include "MakeDelegateWrapper.h"
 #include "Engine.h"
 #include "KeyBindings.h"
@@ -22,8 +21,6 @@
 #include "Osu.h"
 #include "Skin.h"
 #include "SoundEngine.h"
-#include "TooltipOverlay.h"
-#include "UI.h"
 #include "SString.h"
 #include "UniString.h"
 
@@ -69,21 +66,6 @@ bool UIContextMenuButton::isMouseInsideRemove() const {
     return this->removeCallback != nullptr && this->getRemoveRect().contains(mouse->getPos());
 }
 
-void UIContextMenuButton::updateInput(CBaseUIEventCtx &c) {
-    if(!this->bVisible) return;
-    CBaseUIButton::updateInput(c);
-
-    if(this->isMouseInside() && this->tooltipTextLines.size() > 0) {
-        ui->getTooltipOverlay()->begin();
-        {
-            for(const auto &tooltipTextLine : this->tooltipTextLines) {
-                ui->getTooltipOverlay()->addLine(tooltipTextLine);
-            }
-        }
-        ui->getTooltipOverlay()->end();
-    }
-}
-
 static float button_sound_cooldown = 0.f;
 void UIContextMenuButton::onMouseInside() {
     CBaseUIButton::onMouseInside();
@@ -96,10 +78,6 @@ void UIContextMenuButton::onMouseInside() {
 
 void UIContextMenuButton::onMouseDownInside(MouseButtonFlags /*buttons*/) {
     soundEngine->play(osu->getSkin()->s_click_button);
-}
-
-void UIContextMenuButton::setTooltipText(std::string_view text) {
-    this->tooltipTextLines = SString::split_newlines<std::string>(text);
 }
 
 UIContextMenuCheckbox::UIContextMenuCheckbox(float xPos, float yPos, float xSize, float ySize, std::string name,

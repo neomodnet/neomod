@@ -563,16 +563,10 @@ UIDebug::UIDebug(UI *ui_parent) : m_ui(ui_parent) {
 }
 
 UIDebug::~UIDebug() {
-    cv::set_active_ui_screen.removeAllCallbacks();
-    cv::ui_screens_cmd.removeAllCallbacks();
-    cv::ui_dump_cmd.removeAllCallbacks();
-    cv::ui_assert_cmd.removeAllCallbacks();
-    cv::ui_wait_cmd.removeAllCallbacks();
-    cv::ui_prompt_cmd.removeAllCallbacks();
-    cv::debug_fake_online_cmd.removeAllCallbacks();
-    cv::debug_fake_room_cmd.removeAllCallbacks();
-    cv::debug_focus_cmd.removeAllCallbacks();
-    cv::debug_drop_cmd.removeAllCallbacks();
-    cv::debug_test_play_cmd.removeAllCallbacks();
-    cv::debug_chat_message_cmd.removeAllCallbacks();
+    for(ConVar *cmd : {&cv::set_active_ui_screen, &cv::ui_screens_cmd, &cv::ui_dump_cmd, &cv::ui_assert_cmd,
+                       &cv::ui_wait_cmd, &cv::ui_prompt_cmd, &cv::debug_fake_online_cmd, &cv::debug_fake_room_cmd,
+                       &cv::debug_focus_cmd, &cv::debug_drop_cmd, &cv::debug_test_play_cmd,
+                       &cv::debug_chat_message_cmd}) {
+        cmd->removeAllCallbacks();
+    }
 }

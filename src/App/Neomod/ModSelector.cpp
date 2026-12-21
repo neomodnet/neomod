@@ -1154,7 +1154,6 @@ void ModSelector::resetModsUserInitiated() {
     this->useCurrentMods();
 
     soundEngine->play(osu->getSkin()->s_check_off);
-    this->resetModsButton->animateClickColor();
 
     // (in a room, the ones it shares come back from it)
     ui->getRoomScreen()->onModsChanged();
@@ -1256,8 +1255,6 @@ void ModSelector::useCurrentMods() {
 }
 
 void ModSelector::close(bool force) {
-    this->closeButton->animateClickColor();
-
     if(osu->isInPlayMode()) {
         // the Osu-level F1 toggle owns non-forced open/close during play (it runs before the
         // key walk reaches us, so closing here too would undo the toggle)

@@ -20,7 +20,6 @@ class TransferOverlay final : public UIScreen {
 
     void draw() override;
     void tick() override;
-    void updateInput(CBaseUIEventCtx& c) override;
     void onResolutionChange(vec2 newResolution) override;
 
     // shows a transfer that isn't a BeatmapInstaller entry (e.g. an upload) as a row until removeTransfer().

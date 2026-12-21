@@ -4,7 +4,6 @@
 #include <utility>
 
 #include "AnimationHandler.h"
-#include "OsuConVars.h"
 #include "Engine.h"
 #include "OptionsOverlay.h"
 #include "Osu.h"
@@ -39,11 +38,6 @@ void UIBackButton::draw() {
     g->popTransform();
 
     this->bFocusStolenDelay = false;
-}
-
-void UIBackButton::updateInput(CBaseUIEventCtx &c) {
-    if(!this->bVisible) return;
-    CBaseUIButton::updateInput(c);
 }
 
 void UIBackButton::onMouseDownInside(MouseButtonFlags buttons) {

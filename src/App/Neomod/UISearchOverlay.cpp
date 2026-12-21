@@ -28,13 +28,6 @@ UISearchOverlay::UISearchOverlay(float xPos, float yPos, float xSize, float ySiz
     this->bClickThroughSelf = true;
 
     this->font = engine->getDefaultFont();
-
-    this->iOffsetRight = 0;
-    this->bDrawNumResults = true;
-
-    this->iNumFoundResults = -1;
-
-    this->bSearching = false;
 }
 
 void UISearchOverlay::draw() {
@@ -115,7 +108,6 @@ void UISearchOverlay::draw() {
                 g->pushTransform();
                 {
                     g->translate(searchText1Width, 0);
-
                     g->translate(1, 1);
                     g->setColor(Colors::BLACK);
                     g->drawString(searchTextFont, this->sHardcodedSearchString);
@@ -133,7 +125,6 @@ void UISearchOverlay::draw() {
             g->translate(1, 1);
             g->setColor(Colors::BLACK);
             g->drawString(searchTextFont, shown);
-
             g->translate(-1, -1);
             g->setColor(Colors::WHITE);
             g->drawString(searchTextFont, shown);
@@ -159,9 +150,9 @@ void UISearchOverlay::draw() {
         // draw number of matches
         if(hasSearchSubTextVisible) {
             g->translate(0, (int)(lineHeight * 1.5f * (hasHardcodedSearch ? 2.0f : 1.0f)));
-            g->translate(1, 1);
 
             if(this->bSearching) {
+                g->translate(1, 1);
                 g->setColor(Colors::BLACK);
                 g->drawString(searchTextFont, searchingText2);
                 g->translate(-1, -1);
@@ -173,6 +164,7 @@ void UISearchOverlay::draw() {
                                                    : this->iNumFoundResults == 1
                                                        ? std::string{_("1 match found")}
                                                        : tformat("{} matches found", this->iNumFoundResults);
+                g->translate(1, 1);
                 g->setColor(Colors::BLACK);
                 g->drawString(searchTextFont, numResultsText);
                 g->translate(-1, -1);

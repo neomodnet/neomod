@@ -40,7 +40,6 @@ class VolumeOverlay final : public UIScreen {
     void updateEffectVolume(Skin* skin);
     void onMusicVolumeChange();
 
-    AnimFloat fLastVolume;
     float fVolumeChangeTime;
     AnimFloat fVolumeChangeFade;
     bool bVolumeInactiveToActiveScheduled = false;

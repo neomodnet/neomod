@@ -10,7 +10,6 @@ class UIBackButton final : public CBaseUIButton {
     ~UIBackButton() override;
 
     void draw() override;
-    void updateInput(CBaseUIEventCtx &c) override;
 
     void onMouseDownInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
     void onMouseInside() override;

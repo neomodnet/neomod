@@ -56,11 +56,7 @@ void UIIconButton::draw() {
 void UIIconButton::updateInput(CBaseUIEventCtx &c) {
     CBaseUIButton::updateInput(c);
     if(this->tooltipText.empty() || !this->isMouseInside()) return;
-
-    auto *tooltips = ui->getTooltipOverlay();
-    tooltips->begin();
-    tooltips->addLine(this->tooltipText);
-    tooltips->end();
+    ui->getTooltipOverlay()->show({&this->tooltipText, 1});
 }
 
 void UIIconButton::onMouseInside() {

@@ -12,6 +12,7 @@
 #include "i18n.h"
 
 #include "BeatmapInstaller.h"
+#include "ContainerRanges.h"
 #include "Algorithms.h"
 
 namespace {
@@ -96,22 +97,15 @@ TransferRow::TransferRow(u32 uid)
 
 void TransferRow::apply(const BeatmapInstaller::EntryView& v) {
     bool dirty = false;
-    if(v.set_id != this->mapset_id) {  // local imports resolve theirs mid-flight
-        this->mapset_id = v.set_id;
+    const auto set = [&dirty](auto& field, const auto& value) {
+        if(field == value) return;
+        field = value;
         dirty = true;
-    }
-    if(v.stage != this->stage) {
-        this->stage = v.stage;
-        dirty = true;
-    }
-    if(v.progress != this->progress) {
-        this->progress = v.progress;
-        dirty = true;
-    }
-    if(v.display_name != this->display_name) {
-        this->display_name = v.display_name;
-        dirty = true;
-    }
+    };
+    set(this->mapset_id, v.set_id);  // local imports resolve theirs mid-flight
+    set(this->stage, v.stage);
+    set(this->progress, v.progress);
+    set(this->display_name, v.display_name);
     if(dirty) this->update_cached_strings();
 }
 
@@ -229,8 +223,6 @@ void TransferOverlay::onResolutionChange(vec2 /*newResolution*/) {
     m_impl->last_virt_height = 0;
 }
 
-void TransferOverlay::updateInput(CBaseUIEventCtx& c) { CBaseUIContainer::updateInput(c); }
-
 u32 TransferOverlay::addTransfer(std::string name, std::shared_ptr<const std::atomic<f32>> progress,
                                  std::function<void()> cancel) {
     const u32 uid = m_impl->next_transfer_uid++ | TRANSFER_UID_BIT;
@@ -276,14 +268,8 @@ void TransferOverlay::tick() {
         // collect-then-delete to avoid mutating vElements while iterating it
         std::vector<TransferRow*> stale;
         for(auto* row : this->getElementsAs<TransferRow>()) {
-            bool found = false;
-            for(const auto& v : m_impl->entry_cache) {
-                if(v.uid == row->uid()) {
-                    found = true;
-                    break;
-                }
-            }
-            if(!found) stale.push_back(row);
+            if(!Mc::ranges::contains(m_impl->entry_cache, row->uid(), &BeatmapInstaller::EntryView::uid))
+                stale.push_back(row);
         }
         for(auto* row : stale) this->deleteBaseUIElement(row);
         if(!stale.empty()) topology_changed = true;
@@ -292,13 +278,9 @@ void TransferOverlay::tick() {
     // add new rows + update existing ones. insertion order preserves "first seen first"
     // so a bottom-anchored vertical layout naturally puts newest at the bottom.
     for(const auto& v : m_impl->entry_cache) {
-        TransferRow* row = nullptr;
-        for(auto* r : this->getElementsAs<TransferRow>()) {
-            if(r->uid() == v.uid) {
-                row = r;
-                break;
-            }
-        }
+        const auto rows = this->getElementsAs<TransferRow>();
+        const auto it = Mc::ranges::find(rows, v.uid, &TransferRow::uid);
+        TransferRow* row = it != rows.end() ? *it : nullptr;
         if(!row) {
             row = new TransferRow(v.uid);
             if(v.uid & TRANSFER_UID_BIT) {

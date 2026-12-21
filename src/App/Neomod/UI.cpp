@@ -12,11 +12,9 @@
 #include "Osu.h"
 #include "OsuConVars.h"
 #include "RenderTarget.h"
-#include "ResourceManager.h"
 #include "CBaseUIDispatch.h"
 #include "UIScreen.h"
 #include "Logging.h"
-#include "SString.h"
 
 #include "AboutScreen.h"
 #include "Chat.h"
@@ -39,7 +37,6 @@
 #include "TooltipOverlay.h"
 #include "TransferOverlay.h"
 #include "UIUserContextMenu.h"
-#include "UIContextMenu.h"
 #include "UserStatsScreen.h"
 #include "VolumeOverlay.h"
 #include "Algorithms.h"
@@ -101,7 +98,6 @@ UI::~UI() {
     for(sSz i = static_cast<sSz>(this->screens.size()) - 1; i >= 0; --i) {
         SAFE_DELETE(this->screens[i]);
     }
-    this->screens = {};
     // ui = nullptr in ~Osu
 }
 
@@ -127,6 +123,21 @@ bool UI::init() {
     return true;
 }
 
+template <typename Visit>
+void UI::walkLayers(Visit &&visit) {
+    bool walked_extras = this->extra_overlays.empty();
+    for(sSz li = static_cast<sSz>(NUM_SCREENS) - 1; li >= 0; --li) {
+        if(li < static_cast<sSz>(EXTRAS_SPLICE) && !walked_extras) {
+            walked_extras = true;
+            for(sSz oi = static_cast<sSz>(this->extra_overlays.size()) - 1; oi >= 0; --oi) {
+                if(visit(this->extra_overlays[oi], -1)) return;
+            }
+        }
+        const size_t si = LAYER_ORDER[li];
+        if(visit(this->screens[si], static_cast<sSz>(si))) return;
+    }
+}
+
 void UI::update() {
     // tick pass: logic/animations always run, for every screen, regardless of input consumption
     // NOLINTNEXTLINE(modernize-loop-convert)
@@ -149,26 +160,14 @@ void UI::update() {
     c.clear();
 
     bool updated_active_screen = false;
-    bool walked_extras = this->extra_overlays.empty();
-    for(sSz li = static_cast<sSz>(NUM_SCREENS) - 1; li >= 0 && !c.mouse_consumed(); --li) {
-        if(li < static_cast<sSz>(EXTRAS_SPLICE) && !walked_extras) {
-            walked_extras = true;
-            for(sSz oi = static_cast<sSz>(this->extra_overlays.size()) - 1; oi >= 0 && !c.mouse_consumed(); --oi) {
-                auto *overlay = this->extra_overlays[oi];
-                c.beginHitGroup();
-                overlay->updateInput(c);
-                // a visible modal layer is the floor of the walk: nothing below it sees the mouse
-                if(overlay->isModal() && overlay->isVisible()) c.consume_mouse();
-            }
-            if(c.mouse_consumed()) break;
-        }
-
-        auto *screen = this->screens[LAYER_ORDER[li]];
+    this->walkLayers([&](UIScreen *layer, sSz si) {
         c.beginHitGroup();
-        screen->updateInput(c);
-        if(screen->isModal() && screen->isVisible()) c.consume_mouse();
-        if(screen == this->active_screen) updated_active_screen = true;
-    }
+        layer->updateInput(c);
+        // a visible modal layer is the floor of the walk: nothing below it sees the mouse
+        if(layer->isModal() && layer->isVisible()) c.consume_mouse();
+        if(si >= 0 && layer == this->active_screen) updated_active_screen = true;
+        return c.mouse_consumed();
+    });
 
     if(!updated_active_screen && !c.mouse_consumed()) {
         c.beginHitGroup();
@@ -358,34 +357,27 @@ forceinline void traceKeyConsumed(std::string_view evt, CBaseUIElement *consumer
 void UI::routeKey(KeyboardEvent &e, void (CBaseUIElement::*handler)(KeyboardEvent &), std::string_view traceName) {
     if(e.isConsumed()) return;
 
-    bool walked_extras = this->extra_overlays.empty();
-    for(sSz li = static_cast<sSz>(NUM_SCREENS) - 1; li >= 0; --li) {
-        if(li < static_cast<sSz>(EXTRAS_SPLICE) && !walked_extras) {
-            walked_extras = true;
-            for(sSz oi = static_cast<sSz>(this->extra_overlays.size()) - 1; oi >= 0; --oi) {
-                auto *overlay = this->extra_overlays[oi];
-                (overlay->*handler)(e);
-                // (the handler may have popped and deleted its overlay)
-                const bool stillPushed = Mc::ranges::contains(this->extra_overlays, overlay);
-                if(e.isConsumed()) {
-                    if(stillPushed) traceKeyConsumed(traceName, overlay);
-                    return;
-                }
-                if(stillPushed && overlay->isModal() && overlay->isVisible()) return;
+    this->walkLayers([&](UIScreen *layer, sSz si) {
+        if(si < 0) {
+            (layer->*handler)(e);
+            // (the handler may have popped and deleted its overlay)
+            const bool stillPushed = Mc::ranges::contains(this->extra_overlays, layer);
+            if(e.isConsumed()) {
+                if(stillPushed) traceKeyConsumed(traceName, layer);
+                return true;
             }
+            return stillPushed && layer->isModal() && layer->isVisible();
         }
 
-        const size_t si = LAYER_ORDER[li];
-        auto *screen = this->screens[si];
-        if(!(this->hiddenAtPress[si] && screen->isVisible())) {
-            (screen->*handler)(e);
+        if(!(this->hiddenAtPress[si] && layer->isVisible())) {
+            (layer->*handler)(e);
             if(e.isConsumed()) {
-                traceKeyConsumed(traceName, screen);
-                return;
+                traceKeyConsumed(traceName, layer);
+                return true;
             }
         }
-        if(screen->isModal() && screen->isVisible()) return;
-    }
+        return layer->isModal() && layer->isVisible();
+    });
 }
 
 void UI::onKeyDown(KeyboardEvent &key) {
@@ -411,22 +403,13 @@ void UI::onKeyUp(KeyboardEvent &key) {
 }
 
 CBaseUIElement *UI::getTextTarget() {
-    // a hidden layer has no use for the focus, so it isn't looked for in one
-    const auto ask = [](UIScreen *layer) {
-        return layer->getTextTarget(layer->isVisible() ? CBaseUIDispatch::locateFocus(layer) : nullptr);
-    };
-
-    bool walked_extras = this->extra_overlays.empty();
-    for(sSz li = static_cast<sSz>(NUM_SCREENS) - 1; li >= 0; --li) {
-        if(li < static_cast<sSz>(EXTRAS_SPLICE) && !walked_extras) {
-            walked_extras = true;
-            for(sSz oi = static_cast<sSz>(this->extra_overlays.size()) - 1; oi >= 0; --oi) {
-                if(auto *target = ask(this->extra_overlays[oi])) return target;
-            }
-        }
-        if(auto *target = ask(this->screens[LAYER_ORDER[li]])) return target;
-    }
-    return nullptr;
+    CBaseUIElement *target = nullptr;
+    this->walkLayers([&target](UIScreen *layer, sSz /*si*/) {
+        // a hidden layer has no use for the focus, so it isn't looked for in one
+        target = layer->getTextTarget(layer->isVisible() ? CBaseUIDispatch::locateFocus(layer) : nullptr);
+        return target != nullptr;
+    });
+    return target;
 }
 
 void UI::onResolutionChange(vec2 newResolution) {
@@ -469,7 +452,7 @@ void UI::setScreen(UIScreen *screen) {
     this->show();
 }
 
-UIOverlay *UI::pushOverlay(std::unique_ptr<UIOverlay> overlay) {
+void UI::pushOverlay(std::unique_ptr<UIOverlay> overlay) {
     assert(overlay);
 
     UIOverlay *raw = overlay.release();
@@ -480,29 +463,13 @@ UIOverlay *UI::pushOverlay(std::unique_ptr<UIOverlay> overlay) {
     // doesn't leave it un-ticked this frame (ui_validate_ticks)
     raw->setVisible(true);
     raw->tick();
-    return raw;
-}
-
-bool UI::peekOverlay(UIOverlay *overlay) const {
-    if(auto it = Mc::ranges::find(this->extra_overlays, overlay); it != this->extra_overlays.end()) {
-        return true;
-    }
-    return false;
 }
 
 std::unique_ptr<UIOverlay> UI::popOverlay(UIOverlay *overlay) {
-    if(auto it = Mc::ranges::find(this->extra_overlays, overlay); it != this->extra_overlays.end()) {
-        std::unique_ptr<UIOverlay> overlay_out;
-        overlay_out.reset(*it);
-
-        // remove it
-        this->extra_overlays.erase(it);
-        UIScreen *parent = overlay->getParent();
-        this->setScreen(parent);
-
-        return overlay_out;
-    } else {
-        assert(false && "UI::popOverlay: double-popped overlay");
-    }
-    std::unreachable();
+    const auto it = Mc::ranges::find(this->extra_overlays, overlay);
+    assert(it != this->extra_overlays.end() && "UI::popOverlay: double-popped overlay");
+    std::unique_ptr<UIOverlay> overlay_out{*it};
+    this->extra_overlays.erase(it);
+    this->setScreen(overlay->getParent());
+    return overlay_out;
 }

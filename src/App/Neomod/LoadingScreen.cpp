@@ -1,6 +1,5 @@
 #include "LoadingScreen.h"
 
-#include "ConVar.h"
 #include "Engine.h"
 #include "Font.h"
 #include "Graphics.h"
@@ -9,9 +8,8 @@
 #include "KeyBindings.h"
 #include "OsuKeyBinds.h"
 #include "Skin.h"
-#include "UI.h"
 
-#include <utility>
+#include <cmath>
 
 void LoadingScreen::tick() {
     UIScreen::tick();

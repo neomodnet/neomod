@@ -14,8 +14,6 @@
 #include "Keyboard.h"
 #include "OsuKeyBinds.h"
 #include "KeyBindings.h"
-#include "OptionsOverlay.h"
-#include "UIContextMenu.h"
 #include "CBaseUIDispatch.h"
 #include "Environment.h"
 #include "MusicTrack.h"
@@ -32,7 +30,6 @@ VolumeOverlay::VolumeOverlay() : UIScreen() {
 
     this->fVolumeChangeTime = 0.0f;
     this->fVolumeChangeFade = 1.0f;
-    this->fLastVolume = cv::volume_master.getFloat();
     this->volumeSliderOverlayContainer = std::make_unique<CBaseUIContainer>();
 
     this->volumeMaster = new UIVolumeSlider(0, 0, 450, 75, "");
@@ -42,24 +39,16 @@ VolumeOverlay::VolumeOverlay() : UIScreen() {
     this->volumeMaster->setAnimated(false);
     this->volumeMaster->setSelected(true);
     this->volumeSliderOverlayContainer->addBaseUIElement(this->volumeMaster);
-    this->volumeEffects =
-        new UIVolumeSlider(0, 0, this->volumeMaster->getSize().x, this->volumeMaster->getSize().y / 1.5f, "");
-    this->volumeEffects->setType(UIVolumeSlider::TYPE::EFFECTS);
-    this->volumeEffects->setBlockSize((this->volumeMaster->getSize().y + 7) / 1.5f,
-                                      this->volumeMaster->getSize().y / 1.5f);
-    this->volumeEffects->setAllowMouseWheel(false);
-    this->volumeEffects->setKeyDelta(cv::volume_change_interval.getFloat());
-    this->volumeEffects->setAnimated(false);
-    this->volumeSliderOverlayContainer->addBaseUIElement(this->volumeEffects);
-    this->volumeMusic =
-        new UIVolumeSlider(0, 0, this->volumeMaster->getSize().x, this->volumeMaster->getSize().y / 1.5f, "");
-    this->volumeMusic->setType(UIVolumeSlider::TYPE::MUSIC);
-    this->volumeMusic->setBlockSize((this->volumeMaster->getSize().y + 7) / 1.5f,
-                                    this->volumeMaster->getSize().y / 1.5f);
-    this->volumeMusic->setAllowMouseWheel(false);
-    this->volumeMusic->setKeyDelta(cv::volume_change_interval.getFloat());
-    this->volumeMusic->setAnimated(false);
-    this->volumeSliderOverlayContainer->addBaseUIElement(this->volumeMusic);
+    for(auto [slider, type] : {std::pair{&this->volumeEffects, UIVolumeSlider::TYPE::EFFECTS},
+                               std::pair{&this->volumeMusic, UIVolumeSlider::TYPE::MUSIC}}) {
+        *slider = new UIVolumeSlider(0, 0, this->volumeMaster->getSize().x, this->volumeMaster->getSize().y / 1.5f, "");
+        (*slider)->setType(type);
+        (*slider)->setBlockSize((this->volumeMaster->getSize().y + 7) / 1.5f, this->volumeMaster->getSize().y / 1.5f);
+        (*slider)->setAllowMouseWheel(false);
+        (*slider)->setKeyDelta(cv::volume_change_interval.getFloat());
+        (*slider)->setAnimated(false);
+        this->volumeSliderOverlayContainer->addBaseUIElement(*slider);
+    }
 
     this->speedSlider = std::make_unique<UIVolumeSlider>(0, 0, this->volumeMaster->getSize().x,
                                                          this->volumeMaster->getSize().y / 1.5f, "");
@@ -95,7 +84,6 @@ void VolumeOverlay::animate() {
         this->fVolumeChangeFade.set(1.0f, 0.1f * (1.0f - this->fVolumeChangeFade), anim::QuadOut);
 
     this->fVolumeChangeFade.append(0.0f, 0.20f, anim::QuadOut, cv::hud_volume_duration.getFloat());
-    this->fLastVolume.set(cv::volume_master.getFloat(), 0.15f, anim::QuadOut);
 }
 
 void VolumeOverlay::draw() {
@@ -140,34 +128,13 @@ void VolumeOverlay::tick() {
     this->volumeSliderOverlayContainer->setSize(osu->getVirtScreenSize());
     this->volumeSliderOverlayContainer->tick();
 
-    if(!this->volumeMaster->isBusy()) {
-        if(this->volumeMaster->getFloat() != cv::volume_master.getFloat()) {
-            this->volumeMaster->setValue(cv::volume_master.getFloat(), false);
-        }
-    } else {
-        if(cv::volume_master.getFloat() != this->volumeMaster->getFloat()) {
-            cv::volume_master.setValue(this->volumeMaster->getFloat());
-        }
-        this->fLastVolume = this->volumeMaster->getFloat();
-    }
-
-    if(!this->volumeMusic->isBusy()) {
-        if(this->volumeMusic->getFloat() != cv::volume_music.getFloat()) {
-            this->volumeMusic->setValue(cv::volume_music.getFloat(), false);
-        }
-    } else {
-        if(cv::volume_music.getFloat() != this->volumeMusic->getFloat()) {
-            cv::volume_music.setValue(this->volumeMusic->getFloat());
-        }
-    }
-
-    if(!this->volumeEffects->isBusy()) {
-        if(this->volumeEffects->getFloat() != cv::volume_effects.getFloat()) {
-            this->volumeEffects->setValue(cv::volume_effects.getFloat(), false);
-        }
-    } else {
-        if(cv::volume_effects.getFloat() != this->volumeEffects->getFloat()) {
-            cv::volume_effects.setValue(this->volumeEffects->getFloat());
+    for(auto [slider, cvar] : {std::pair{this->volumeMaster, &cv::volume_master},
+                               std::pair{this->volumeMusic, &cv::volume_music},
+                               std::pair{this->volumeEffects, &cv::volume_effects}}) {
+        if(!slider->isBusy()) {
+            if(slider->getFloat() != cvar->getFloat()) slider->setValue(cvar->getFloat(), false);
+        } else if(cvar->getFloat() != slider->getFloat()) {
+            cvar->setValue(slider->getFloat());
         }
     }
 
@@ -224,22 +191,10 @@ bool VolumeOverlay::onWheel(WheelDelta vertical, WheelDelta /*horizontal*/) {
         return true;
     }
 
-    // the global gates that survived canChangeVolume's screen enumeration (exclusivity is
-    // structural now: this only runs when no candidate consumed the wheel, or as the
-    // hovered-slider claim): on the sliders or with alt held, always allow; otherwise
-    // respect the play-mode mousewheel disable and ignore out-of-screen wheel. the disable
-    // only applies to ACTIVE gameplay, not while paused (you're not aiming, so let the wheel
-    // adjust volume - the pause menu has no wheel use of its own)
-    if(!this->isBusy() && !keyboard->isAltDown()) {
-        if(osu->isInPlayModeAndNotPaused() && cv::disable_mousewheel.getBool()) return false;
-        if(!osu->getVirtScreenRect().contains(mouse->getPos())) return false;
-    }
+    // this only runs when no candidate consumed the wheel, or as the hovered-slider claim
+    if(!this->canChangeVolume()) return false;
 
-    if(vertical.ticks > 0) {
-        this->volumeUp(vertical.ticks);
-    } else if(vertical.ticks < 0) {
-        this->volumeDown(-vertical.ticks);
-    }
+    if(vertical.ticks != 0) this->onVolumeChange(vertical.ticks);
     return true;
 }
 
@@ -294,25 +249,14 @@ void VolumeOverlay::onArrowVolumeFallback(KeyboardEvent &key) {
     } else if(key == binds::DECREASE_VOLUME) {
         this->volumeDown();
         key.consume();
-    } else if(this->isVisible() && key == KEY_LEFT) {
+    } else if(this->isVisible() && (key == KEY_LEFT || key == KEY_RIGHT)) {
+        // left selects the next slider, right the previous one
         const auto &elements = this->volumeSliderOverlayContainer->getElementsAs<UIVolumeSlider>();
-        for(int i = 0; i < elements.size(); i++) {
+        const uSz count = elements.size();
+        for(uSz i = 0; i < count; i++) {
             if(elements[i]->isSelected()) {
-                const int nextIndex = (i == elements.size() - 1 ? 0 : i + 1);
                 elements[i]->setSelected(false);
-                elements[nextIndex]->setSelected(true);
-                break;
-            }
-        }
-        this->animate();
-        key.consume();
-    } else if(this->isVisible() && key == KEY_RIGHT) {
-        const auto &elements = this->volumeSliderOverlayContainer->getElementsAs<UIVolumeSlider>();
-        for(int i = 0; i < elements.size(); i++) {
-            if(elements[i]->isSelected()) {
-                const int prevIndex = (i == 0 ? elements.size() - 1 : i - 1);
-                elements[i]->setSelected(false);
-                elements[prevIndex]->setSelected(true);
+                elements[(key == KEY_LEFT ? i + 1 : i + count - 1) % count]->setSelected(true);
                 break;
             }
         }

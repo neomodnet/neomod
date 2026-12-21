@@ -27,19 +27,15 @@ bool should_chat_toasts_be_visible() {
            ui->getPauseOverlay()->isVisible();
 }
 
-void draw_border_rect(Graphics *g, int x, int y, int width, int height, float thickness) {
-    return g->drawRectf(Graphics::RectOptions{
-        .x = (float)x + thickness / 2.f,
-        .y = (float)y + thickness / 2.f,
-        .width = (float)width - thickness,
-        .height = (float)height - thickness,
+void draw_border_rect(vec2 pos, vec2 size, float thickness) {
+    g->drawRectf(Graphics::RectOptions{
+        .x = (float)(int)pos.x + thickness / 2.f,
+        .y = (float)(int)pos.y + thickness / 2.f,
+        .width = (float)(int)size.x - thickness,
+        .height = (float)(int)size.y - thickness,
         .lineThickness = thickness,
         .withColor = false,
     });
-}
-
-void draw_border_rect(Graphics *g, vec2 pos, vec2 size, float thickness) {
-    return draw_border_rect(g, (int)pos.x, (int)pos.y, (int)size.x, (int)size.y, thickness);
 }
 
 }  // namespace
@@ -134,7 +130,7 @@ void ToastElement::draw() {
 
     // border
     g->setColor(Color(this->isMouseInside() ? rgb(255, 255, 255) : this->frameColor).setA(alpha));
-    draw_border_rect(g, this->getPos(), this->getSize(), Osu::getUIScale());
+    draw_border_rect(this->getPos(), this->getSize(), Osu::getUIScale());
 
     // text
     f32 y = this->getPos().y;

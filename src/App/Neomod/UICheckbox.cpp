@@ -18,12 +18,7 @@ void UICheckbox::updateInput(CBaseUIEventCtx &c) {
     CBaseUICheckbox::updateInput(c);
 
     if(this->isMouseInside() && this->tooltipTextLines.size() > 0 && !this->bFocusStolenDelay) {
-        auto *ttoverlay = ui->getTooltipOverlay();
-        ttoverlay->begin();
-        for(const auto &line : this->tooltipTextLines) {
-            ttoverlay->addLine(line);
-        }
-        ttoverlay->end();
+        ui->getTooltipOverlay()->show(this->tooltipTextLines);
     }
 
     this->bFocusStolenDelay = false;

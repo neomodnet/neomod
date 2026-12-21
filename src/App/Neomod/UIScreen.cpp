@@ -14,11 +14,7 @@ CBaseUIElement* UIScreen::getTextTarget(CBaseUIElement* focus) {
     return this->isModal() ? this : nullptr;
 }
 
-UIOverlay::UIOverlay(UIScreen* parent) : UIScreen(), parent(parent) {}
-
 UIScreen* UIOverlay::getParent() {
     if(!this->parent) return ui->getActiveScreen();
     return this->parent;
 }
-
-void UIOverlay::setParent(UIScreen* parent) { this->parent = parent; }

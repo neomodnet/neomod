@@ -1,21 +1,8 @@
 #pragma once
 // Copyright (c) 2025, kiwec, All rights reserved.
-#include "CBaseUILabel.h"
+#include "UILabel.h"
 
-class UIIcon : public CBaseUILabel {
+class UIIcon : public UILabel {
    public:
     UIIcon(char32_t icon);
-
-    void updateInput(CBaseUIEventCtx &c) override;
-    void setTooltipText(std::string_view text);
-
-    // debugging
-    [[nodiscard]] std::string getTooltipText() const;
-
-   private:
-    void onFocusStolen() override;
-
-    std::vector<std::string> tooltipTextLines;
-
-    bool bFocusStolenDelay{false};
 };

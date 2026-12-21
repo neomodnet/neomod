@@ -15,7 +15,6 @@ class PauseOverlay final : public UIScreen {
 
     void draw() override;
     void tick() override;
-    void updateInput(CBaseUIEventCtx &c) override;
 
     void onKeyDown(KeyboardEvent &e) override;
     void onKeyUp(KeyboardEvent &e) override;

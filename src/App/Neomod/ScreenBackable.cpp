@@ -1,8 +1,6 @@
 // Copyright (c) 2016, PG, All rights reserved.
 #include "ScreenBackable.h"
 
-#include "Engine.h"
-#include "ConVar.h"
 #include "OsuKeyBinds.h"
 #include "KeyBindings.h"
 #include "Osu.h"
@@ -10,7 +8,6 @@
 #include "SoundEngine.h"
 #include "UIBackButton.h"
 #include "MakeDelegateWrapper.h"
-#include "Mouse.h"
 
 ScreenBackable::ScreenBackable() : UIScreen(), backButton(std::make_unique<UIBackButton>(-1.f, 0.f, 0.f, 0.f, "")) {
     this->backButton->setClickCallback(SA::MakeDelegate<&ScreenBackable::onBack>(this));

@@ -141,13 +141,6 @@ void PauseOverlay::tick() {
     if(this->fWarningArrowsAnimX.animating()) this->fWarningArrowsAnimStartTime = engine->getTime();
 }
 
-void PauseOverlay::updateInput(CBaseUIEventCtx &c) {
-    if(!this->bVisible) return;
-
-    // update and focus handling
-    UIScreen::updateInput(c);
-}
-
 void PauseOverlay::onContinueClicked() {
     if(!this->areButtonsActive()) return;
     if(!this->bContinueEnabled) return;
@@ -225,58 +218,24 @@ void PauseOverlay::onKeyDown(KeyboardEvent &e) {
 
     // handle arrow keys selection
     if(this->buttons.size() > 0) {
-        if(!keyboard->isAltDown() && e == KEY_DOWN) {
-            UIPauseMenuButton *nextSelectedButton = this->buttons[0];
-
-            // get first visible button
-            for(auto &button : this->buttons) {
-                if(!button->isVisible()) continue;
-
-                nextSelectedButton = button;
-                break;
-            }
-
-            // next selection logic
+        if(!keyboard->isAltDown() && (e == KEY_DOWN || e == KEY_UP)) {
+            // the next visible button in that direction, wrapping around to the first visible one
+            const bool down = e == KEY_DOWN;
+            const sSz count = (sSz)this->buttons.size();
+            UIPauseMenuButton *nextSelectedButton = nullptr;
             bool next = false;
-            for(auto &button : this->buttons) {
+            for(sSz i = 0; i < count; i++) {
+                UIPauseMenuButton *button = this->buttons[down ? i : count - 1 - i];
                 if(!button->isVisible()) continue;
 
-                if(next) {
-                    nextSelectedButton = button;
-                    break;
-                }
+                if(next || !nextSelectedButton) nextSelectedButton = button;
+                if(next) break;
                 if(this->selectedButton == button) next = true;
             }
-            this->selectedButton = nextSelectedButton;
+            this->selectedButton =
+                nextSelectedButton ? nextSelectedButton : (down ? this->buttons[0] : this->buttons.back());
             this->onSelectionChange();
             e.consume();  // arrows that navigate the pause menu must not also fall to the volume sink
-        }
-
-        if(!keyboard->isAltDown() && e == KEY_UP) {
-            UIPauseMenuButton *nextSelectedButton = this->buttons.back();
-
-            // get first visible button
-            for(int i = this->buttons.size() - 1; i >= 0; i--) {
-                if(!this->buttons[i]->isVisible()) continue;
-
-                nextSelectedButton = this->buttons[i];
-                break;
-            }
-
-            // next selection logic
-            bool next = false;
-            for(int i = this->buttons.size() - 1; i >= 0; i--) {
-                if(!this->buttons[i]->isVisible()) continue;
-
-                if(next) {
-                    nextSelectedButton = this->buttons[i];
-                    break;
-                }
-                if(this->selectedButton == this->buttons[i]) next = true;
-            }
-            this->selectedButton = nextSelectedButton;
-            this->onSelectionChange();
-            e.consume();
         }
 
         if(this->selectedButton != nullptr && (e == KEY_ENTER || e == KEY_NUMPAD_ENTER) && this->areButtonsActive())
@@ -364,36 +323,27 @@ CBaseUIContainer *PauseOverlay::setVisible(bool visible) {
     this->setContinueEnabled(!osu->getMapInterface()->hasFailed());
 
     if(can_pause) {
+        const auto sendToSpectators = [](LiveReplayAction action) {
+            if(BanchoState::spectators.empty()) return;
+            Packet packet;
+            packet.id = OUTP_SPECTATE_FRAMES;
+            packet.write<i32>(0);
+            packet.write<u16>(0);
+            packet.write<u8>((u8)action);
+            packet.write<ScoreFrame>(ScoreFrame::get());
+            packet.write<u16>(osu->getMapInterface()->spectator_sequence++);
+            BANCHO::Net::send_packet(packet);
+        };
         if(visible) {
             if(this->bContinueEnabled) {
                 RichPresence::setBanchoStatus("Taking a break", Action::PAUSED);
-
-                if(!BanchoState::spectators.empty()) {
-                    Packet packet;
-                    packet.id = OUTP_SPECTATE_FRAMES;
-                    packet.write<i32>(0);
-                    packet.write<u16>(0);
-                    packet.write<u8>((u8)LiveReplayAction::PAUSE);
-                    packet.write<ScoreFrame>(ScoreFrame::get());
-                    packet.write<u16>(osu->getMapInterface()->spectator_sequence++);
-                    BANCHO::Net::send_packet(packet);
-                }
+                sendToSpectators(LiveReplayAction::PAUSE);
             } else {
                 RichPresence::setBanchoStatus("Failed", Action::SUBMITTING);
             }
         } else {
             RichPresence::onPlayStart();
-
-            if(!BanchoState::spectators.empty()) {
-                Packet packet;
-                packet.id = OUTP_SPECTATE_FRAMES;
-                packet.write<i32>(0);
-                packet.write<u16>(0);
-                packet.write<u8>((u8)LiveReplayAction::UNPAUSE);
-                packet.write<ScoreFrame>(ScoreFrame::get());
-                packet.write<u16>(osu->getMapInterface()->spectator_sequence++);
-                BANCHO::Net::send_packet(packet);
-            }
+            sendToSpectators(LiveReplayAction::UNPAUSE);
         }
     }
 

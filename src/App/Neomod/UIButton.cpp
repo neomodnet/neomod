@@ -3,10 +3,8 @@
 
 #include <utility>
 
-#include "AnimationHandler.h"
 #include "Engine.h"
 #include "Osu.h"
-#include "ResourceManager.h"
 #include "Skin.h"
 #include "SoundEngine.h"
 #include "Graphics.h"
@@ -80,12 +78,7 @@ void UIButton::updateInput(CBaseUIEventCtx &c) {
     CBaseUIButton::updateInput(c);
 
     if(this->isMouseInside() && this->tooltipTextLines.size() > 0 && !this->bFocusStolenDelay) {
-        auto *ttoverlay = ui->getTooltipOverlay();
-        ttoverlay->begin();
-        for(const auto &tooltipTextLine : this->tooltipTextLines) {
-            ttoverlay->addLine(tooltipTextLine);
-        }
-        ttoverlay->end();
+        ui->getTooltipOverlay()->show(this->tooltipTextLines);
     }
 
     this->bFocusStolenDelay = false;
@@ -112,8 +105,6 @@ void UIButton::onClicked(MouseButtonFlags buttons) {
 
     if(this->is_loading) return;
 
-    this->animateClickColor();
-
     soundEngine->play(osu->getSkin()->s_click_button);
 }
 
@@ -122,11 +113,6 @@ void UIButton::onFocusStolen() {
 
     this->bMouseInside = false;
     this->bFocusStolenDelay = true;
-}
-
-void UIButton::animateClickColor() {
-    this->fClickAnim = 1.0f;
-    this->fClickAnim.set(0.0f, 0.5f, anim::Linear);
 }
 
 UIButton *UIButton::setTooltipText(std::string_view text) {
