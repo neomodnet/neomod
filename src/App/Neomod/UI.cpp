@@ -465,6 +465,8 @@ void UI::pushOverlay(std::unique_ptr<UIOverlay> overlay) {
     raw->tick();
 }
 
+bool UI::peekOverlay(UIOverlay *overlay) const { return Mc::ranges::contains(this->extra_overlays, overlay); }
+
 std::unique_ptr<UIOverlay> UI::popOverlay(UIOverlay *overlay) {
     const auto it = Mc::ranges::find(this->extra_overlays, overlay);
     assert(it != this->extra_overlays.end() && "UI::popOverlay: double-popped overlay");

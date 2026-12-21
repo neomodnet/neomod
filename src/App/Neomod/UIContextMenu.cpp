@@ -21,6 +21,8 @@
 #include "Osu.h"
 #include "Skin.h"
 #include "SoundEngine.h"
+#include "TooltipOverlay.h"
+#include "UI.h"
 #include "SString.h"
 #include "UniString.h"
 
@@ -76,8 +78,19 @@ void UIContextMenuButton::onMouseInside() {
     }
 }
 
+void UIContextMenuButton::updateInput(CBaseUIEventCtx &c) {
+    CBaseUIButton::updateInput(c);
+    if(this->isMouseInside() && this->tooltipTextLines.size() > 0) {
+        ui->getTooltipOverlay()->show(this->tooltipTextLines);
+    }
+}
+
 void UIContextMenuButton::onMouseDownInside(MouseButtonFlags /*buttons*/) {
     soundEngine->play(osu->getSkin()->s_click_button);
+}
+
+void UIContextMenuButton::setTooltipText(std::string_view text) {
+    this->tooltipTextLines = SString::split_newlines<std::string>(text);
 }
 
 UIContextMenuCheckbox::UIContextMenuCheckbox(float xPos, float yPos, float xSize, float ySize, std::string name,

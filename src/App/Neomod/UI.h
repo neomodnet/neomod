@@ -128,11 +128,15 @@ struct UI final {
     [[nodiscard]] inline UIScreen* getActiveScreen() const { return this->active_screen; }
     // the shown screen has the os cursor instead of the game cursor (see UIScreen::usesOSCursor())
     [[nodiscard]] bool showsOSCursor() const;
+    inline void setScreen(std::nullptr_t) { this->hide(); }
     void setScreen(UIScreen* screen);
 
-    // removable with popOverlay
+    // queryable with peekOverlay or removable with popOverlay
     // when pushed, the pushed overlay is set visible (but the parent is not set invisible)
     MC_UNREVOCABLE void pushOverlay(std::unique_ptr<UIOverlay> overlay);
+
+    // returns false if overlay has been destroyed
+    [[nodiscard]] bool peekOverlay(UIOverlay* overlay) const;
 
     // when popped, the parent is set visible/active
     std::unique_ptr<UIOverlay> popOverlay(UIOverlay* overlay);

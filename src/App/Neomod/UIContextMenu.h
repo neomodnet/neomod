@@ -136,11 +136,14 @@ class UIContextMenuButton final : public CBaseUIButton {
    public:
     UIContextMenuButton(float xPos, float yPos, float xSize, float ySize, std::string name, std::string text, int id);
     void draw() override;
+    void updateInput(CBaseUIEventCtx &c) override;
 
     void onMouseInside() override;
     void onMouseDownInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
 
     [[nodiscard]] inline int getID() const { return this->iID; }
+
+    void setTooltipText(std::string_view text);
 
     using RemoveCallback = SA::delegate<void(UIContextMenuButton *)>;
     void setRemoveCallback(RemoveCallback removeCallback) { this->removeCallback = std::move(removeCallback); }
@@ -154,6 +157,8 @@ class UIContextMenuButton final : public CBaseUIButton {
 
     int iID;
     RemoveCallback removeCallback = {};
+
+    std::vector<std::string> tooltipTextLines;
 };
 
 class UIContextMenuCheckbox final : public UICheckbox {

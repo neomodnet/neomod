@@ -55,4 +55,5 @@ class UIOverlay : public UIScreen {
     ~UIOverlay() override = default;
 
     UIScreen *getParent();
+    void setParent(UIScreen *parent) { this->parent = parent; }
 };

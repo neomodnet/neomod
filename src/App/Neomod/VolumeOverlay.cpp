@@ -281,7 +281,8 @@ bool VolumeOverlay::isVisible() { return engine->getTime() < this->fVolumeChange
 bool VolumeOverlay::canChangeVolume() {
     if(this->isBusy() || keyboard->isAltDown()) return true;
 
-    // no volume gesture during active play, only while paused (you're not aiming then), mirroring onWheel
+    // no volume gesture during active play, only while paused: you're not aiming then, and the pause menu has no
+    // wheel use of its own
     if(osu->isInPlayModeAndNotPaused() && cv::disable_mousewheel.getBool()) return false;
     if(!osu->getVirtScreenRect().contains(mouse->getPos())) return false;
 
