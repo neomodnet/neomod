@@ -97,6 +97,10 @@ struct BatchConfig {
 std::string processMapForBatch(std::string_view path, std::string_view identity,
                                const std::vector<BatchConfig> &configs);
 
+// the line of one map for batch --precalc: the star ratings the game precalculates for its database
+// (StarPrecalc::calculate), in StarPrecalc::SRArray order
+std::string processMapForPrecalc(std::string_view path);
+
 // "test" subcommand (DiffCalcSuite.cpp): fixture maps x fixed config matrix vs golden jsonl files
 int runSuiteTest(const std::vector<std::string> &argv);
 

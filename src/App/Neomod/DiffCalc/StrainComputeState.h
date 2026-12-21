@@ -18,10 +18,11 @@ namespace neomod::DiffCalc {
 // preprocessing+strain pass.
 // these inputs are exactly what the computed values depend on beyond the vector contents:
 // mods act per-note inside the skills now (RX/AP/TD), AR feeds the reading skill via preempt,
-// and the flashlight flag gates the flashlight strain series. hidden is deliberately NOT part
-// of the key: the hidden-dependent series (reading, flashlight) are computed for both hidden
-// states in one pass. everything else (stacking, clock rate, baked into object
-// times/positions) is covered by "freshly loaded => invalid".
+// the flashlight flag gates the flashlight strain series, and the no-sliders aim series is only
+// computed for calculations with attributes. hidden is deliberately NOT part of the key: the
+// hidden-dependent series (reading, flashlight) are computed for both hidden states in one pass.
+// everything else (stacking, clock rate, baked into object times/positions) is covered by
+// "freshly loaded => invalid".
 // NOTE: unlike lazer, the first hitobject is included (the lazer difficulty hit objects start at
 // the second one), so the lazer Index is the array position minus 1.
 struct StrainComputeState {
@@ -33,11 +34,14 @@ struct StrainComputeState {
     bool autopilot{false};
     bool touchDevice{false};
     bool flashlight{false};
+    bool attributes{false};
     bool valid{false};
 
-    [[nodiscard]] bool matches(f32 cs, f32 od, f32 ar, f32 speed, bool rx, bool ap, bool td, bool fl) const {
+    // a state computed with attributes also serves calculations without them
+    [[nodiscard]] bool matches(f32 cs, f32 od, f32 ar, f32 speed, bool rx, bool ap, bool td, bool fl,
+                               bool attrs) const {
         return valid && CS == cs && OD == od && AR == ar && speedMultiplier == speed && relax == rx &&
-               autopilot == ap && touchDevice == td && flashlight == fl;
+               autopilot == ap && touchDevice == td && flashlight == fl && (attributes || !attrs);
     }
 
     // time since the previous object start (raw, and min 25ms == lazer AdjustedDeltaTime)
@@ -69,7 +73,7 @@ struct StrainComputeState {
     // recorded per-object difficulties (lazer Skill.ObjectDifficulties). for speed the rhythm
     // multiplier is part of the recorded value. the reading/flashlight series track both hidden
     // variants in one pass so the hidden flag stays out of the key. flashlight is only filled when
-    // the flashlight flag is set, zero otherwise.
+    // the flashlight flag is set, zero otherwise. aimNoSliders is only filled with attributes.
     std::vector<f64> aimStrain;
     std::vector<f64> aimNoSlidersStrain;
     std::vector<f64> speedDifficulty;

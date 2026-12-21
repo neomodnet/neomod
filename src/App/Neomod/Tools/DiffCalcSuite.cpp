@@ -198,8 +198,9 @@ struct CrosscheckSetup {
     bool autopilotOverride{false};  // xor'd onto the mod flag
 };
 
+// without attributes, only the star rating and the raw values are calculated (as the game's star precalc does)
 CalcSnapshot calcOnce(DiffCalc::LOAD_DIFFOBJ_RESULT &loaded, const CrosscheckSetup &setup, int upToObjectIndex,
-                      DiffCalc::StrainComputeState *strainState) {
+                      DiffCalc::StrainComputeState *strainState, bool attributes = true) {
     CalcSnapshot snap{};
     const bool autopilot = flags::has<ModFlags::Autopilot>(setup.modFlags) != setup.autopilotOverride;
     DiffCalc::BeatmapDiffcalcData diffcalcData{.sortedHitObjects = loaded.diffobjects,
@@ -218,7 +219,7 @@ CalcSnapshot calcOnce(DiffCalc::LOAD_DIFFOBJ_RESULT &loaded, const CrosscheckSet
                                                .speedMultiplier = setup.speedMultiplier,
                                                .breakDuration = loaded.totalBreakDuration};
     DiffCalc::StarCalcParams starParams{
-        .outAttributes = &snap.attrs,
+        .outAttributes = attributes ? &snap.attrs : nullptr,
         .beatmapData = diffcalcData,
         .outAimStrains = &snap.aimStrains,
         .outSpeedStrains = &snap.speedStrains,
@@ -536,7 +537,7 @@ int runCrosscheck(const std::vector<std::string> &argv) {
             if(computeRuns && !reused.strainState.matches(setup.CS, odSetup.odOverride, setup.AR, cfg.speed,
                                                           flags::has<ModFlags::Relax>(setup.modFlags), autopilot,
                                                           flags::has<ModFlags::TouchDevice>(setup.modFlags),
-                                                          flags::has<ModFlags::Flashlight>(setup.modFlags))) {
+                                                          flags::has<ModFlags::Flashlight>(setup.modFlags), true)) {
                 fixtureFailures++;
                 std::cout << "FAIL " << fixture << ' ' << label
                           << " state-key: strainState does not record the recomputed od\n";
@@ -551,7 +552,7 @@ int runCrosscheck(const std::vector<std::string> &argv) {
             if(computeRuns && !reused.strainState.matches(setup.CS, odSetup.odOverride, setup.AR, cfg.speed,
                                                           flags::has<ModFlags::Relax>(setup.modFlags), !autopilot,
                                                           flags::has<ModFlags::TouchDevice>(setup.modFlags),
-                                                          flags::has<ModFlags::Flashlight>(setup.modFlags))) {
+                                                          flags::has<ModFlags::Flashlight>(setup.modFlags), true)) {
                 fixtureFailures++;
                 std::cout << "FAIL " << fixture << ' ' << label
                           << " state-key: strainState does not record the recomputed autopilot\n";
@@ -572,6 +573,21 @@ int runCrosscheck(const std::vector<std::string> &argv) {
                           << (differs ? "!= pass-2 (expected, >5000 sliders defer curve allocs)"
                                       : "== pass-2 (deferred curve alloc did not shift values here)")
                           << '\n';
+            }
+
+            // (d2) a state computed without attributes lacks the no-sliders aim series, so a calc
+            // with attributes over it has to recompute (pass-2, like the reference above)
+            DiffCalc::LOAD_DIFFOBJ_RESULT starsOnly = load();
+            (void)calcOnce(starsOnly, setup, -1, &starsOnly.strainState, false);
+            const CalcSnapshot attrsAfterStarsOnly = calcOnce(starsOnly, setup, -1, &starsOnly.strainState);
+            check(label, "attrs-recompute", pass2, attrsAfterStarsOnly);
+            if(computeRuns && !starsOnly.strainState.matches(setup.CS, setup.OD, setup.AR, cfg.speed,
+                                                             flags::has<ModFlags::Relax>(setup.modFlags), autopilot,
+                                                             flags::has<ModFlags::TouchDevice>(setup.modFlags),
+                                                             flags::has<ModFlags::Flashlight>(setup.modFlags), true)) {
+                fixtureFailures++;
+                std::cout << "FAIL " << fixture << ' ' << label
+                          << " state-key: strainState does not record the recomputed attributes\n";
             }
 
             // (e) offset invariance: shifting the whole map in time must not change the star

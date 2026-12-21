@@ -219,7 +219,8 @@ struct BeatmapDiffcalcData {
 
 // raw difficulty values before the final rating transform. the hidden-dependent skills carry
 // both variants so recomputeStarRating stays pure math for HD pairs (no strain recompute).
-// the flashlight values are only filled when the flashlight flag was set for the calculation.
+// the flashlight values are only filled when the flashlight flag was set for the calculation,
+// aimNoSliders only when it calculated attributes.
 struct RawDifficultyValues {
     f64 aimNoSliders{0.};
     f64 aim{0.};

@@ -113,11 +113,6 @@ BeatmapInterface::BeatmapInterface(MusicTrack &music) : music(music), ppv2_calc(
     this->fRawHitcircleDiameter = 27.35f * 2.0f;
     this->fSliderFollowCircleDiameter = 0.0f;
 
-    this->fAimStars = 0.0f;
-    this->fAimSliderFactor = 0.0f;
-    this->fSpeedStars = 0.0f;
-    this->fSpeedNotes = 0.0f;
-
     this->bWasHREnabled = false;
     this->fPrevHitCircleDiameter = 0.0f;
     this->bWasHorizontalMirrorEnabled = false;
@@ -2957,8 +2952,8 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
 
     const f64 totalStars = DiffCalc::calculateStarDiffForHitObjects(params);
 
-    this->fAimStars = (f32)diffAttributesOut.AimDifficulty;
-    this->fSpeedStars = (f32)diffAttributesOut.SpeedDifficulty;
+    const auto aimStars = (f32)diffAttributesOut.AimDifficulty;
+    const auto speedStars = (f32)diffAttributesOut.SpeedDifficulty;
 
     auto *liveScore = osu->getScore();
 
@@ -2996,8 +2991,8 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     const f32 pp = DiffCalc::calculatePPv2(ppv2calcparams);
 
     liveScore->setStarsTomTotal(totalStars);
-    liveScore->setStarsTomAim(this->fAimStars);
-    liveScore->setStarsTomSpeed(this->fSpeedStars);
+    liveScore->setStarsTomAim(aimStars);
+    liveScore->setStarsTomSpeed(speedStars);
     liveScore->setPPv2(pp);
 
     // save local score, but only under certain conditions
@@ -3059,8 +3054,8 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     score.ppv2_version = DiffCalc::PP_ALGORITHM_VERSION;
     score.ppv2_score = pp;
     score.ppv2_total_stars = totalStars;
-    score.ppv2_aim_stars = this->fAimStars;
-    score.ppv2_speed_stars = this->fSpeedStars;
+    score.ppv2_aim_stars = aimStars;
+    score.ppv2_speed_stars = speedStars;
 
     if(isComplete) {
         RichPresence::onPlayEnd(quit);

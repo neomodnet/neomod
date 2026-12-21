@@ -97,6 +97,7 @@ struct StrainEvalContext {
     bool autopilot{false};
     bool touchDevice{false};
     bool flashlight{false};
+    bool aimNoSliders{false};  // whether the no-sliders aim variant is evaluated
 };
 
 // lazer Previous(skip)/Next(skip) on array positions, -1 for null: array position 0 is not a
@@ -153,7 +154,7 @@ static void calculate_strains(StrainComputeState &s, const StrainPassTerms &t, i
 // below the strain pass
 struct AimDifficultyPair {
     f64 withSliders;
-    f64 noSliders;
+    f64 noSliders;  // only with StrainEvalContext::aimNoSliders
 };
 static AimDifficultyPair evaluate_aim_difficulty_of(const StrainComputeState &s, const StrainPassTerms &t, i32 i,
                                                     const StrainEvalContext &ctx);
@@ -183,8 +184,7 @@ static FlashlightDifficultyPair evaluate_flashlight_difficulty_of(const StrainCo
 // final difficulty calculation over the recorded per-object difficulties, first dobjectCount objects
 // only (array position 0 is not a lazer difficulty object; all of these iterate lazer objects only,
 // i.e. array positions 1+)
-static f64 calculate_aim_difficulty(Skills::Skill type, const f64 *strains, const DifficultyHitObject *dobjects,
-                                    uSz dobjectCount);
+static f64 calculate_aim_difficulty(const f64 *strains, const DifficultyHitObject *dobjects, uSz dobjectCount);
 // index^0.9 for every index a harmonic sum over dobjectCount objects can reach (lazer HarmonicSkill
 // decay, every harmonic skill uses the same exponent), extending the table as needed
 static std::span<const f64> harmonic_index_decay(std::vector<f64> &table, uSz dobjectCount);
@@ -316,12 +316,39 @@ static inline f64 powi(f64 x, i32 exponent) {
             return std::pow(x, (f64)exponent);
     }
 }
+// std::pow(x, y) for x >= 0 and a positive y that isn't an integer, without the call where its result is exact: 0 at
+// x = 0, 1 at x = 1
+static inline f64 powNonNegative(f64 x, f64 y) {
+    if(x == 0.0) return 0.0;
+    if(x == 1.0) return 1.0;
+    return std::pow(x, y);
+}
 // 4 * d^3, shared by aim (on the rating), speed and reading (lazer HarmonicSkill/OsuPerformanceCalculator.DifficultyToPerformance)
 static inline f64 difficultyToPerformance(f64 difficulty) { return 4.0 * powi(difficulty, 3); }
 // 25 * d^2 (lazer Flashlight.DifficultyToPerformance)
 static inline f64 flashlightDifficultyToPerformance(f64 difficulty) { return 25.0 * powi(difficulty, 2); }
 
-static inline f64 strainDecay(Skills::Skill dtype, f64 ms) { return std::pow(decay_base[dtype], ms / 1000.0); }
+// f(ms), looked up for the whole ms below whole_ms_table_size (strain and delta times are whole ms). the table holds
+// what f returns, so a lookup is exactly the call it saves.
+inline constexpr i32 whole_ms_table_size = 2048;
+template <f64 (*f)(f64)>
+static inline f64 at_whole_ms(f64 ms) {
+    static const std::array<f64, whole_ms_table_size> table = [] {
+        std::array<f64, whole_ms_table_size> values{};
+        for(i32 i = 0; i < whole_ms_table_size; i++) values[i] = f((f64)i);
+        return values;
+    }();
+    return ms >= 0.0 && ms < (f64)whole_ms_table_size && ms == (f64)(i32)ms ? table[(i32)ms] : f(ms);
+}
+
+// the strain decays over ms
+static f64 aimDecayOf(f64 ms) {
+    static_assert(decay_base[Skills::AIM_SLIDERS] == decay_base[Skills::AIM_NO_SLIDERS]);
+    return std::pow(decay_base[Skills::AIM_SLIDERS], ms / 1000.0);
+}
+static f64 speedDecayOf(f64 ms) { return std::pow(decay_base[Skills::SPEED], ms / 1000.0); }
+static f64 readingDecayOf(f64 ms) { return std::pow(0.8, ms / 1000.0); }
+static f64 flashlightDecayOf(f64 ms) { return std::pow(0.15, ms / 1000.0); }
 
 // Adjust hitwindows to match lazer
 static inline f64 adjustHitWindow(f64 hitwindow) { return std::floor(hitwindow) - 0.5; }
@@ -799,10 +826,13 @@ f64 calculateStarDiffForHitObjects(StarCalcParams &params) {
     StrainComputeState localState;
     StrainComputeState &s = params.strainState ? *params.strainState : localState;
 
+    // the no-sliders aim only feeds the attributes
+    const bool withAttributes = params.outAttributes != nullptr;
+
     const bool reuseComputedFields =
         s.matches(params.beatmapData.CS, params.beatmapData.OD, params.beatmapData.AR,
                   params.beatmapData.speedMultiplier, params.beatmapData.relax, params.beatmapData.autopilot,
-                  params.beatmapData.touchDevice, params.beatmapData.flashlight);
+                  params.beatmapData.touchDevice, params.beatmapData.flashlight, withAttributes);
 
     if(!reuseComputedFields) {
         // full (re)computation, start from a clean slate (and stay invalid if cancelled midway)
@@ -811,10 +841,11 @@ f64 calculateStarDiffForHitObjects(StarCalcParams &params) {
         for(auto *values :
             {&s.deltaTime, &s.strainTime, &s.lastObjectEndDeltaTime, &s.jumpDistance, &s.lazyJumpDistance,
              &s.minimumJumpTime, &s.travelDistance, &s.travelTime, &s.lazyTravelDist, &s.lazyTravelTime, &s.aimStrain,
-             &s.aimNoSlidersStrain, &s.speedDifficulty, &s.readingStrainNoHidden, &s.readingStrainHidden,
-             &s.flashlightStrainNoHidden, &s.flashlightStrainHidden}) {
+             &s.speedDifficulty, &s.readingStrainNoHidden, &s.readingStrainHidden, &s.flashlightStrainNoHidden,
+             &s.flashlightStrainHidden}) {
             values->assign(numObjects, 0.0);
         }
+        if(withAttributes) s.aimNoSlidersStrain.assign(numObjects, 0.0);
         s.angle.assign(numObjects, std::numeric_limits<f64>::quiet_NaN());
         s.normalisedVectorAngle.assign(numObjects, std::numeric_limits<f64>::quiet_NaN());
         s.lazyCalcFinished.assign(numObjects, false);
@@ -912,10 +943,11 @@ f64 calculateStarDiffForHitObjects(StarCalcParams &params) {
                                                          : lastLastCursorPosition;
 
                     const f64 angle = DistanceCalc::calcAngleBetween(cur.pos, angleLastCursor, lastLastCursorPosition);
-                    const f64 sliderAngle =
-                        DistanceCalc::calcAngleBetween(cur.pos, lastCursorPosition, sliderAngleLastLast);
-
-                    s.angle[i] = Mc::min(angle, sliderAngle);
+                    // without travel both angles are the same one
+                    s.angle[i] = prevSliderWithTravel
+                                     ? Mc::min(angle, DistanceCalc::calcAngleBetween(cur.pos, lastCursorPosition,
+                                                                                     sliderAngleLastLast))
+                                     : angle;
 
                     const vec2 v = cur.pos - angleLastCursor;
                     s.normalisedVectorAngle[i] = std::atan2(std::fabs(v.y), std::fabs(v.x));
@@ -955,6 +987,7 @@ f64 calculateStarDiffForHitObjects(StarCalcParams &params) {
             .autopilot = params.beatmapData.autopilot,
             .touchDevice = params.beatmapData.touchDevice,
             .flashlight = params.beatmapData.flashlight,
+            .aimNoSliders = withAttributes,
         };
 
         for(uSz i = 1; i < numObjects; i++) {
@@ -982,14 +1015,14 @@ f64 calculateStarDiffForHitObjects(StarCalcParams &params) {
         s.autopilot = params.beatmapData.autopilot;
         s.touchDevice = params.beatmapData.touchDevice;
         s.flashlight = params.beatmapData.flashlight;
+        s.attributes = withAttributes;
         s.valid = true;
     }
 
     // calculate final difficulty values per skill
-    const f64 aimDifficultyValue =
-        calculate_aim_difficulty(Skills::AIM_SLIDERS, s.aimStrain.data(), diffObjects, numDiffObjects);
+    const f64 aimDifficultyValue = calculate_aim_difficulty(s.aimStrain.data(), diffObjects, numDiffObjects);
     const f64 aimNoSlidersDifficultyValue =
-        calculate_aim_difficulty(Skills::AIM_NO_SLIDERS, s.aimNoSlidersStrain.data(), diffObjects, numDiffObjects);
+        withAttributes ? calculate_aim_difficulty(s.aimNoSlidersStrain.data(), diffObjects, numDiffObjects) : 0.0;
 
     const std::span<const f64> harmonicIndexDecay = harmonic_index_decay(s.harmonicIndexDecay, numDiffObjects);
 
@@ -1341,13 +1374,13 @@ static void calculate_strains(StrainComputeState &s, const StrainPassTerms &t, c
     // with autopilot lazer returns 0 before ever touching the running strain
     if(ctx.autopilot) {
         s.aimStrain[i] = 0.0;
-        s.aimNoSlidersStrain[i] = 0.0;
+        if(ctx.aimNoSliders) s.aimNoSlidersStrain[i] = 0.0;
     } else {
-        static_assert(decay_base[Skills::AIM_SLIDERS] == decay_base[Skills::AIM_NO_SLIDERS]);
         const AimDifficultyPair aimDifficulty = evaluate_aim_difficulty_of(s, t, i, ctx);
         const f64 decay = t.aimDecay[i];
         s.aimStrain[i] = s.aimStrain[i - 1] * decay + aimDifficulty.withSliders * (1.0 - decay);
-        s.aimNoSlidersStrain[i] = s.aimNoSlidersStrain[i - 1] * decay + aimDifficulty.noSliders * (1.0 - decay);
+        if(ctx.aimNoSliders)
+            s.aimNoSlidersStrain[i] = s.aimNoSlidersStrain[i - 1] * decay + aimDifficulty.noSliders * (1.0 - decay);
     }
 
     // speed (lazer Speed.ObjectDifficultyOf): with relax lazer returns 0 before ever touching
@@ -1382,9 +1415,7 @@ static void calculate_strains(StrainComputeState &s, const StrainPassTerms &t, c
             return difficulty * ctx.odScalingReading;
         };
 
-        // readingDecay uses the strain time, so a delta under 25ms needs its own decay
-        const f64 decay =
-            s.deltaTime[i] == s.strainTime[i] ? t.readingDecay[i] : std::pow(0.8, s.deltaTime[i] / 1000.0);
+        const f64 decay = at_whole_ms<readingDecayOf>(s.deltaTime[i]);
         s.readingStrainNoHidden[i] = s.readingStrainNoHidden[i - 1] * decay +
                                      adjust(readingDifficulty.noHidden) * (1.0 - decay) * skill_multiplier;
         s.readingStrainHidden[i] =
@@ -1407,7 +1438,7 @@ static void calculate_strains(StrainComputeState &s, const StrainPassTerms &t, c
             return difficulty * ctx.odScalingAimFl;
         };
 
-        const f64 decay = std::pow(0.15, s.deltaTime[i] / 1000.0);
+        const f64 decay = at_whole_ms<flashlightDecayOf>(s.deltaTime[i]);
         s.flashlightStrainNoHidden[i] =
             s.flashlightStrainNoHidden[i - 1] * decay + adjust(flashlightDifficulty.noHidden) * skill_multiplier;
         s.flashlightStrainHidden[i] =
@@ -1423,8 +1454,7 @@ static void calculate_strains(StrainComputeState &s, const StrainPassTerms &t, c
 // sections in a list insertion-sorted by value (AddInPlace); a single buffer used as a
 // min-heap while the pass runs reproduces its evictions and final order exactly (see seq)
 // without shifting elements on every insert
-f64 calculate_aim_difficulty(const Skills::Skill type, const f64 *strains, const DifficultyHitObject *dobjects,
-                             uSz dobjectCount) {
+f64 calculate_aim_difficulty(const f64 *strains, const DifficultyHitObject *dobjects, uSz dobjectCount) {
     if(dobjectCount < 2) return 0.0;
 
     static constexpr f64 max_section_length = 400.0;
@@ -1502,7 +1532,7 @@ f64 calculate_aim_difficulty(const Skills::Skill type, const f64 *strains, const
             const f64 prevStrain = strains[i - 1];
             // CalculateInitialStrain: the running strain decayed from the previous object to the
             // given section start
-            const auto initialStrain = [&](f64 t) { return prevStrain * strainDecay(type, t - prevTime); };
+            const auto initialStrain = [&](f64 t) { return prevStrain * at_whole_ms<aimDecayOf>(t - prevTime); };
 
             // backfillPeaks: fill the space between the current section end and this object
             while(time > curEnd) {
@@ -1981,7 +2011,9 @@ f64 calculate_double_tap_feasibility(const StrainComputeState &s, i32 cur, i32 n
     // can't doubletap if circles don't intersect
     const f64 distanceFactor = powi(reverseLerp(s.lazyJumpDistance[cur], 100.0, 50.0), 2);
 
-    return 1.0 - std::pow(speedRatio, distanceFactor * (1.0 - windowRatio));
+    // x^0 and 1^y are exactly 1, so these are 0 without the call
+    const f64 exponent = distanceFactor * (1.0 - windowRatio);
+    return exponent == 0.0 || speedRatio == 1.0 ? 0.0 : 1.0 - std::pow(speedRatio, exponent);
 }
 
 // https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Difficulty/Evaluators/Speed/SpeedEvaluator.cs
@@ -2070,6 +2102,9 @@ f64 rhythm_delta_change_difficulty(const StrainComputeState &s, i32 prevObj, i32
     return effectiveDifficulty;
 }
 
+// the power of the repeated island nerf, for the island delta
+f64 rhythm_island_power(f64 delta) { return logistic(delta, 58.33, 0.24, 2.75); }
+
 // rhythm multiplier for the tap difficulty from the historic rhythm data of the current object
 f64 evaluate_rhythm_of(const StrainComputeState &s, const StrainPassTerms &t, i32 cur, const StrainEvalContext &ctx) {
     const DifficultyHitObject *o = ctx.objects;
@@ -2109,13 +2144,6 @@ f64 evaluate_rhythm_of(const StrainComputeState &s, const StrainPassTerms &t, i3
         const i32 currObj = previous_idx(cur, i - 1);
 
         if(o[currObj].type == DifficultyHitObject::TYPE::SPINNER) continue;
-
-        // scales note 0 to 1 from history to now
-        const f64 timeDecay = (f64)(history_time_max - (o[cur].time - o[currObj].time)) / history_time_max;
-        const f64 noteDecay = (f64)(historicalNoteCount - i) / historicalNoteCount;
-
-        const f64 currHistoricalDecay =
-            Mc::min(noteDecay, timeDecay);  // either we're limited by time or limited by object count
 
         const f64 currDelta = Mc::max(s.deltaTime[currObj], rhythm_delta_min_value);
         const f64 prevDelta = Mc::max(s.deltaTime[prevObj], rhythm_delta_min_value);
@@ -2162,10 +2190,12 @@ f64 evaluate_rhythm_of(const StrainComputeState &s, const StrainPassTerms &t, i3
                         // only increase island occurrences if they're going one after another
                         if(previousIsland.almostEquals(island, deltaDifferenceEpsilon)) existingIsland.occurrences++;
 
-                        // repeated island (ex: triplet -> triplet)
-                        const f64 power = logistic(island.delta, 58.33, 0.24, 2.75);
-                        effectiveDifficulty *= Mc::min(3.0 / existingIsland.occurrences,
-                                                       std::pow(1.0 / existingIsland.occurrences, power));
+                        // repeated island (ex: triplet -> triplet); a single occurrence multiplies by 1
+                        if(existingIsland.occurrences > 1) {
+                            const f64 power = at_whole_ms<rhythm_island_power>(island.delta);
+                            effectiveDifficulty *= Mc::min(3.0 / existingIsland.occurrences,
+                                                           std::pow(1.0 / existingIsland.occurrences, power));
+                        }
 
                         found = true;
                         break;
@@ -2179,6 +2209,13 @@ f64 evaluate_rhythm_of(const StrainComputeState &s, const StrainPassTerms &t, i3
                     1.0 - (prevObj == currObj - 1 ? t.doubleTapFeasibility[currObj]
                                                   : calculate_double_tap_feasibility(s, prevObj, currObj, ctx)) *
                               0.75;
+
+                // scales note 0 to 1 from history to now
+                const f64 timeDecay = (f64)(history_time_max - (o[cur].time - o[currObj].time)) / history_time_max;
+                const f64 noteDecay = (f64)(historicalNoteCount - i) / historicalNoteCount;
+
+                const f64 currHistoricalDecay =
+                    Mc::min(noteDecay, timeDecay);  // either we're limited by time or limited by object count
 
                 if(island.deltaCount > 1) {
                     rhythmComplexitySum += std::sqrt(effectiveDifficulty * startDifficulty) * currHistoricalDecay;
@@ -2619,8 +2656,9 @@ AimDifficultyPair evaluate_aim_difficulty_of(const StrainComputeState &s, const 
 
     return {.withSliders = blend(evaluate_snap_aim_of(s, t, i, true, angleRepetition, ctx),
                                  evaluate_flow_aim_of(s, i, true, flowTerms, ctx)),
-            .noSliders = blend(evaluate_snap_aim_of(s, t, i, false, angleRepetition, ctx),
-                               evaluate_flow_aim_of(s, i, false, flowTerms, ctx))};
+            .noSliders = ctx.aimNoSliders ? blend(evaluate_snap_aim_of(s, t, i, false, angleRepetition, ctx),
+                                                  evaluate_flow_aim_of(s, i, false, flowTerms, ctx))
+                                          : 0.0};
 }
 
 // https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Difficulty/Preprocessing/OsuDifficultyHitObject.cs
@@ -2826,14 +2864,14 @@ ReadingDifficultyPair evaluate_reading_difficulty_of(const StrainComputeState &s
         }
 
         // value higher note densities exponentially
-        noteDensityDifficulty = std::pow(pastObjectDifficultyInfluence + futureObjectDifficultyInfluence, 1.7) * 0.4 *
-                                constantAngleNerfFactor * velocity;
+        noteDensityDifficulty = powNonNegative(pastObjectDifficultyInfluence + futureObjectDifficultyInfluence, 1.7) *
+                                0.4 * constantAngleNerfFactor * velocity;
 
         // award only denser than average maps
         noteDensityDifficulty = Mc::max(0.0, noteDensityDifficulty - density_difficulty_base);
 
         // apply a soft cap to general density reading to account for partial memorization
-        noteDensityDifficulty = std::pow(noteDensityDifficulty, 0.45) * density_multiplier;
+        noteDensityDifficulty = powNonNegative(noteDensityDifficulty, 0.45) * density_multiplier;
     }
 
     const f64 preemptDifficulty = ctx.readingPreemptDifficulty * constantAngleNerfFactor * velocity;
@@ -2845,7 +2883,8 @@ ReadingDifficultyPair evaluate_reading_difficulty_of(const StrainComputeState &s
         const f64 preemptFactor = ctx.readingHiddenPreemptFactor;
 
         // account for both past and current densities
-        const f64 densityFactor = std::pow(currentVisibleObjectDensity + pastObjectDifficultyInfluence, 3.3) * 3.0;
+        const f64 densityFactor =
+            powNonNegative(currentVisibleObjectDensity + pastObjectDifficultyInfluence, 3.3) * 3.0;
 
         hiddenDifficulty = (preemptFactor + densityFactor) * constantAngleNerfFactor * velocity * 0.01;
 
@@ -2866,11 +2905,14 @@ ReadingDifficultyPair evaluate_reading_difficulty_of(const StrainComputeState &s
 
     // norm(1.5, {preemptDifficulty, hiddenDifficulty, noteDensityDifficulty}), with no hidden term
     // for the no-hidden variant (its zero term doesn't change the sum)
-    const f64 preemptTerm = std::pow(preemptDifficulty, 1.5);
-    const f64 densityTerm = std::pow(noteDensityDifficulty, 1.5);
-    return {.noHidden = std::pow(preemptTerm + densityTerm, 1.0 / 1.5) * highBpmBonus,
+    const f64 preemptTerm = powNonNegative(preemptDifficulty, 1.5);
+    const f64 densityTerm = powNonNegative(noteDensityDifficulty, 1.5);
+    return {.noHidden = powNonNegative(preemptTerm + densityTerm, 1.0 / 1.5) * highBpmBonus,
             .hidden = std::pow(preemptTerm + std::pow(hiddenDifficulty, 1.5) + densityTerm, 1.0 / 1.5) * highBpmBonus};
 }
+
+f64 wide_angle_time(f64 strainTime) { return std::pow(strainTime, 1.45); }
+f64 snap_time_bonus(f64 strainTime) { return 1.0 / (1.0 - std::pow(0.03, std::pow(strainTime / 1000.0, 0.65))); }
 
 StrainPassTerms compute_strain_pass_terms(const StrainComputeState &s, const StrainEvalContext &ctx) {
     const uSz numObjects = (uSz)ctx.numObjects;
@@ -2885,11 +2927,11 @@ StrainPassTerms compute_strain_pass_terms(const StrainComputeState &s, const Str
 
     for(uSz i = 1; i < numObjects; i++) {
         const f64 strainTime = s.strainTime[i];
-        t.aimDecay[i] = strainDecay(Skills::AIM_SLIDERS, strainTime);
-        t.speedDecay[i] = strainDecay(Skills::SPEED, strainTime);
-        t.readingDecay[i] = std::pow(0.8, strainTime / 1000.0);
-        t.wideAngleTime[i] = std::pow(strainTime, 1.45);
-        t.snapTimeBonus[i] = 1.0 / (1.0 - std::pow(0.03, std::pow(strainTime / 1000.0, 0.65)));
+        t.aimDecay[i] = at_whole_ms<aimDecayOf>(strainTime);
+        t.speedDecay[i] = at_whole_ms<speedDecayOf>(strainTime);
+        t.readingDecay[i] = at_whole_ms<readingDecayOf>(strainTime);
+        t.wideAngleTime[i] = at_whole_ms<wide_angle_time>(strainTime);
+        t.snapTimeBonus[i] = at_whole_ms<snap_time_bonus>(strainTime);
 
         // the rhythm window never reaches back to the first object
         if(i >= 2) {
@@ -2897,8 +2939,8 @@ StrainPassTerms compute_strain_pass_terms(const StrainComputeState &s, const Str
             t.doubleTapFeasibility[i] = calculate_double_tap_feasibility(s, (i32)i - 1, (i32)i, ctx);
         }
 
-        t.wiggleJumpFalloff[i] = std::pow(reverseLerp(s.jumpDistance[i], 300.0, 100.0), 1.8);
-        t.wiggleLazyJumpFalloff[i] = std::pow(reverseLerp(s.lazyJumpDistance[i], 300.0, 100.0), 1.8);
+        t.wiggleJumpFalloff[i] = powNonNegative(reverseLerp(s.jumpDistance[i], 300.0, 100.0), 1.8);
+        t.wiggleLazyJumpFalloff[i] = powNonNegative(reverseLerp(s.lazyJumpDistance[i], 300.0, 100.0), 1.8);
 
         t.angleLongIntervalFactor[i] =
             1.0 - reverseLerp(strainTime, maximum_angle_relevancy_time, minimum_angle_relevancy_time);

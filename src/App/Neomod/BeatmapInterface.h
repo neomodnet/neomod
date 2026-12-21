@@ -120,10 +120,6 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     [[nodiscard]] inline GameplayJudge *getJudge() const { return this->judge.get(); }
 
     // score
-    [[nodiscard]] inline f32 getAimStars() const { return this->fAimStars; }
-    [[nodiscard]] inline f32 getAimSliderFactor() const { return this->fAimSliderFactor; }
-    [[nodiscard]] inline f32 getSpeedStars() const { return this->fSpeedStars; }
-    [[nodiscard]] inline f32 getSpeedNotes() const { return this->fSpeedNotes; }
     [[nodiscard]] f32 getSpeedMultiplier() const;
 
     const AsyncPPC::pp_res &getWholeMapPPInfo() const;
@@ -436,12 +432,6 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     // live pp/stars
     friend struct LivePPCalc;
     LivePPCalc ppv2_calc;
-
-    // pp calculation buffer (only needs to be recalculated in onModUpdate(), instead of on every hit)
-    f32 fAimStars;
-    f32 fAimSliderFactor;
-    f32 fSpeedStars;
-    f32 fSpeedNotes;
 
     // dynamic slider vertex buffer and other recalculation checks (for live mod switching)
     f32 fPrevHitCircleDiameter;

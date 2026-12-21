@@ -399,6 +399,7 @@ void AboutScreen::buildChangelog() {
     v45_05.title = "45.05 (" CHANGELOG_TIMESTAMP ")";
     v45_05.changes = {
         R"(- Fixed skin elements being drawn slightly offset with mipmaps enabled on OpenGL (NVIDIA))",
+        R"(- Sped up recalculating star ratings of the song database)",
     };
     changelogs.push_back(std::move(v45_05));
 

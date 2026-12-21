@@ -3,10 +3,16 @@
 // pre-calculated star ratings for common mod combinations
 
 #include "types.h"
+#include "SyncStoptoken.h"
 
 #include <array>
 
 enum class ModFlags : u64;
+
+namespace neomod::Primitives {
+struct LoadError;
+struct PRIMITIVE_CONTAINER;
+}  // namespace neomod::Primitives
 
 namespace StarPrecalc {
 
@@ -50,6 +56,17 @@ inline MOD_COMBO_INDEX index_of(ModFlags flags, f32 speed) {
 }
 
 const char *dbgstr_idx(u8 idx);
+
+// every precalculated star rating of one map, and its playable length
+struct MapStars {
+    SRArray star_ratings{};
+    u32 length_ms{};
+};
+
+// calculates the MapStars of a map with its unmodded AR/CS/OD/HP into out. the star ratings stay 0 if the
+// difficulty objects can't be loaded, whose error is returned.
+neomod::Primitives::LoadError calculate(MapStars &out, neomod::Primitives::PRIMITIVE_CONTAINER &primitives, f32 ar,
+                                        f32 cs, f32 od, f32 hp, const Sync::stop_token &stoken = {});
 
 // currently active mod combination index, updated by Osu::updateMods()
 inline u8 active_idx = NOMOD_1X_INDEX;

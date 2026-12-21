@@ -52,6 +52,11 @@ two runs from the same input list compare with plain `diff`/`cmp`. Per-map load 
 error lines in place, keeping diffs aligned; batch exits 0 on map errors, nonzero only for
 harness failures.
 
+`--precalc` replaces the mod/speed matrix with the calculation the game's database recalc runs
+per map (`StarPrecalc::calculate`: nomod/HR/EZ at 9 speeds, the HD ratings derived from those,
+star ratings only), one line per map with the 54 ratings in `StarPrecalc::SRArray` order. Run with
+e.g. `time diffcalc batch --list corpus.txt --precalc --jobs 1 -o /dev/null`.
+
 ### Corpus workflow (exactness for refactors)
 
 The golden suite is small; refactors that must not change values are additionally verified over

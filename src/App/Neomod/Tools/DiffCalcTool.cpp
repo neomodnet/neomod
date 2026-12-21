@@ -15,6 +15,7 @@
 #include "Parsing.h"
 #include "Replay.h"
 #include "SString.h"
+#include "StarPrecalc.h"
 #include "Algorithms.h"
 
 #include <iostream>
@@ -222,7 +223,8 @@ void printHumanText(const OneMapResult &r) {
 constexpr std::string_view USAGE =
     "<osu_file> [speed] [[mod flags bitmask (0xHEX)] | [comma separated mods (HR,NF)]] [--json [--dump-strains]]";
 constexpr std::string_view USAGE_BATCH =
-    "batch (--list <file> | --dir <path> | -) [--mods <combos>] [--speeds <rates>] [--jobs N] [-o <file>]";
+    "batch (--list <file> | --dir <path> | -) [--precalc | [--mods <combos>] [--speeds <rates>]] "
+    "[--jobs N] [-o <file>]";
 
 // batch mod combos are concatenated 2-letter codes ("HDHR"), "NM" = nomod. rates are not mods
 // here (dt/nc/ht are rejected), they belong to --speeds.
@@ -249,6 +251,8 @@ int runBatch(const std::vector<std::string> &argv) {
     std::string outFile;
     std::vector<std::string> modTokens = {"NM", "HD", "HR", "EZ", "HDHR"};
     std::vector<float> speeds = {0.75f, 1.0f, 1.5f};
+    bool modsOrSpeedsGiven = false;
+    bool precalc = false;
     unsigned int jobs = std::thread::hardware_concurrency();
 
     auto argError = [&argv](std::string_view message) {
@@ -268,10 +272,14 @@ int runBatch(const std::vector<std::string> &argv) {
             dirPath = argv[++i];
         } else if(arg == "-o" && hasValue) {
             outFile = argv[++i];
+        } else if(arg == "--precalc") {
+            precalc = true;
         } else if(arg == "--mods" && hasValue) {
+            modsOrSpeedsGiven = true;
             modTokens.clear();
             for(const auto token : SString::split(argv[++i], ',')) modTokens.emplace_back(token);
         } else if(arg == "--speeds" && hasValue) {
+            modsOrSpeedsGiven = true;
             speeds.clear();
             for(const auto token : SString::split(argv[++i], ',')) {
                 float speed = 0.f;
@@ -293,6 +301,7 @@ int runBatch(const std::vector<std::string> &argv) {
     if((static_cast<int>(!listFile.empty()) + static_cast<int>(!dirPath.empty()) + static_cast<int>(stdinList)) != 1)
         return argError("exactly one of --list, --dir or - is required");
     if(modTokens.empty() || speeds.empty()) return argError("--mods and --speeds must not be empty");
+    if(precalc && modsOrSpeedsGiven) return argError("--precalc has its own mods and speeds");
 
     // mods x speeds cross product, mods outer
     std::vector<BatchConfig> configs;
@@ -357,12 +366,13 @@ int runBatch(const std::vector<std::string> &argv) {
     workers.reserve(jobs);
     for(unsigned int t = 0; t < jobs; t++) {
         workers.emplace_back(
-            [&paths, &configs, &blocks, &blockReady, &blockMutex, &blockReadyCV, &nextMapIndex, numMaps]() {
+            [&paths, &configs, &blocks, &blockReady, &blockMutex, &blockReadyCV, &nextMapIndex, numMaps, precalc]() {
                 initFPUFlags();  // FTZ/DAZ are per-thread state, keep workers identical to single-map runs
                 while(true) {
                     const size_t i = nextMapIndex.fetch_add(1);
                     if(i >= numMaps) break;
-                    std::string block = processMapForBatch(paths[i], paths[i], configs);
+                    std::string block =
+                        precalc ? processMapForPrecalc(paths[i]) : processMapForBatch(paths[i], paths[i], configs);
                     {
                         const std::scoped_lock lock(blockMutex);
                         blocks[i] = std::move(block);
@@ -788,6 +798,31 @@ std::string processMapForBatch(std::string_view path, std::string_view identity,
         block += '\n';
     }
     return block;
+}
+
+std::string processMapForPrecalc(std::string_view path) {
+    std::string line = std::format(R"({{"schema":1,"algo":{},"map":{})", DiffCalc::PP_ALGORITHM_VERSION, jstr(path));
+
+    Primitives::PRIMITIVE_CONTAINER primitives;
+    std::string error;
+    if(loadPrimitivesFromPath(path, primitives, error) != OneMapResult::ErrorStage::NONE) {
+        line += std::format(R"(,"error":{}}})", jstr(error));
+        line += '\n';
+        return line;
+    }
+
+    StarPrecalc::MapStars stars;
+    const Primitives::LoadError loadError =
+        StarPrecalc::calculate(stars, primitives, primitives.AR, primitives.CS, primitives.OD, primitives.HP);
+    if(loadError.errc) line += std::format(R"(,"error":{})", jstr(loadError.error_string()));
+
+    line += std::format(R"(,"length":{},"stars":[)", stars.length_ms);
+    for(uSz i = 0; i < stars.star_ratings.size(); i++) {
+        if(i > 0) line += ',';
+        line += jnum(stars.star_ratings[i]);
+    }
+    line += "]}\n";
+    return line;
 }
 
 }  // namespace neomod::DiffCalcTool
