@@ -154,7 +154,6 @@ class DatabaseBeatmap final {
 
     [[nodiscard]] inline BeatmapSet *getParentSet() const { return this->parentSet; }
 
-
     static bool prefer_cjk_names();
 
     // raw metadata
@@ -367,6 +366,5 @@ struct BPMTuple {
 // defined in DatabaseBeatmap.cpp with explicit instantiations for the constrained set
 template <typename T>
 BPMInfo getBPM(const T &timing_points, f64 lastTime, std::vector<BPMTuple> &bpm_buffer)
-    requires(std::is_same_v<T, std::vector<DB_TIMINGPOINT>> || std::is_same_v<T, neomod::Primitives::TimingPoints>)
-;
+    requires(std::is_same_v<T, std::vector<DB_TIMINGPOINT>> || std::is_same_v<T, neomod::Primitives::TimingPoints>);
 }  // namespace neomod::BPMCalc

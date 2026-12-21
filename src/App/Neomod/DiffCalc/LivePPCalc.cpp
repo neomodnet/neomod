@@ -202,25 +202,24 @@ struct LivePPCalc::LivePPCalcImpl {
                 result.total_stars = DiffCalc::calculateStarDiffForHitObjects(params);
                 if(stoken.stop_requested()) return result;
 
-                DiffCalc::PPv2CalcParams ppv2pars{
-                    .attributes = diffattrsOut,
-                    .modFlags = p.mods.flags,
-                    .timescale = p.mods.speed,
-                    .ar = p.AR,
-                    .od = p.OD,
-                    .numHitObjects = p.current_hitobject,
-                    .numCircles = p.nb_circles,
-                    .numSliders = p.nb_sliders,
-                    .numSpinners = p.nb_spinners,
-                    .maxPossibleCombo =
-                        (i32)diffres.getMaxComboAtIndex(p.current_hitobject < 0 ? 0 : p.current_hitobject),
-                    .combo = p.highest_combo,
-                    .misses = p.nb_misses,
-                    .c300 = p.nb_300s,
-                    .c100 = p.nb_100s,
-                    .c50 = p.nb_50s,
-                    .legacyTotalScore = (u32)p.legacy_total_score,
-                    .isMcOsuImported = false};
+                DiffCalc::PPv2CalcParams ppv2pars{.attributes = diffattrsOut,
+                                                  .modFlags = p.mods.flags,
+                                                  .timescale = p.mods.speed,
+                                                  .ar = p.AR,
+                                                  .od = p.OD,
+                                                  .numHitObjects = p.current_hitobject,
+                                                  .numCircles = p.nb_circles,
+                                                  .numSliders = p.nb_sliders,
+                                                  .numSpinners = p.nb_spinners,
+                                                  .maxPossibleCombo = (i32)diffres.getMaxComboAtIndex(
+                                                      p.current_hitobject < 0 ? 0 : p.current_hitobject),
+                                                  .combo = p.highest_combo,
+                                                  .misses = p.nb_misses,
+                                                  .c300 = p.nb_300s,
+                                                  .c100 = p.nb_100s,
+                                                  .c50 = p.nb_50s,
+                                                  .legacyTotalScore = (u32)p.legacy_total_score,
+                                                  .isMcOsuImported = false};
 
                 // HACKHACK: for auto, just ignore reality and calculate maximum pp of a perfect play up until this point
                 // this allows calculation after seeking and dropping combo

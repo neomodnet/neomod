@@ -128,9 +128,9 @@ void VolumeOverlay::tick() {
     this->volumeSliderOverlayContainer->setSize(osu->getVirtScreenSize());
     this->volumeSliderOverlayContainer->tick();
 
-    for(auto [slider, cvar] : {std::pair{this->volumeMaster, &cv::volume_master},
-                               std::pair{this->volumeMusic, &cv::volume_music},
-                               std::pair{this->volumeEffects, &cv::volume_effects}}) {
+    for(auto [slider, cvar] :
+        {std::pair{this->volumeMaster, &cv::volume_master}, std::pair{this->volumeMusic, &cv::volume_music},
+         std::pair{this->volumeEffects, &cv::volume_effects}}) {
         if(!slider->isBusy()) {
             if(slider->getFloat() != cvar->getFloat()) slider->setValue(cvar->getFloat(), false);
         } else if(cvar->getFloat() != slider->getFloat()) {

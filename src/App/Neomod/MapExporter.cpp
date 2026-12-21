@@ -239,8 +239,8 @@ void Queue::update() {
             notif->addToast(tformat("Failed to export folders to {}", res.destination), ToastClr::ERROR);
         } else if(res.bundled > 0) {
             notif
-                ->addToast(tformat("Exported {} folders into {}", res.bundled, shown(res.files.front())), ToastClr::SUCCESS,
-                           reveal(res.files.front()))
+                ->addToast(tformat("Exported {} folders into {}", res.bundled, shown(res.files.front())),
+                           ToastClr::SUCCESS, reveal(res.files.front()))
                 .detach();
         } else if(res.files.size() < 10) {
             for(const auto &file : res.files) {

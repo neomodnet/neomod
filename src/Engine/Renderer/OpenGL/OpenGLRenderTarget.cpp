@@ -168,8 +168,7 @@ void OpenGLRenderTarget::init() {
         glGenTextures(1, &this->iResolveTexture);
         glBindTexture(GL_TEXTURE_2D, this->iResolveTexture);
         if(this->iResolveTexture == 0) {
-            engine->showMessageError("RenderTarget Error",
-                                     "Couldn't glGenTextures() or glBindTexture() multisampled!");
+            engine->showMessageError("RenderTarget Error", "Couldn't glGenTextures() or glBindTexture() multisampled!");
             return;
         }
 

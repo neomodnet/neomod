@@ -694,8 +694,7 @@ bool Image::loadRawImage() {
             return exit();
         }
 
-        if(isPNG && canHaveTransparency(fileBuffer.get(), fileSize) &&
-           isRawImageCompletelyTransparent()) {
+        if(isPNG && canHaveTransparency(fileBuffer.get(), fileSize) && isRawImageCompletelyTransparent()) {
             if(!this->isInterrupted()) {
                 debugLog("Image: Ignoring empty transparent image {:s}", this->sFilePath);
             }

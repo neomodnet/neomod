@@ -803,11 +803,9 @@ void HUD::drawPlayfieldBorder(vec2 playfieldCenter, vec2 playfieldSize, f32 hitc
 void HUD::drawPlayfieldBorder(vec2 playfieldCenter, vec2 playfieldSize, f32 hitcircleDiameter, f32 borderSize) {
     if(borderSize <= 0.0f) return;
 
-    const vec2 topLeft =
-        vec2((i32)(playfieldCenter.x - playfieldSize.x / 2 - hitcircleDiameter / 2 - borderSize),
-             (i32)(playfieldCenter.y - playfieldSize.y / 2 - hitcircleDiameter / 2 - borderSize));
-    const vec2 size =
-        vec2((i32)(playfieldSize.x + hitcircleDiameter), (i32)(playfieldSize.y + hitcircleDiameter));
+    const vec2 topLeft = vec2((i32)(playfieldCenter.x - playfieldSize.x / 2 - hitcircleDiameter / 2 - borderSize),
+                              (i32)(playfieldCenter.y - playfieldSize.y / 2 - hitcircleDiameter / 2 - borderSize));
+    const vec2 size = vec2((i32)(playfieldSize.x + hitcircleDiameter), (i32)(playfieldSize.y + hitcircleDiameter));
 
     const Color innerColor = rgba(0xffffff, 0x44);
     const Color outerColor{};
@@ -1529,10 +1527,11 @@ void HUD::drawHitErrorBarInt2(vec2 center, i32 ur) {
             const f32 urTextHeight = urTextFont->getHeight() * hitErrorBarScale;
 
             g->scale(urTextScale, urTextScale);
-            g->translate((i32)(center.x + (-urTextWidth / 2.0f) +
-                               (urTextHeight) * (cv::hud_hiterrorbar_ur_offset_x_percent.getFloat()) * dpiScale),
-                         (i32)(center.y + (urTextHeight) * (cv::hud_hiterrorbar_ur_offset_y_percent.getFloat()) * dpiScale -
-                               entryHeight / 1.25f));
+            g->translate(
+                (i32)(center.x + (-urTextWidth / 2.0f) +
+                      (urTextHeight) * (cv::hud_hiterrorbar_ur_offset_x_percent.getFloat()) * dpiScale),
+                (i32)(center.y + (urTextHeight) * (cv::hud_hiterrorbar_ur_offset_y_percent.getFloat()) * dpiScale -
+                      entryHeight / 1.25f));
 
             g->drawString(urTextFont, urText,
                           TextFX{.col_text = rgba(0xffffff, alpha), .col_shadow = rgba(0x000000, alpha)});
@@ -1925,11 +1924,11 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
     std::string currentTimeText = fmt::format("{}:{:02d}", (beatmapTime / 1000) / 60, (beatmapTime / 1000) % 60);
     g->pushTransform();
     {
-        g->translate(Mc::clamp<f32>(triangleTip.x - timeFont->getStringWidth(currentTimeText) / 2.0f,
-                                    currentTimeLeftRightTextOffset,
-                                    osu->getVirtScreenWidth() - timeFont->getStringWidth(currentTimeText) -
-                                        currentTimeLeftRightTextOffset),
-                     triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() - currentTimeTopTextOffset);
+        g->translate(
+            Mc::clamp<f32>(
+                triangleTip.x - timeFont->getStringWidth(currentTimeText) / 2.0f, currentTimeLeftRightTextOffset,
+                osu->getVirtScreenWidth() - timeFont->getStringWidth(currentTimeText) - currentTimeLeftRightTextOffset),
+            triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() - currentTimeTopTextOffset);
         g->drawString(timeFont, currentTimeText,
                       TextFX{.col_text = Color(green).setA(galpha), .col_shadow = rgba(0x000000, galpha)});
     }
@@ -1998,10 +1997,9 @@ void HUD::drawScrubbingTimeline(u32 beatmapTime, u32 beatmapLengthPlayable, u32 
     g->pushTransform();
     {
         g->translate(
-            (i32)Mc::clamp<f32>(triangleTip.x - timeFont->getStringWidth(currentTimeText) / 2.0f,
-                                currentTimeLeftRightTextOffset,
-                                osu->getVirtScreenWidth() - timeFont->getStringWidth(currentTimeText) -
-                                    currentTimeLeftRightTextOffset),
+            (i32)Mc::clamp<f32>(
+                triangleTip.x - timeFont->getStringWidth(currentTimeText) / 2.0f, currentTimeLeftRightTextOffset,
+                osu->getVirtScreenWidth() - timeFont->getStringWidth(currentTimeText) - currentTimeLeftRightTextOffset),
             (i32)(triangleTip.y - osu->getSkin()->i_seek_triangle.getHeight() - timeFont->getHeight() * 1.2f -
                   currentTimeTopTextOffset * Mc::max(1.0f, HUD::getCursorScaleFactor() * cv::cursor_scale.getFloat()) *
                       cv::hud_scrubbing_timeline_hover_tooltip_offset_multiplier.getFloat() * 2.0f -
@@ -2381,7 +2379,8 @@ void HUD::animateInputOverlay(GameplayKeys key_flag, bool down, std::optional<i3
 }
 
 void HUD::addCursorRipple(vec2 pos) {
-    this->cursorRipples.push_back({.pos = pos, .time = (f32)(engine->getTime() + cv::cursor_ripple_duration.getFloat())});
+    this->cursorRipples.push_back(
+        {.pos = pos, .time = (f32)(engine->getTime() + cv::cursor_ripple_duration.getFloat())});
 }
 
 void HUD::animateCursorExpand() {

@@ -305,9 +305,9 @@ void VertexArrayObject::reserve(size_t vertexCount) noexcept {
 }
 
 std::pair<int, int> VertexArrayObject::getDrawRange() const noexcept {
-    const int count = static_cast<int>(this->blockIndices.empty()
-                                           ? this->iNumVertices
-                                           : this->iNumVertices / this->blockSize * this->blockIndices.size());
+    const int count =
+        static_cast<int>(this->blockIndices.empty() ? this->iNumVertices
+                                                    : this->iNumVertices / this->blockSize * this->blockIndices.size());
 
     const int start = Mc::clamp(this->iDrawRangeFromIndex, 0, count);
     const int end = this->iDrawRangeToIndex < 0 ? count : Mc::clamp(this->iDrawRangeToIndex, 0, count);

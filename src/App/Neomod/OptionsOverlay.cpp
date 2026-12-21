@@ -926,7 +926,8 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     UIButton *importPeppySettingsButton = this->addButton(_("Import settings from osu!stable"));
     importPeppySettingsButton->setClickCallback(SA::MakeDelegate([]() -> void {
         if(SettingsImporter::import_from_osu_stable()) {
-            ui->getNotificationOverlay()->addToast(_("Successfully imported settings from osu!stable."), ToastClr::SUCCESS);
+            ui->getNotificationOverlay()->addToast(_("Successfully imported settings from osu!stable."),
+                                                   ToastClr::SUCCESS);
         } else {
             ui->getNotificationOverlay()->addToast(
                 _("Error: Couldn't find osu!stable install directory or config file!"), ToastClr::ERROR);
@@ -1951,7 +1952,8 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                     ui->getSongBrowser()->refreshBeatmaps(ui->getActiveScreen());
                 }
 
-                ui->getNotificationOverlay()->addToast(_("Successfully imported settings from McOsu."), ToastClr::SUCCESS);
+                ui->getNotificationOverlay()->addToast(_("Successfully imported settings from McOsu."),
+                                                       ToastClr::SUCCESS);
 
             } else {
                 ui->getNotificationOverlay()->addToast(

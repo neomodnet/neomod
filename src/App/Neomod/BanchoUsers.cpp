@@ -72,9 +72,8 @@ void request_presence_batch() {
 }
 
 void request_stats_batch() {
-    send_requests(OUTP_USER_STATS_REQUEST, stats_requests, [](const UserInfo& req) {
-        return !req.irc_user && req.stats_tms + 5000 <= Timing::getTicksMS();
-    });
+    send_requests(OUTP_USER_STATS_REQUEST, stats_requests,
+                  [](const UserInfo& req) { return !req.irc_user && req.stats_tms + 5000 <= Timing::getTicksMS(); });
 }
 
 void login_user(i32 user_id) {
