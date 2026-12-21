@@ -16,6 +16,15 @@ class InfoLabel final : public CBaseUIButton {
 
     void setFromBeatmap(const DatabaseBeatmap *map);
 
+    void setArtist(std::string_view artist);
+    void setTitle(std::string_view title);
+    void setDiff(std::string_view diff);
+    void setMapper(std::string_view mapper);
+
+    void setLocalOffset(i32 localOffset) { this->iLocalOffset = localOffset; }
+    void setOnlineOffset(i32 onlineOffset) { this->iOnlineOffset = onlineOffset; }
+
+    [[nodiscard]] f32 getMinimumWidth() const;
     [[nodiscard]] f32 getMinimumHeight() const;
 
     [[nodiscard]] i32 getBeatmapID() const { return this->iBeatmapId; }
@@ -29,6 +38,8 @@ class InfoLabel final : public CBaseUIButton {
    private:
     void updateScaling();
     [[nodiscard]] f32 getTitleFontRatio() const;
+
+    [[nodiscard]] std::string buildOffsetInfoString() const;
 
     McFont *titleFont;
 

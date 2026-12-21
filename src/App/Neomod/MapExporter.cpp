@@ -27,6 +27,11 @@ namespace MapExporter {
 // (we also extract them with this codepage, osu!lazer and osu!stable both expect it)
 static constexpr std::string_view ARCHIVE_CHARSET{"CP932"};
 
+bool ExportContext::operator==(const ExportContext &o) const {
+    return std::tie(beatmap_folder_paths, toplevel_archive_bundle) ==
+           std::tie(o.beatmap_folder_paths, o.toplevel_archive_bundle);
+}
+
 std::strong_ordering ExportContext::operator<=>(const ExportContext &o) const {
     return std::tie(beatmap_folder_paths, toplevel_archive_bundle) <=>
            std::tie(o.beatmap_folder_paths, o.toplevel_archive_bundle);

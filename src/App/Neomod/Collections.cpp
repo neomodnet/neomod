@@ -36,10 +36,11 @@ bool delete_collection(std::string_view collection_name) {
 void Collection::add_map(const MD5Hash& map_hash) {
     this->deleted_maps.erase(map_hash);
     this->neomod_maps.insert(map_hash);
-    this->maps.insert(map_hash);
+    this->maps.insert(map_hash);  // TODO: what's the difference...?
 }
 
 void Collection::remove_map(const MD5Hash& map_hash) {
+    // @spec: i just havent tried to understand the logic but im sure theres a reason for this vs neomod_maps
     this->maps.erase(map_hash);
     this->neomod_maps.erase(map_hash);
     if(this->peppy_maps.contains(map_hash)) {

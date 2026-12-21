@@ -18,6 +18,7 @@ namespace MapExporter {
 std::string export_root();
 
 struct ExportContext {
+    [[nodiscard]] bool operator==(const ExportContext& o) const;
     [[nodiscard]] std::strong_ordering operator<=>(const ExportContext& o) const;
 
     // the main path(s) to export

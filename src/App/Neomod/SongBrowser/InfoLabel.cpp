@@ -106,9 +106,8 @@ void InfoLabel::draw() {
     // draw offset (local, online)
     if(this->iLocalOffset != 0 || this->iOnlineOffset != 0) {
         shadow.col_text = Colors::WHITE;
-        drawLine(this->font,
-                 fmt::format("Your Offset: {:d} ms / Online Offset: {:d} ms", this->iLocalOffset, this->iOnlineOffset),
-                 this->fOffsetInfoScale * globalScale * 0.8f, SPACING_MARGIN * globalScale * 0.85f, shadow);
+        drawLine(this->font, this->buildOffsetInfoString(), this->fOffsetInfoScale * globalScale * 0.8f,
+                 SPACING_MARGIN * globalScale * 0.85f, shadow);
     }
 }
 
@@ -217,18 +216,22 @@ void InfoLabel::setFromBeatmap(const DatabaseBeatmap *map) {
     this->iBeatmapId = map->getID();
     this->iBeatmapSetId = map->getSetID();
 
-    const auto trimmed = [](std::string_view text) {
-        SString::trim_inplace(text);
-        return std::string{text};
-    };
-    this->sArtist = trimmed(map->getArtist());
-    this->sTitle = trimmed(map->getTitle());
-    this->sDiff = trimmed(map->getDifficultyName());
-    this->sMapper = trimmed(map->getCreator());
+    this->setArtist(map->getArtist());
+    this->setTitle(map->getTitle());
+    this->setDiff(map->getDifficultyName());
+    this->setMapper(map->getCreator());
 
-    this->iLocalOffset = map->getLocalOffset();
-    this->iOnlineOffset = map->getOnlineOffset();
+    this->setLocalOffset(map->getLocalOffset());
+    this->setOnlineOffset(map->getOnlineOffset());
 }
+
+void InfoLabel::setArtist(std::string_view artist) { this->sArtist = SString::trimmed(artist); }
+
+void InfoLabel::setTitle(std::string_view title) { this->sTitle = SString::trimmed(title); }
+
+void InfoLabel::setDiff(std::string_view diff) { this->sDiff = SString::trimmed(diff); }
+
+void InfoLabel::setMapper(std::string_view mapper) { this->sMapper = SString::trimmed(mapper); }
 
 std::string InfoLabel::buildSongInfoString() {
     const auto *pf = osu->getMapInterface();
@@ -300,6 +303,20 @@ std::string InfoLabel::buildDiffInfoString() {
     }
 
     return finalString;
+}
+
+std::string InfoLabel::buildOffsetInfoString() const {
+    return fmt::format("Your Offset: {:d} ms / Online Offset: {:d} ms", this->iLocalOffset, this->iOnlineOffset);
+}
+
+f32 InfoLabel::getMinimumWidth() const {
+    const f32 titleWidth = 0;
+    const f32 subTitleWidth = 0;
+    const f32 songInfoWidth = this->font->getStringWidth(this->buildSongInfoString()) * this->fSongInfoScale;
+    const f32 diffInfoWidth = this->font->getStringWidth(this->buildDiffInfoString()) * this->fDiffInfoScale;
+    const f32 offsetInfoWidth = this->font->getStringWidth(this->buildOffsetInfoString()) * this->fOffsetInfoScale;
+
+    return Mc::max({titleWidth, subTitleWidth, songInfoWidth, diffInfoWidth, offsetInfoWidth});
 }
 
 f32 InfoLabel::getMinimumHeight() const {

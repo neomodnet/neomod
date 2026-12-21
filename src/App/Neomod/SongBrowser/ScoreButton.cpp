@@ -643,11 +643,12 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
     std::array<char, 64> dateString{};
     const size_t written = std::strftime(dateString.data(), dateString.size(), "%Y-%m-%d %H:%M:%S", &tm);
 
+    this->sScoreDateTime = std::string{dateString.data(), written};
     this->iScoreUnixTimestamp = sc.unix_timestamp;
 
     // tooltip
     this->tooltipLines.clear();
-    this->tooltipLines.push_back("Achieved on " + std::string{dateString.data(), written});
+    this->tooltipLines.push_back("Achieved on " + this->sScoreDateTime);
 
     this->tooltipLines.emplace_back(fmt::format("300:{} 100:{} 50:{} Miss:{} SBreak:{}", sc.num300s, sc.num100s,
                                                 sc.num50s, sc.numMisses, sc.numSliderBreaks));

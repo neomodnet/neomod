@@ -19,14 +19,19 @@ struct BeatmapMetadata {
 };
 
 struct BeatmapSetMetadata {
+    std::string osz_filename{};
     std::string artist{};
     std::string title{};
     std::string creator{};
     u8 ranking_status{0};
+    f32 avg_user_rating{10.0};
     std::string last_update{};  // a datetime, in whatever format the server uses
     i32 set_id{0};
+    i32 topic_id{0};
     bool has_video{false};
     bool has_storyboard{false};
+    u64 osz_filesize{0};
+    u64 osz_filesize_novideo{0};
 
     std::vector<BeatmapMetadata> beatmaps;
 };

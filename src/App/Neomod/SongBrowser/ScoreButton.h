@@ -46,8 +46,11 @@ class ScoreButton final : public CBaseUIButton {
 
     void setScore(const FinishedScore &score, const DatabaseBeatmap *map, int index = 1, std::string titleString = {},
                   float weight = 1.0f);
+    void setIndex(int index) { this->iScoreIndexNumber = index; }
 
     [[nodiscard]] inline const FinishedScore &getScore() const { return *this->storedScore; }
+    [[nodiscard]] inline std::string_view getDateTime() const { return this->sScoreDateTime; }
+    [[nodiscard]] inline int getIndex() const { return this->iScoreIndexNumber; }
 
     void onMouseInside() override;
     void onMouseOutside() override;
@@ -91,6 +94,7 @@ class ScoreButton final : public CBaseUIButton {
     std::string sScoreWeight;
 
     std::vector<std::string> tooltipLines;
+    std::string sScoreDateTime;
 
     // score data
     std::unique_ptr<FinishedScore> storedScore;
