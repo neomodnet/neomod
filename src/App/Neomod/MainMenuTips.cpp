@@ -89,6 +89,12 @@ WrappedText *WrappedText::setOnMouseUpInsideCallback(std::function<void(MouseBut
     return this;
 }
 
+WrappedText *WrappedText::setFont(McFont *font) {
+    this->font = font;
+    this->lastText.clear();  // re-wrap on the next setText
+    return this;
+}
+
 WrappedText *WrappedText::setTextColor(Color color) {
     this->textColor = color;
     return this;
@@ -156,6 +162,7 @@ void cycleTip(int addIndex) {
     }
 }
 
+void cycleToPreviousTip() { cycleTip(-1); }
 void cycleToNextTip() { cycleTip(1); }
 
 }  // namespace neomod::mainmenu

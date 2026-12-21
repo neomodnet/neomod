@@ -16,9 +16,14 @@ class UIRankingScreenInfoLabel final : public CBaseUIElement {
 
     void setFromBeatmap(const DatabaseBeatmap *map);
 
+    void setArtist(std::string_view artist);
+    void setTitle(std::string_view title);
+    void setDiff(std::string_view diff);
+    void setMapper(std::string_view mapper);
     void setPlayer(std::string_view player);
     void setDate(std::string_view date);
 
+    [[nodiscard]] f32 getMinimumWidth() const;
     [[nodiscard]] f32 getMinimumHeight() const;
 
    private:

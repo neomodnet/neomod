@@ -154,13 +154,25 @@ class HUD final : public UIScreen {
         CursorTrail();
 
         [[nodiscard]] uSz size() const { return count; }
+        [[nodiscard]] bool empty() const { return count == 0; }
+        [[nodiscard]] uSz capacity() const { return buffer.size(); }
 
+        void push_back(const CursorTrailElement &elem) {
+            if(!buffer.empty()) next() = elem;
+        }
         void pop_front();
         CursorTrailElement &front() { return buffer[head]; }
+        [[nodiscard]] const CursorTrailElement &front() const { return buffer[head]; }
         CursorTrailElement &back() { return buffer[(tail + buffer.size() - 1) % buffer.size()]; }
+        [[nodiscard]] const CursorTrailElement &back() const {
+            return buffer[(tail + buffer.size() - 1) % buffer.size()];
+        }
         CursorTrailElement &next();
         // index 0 = oldest (front), index size()-1 = newest (back)
         CursorTrailElement &operator[](uSz i) { return buffer[(head + i) % buffer.size()]; }
+        const CursorTrailElement &operator[](uSz i) const { return buffer[(head + i) % buffer.size()]; }
+
+        void clear() { head = tail = count = 0; }
     };
 
     struct CursorRippleElement {

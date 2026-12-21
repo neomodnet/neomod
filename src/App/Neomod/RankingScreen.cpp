@@ -86,6 +86,7 @@ class RankingScreenIndexLabel final : public CBaseUILabel {
     }
 
     void setVisible2(bool visible2) { this->bVisible2 = visible2; }
+    [[nodiscard]] inline bool isVisible2() const { return this->bVisible2; }
 
    private:
     bool bVisible2{false};
@@ -105,6 +106,7 @@ class RankingScreenBottomElement final : public CBaseUILabel {
     }
 
     void setVisible2(bool visible2) { this->bVisible2 = visible2; }
+    [[nodiscard]] inline bool isVisible2() const { return this->bVisible2; }
 
    private:
     bool bVisible2{false};
@@ -547,6 +549,8 @@ void RankingScreen::setScore(const FinishedScore &newscore, bool just_played) {
     m_impl->onlinePanel->setVisible(hasOnlinePanel);
     this->setOnlinePanelText();
 }
+
+const FinishedScore &RankingScreen::getScore() { return m_impl->storedScore; }
 
 void RankingScreen::onScoreSubmitted(const FinishedScore &score, const BANCHO::Net::SubmissionResult &result) {
     if(m_impl->online != RankingScreenImpl::Online::SUBMITTING || !(m_impl->storedScore == score)) return;

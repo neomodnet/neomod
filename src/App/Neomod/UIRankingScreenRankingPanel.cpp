@@ -156,6 +156,19 @@ void UIRankingScreenRankingPanel::drawNumHits(int numHits, float scale, vec2 pos
     g->popTransform();
 }
 
+void UIRankingScreenRankingPanel::setScore(LiveScore *score) {
+    this->iScore = score->getScore();
+    this->iNum300s = score->getNum300s();
+    this->iNum300gs = score->getNum300gs();
+    this->iNum100s = score->getNum100s();
+    this->iNum100ks = score->getNum100ks();
+    this->iNum50s = score->getNum50s();
+    this->iNumMisses = score->getNumMisses();
+    this->iCombo = score->getComboMax();
+    this->fAccuracy = score->getAccuracy();
+    this->bPerfect = (score->getComboFull() > 0 && this->iCombo >= score->getComboFull());
+}
+
 void UIRankingScreenRankingPanel::setScore(const FinishedScore &score) {
     this->iScore = score.score;
     this->iNum300s = score.num300s;

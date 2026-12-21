@@ -5,6 +5,7 @@
 
 #include "StaticPImpl.h"
 
+class UIContextMenu;
 struct OptionsOverlayImpl;
 
 class OptionsOverlay final : public ScreenBackable {
@@ -52,6 +53,8 @@ class OptionsOverlay final : public ScreenBackable {
 
     // used by WindowsMain for osk handling (this needs to be moved...)
     void updateSkinNameLabel();
+
+    UIContextMenu *getContextMenu();
 
    private:
     void updateLayout() override;

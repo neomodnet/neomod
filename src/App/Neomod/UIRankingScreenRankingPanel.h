@@ -3,6 +3,7 @@
 
 #include "CBaseUIImage.h"
 
+class LiveScore;
 class SkinImage;
 struct FinishedScore;
 
@@ -12,6 +13,7 @@ class UIRankingScreenRankingPanel final : public CBaseUIImage {
 
     void draw() override;
 
+    void setScore(LiveScore *score);
     void setScore(const FinishedScore &score);
 
    private:

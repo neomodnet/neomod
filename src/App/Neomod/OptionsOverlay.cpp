@@ -137,6 +137,7 @@ struct OptionsOverlayImpl final {
     void setServer(std::string_view server);
     void update_login_button(bool loggedIn = false);
     void updateSkinNameLabel();
+    UIContextMenu *getContextMenu();
 
     void updateLayout();
     void onBack();
@@ -260,6 +261,9 @@ struct OptionsOverlayImpl final {
     OptionsElement *addButton(const std::string &text, const std::string &labelText, bool withResetButton = false,
                               ConVar *cvar = nullptr);
     OptionsElement *addButtonButton(const std::string &text1, const std::string &text2, ConVar *cvar = nullptr);
+    OptionsElement *addButtonButtonLabel(const std::string &text1, const std::string &text2,
+                                         const std::string &labelText, bool withResetButton = false,
+                                         ConVar *cvar = nullptr);
     UIButton *addKeyBindButton(const std::string &text, OsuKeyBinds::Bind *bind);
     CBaseUICheckbox *addCheckbox(const std::string &text, ConVar *cvar);
     CBaseUICheckbox *addCheckbox(const std::string &text, const std::string &tooltipText = {}, ConVar *cvar = nullptr);
@@ -382,6 +386,7 @@ void OptionsOverlay::askForLoginDetails() { return pImpl->askForLoginDetails(); 
 void OptionsOverlay::setServer(std::string_view server) { return pImpl->setServer(server); }
 void OptionsOverlay::update_login_button(bool loggedIn) { return pImpl->update_login_button(loggedIn); }
 void OptionsOverlay::updateSkinNameLabel() { return pImpl->updateSkinNameLabel(); }
+UIContextMenu *OptionsOverlay::getContextMenu() { return pImpl->getContextMenu(); }
 void OptionsOverlay::updateLayout() { return pImpl->updateLayout(); }
 void OptionsOverlay::onBack() { return pImpl->onBack(); }
 
@@ -2943,6 +2948,8 @@ void OptionsOverlayImpl::updateSkinNameLabel() {
     this->skinLabel->setTextColor(Colors::WHITE);
 }
 
+UIContextMenu *OptionsOverlayImpl::getContextMenu() { return this->contextMenu; }
+
 void OptionsOverlayImpl::updateNotelockSelectLabel() {
     if(this->notelockSelectLabel == nullptr) return;
 
@@ -3650,7 +3657,8 @@ void OptionsOverlayImpl::onSliderChangeLetterboxingOffset(CBaseUISlider *slider)
 
     const float newValue = std::round(slider->getFloat() * 100.0f) / 100.0f;
     const int percent = std::round(newValue * 100.0f);
-    this->letterboxingOffsetResetButton = this->setSliderLabel(slider, fmt::format("{}%", percent));
+    this->letterboxingOffsetResetButton =
+        this->setSliderLabel(slider, fmt::format("{}%", percent));  // HACKHACK: disgusting
     this->onResetUpdate(this->letterboxingOffsetResetButton);
 }
 
@@ -3947,6 +3955,15 @@ OptionsElement *OptionsOverlayImpl::addButton(const std::string &text, const std
 
 OptionsElement *OptionsOverlayImpl::addButtonButton(const std::string &text1, const std::string &text2, ConVar *cvar) {
     return this->addElement(BTN, {this->newButton(text1), this->newButton(text2)}, cvar);
+}
+
+OptionsElement *OptionsOverlayImpl::addButtonButtonLabel(const std::string &text1, const std::string &text2,
+                                                         const std::string &labelText, bool withResetButton,
+                                                         ConVar *cvar) {
+    auto *label = new CBaseUILabel(0, 0, this->options->getSize().x, 50, labelText, labelText);
+    label->setDrawFrame(false);
+    label->setDrawBackground(false);
+    return this->addElement(BTN, {this->newButton(text1), this->newButton(text2), label}, cvar, withResetButton);
 }
 
 UIButton *OptionsOverlayImpl::addKeyBindButton(const std::string &text, OsuKeyBinds::Bind *bind) {

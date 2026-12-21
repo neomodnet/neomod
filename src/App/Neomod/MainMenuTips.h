@@ -20,6 +20,7 @@ class WrappedText final : public CBaseUIContainer {
     WrappedText(std::nullptr_t, float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0) = delete;
     WrappedText(McFont *font, float xPos = 0, float yPos = 0, float xSize = 0, float ySize = 0);
 
+    WrappedText *setFont(McFont *font);
     WrappedText *setText(const std::string &text);
     WrappedText *setTextColor(Color color);
     WrappedText *setOnMouseUpInsideCallback(std::function<void(MouseButtonFlags)> cb);
@@ -39,6 +40,7 @@ class WrappedText final : public CBaseUIContainer {
 std::string getCurrentTip();
 
 void cycleTip(int addIndex);
+void cycleToPreviousTip();
 void cycleToNextTip();
 
 }  // namespace neomod::mainmenu

@@ -87,12 +87,28 @@ void UIRankingScreenInfoLabel::setFromBeatmap(const DatabaseBeatmap *map) {
     SString::trim_inplace(this->sDate);  // remove embedded \n or \r\n
 }
 
+void UIRankingScreenInfoLabel::setArtist(std::string_view artist) { this->sArtist = SString::trimmed(artist); }
+
+void UIRankingScreenInfoLabel::setTitle(std::string_view title) { this->sTitle = SString::trimmed(title); }
+
+void UIRankingScreenInfoLabel::setDiff(std::string_view diff) { this->sDiff = SString::trimmed(diff); }
+
+void UIRankingScreenInfoLabel::setMapper(std::string_view mapper) { this->sMapper = SString::trimmed(mapper); }
+
 void UIRankingScreenInfoLabel::setPlayer(std::string_view player) { this->sPlayer = SString::trimmed(player); }
 
 void UIRankingScreenInfoLabel::setDate(std::string_view date) { this->sDate = SString::trimmed(date); }
 
 std::string UIRankingScreenInfoLabel::buildPlayerString() const {
     return tformat("Played by {} on {}", this->sPlayer, this->sDate);
+}
+
+f32 UIRankingScreenInfoLabel::getMinimumWidth() const {
+    const f32 titleWidth = 0;
+    const f32 subTitleWidth = 0;
+    const f32 playerWidth = this->font->getStringWidth(this->buildPlayerString()) * this->fSubTitleScale;
+
+    return Mc::max({titleWidth, subTitleWidth, playerWidth});
 }
 
 f32 UIRankingScreenInfoLabel::getMinimumHeight() const {
