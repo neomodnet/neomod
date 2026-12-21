@@ -642,6 +642,16 @@ void Engine::toggleFullscreen() {
         env->enableFullscreen();
 }
 
+void Engine::showMessageInfo(Mc::cstr_view title, Mc::cstr_view message) {
+    debugLog("INFO: [{:s}] | {:s}", title, message);
+    env->showMessageInfo(title, message);
+}
+
+void Engine::showMessageWarning(Mc::cstr_view title, Mc::cstr_view message) {
+    debugLog("WARNING: [{:s}] | {:s}", title, message);
+    env->showMessageWarning(title, message);
+}
+
 void Engine::showMessageError(Mc::cstr_view title, Mc::cstr_view message) {
     debugLog("ERROR: [{:s}] | {:s}", title, message);
     Logger::flush();
@@ -652,6 +662,18 @@ void Engine::showMessageErrorFatal(Mc::cstr_view title, Mc::cstr_view message) {
     debugLog("FATAL ERROR: [{:s}] | {:s}", title, message);
     Logger::flush();
     env->showMessageErrorFatal(title, message);
+}
+
+double Engine::getSimulatedVsyncFrameDelta() const {
+    if(this->bEngineThrottle) {
+        if(this->fVsyncFrameCounterTime == 0.) {
+            return env->getDisplayRefreshTime();
+        } else {
+            return 0;
+        }
+    } else {
+        return this->dFrameTime;
+    }
 }
 
 void Engine::runtime_assert(bool cond, Mc::cstr_view reason) {

@@ -651,6 +651,35 @@ std::vector<std::string> Environment::getEntriesInFolder(std::string_view folder
     return out;
 }
 
+// sadly, sdl doesn't give a way to do this
+std::vector<std::string> Environment::getLogicalDrives() noexcept {
+    std::vector<std::string> drives{};
+
+    if constexpr(!Env::cfg(OS::WINDOWS)) {
+        drives.emplace_back("/");
+    } else {
+#if defined(MCENGINE_PLATFORM_WINDOWS)
+        DWORD dwDrives = GetLogicalDrives();
+        for(int i = 0; i < 26; i++)  // A-Z
+        {
+            if(dwDrives & (1 << i)) {
+                char driveLetter = 'A' + i;
+                std::string drivePath = fmt::format("{:c}:/", driveLetter);
+
+                SDL_PathInfo info;
+                std::string testPath = fmt::format("{:c}:\\", driveLetter);
+
+                if(SDL_GetPathInfo(testPath.c_str(), &info)) {
+                    drives.emplace_back(drivePath);
+                }
+            }
+        }
+#endif
+    }
+
+    return drives;
+}
+
 std::string Environment::normalizeDirectory(std::string dirPath) noexcept {
     SString::trim_inplace(dirPath);
     if(dirPath.empty()) return dirPath;
@@ -1651,6 +1680,15 @@ std::string Environment::scanCodeToString(SCANCODE scanCode) const {
     const char *name = SDL_GetScancodeName((SDL_Scancode)scanCode);
     if(name == nullptr || name[0] == '\0') {
         return fmt::format("{:d}", scanCode);
+    } else {
+        return name;
+    }
+}
+
+std::string Environment::keyCodeToString(KEYCODE keyCode) const {
+    const char *name = SDL_GetKeyName(keyCode);
+    if(name == nullptr || name[0] == '\0') {
+        return fmt::format("{:d}", keyCode);
     } else {
         return name;
     }

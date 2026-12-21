@@ -12,6 +12,13 @@
 
 #define VPROF_BUDGET(name, group) VPROF_(name, group)
 
+#define VPROF_SCOPE_BEGIN(name) \
+    do {                        \
+    VPROF(name)
+#define VPROF_SCOPE_END() \
+    }                     \
+    while(0)
+
 #define VPROF_ENTER_SCOPE(name, group) g_profCurrentProfile.enterScope(name, group)
 #define VPROF_EXIT_SCOPE() g_profCurrentProfile.exitScope()
 #define VPROF_SCOPE_BARRIER() ProfilerScopeBarrier ProfBarrier_;
@@ -27,10 +34,47 @@
 // #define DETAILED_PROFILING
 
 #ifdef DETAILED_PROFILING
+#include <array>
+#include <numeric>
+
+#include "ContainerRanges.h"
+#include "Logging.h"
+#include "noinclude.h"
+
+#include "fmt/ranges.h"
+#include "Timing.h"
+
+#define DBGTIME(amt__, ...)                                                  \
+    do {                                                                     \
+        static_assert((uint32_t)amt__ > 0 && (uint32_t)amt__ <= 4096);       \
+        static thread_local std::array<double, (uint32_t)amt__> lasttms__{}; \
+        static thread_local uint32_t lti__ = 0;                              \
+        static thread_local double overall_max__ = 0.0;                      \
+        const double before__ = Timing::getTimeReal();                       \
+        do {                                                                 \
+            __VA_ARGS__;                                                     \
+        } while(false);                                                      \
+        const double after__ = Timing::getTimeReal();                        \
+        lasttms__[lti__ % (uint32_t)amt__] = after__ - before__;             \
+        if(!(++lti__ % (uint32_t)amt__)) {                                   \
+            lti__ = 0;                                                       \
+            auto current_max__ = *Mc::ranges::max_element(lasttms__);        \
+            if(current_max__ > overall_max__) overall_max__ = current_max__; \
+            logRaw("\n\tTIME FOR: " #__VA_ARGS__);                           \
+            logRaw("\tmax overall: {:.8f}" \
+                 "\n\taverage: {:.4f} min: {:.4f} max: {:.4f}" \
+                 "\n\tpast " MC_STRINGIZE(amt__) " times:" \
+                                                   "\n\t[ {:.4f} ]", \
+                            overall_max__, std::reduce(lasttms__.begin(), lasttms__.end(), 0.0) / ((uint32_t)amt__),  \
+                            *Mc::ranges::min_element(lasttms__), current_max__, fmt::join(lasttms__, ", "));                                 \
+        }                                                                    \
+    } while(false);
+
 #define VPROF_MAX_NUM_BUDGETGROUPS 128
 #define VPROF_MAX_NUM_NODES 128
 #define VPROF_BUDGET_DBG VPROF_BUDGET
 #else
+#define DBGTIME(...) __VA_ARGS__;
 #define VPROF_MAX_NUM_BUDGETGROUPS 32
 #define VPROF_MAX_NUM_NODES 32
 #define VPROF_BUDGET_DBG(...)
@@ -57,6 +101,9 @@ class ProfilerNode {
     [[nodiscard]] inline ProfilerNode *getChild() const { return this->child; }
     [[nodiscard]] inline ProfilerNode *getSibling() const { return this->sibling; }
 
+    [[nodiscard]] inline double getTimeCurrentFrame() const {
+        return this->fTimeCurrentFrame;
+    }  // NOTE: this is incomplete if retrieved within engine update(), use getTimeLastFrame() instead
     [[nodiscard]] inline double getTimeLastFrame() const { return this->fTimeLastFrame; }
 
    private:
@@ -173,6 +220,7 @@ class ProfilerProfile {
     inline void endUntrackedScope(int prevUntrackedScopes) { this->iUntrackedScopes = prevUntrackedScopes; }
 
     [[nodiscard]] inline bool isEnabled() const { return (this->iEnabled != 0 || this->bEnableScheduled); }
+    [[nodiscard]] inline bool isAtRoot() const { return this->bAtRoot; }
 
     [[nodiscard]] inline int getNumGroups() const { return this->iNumGroups; }
     [[nodiscard]] inline int getNumNodes() const { return this->iNumNodes; }

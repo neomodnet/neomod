@@ -11,6 +11,8 @@ using KEYMOD = u16;
 
 namespace KeyBindings {
 extern i32 old_keycode_to_sdl_scancode(i32 key);
+extern SCANCODE keycode_to_scancode(KEYCODE keycode);
+extern KEYCODE scancode_to_keycode(SCANCODE scancode);
 
 /*
   Simple DirectMedia Layer

@@ -94,4 +94,7 @@ bool flush(bool wait = false) noexcept;
 
 [[nodiscard]] std::string filePath();
 
+// is stdout a terminal (util func.)
+[[nodiscard]] bool isaTTY() noexcept;
+
 };  // namespace Logger

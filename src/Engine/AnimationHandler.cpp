@@ -427,6 +427,9 @@ void AnimHandleT<T>::stop() {
 template class AnimHandleT<f32>;
 template class AnimHandleT<f64>;
 
+AnimVec2::AnimVec2(vec2 initial) : x(initial.x), y(initial.y) {}
+AnimVec2::AnimVec2(dvec2 initial) : x(static_cast<f32>(initial.x)), y(static_cast<f32>(initial.y)) {}
+
 void AnimVec2::stop() {
     x.stop();
     y.stop();
@@ -439,6 +442,9 @@ AnimVec2 &AnimVec2::operator=(vec2 value) {
 }
 
 AnimVec2::operator vec2() const { return vec2{static_cast<f32>(x), static_cast<f32>(y)}; }
+
+AnimVec2D::AnimVec2D(vec2 initial) : x(initial.x), y(initial.y) {}
+AnimVec2D::AnimVec2D(dvec2 initial) : x(initial.x), y(initial.y) {}
 
 void AnimVec2D::stop() {
     x.stop();

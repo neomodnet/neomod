@@ -53,6 +53,12 @@ void ConVar::addConVar() {
 
 ConVar::~ConVar() { cvars().remove(*this); }
 
+bool ConVar::hasSingleArgCallback() const {
+    using enum CallbackKind;
+    auto kind = this->callback.kind;
+    return kind == String || kind == Float || kind == Double;
+}
+
 bool ConVar::isProtected() const {
     switch(this->serverProtectionPolicy) {
         case CvarProtection::DEFAULT:

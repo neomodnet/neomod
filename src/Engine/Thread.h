@@ -10,6 +10,8 @@ bool set_current_thread_name(Mc::cstr_view name) noexcept;
 enum Priority : unsigned char { NORMAL, HIGH, LOW, REALTIME };
 void set_current_thread_prio(Priority prio) noexcept;
 
+const char* get_current_thread_name() noexcept;
+
 bool is_main_thread() noexcept;
 
 // returns at least 1

@@ -82,6 +82,8 @@ class Engine final : public KeyboardListener {
     void restart();
     void toggleFullscreen();
 
+    void showMessageInfo(Mc::cstr_view title, Mc::cstr_view message);
+    void showMessageWarning(Mc::cstr_view title, Mc::cstr_view message);
     void showMessageError(Mc::cstr_view title, Mc::cstr_view message);
     void showMessageErrorFatal(Mc::cstr_view title, Mc::cstr_view message);
 
@@ -99,6 +101,7 @@ class Engine final : public KeyboardListener {
     [[nodiscard]] constexpr double getTime() const { return this->dTime; }
     [[nodiscard]] constexpr double getFrameTime() const { return this->dFrameTime; }
     [[nodiscard]] constexpr u64 getFrameCount() const { return this->iFrameCount; }
+    [[nodiscard]] double getSimulatedVsyncFrameDelta() const;  // 0 on non-vsync frames
 
     // clang-format off
     // NOTE: if engine_throttle cvar is off, this will always return true
