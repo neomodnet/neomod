@@ -51,14 +51,14 @@ class UISearchOverlay final : public CBaseUIElement, public TextInputClient {
 
     McFont *font;
 
-    int iOffsetRight;
-    bool bDrawNumResults;
+    int iOffsetRight{0};
+    bool bDrawNumResults{true};
 
     std::string sSearchString;
     std::string sHardcodedSearchString;
-    int iNumFoundResults;
+    int iNumFoundResults{-1};
 
-    bool bSearching;
+    bool bSearching{false};
 
     TextInputArea textInputArea{};
 
