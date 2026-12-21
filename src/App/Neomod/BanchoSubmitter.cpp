@@ -169,73 +169,27 @@ void send_submission(PendingSubmission &sub) {
 
     options.headers["token"] = BanchoState::cho_token;
 
-    auto quit = fmt::format("{}", score.ragequit ? 1 : 0);
-    options.mime_parts.push_back({
-        .name = "x",
-        .data = {quit.begin(), quit.end()},
-    });
+    const auto add_field = [&options](std::string name, std::string_view value) {
+        options.mime_parts.push_back({.name = std::move(name), .data = {value.begin(), value.end()}});
+    };
 
-    auto fail_time = fmt::format("{}", score.passed ? 0 : score.play_time_ms);
-    options.mime_parts.push_back({
-        .name = "ft",
-        .data = {fail_time.begin(), fail_time.end()},
-    });
-
-    auto score_time = fmt::format("{}", score.passed ? score.play_time_ms : 0);
-    options.mime_parts.push_back({
-        .name = "st",
-        .data = {score_time.begin(), score_time.end()},
-    });
-
-    std::string visual_settings_b64 = "0";  // TODO: not used by bancho.py
-    options.mime_parts.push_back({
-        .name = "fs",
-        .data = {visual_settings_b64.begin(), visual_settings_b64.end()},
-    });
+    add_field("x", score.ragequit ? "1" : "0");
+    add_field("ft", fmt::format("{}", score.passed ? 0 : score.play_time_ms));
+    add_field("st", fmt::format("{}", score.passed ? score.play_time_ms : 0));
+    add_field("fs", "0");  // the visual settings (TODO: not used by bancho.py)
 
     MD5String beatmap_hash_str = score.beatmap_hash.to_chars();
-    options.mime_parts.push_back({
-        .name = "bmk",
-        .data = {beatmap_hash_str.begin(), beatmap_hash_str.end()},
-    });
+    add_field("bmk", beatmap_hash_str.string());
+    add_field("sbk", score.storyboard_hash.to_chars().string());
 
-    MD5String storyboard_hash_str = score.storyboard_hash.to_chars();
-    options.mime_parts.push_back({
-        .name = "sbk",
-        .data = {storyboard_hash_str.begin(), storyboard_hash_str.end()},
-    });
+    // supposed to be install_id|disk_uuid but we don't have an install id
+    // so we just put disk uuid in both
+    add_field("c1", fmt::format("{0}|{0}", BanchoState::get_disk_uuid()));
 
-    auto unique_ids = fmt::format("{}|{}", BanchoState::get_install_id(), BanchoState::get_disk_uuid());
-    options.mime_parts.push_back({
-        .name = "c1",
-        .data = {unique_ids.begin(), unique_ids.end()},
-    });
-
-    std::string_view password = BanchoState::is_oauth ? BanchoState::cho_token : BanchoState::pw_md5.string();
-    options.mime_parts.push_back({
-        .name = "pass",
-        .data = {password.begin(), password.end()},
-    });
-
-    constexpr std::string_view osu_version = MC_STRINGIZE(OSU_VERSION_DATEONLY);
-    options.mime_parts.push_back({
-        .name = "osuver",
-        .data = {osu_version.begin(), osu_version.end()},
-    });
-
-    auto iv_b64 = crypto::conv::encode64(iv);
-    options.mime_parts.push_back({
-        .name = "iv",
-        .data = {iv_b64.begin(), iv_b64.end()},
-    });
-
-    {
-        auto client_hashes_b64 = crypto::conv::encode64(BANCHO::AES::encrypt(iv, BanchoState::client_hashes));
-        options.mime_parts.push_back({
-            .name = "s",
-            .data = {client_hashes_b64.begin(), client_hashes_b64.end()},
-        });
-    }
+    add_field("pass", BanchoState::is_oauth ? BanchoState::cho_token : BanchoState::pw_md5.string());
+    add_field("osuver", MC_STRINGIZE(OSU_VERSION_DATEONLY));
+    add_field("iv", crypto::conv::encode64(iv));
+    add_field("s", crypto::conv::encode64(BANCHO::AES::encrypt(iv, BanchoState::client_hashes)));
 
     {
         std::string score_data;
@@ -294,11 +248,7 @@ void send_submission(PendingSubmission &sub) {
         score_data.append(fmt::format(":{}", score_time.data()));
         score_data.append(":mcosu");  // anticheat flags
 
-        auto score_data_b64 = crypto::conv::encode64(BANCHO::AES::encrypt(iv, score_data));
-        options.mime_parts.push_back({
-            .name = "score",
-            .data = {score_data_b64.begin(), score_data_b64.end()},
-        });
+        add_field("score", crypto::conv::encode64(BANCHO::AES::encrypt(iv, score_data)));
     }
 
     options.mime_parts.push_back({
@@ -310,12 +260,7 @@ void send_submission(PendingSubmission &sub) {
     {
         Packet packet;
         Replay::Mods::pack_and_write(packet, score.mods);
-        auto mods_data_b64 = crypto::conv::encode64(packet.data);
-
-        options.mime_parts.push_back({
-            .name = PACKAGE_NAME "-mods",
-            .data = {mods_data_b64.begin(), mods_data_b64.end()},
-        });
+        add_field("neomod-mods", crypto::conv::encode64(packet.data));
     }
 
     auto url = fmt::format("osu.{}/web/osu-submit-modular-selector.php", BanchoState::endpoint);

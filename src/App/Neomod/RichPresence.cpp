@@ -37,7 +37,6 @@ enum class MusicDependentCallback : u8 {
     ON_MAINMENU,
     ON_SONGBROWSER,
     ON_PLAYSTART,
-    //ON_PLAYEND, // this doesn't set discord status for some reason?
     ON_MULTI,
     ON_EDITOR,
 };
@@ -121,6 +120,22 @@ void set_activity_with_image(const DatabaseBeatmap* map, DiscordActivity& to_set
     Discord::set_activity(to_set);
 }
 
+std::string spectating_str() {
+    const auto* user = BANCHO::User::get_user_info(BanchoState::spectated_player_id, true);
+    return user->has_presence ? fmt::format("Spectating {:s}", user->name.c_str()) : "Spectating";
+}
+
+void send_action_packet(Action action, std::string_view text, const DatabaseBeatmap* map) {
+    Packet packet{OUTP_CHANGE_ACTION};
+    packet.write<u8>((u8)action);
+    packet.write_string(text);
+    packet.write_hash_chars(map != nullptr ? map->getMD5() : MD5Hash{});
+    packet.write<LegacyFlags>(ui->getModSelector()->getModFlags());
+    packet.write<u8>(0);  // osu!std
+    packet.write<i32>(map != nullptr ? map->getID() : 0);
+    BANCHO::Net::send_packet(packet);
+}
+
 // what setBanchoStatus() sends, about `map`
 void send_status(std::string_view info_text, Action action, const DatabaseBeatmap* map) {
     std::string fancy_text{fmt::format("\n{:s}", info_text)};
@@ -132,22 +147,7 @@ void send_status(std::string_view info_text, Action action, const DatabaseBeatma
     last_status = fancy_text;
     last_action = action;
 
-    MD5Hash map_md5;
-    i32 map_id = 0;
-    if(map != nullptr) {
-        map_md5 = map->getMD5();
-        map_id = map->getID();
-    }
-
-    Packet packet;
-    packet.id = OUTP_CHANGE_ACTION;
-    packet.write<u8>((u8)action);
-    packet.write_string(fancy_text);
-    packet.write_hash_chars(map_md5);
-    packet.write<LegacyFlags>(ui->getModSelector()->getModFlags());
-    packet.write<u8>(0);  // osu!std
-    packet.write<i32>(map_id);
-    BANCHO::Net::send_packet(packet);
+    send_action_packet(action, fancy_text, map);
 }
 }  // namespace
 
@@ -163,9 +163,6 @@ void refreshStatus() {
         case ON_PLAYSTART:
             onPlayStart();
             break;
-        // case ON_PLAYEND:
-        //     onPlayEnd(false);
-        //     break;
         case ON_MULTI:
             onMultiplayerLobby();
             break;
@@ -188,29 +185,13 @@ void resetBanchoStatus() {
 }
 
 void updateBanchoMods() {
-    MD5Hash map_md5;
-    i32 map_id = 0;
-
-    auto diff = osu->getMapInterface()->getBeatmap();
-    if(diff != nullptr) {
-        map_md5 = diff->getMD5();
-        map_id = diff->getID();
-    }
-
-    Packet packet;
-    packet.id = OUTP_CHANGE_ACTION;
-    packet.write<u8>((u8)last_action);
-    packet.write_string(last_status);
-    packet.write_hash_chars(map_md5);
-    packet.write<LegacyFlags>(ui->getModSelector()->getModFlags());
-    packet.write<u8>(0);  // osu!std
-    packet.write<i32>(map_id);
-    BANCHO::Net::send_packet(packet);
+    const auto* diff = osu->getMapInterface()->getBeatmap();
+    send_action_packet(last_action, last_status, diff);
 
     // Servers like akatsuki send different leaderboards based on what mods
     // you have selected. Reset leaderboard when switching mods.
     db->getOnlineLeaderboards().clear();
-    ui->getSongBrowser()->onGotNewLeaderboard(map_md5);
+    ui->getSongBrowser()->onGotNewLeaderboard(diff != nullptr ? diff->getMD5() : MD5Hash{});
 }
 
 void onMainMenu() {
@@ -226,13 +207,7 @@ void onMainMenu() {
 
     if(BanchoState::spectating) {
         action = Action::WATCHING;
-
-        const auto* user = BANCHO::User::get_user_info(BanchoState::spectated_player_id, true);
-        if(user->has_presence) {
-            msg = fmt::format("Spectating {:s}", user->name.c_str());
-        } else {
-            msg = "Spectating";
-        }
+        msg = spectating_str();
     }
 
     auto activity = base_activity();
@@ -266,8 +241,6 @@ void onSongBrowser() {
         setBanchoStatus("Song selection", Action::IDLE);
 
         activity.state = "Singleplayer";
-        activity.party_size = 0;
-        activity.party_max = 0;
     }
 
     set_activity_with_image(osu->getMapInterface()->getBeatmap(), activity);
@@ -295,8 +268,6 @@ void onPlayStart() {
         setBanchoStatus(activity.details, Action::TESTING);
 
         activity.state = "Testing";
-        activity.party_size = 0;
-        activity.party_max = 0;
     } else if(BanchoState::is_in_a_multi_room()) {
         setBanchoStatus(activity.details, Action::MULTIPLAYER);
 
@@ -305,21 +276,11 @@ void onPlayStart() {
         activity.party_max = BanchoState::room.nb_open_slots;
     } else if(BanchoState::spectating) {
         setBanchoStatus(activity.details, Action::WATCHING);
-        activity.party_size = 0;
-        activity.party_max = 0;
-
-        const auto* user = BANCHO::User::get_user_info(BanchoState::spectated_player_id, true);
-        if(user->has_presence) {
-            activity.state = fmt::format("Spectating {:s}", user->name.c_str());
-        } else {
-            activity.state = "Spectating";
-        }
+        activity.state = spectating_str();
     } else {
         setBanchoStatus(activity.details, Action::PLAYING);
 
         activity.state = "Playing Solo";
-        activity.party_size = 0;
-        activity.party_max = 0;
     }
 
     set_activity_with_image(map, activity);
@@ -343,7 +304,6 @@ void onEditor(const DatabaseBeatmap& map) {
 void onPlayEnd(bool quit) {
     if(quit) return;
     if(BanchoState::spectating) return;
-    // last_callback = MusicDependentCallback::ON_PLAYEND;
 
     // e.g.: 230pp 900x 95.50% HDHRDT 6*
 

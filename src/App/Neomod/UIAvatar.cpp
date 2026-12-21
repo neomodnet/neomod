@@ -26,13 +26,10 @@ UIAvatar::UIAvatar(CBaseUIElement *parent, i32 player_id, float xPos, float yPos
           .id = player_id}) {
     this->setClickCallback(SA::MakeDelegate<&UIAvatar::onAvatarClicked>(this));
 
-    if(this->isVisible()) {
-        this->load_requested = true;
-        // add to load queue
+    // otherwise the load waits until it is visible
+    this->load_requested = this->isVisible();
+    if(this->load_requested) {
         osu->getThumbnailManager()->request_image(*this->thumb_id);
-    } else {
-        this->load_requested = false;
-        // delay until visible
     }
 }
 
@@ -55,10 +52,7 @@ bool UIAvatar::isVisible() {
 }
 
 void UIAvatar::draw_avatar(float alpha) {
-    if(!this->isVisible()) {  // Comment when you need to debug on_screen logic
-        // debugLog("not visible {} parent {}", this->getRect(), this->parent ? this->parent->getRect() : McRect{});
-        return;
-    }
+    if(!this->isVisible()) return;
 
     auto *thumbnail_manager = osu->getThumbnailManager();
     if(!this->load_requested) {
@@ -95,19 +89,6 @@ void UIAvatar::draw_avatar(float alpha) {
             }
         }
     }
-
-    // For debugging purposes
-    // if(on_screen) {
-    //     g->pushTransform();
-    //     g->setColor(Colors::GREEN);
-    //     g->drawQuad((int)this->getPos().x, (int)this->getPos().y, (int)this->getSize().x, (int)this->getSize().y);
-    //     g->popTransform();
-    // } else {
-    //     g->pushTransform();
-    //     g->setColor(Colors::RED);
-    //     g->drawQuad((int)this->getPos().x, (int)this->getPos().y, (int)this->getSize().x, (int)this->getSize().y);
-    //     g->popTransform();
-    // }
 }
 
 void UIAvatar::onAvatarClicked(CBaseUIButton * /*btn*/) {

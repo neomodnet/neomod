@@ -4,10 +4,8 @@
 
 #include <memory>
 
-class ConVar;
 class CBaseUIContainer;
 class CBaseUIScrollView;
-class CBaseUIButton;
 class UIContextMenu;
 class UserCard;
 class ScoreButton;
@@ -28,14 +26,6 @@ class UserStatsScreen final : public ScreenBackable {
    private:
     void onBack() override;
     void updateLayout() override;
-
-    void onMenuClicked(CBaseUIButton *button);
-    void onMenuSelected(std::string_view text, int id);
-    void onCopyAllScoresClicked();
-    void onCopyAllScoresUserSelected(std::string_view text, int id);
-    void onCopyAllScoresConfirmed(std::string_view text, int id);
-    void onDeleteAllScoresClicked();
-    void onDeleteAllScoresConfirmed(std::string_view text, int id);
 
     UserCard *m_userCard = nullptr;
     std::unique_ptr<UIContextMenu> m_contextMenu{nullptr};

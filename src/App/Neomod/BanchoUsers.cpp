@@ -37,61 +37,44 @@ Hash::flat::set<const UserInfo*> presence_requests;
 Hash::flat::set<const UserInfo*> stats_requests;
 // users whose online state changed since the last notify_status_changes(), and whether they were online before
 Hash::flat::map<i32, bool> status_changes;
-}  // namespace
 
-void dequeue_presence_request(const UserInfo* info) { presence_requests.erase(info); }
-void dequeue_stats_request(const UserInfo* info) { stats_requests.erase(info); }
+void send_requests(u16 packet_id, Hash::flat::set<const UserInfo*>& requests, bool (*needs_request)(const UserInfo&)) {
+    Hash::flat::set<i32> actual_requests;
+    for(const auto* req : requests) {
+        if(needs_request(*req)) actual_requests.insert(req->user_id);
+    }
+
+    requests.clear();
+    if(actual_requests.empty()) return;
+
+    Packet packet{packet_id};
+    packet.write<u16>(actual_requests.size());
+    for(i32 user_id : actual_requests) {
+        packet.write<i32>(user_id);
+    }
+    BANCHO::Net::send_packet(packet);
+}
+}  // namespace
 
 void enqueue_presence_request(const UserInfo* info) {
     if(info->has_presence) return;
-    if(presence_requests.contains(info)) return;
     presence_requests.insert(info);
 }
 
 void enqueue_stats_request(const UserInfo* info) {
     if(info->irc_user) return;
     if(info->stats_tms + 5000 > Timing::getTicksMS()) return;
-    if(stats_requests.contains(info)) return;
     stats_requests.insert(info);
 }
 
 void request_presence_batch() {
-    Hash::flat::set<i32> actual_requests;
-    for(const auto* req : presence_requests) {
-        if(req->has_presence) continue;
-        actual_requests.insert(req->user_id);
-    }
-
-    presence_requests.clear();
-    if(actual_requests.empty()) return;
-
-    Packet packet;
-    packet.id = OUTP_USER_PRESENCE_REQUEST;
-    packet.write<u16>(actual_requests.size());
-    for(i32 user_id : actual_requests) {
-        packet.write<i32>(user_id);
-    }
-    BANCHO::Net::send_packet(packet);
+    send_requests(OUTP_USER_PRESENCE_REQUEST, presence_requests, [](const UserInfo& req) { return !req.has_presence; });
 }
 
 void request_stats_batch() {
-    Hash::flat::set<i32> actual_requests;
-    for(const auto* req : stats_requests) {
-        if(req->irc_user) continue;
-        if(req->stats_tms + 5000 > Timing::getTicksMS()) continue;
-        actual_requests.insert(req->user_id);
-    }
-
-    stats_requests.clear();
-    if(actual_requests.empty()) return;
-
-    Packet packet;
-    packet.id = OUTP_USER_STATS_REQUEST;
-    packet.write<u16>(actual_requests.size());
-    for(i32 user_id : actual_requests) {
-        packet.write<i32>(user_id);
-    }
-    BANCHO::Net::send_packet(packet);
+    send_requests(OUTP_USER_STATS_REQUEST, stats_requests, [](const UserInfo& req) {
+        return !req.irc_user && req.stats_tms + 5000 <= Timing::getTicksMS();
+    });
 }
 
 void login_user(i32 user_id) {
@@ -113,8 +96,8 @@ void logout_user(i32 user_id) {
 
         status_changes.try_emplace(user_id, true);
         online_users.erase(it);
-        dequeue_presence_request(user_info);
-        dequeue_stats_request(user_info);
+        presence_requests.erase(user_info);
+        stats_requests.erase(user_info);
         ui->getChat()->updateUserList();
     }
 }
@@ -232,13 +215,11 @@ UserInfo* get_user_info(i32 user_id, bool wants_presence) {
         return existing_info;
     }
 
-    std::pair<i32, UserInfo> temp_new_info{user_id, UserInfo{}};
-
-    temp_new_info.second.user_id = user_id;
-    temp_new_info.second.name = fmt::format("User #{:d}", user_id);
-    const auto& [inserted_it, successfully_inserted] = all_users.emplace(std::move(temp_new_info));
+    const auto& [inserted_it, successfully_inserted] = all_users.try_emplace(user_id);
     assert(successfully_inserted);
     auto* new_info = &inserted_it->second;
+    new_info->user_id = user_id;
+    new_info->name = fmt::format("User #{:d}", user_id);
 
     ui->getChat()->updateUserList();
 
@@ -254,9 +235,8 @@ UserInfo* get_user_info(i32 user_id, bool wants_presence) {
 using namespace BANCHO::User;
 
 UserInfo::~UserInfo() {
-    // remove from vectors
-    dequeue_presence_request(this);
-    dequeue_stats_request(this);
+    presence_requests.erase(this);
+    stats_requests.erase(this);
 }
 
 bool UserInfo::is_friend() const { return friends.contains(this->user_id); }

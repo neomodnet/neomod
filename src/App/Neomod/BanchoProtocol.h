@@ -292,7 +292,6 @@ class Room {
     u32 nb_open_slots = 0;
     u32 nb_ready_players = 0;
 
-    [[nodiscard]] inline u32 nb_ready() const { return this->nb_ready_players; }
     [[nodiscard]] inline bool all_players_ready() const { return this->nb_ready_players == this->nb_players; }
 
     [[nodiscard]] bool is_host() const;

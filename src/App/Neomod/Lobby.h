@@ -11,12 +11,11 @@
 #include "Registration.h"
 #include "UIScreen.h"
 
-#include <memory>
+#include <vector>
 
 class CBaseUIButton;
 class Lobby;
 class UIButton;
-class Room;
 
 // NOTE: We make a CBaseUIScrollView but won't enable scrolling.
 //       It's just to draw the frame! ^_^
@@ -36,7 +35,6 @@ class Lobby final : public UIScreen {
     Lobby();
 
     void onKeyDown(KeyboardEvent& e) override;
-    void onKeyUp(KeyboardEvent& e) override;
     void onResolutionChange(vec2 newResolution) override;
 
     // /!\ Side-effect: sends bancho packets when changing state
@@ -52,7 +50,7 @@ class Lobby final : public UIScreen {
     void on_room_join_with_password(std::string_view password);
     void on_room_join_failed();
 
-    std::vector<std::unique_ptr<Room>> rooms;
+    std::vector<Room> rooms;
     UIButton* create_room_btn;
     CBaseUIScrollView* list;
     i32 room_to_join{0};

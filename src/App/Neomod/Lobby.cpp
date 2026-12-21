@@ -129,12 +129,6 @@ void Lobby::onKeyDown(KeyboardEvent& key) {
     // XXX: search bar
 }
 
-void Lobby::onKeyUp(KeyboardEvent& /*key*/) {
-    if(!this->bVisible) return;
-
-    // XXX: search bar
-}
-
 void Lobby::onResolutionChange(vec2 newResolution) { this->updateLayout(newResolution); }
 
 CBaseUIContainer* Lobby::setVisible(bool visible) {
@@ -148,12 +142,9 @@ CBaseUIContainer* Lobby::setVisible(bool visible) {
             return this;
         }
 
-        Packet packet;
-        packet.id = OUTP_JOIN_ROOM_LIST;
-        BANCHO::Net::send_packet(packet);
+        BANCHO::Net::send_packet(Packet{OUTP_JOIN_ROOM_LIST});
 
-        packet = Packet();
-        packet.id = OUTP_CHANNEL_JOIN;
+        Packet packet{OUTP_CHANNEL_JOIN};
         packet.write_string("#lobby");
         BANCHO::Net::send_packet(packet);
 
@@ -161,12 +152,9 @@ CBaseUIContainer* Lobby::setVisible(bool visible) {
         // TRANSLATORS: online status shown to other players while browsing multiplayer rooms
         RichPresence::setBanchoStatus(_("Looking to play"), Action::MULTIPLAYER);
     } else {
-        Packet packet;
-        packet.id = OUTP_EXIT_ROOM_LIST;
-        BANCHO::Net::send_packet(packet);
+        BANCHO::Net::send_packet(Packet{OUTP_EXIT_ROOM_LIST});
 
-        packet = Packet();
-        packet.id = OUTP_CHANNEL_PART;
+        Packet packet{OUTP_CHANNEL_PART};
         packet.write_string("#lobby");
         BANCHO::Net::send_packet(packet);
         this->rooms.clear();
@@ -209,7 +197,7 @@ void Lobby::updateLayout(vec2 newResolution) {
     for(const auto& room : this->rooms) {
         const f32 x = 10.f * Osu::getUIScale();
         const f32 room_width = this->list->getSize().x - room_margin;
-        auto* room_ui = new RoomUIElement(this, *room, x, y, room_width);
+        auto* room_ui = new RoomUIElement(this, room, x, y, room_width);
         this->list->container.addBaseUIElement(room_ui);
         y += room_ui->getSize().y + room_margin;
     }
@@ -218,8 +206,7 @@ void Lobby::updateLayout(vec2 newResolution) {
 }
 
 void Lobby::joinRoom(u32 id, std::string_view password) {
-    Packet packet;
-    packet.id = OUTP_JOIN_ROOM;
+    Packet packet{OUTP_JOIN_ROOM};
     packet.write<u32>(id);
     packet.write_string(password);
     BANCHO::Net::send_packet(packet);
@@ -237,18 +224,17 @@ void Lobby::joinRoom(u32 id, std::string_view password) {
 }
 
 void Lobby::updateRoom(const Room& room) {
-    if(auto old_room = Mc::ranges::find(this->rooms, room.id, [](const auto& room_) -> u32 { return room_->id; });
-       old_room != this->rooms.end()) {
-        *(old_room->get()) = room;
+    if(auto old_room = Mc::ranges::find(this->rooms, room.id, &Room::id); old_room != this->rooms.end()) {
+        *old_room = room;
     } else {
-        this->rooms.push_back(std::make_unique<Room>(room));
+        this->rooms.push_back(room);
     }
 
     this->updateLayout(this->getSize());
 }
 
 void Lobby::removeRoom(u32 room_id) {
-    if(std::erase_if(this->rooms, [room_id](const auto& room) -> bool { return room->id == room_id; }) > 0) {
+    if(std::erase_if(this->rooms, [room_id](const Room& room) { return room.id == room_id; }) > 0) {
         this->updateLayout(this->getSize());
     }
 }
@@ -269,8 +255,7 @@ void Lobby::on_create_room_clicked() {
         BanchoState::room.map_id = map->getID();
     }
 
-    Packet packet;
-    packet.id = OUTP_CREATE_ROOM;
+    Packet packet{OUTP_CREATE_ROOM};
     BanchoState::room.pack(packet);
     BANCHO::Net::send_packet(packet);
 

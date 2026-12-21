@@ -24,14 +24,6 @@
 UserCard::UserCard(i32 user_id) : CBaseUIButton() {
     this->setID(user_id);
 
-    this->fPP = 0.0f;
-    this->fAcc = 0.0f;
-    this->iLevel = 0;
-    this->fPercentToNextLevel = 0.0f;
-
-    this->fPPDelta = 0.0f;
-    this->fPPDeltaAnim = 0.0f;
-
     // We do not pass mouse events to this->avatar
     this->setClickCallback(SA::MakeDelegate(
         [](UserCard *card) { ui->getUIUserContextMenuScreen()->open(card->user_id, card == osu->getUserButton()); }));
@@ -256,9 +248,6 @@ void UserCard::updateUserStats() {
     }
 
     const bool changedPP = (this->fPP != stats.pp);
-    const bool changed = (changedPP || this->fAcc != stats.accuracy || this->iLevel != stats.level ||
-                          this->fPercentToNextLevel != stats.percentToNextLevel);
-
     const bool isFirstLoad = (this->fPP == 0.0f);
     const float newPPDelta = (stats.pp - this->fPP);
     if(newPPDelta != 0.0f) this->fPPDelta = newPPDelta;
@@ -268,11 +257,9 @@ void UserCard::updateUserStats() {
     this->iLevel = stats.level;
     this->fPercentToNextLevel = stats.percentToNextLevel;
 
-    if(changed) {
-        if(changedPP && !isFirstLoad && this->fPPDelta != 0.0f && this->fPP != 0.0f) {
-            this->fPPDeltaAnim = 1.0f;
-            this->fPPDeltaAnim.set(0.0f, 25.0f, anim::Linear);
-        }
+    if(changedPP && !isFirstLoad && this->fPPDelta != 0.0f && this->fPP != 0.0f) {
+        this->fPPDeltaAnim = 1.0f;
+        this->fPPDeltaAnim.set(0.0f, 25.0f, anim::Linear);
     }
 }
 

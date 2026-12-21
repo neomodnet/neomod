@@ -5,8 +5,6 @@
 
 #include <memory>
 
-class ConVar;
-
 class UIAvatar;
 
 class UserCard final : public CBaseUIButton {
@@ -25,11 +23,11 @@ class UserCard final : public CBaseUIButton {
     std::unique_ptr<UIAvatar> avatar{nullptr};
 
     i32 user_id = 0;
-    float fPP;
-    float fAcc;
-    int iLevel;
-    float fPercentToNextLevel;
+    float fPP{0.f};
+    float fAcc{0.f};
+    int iLevel{0};
+    float fPercentToNextLevel{0.f};
 
-    float fPPDelta;
-    AnimFloat fPPDeltaAnim;
+    float fPPDelta{0.f};
+    AnimFloat fPPDeltaAnim{0.f};
 };

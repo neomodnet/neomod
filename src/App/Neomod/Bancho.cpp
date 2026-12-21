@@ -95,11 +95,10 @@ std::string BanchoState::client_hashes{""};
 Room BanchoState::room;
 bool BanchoState::match_started{false};
 
-Hash::unstable_stringmap<BanchoState::Channel *> BanchoState::chat_channels;
+Hash::flat::set<std::string, Hash::UnstableStringHash, std::equal_to<>> BanchoState::chat_channels;
 f64 BanchoState::silence_end{0.0};
 
 bool BanchoState::print_new_channels{true};
-std::string BanchoState::disk_uuid;
 
 std::atomic<i32> BanchoState::user_id{0};
 
@@ -117,8 +116,7 @@ void BanchoState::set_uid(i32 new_uid) {
     user_id.store(new_uid, std::memory_order_release);
 
     if(is_logging_in() || old_uid != new_uid) {
-        const bool is_online = (new_uid > 0) || (new_uid < -10000);
-        update_online_status(is_online ? OnlineStatus::LOGGED_IN : OnlineStatus::LOGGED_OUT);
+        update_online_status(is_online() ? OnlineStatus::LOGGED_IN : OnlineStatus::LOGGED_OUT);
     }
 }
 
@@ -226,12 +224,9 @@ void BanchoState::check_and_notify_nonsubmittable() {
     // if we go from having (all cvars submittable)->(NOT all cvars submittable),
     // clear the "clicked" flag, so it shows up again if they become non-submittable
     // again later due to an incompatible setting/mod change
-    const bool currently_submittable = BanchoState::are_settings_submittable();
-    if(currently_submittable) {
+    if(BanchoState::are_settings_submittable()) {
         BanchoState::nonsubmittable_notification_clicked = false;
-    }
-
-    if(!currently_submittable && !BanchoState::nonsubmittable_notification_clicked) {
+    } else if(!BanchoState::nonsubmittable_notification_clicked) {
         ui->getNotificationOverlay()
             ->addToast("Score will not submit with current mods/settings", ToastClr::ERROR,
                        []() -> void { BanchoState::nonsubmittable_notification_clicked = true; })
@@ -350,7 +345,11 @@ void BanchoState::handle_packet(PacketReader &packet) {
             break;
         }
 
-        case INP_PONG: {
+        case INP_PONG:
+        case INP_VERSION_UPDATE:
+        case INP_GET_ATTENTION:
+        case INP_HOST_CHANGED:
+        case INP_ROOM_INVITE: {
             // (nothing to do)
             break;
         }
@@ -400,22 +399,28 @@ void BanchoState::handle_packet(PacketReader &packet) {
             break;
         }
 
-        case INP_SPECTATOR_JOINED: {
+        case INP_SPECTATOR_JOINED:
+        case INP_FELLOW_SPECTATOR_JOINED: {
+            const bool fellow = packet.id == INP_FELLOW_SPECTATOR_JOINED;
+            auto &list = fellow ? BanchoState::fellow_spectators : BanchoState::spectators;
             i32 spectator_id = packet.read<i32>();
-            if(Mc::ranges::find(BanchoState::spectators, spectator_id) == BanchoState::spectators.end()) {
-                debugLog("Spectator joined: user id {:d}", spectator_id);
-                BanchoState::spectators.push_back(spectator_id);
+            if(Mc::ranges::find(list, spectator_id) == list.end()) {
+                debugLog("{:s} joined: user id {:d}", fellow ? "Fellow spectator" : "Spectator", spectator_id);
+                list.push_back(spectator_id);
             }
 
             break;
         }
 
-        case INP_SPECTATOR_LEFT: {
+        case INP_SPECTATOR_LEFT:
+        case INP_FELLOW_SPECTATOR_LEFT: {
+            const bool fellow = packet.id == INP_FELLOW_SPECTATOR_LEFT;
+            auto &list = fellow ? BanchoState::fellow_spectators : BanchoState::spectators;
             i32 spectator_id = packet.read<i32>();
-            auto it = Mc::ranges::find(BanchoState::spectators, spectator_id);
-            if(it != BanchoState::spectators.end()) {
-                debugLog("Spectator left: user id {:d}", spectator_id);
-                BanchoState::spectators.erase(it);
+            auto it = Mc::ranges::find(list, spectator_id);
+            if(it != list.end()) {
+                debugLog("{:s} left: user id {:d}", fellow ? "Fellow spectator" : "Spectator", spectator_id);
+                list.erase(it);
             }
 
             break;
@@ -426,19 +431,9 @@ void BanchoState::handle_packet(PacketReader &packet) {
             break;
         }
 
-        case INP_VERSION_UPDATE: {
-            // (nothing to do)
-            break;
-        }
-
         case INP_SPECTATOR_CANT_SPECTATE: {
             i32 spectator_id = packet.read<i32>();
             debugLog("Spectator can't spectate: user id {:d}", spectator_id);
-            break;
-        }
-
-        case INP_GET_ATTENTION: {
-            // (nothing to do)
             break;
         }
 
@@ -523,27 +518,6 @@ void BanchoState::handle_packet(PacketReader &packet) {
             break;
         }
 
-        case INP_FELLOW_SPECTATOR_JOINED: {
-            i32 spectator_id = packet.read<i32>();
-            if(Mc::ranges::find(BanchoState::fellow_spectators, spectator_id) == BanchoState::fellow_spectators.end()) {
-                debugLog("Fellow spectator joined: user id {:d}", spectator_id);
-                BanchoState::fellow_spectators.push_back(spectator_id);
-            }
-
-            break;
-        }
-
-        case INP_FELLOW_SPECTATOR_LEFT: {
-            i32 spectator_id = packet.read<i32>();
-            auto it = Mc::ranges::find(BanchoState::fellow_spectators, spectator_id);
-            if(it != BanchoState::fellow_spectators.end()) {
-                debugLog("Fellow spectator left: user id {:d}", spectator_id);
-                BanchoState::fellow_spectators.erase(it);
-            }
-
-            break;
-        }
-
         case INP_MATCH_STARTED: {
             auto room = Room(packet);
             ui->getRoomScreen()->on_match_started(room);
@@ -552,11 +526,6 @@ void BanchoState::handle_packet(PacketReader &packet) {
 
         case INP_MATCH_SCORE_UPDATED: {
             ui->getRoomScreen()->on_match_score_updated(packet);
-            break;
-        }
-
-        case INP_HOST_CHANGED: {
-            // (nothing to do)
             break;
         }
 
@@ -595,25 +564,29 @@ void BanchoState::handle_packet(PacketReader &packet) {
             break;
         }
 
-        case INP_CHANNEL_INFO: {
+        case INP_CHANNEL_INFO:
+        case INP_CHANNEL_AUTO_JOIN: {
             std::string channel_name = packet.read_string();
             std::string channel_topic = packet.read_string();
-            i32 nb_members = packet.read<i32>();
-            BanchoState::update_channel(channel_name, channel_topic, nb_members, false);
+            packet.skip<i32>();  // nb_members
+            if(BanchoState::chat_channels.insert(channel_name).second && BanchoState::print_new_channels) {
+                auto msg = ChatMessage{
+                    .tms = time(nullptr),
+                    .author_id = 0,
+                    .author_name = {},
+                    .text = fmt::format("{:s}: {:s}", channel_name, channel_topic),
+                };
+                ui->getChat()->addMessage(BanchoState::is_oauth ? "#" PACKAGE_NAME : "#osu", msg, false);
+            }
+            if(packet.id == INP_CHANNEL_AUTO_JOIN) {
+                ui->getChat()->join(channel_name);
+            }
             break;
         }
 
         case INP_LEFT_CHANNEL: {
             std::string name = packet.read_string();
             ui->getChat()->removeChannel(name);
-            break;
-        }
-
-        case INP_CHANNEL_AUTO_JOIN: {
-            std::string channel_name = packet.read_string();
-            std::string channel_topic = packet.read_string();
-            i32 nb_members = packet.read<i32>();
-            BanchoState::update_channel(channel_name, channel_topic, nb_members, true);
             break;
         }
 
@@ -703,10 +676,6 @@ void BanchoState::handle_packet(PacketReader &packet) {
             if(BanchoState::is_online()) {
                 BanchoState::reconnect();
             }
-            break;
-        }
-
-        case INP_ROOM_INVITE: {
             break;
         }
 
@@ -809,30 +778,18 @@ void BanchoState::handle_packet(PacketReader &packet) {
 
             // neomod-specific below
 
-        case INP_PROTECT_VARIABLES: {
-            u16 nb_variables = packet.read<u16>();
-            for(u16 i = 0; i < nb_variables; i++) {
-                auto name = packet.read_string();
-                auto cvar = cvars().getConVarByName(name);
-                if(cvar) {
-                    cvar->setServerProtected(CvarProtection::PROTECTED);
-                } else {
-                    debugLog("Server wanted to protect cvar '{}', but it doesn't exist!", name);
-                }
-            }
-
-            break;
-        }
-
+        case INP_PROTECT_VARIABLES:
         case INP_UNPROTECT_VARIABLES: {
+            const bool protect = packet.id == INP_PROTECT_VARIABLES;
             u16 nb_variables = packet.read<u16>();
             for(u16 i = 0; i < nb_variables; i++) {
                 auto name = packet.read_string();
                 auto cvar = cvars().getConVarByName(name);
                 if(cvar) {
-                    cvar->setServerProtected(CvarProtection::UNPROTECTED);
+                    cvar->setServerProtected(protect ? CvarProtection::PROTECTED : CvarProtection::UNPROTECTED);
                 } else {
-                    debugLog("Server wanted to unprotect cvar '{}', but it doesn't exist!", name);
+                    debugLog("Server wanted to {} cvar '{}', but it doesn't exist!", protect ? "protect" : "unprotect",
+                             name);
                 }
             }
 
@@ -988,11 +945,9 @@ std::string BanchoState::build_login_packet() {
     // XXX: Should remove '|' from the disk UUID just to be safe
     MD5String disk_md5 = crypto::hash::md5(BanchoState::get_disk_uuid());
 
-    // XXX: Not implemented, I'm lazy so just reusing disk signature
-    MD5String install_md5 = crypto::hash::md5(BanchoState::get_install_id());
-
+    // XXX: The install id is not implemented, I'm lazy so just reusing disk signature
     BanchoState::client_hashes =
-        fmt::format("{:s}:{:s}:{:s}:{:s}:{:s}:", osu_path_md5, adapters, adapters_md5, install_md5, disk_md5);
+        fmt::format("{:s}:{:s}:{:s}:{:s}:{:s}:", osu_path_md5, adapters, adapters_md5, disk_md5, disk_md5);
 
     req.append(BanchoState::client_hashes.c_str());
     req.append("|");
@@ -1018,39 +973,6 @@ bool BanchoState::can_submit_scores() {
         return cv::submit_scores.getBool();
     } else {
         return BanchoState::score_submission_policy == ServerPolicy::YES;
-    }
-}
-
-void BanchoState::update_channel(const std::string &name, const std::string &topic, i32 nb_members, bool join) {
-    Channel *chan{nullptr};
-    auto it = BanchoState::chat_channels.find(name);
-    if(it == BanchoState::chat_channels.end()) {
-        chan = new Channel();
-        chan->name = name;
-        BanchoState::chat_channels[name] = chan;
-
-        if(BanchoState::print_new_channels) {
-            auto msg = ChatMessage{
-                .tms = time(nullptr),
-                .author_id = 0,
-                .author_name = {},
-                .text = fmt::format("{:s}: {:s}", name, topic),
-            };
-            ui->getChat()->addMessage(BanchoState::is_oauth ? "#" PACKAGE_NAME : "#osu", msg, false);
-        }
-    } else {
-        chan = it->second;
-    }
-
-    if(join) {
-        ui->getChat()->join(name);
-    }
-
-    if(chan) {
-        chan->topic = topic;
-        chan->nb_members = nb_members;
-    } else {
-        debugLog("WARNING: no channel found??");
     }
 }
 
@@ -1228,10 +1150,6 @@ std::string get_disk_uuid_platform() {
 }  // namespace
 
 const std::string &BanchoState::get_disk_uuid() {
-    static bool once = false;
-    if(!once) {
-        once = true;
-        BanchoState::disk_uuid = get_disk_uuid_platform();
-    }
-    return BanchoState::disk_uuid;
+    static const std::string disk_uuid = get_disk_uuid_platform();
+    return disk_uuid;
 }

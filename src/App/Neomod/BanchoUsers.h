@@ -74,8 +74,6 @@ const UserInfo *find_user_starting_with(std::string_view prefix, std::string_vie
 UserInfo *try_get_user_info(i32 user_id, bool wants_presence = false);
 UserInfo *get_user_info(i32 user_id, bool wants_presence = false);
 
-void dequeue_presence_request(const UserInfo *info);
-void dequeue_stats_request(const UserInfo *info);
 void enqueue_presence_request(const UserInfo *info);
 void enqueue_stats_request(const UserInfo *info);
 void request_presence_batch();

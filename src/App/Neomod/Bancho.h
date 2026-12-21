@@ -23,11 +23,6 @@ struct BanchoState final {
     BanchoState() = delete;
     ~BanchoState() = delete;
 
-    BanchoState &operator=(const BanchoState &) = delete;
-    BanchoState &operator=(BanchoState &&) = delete;
-    BanchoState(const BanchoState &) = delete;
-    BanchoState(BanchoState &&) = delete;
-
     static std::string endpoint;
     static std::string game_endpoint;
     static MD5String pw_md5;
@@ -54,13 +49,7 @@ struct BanchoState final {
     static Room room;
     static bool match_started;
 
-    struct Channel {
-        std::string name;
-        std::string topic;
-        u32 nb_members;
-    };
-
-    static Hash::unstable_stringmap<BanchoState::Channel *> chat_channels;
+    static Hash::flat::set<std::string, Hash::UnstableStringHash, std::equal_to<>> chat_channels;
 
     // engine->getTime() at which the chat silence ends, 0 when not silenced
     static f64 silence_end;
@@ -75,9 +64,6 @@ struct BanchoState final {
 
     // cached uuid
     [[nodiscard]] static const std::string &get_disk_uuid();
-
-    // cached install id (currently unimplemented, just returns disk uuid)
-    [[nodiscard]] static inline const std::string &get_install_id() { return get_disk_uuid(); }
 
     // Room ID can be 0 on private servers! So we check if the room has players instead.
     [[nodiscard]] static bool is_in_a_multi_room();
@@ -114,17 +100,10 @@ struct BanchoState final {
     static void fake_join_room(bool with_selected_map = false);
 
    private:
-    // internal helpers
-    static void update_channel(const std::string &name, const std::string &topic, i32 nb_members, bool join);
-
     static bool print_new_channels;
 
     // use get_username() to avoid having to check for online status
     static std::string username;
-
-    // cached on first get
-    static std::string disk_uuid;
-    // static std::string install_id; // TODO?
 
     static std::atomic<i32> user_id;
     static OnlineStatus online_status;

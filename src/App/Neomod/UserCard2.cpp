@@ -23,18 +23,12 @@ UserCard2::UserCard2(i32 user_id) : CBaseUIButton() { this->update_userid(user_i
 UserCard2::~UserCard2() = default;
 
 void UserCard2::update_userid(i32 new_userid) {
-    UserInfo *new_userinfo = nullptr;
-    i32 old_userid = 0;  // abusing avatar playerid field to avoid needing to store id redundantly
+    UserInfo *new_userinfo = BANCHO::User::get_user_info(new_userid, true);
+    if(this->info == new_userinfo && this->avatar->thumb_id->id == new_userid) return;
 
-    if(!this->info ||                                                                     //
-       (this->info != (new_userinfo = BANCHO::User::get_user_info(new_userid, true))) ||  //
-       (new_userid != (old_userid = this->avatar->thumb_id->id))                          //
-    ) {
-        this->info =
-            new_userinfo ? new_userinfo : BANCHO::User::get_user_info(new_userid, true);  // don't request it twice
-        this->avatar = std::make_unique<UIAvatar>(this, new_userid, 0.f, 0.f, 0.f, 0.f);
-        this->setClickCallback([new_userid] { ui->getUIUserContextMenuScreen()->open(new_userid); });
-    }
+    this->info = new_userinfo;
+    this->avatar = std::make_unique<UIAvatar>(this, new_userid, 0.f, 0.f, 0.f, 0.f);
+    this->setClickCallback([new_userid] { ui->getUIUserContextMenuScreen()->open(new_userid); });
 }
 
 void UserCard2::draw() {
@@ -171,11 +165,6 @@ void UserCard2::draw() {
         const f32 height = this->getSize().y * 0.5f;
         const f32 paddingTopPercent = (1.0f - usernameScale) * 0.1f;
         const f32 paddingTop = height * paddingTopPercent;
-
-        /* TODO: use?
-         * const f32 paddingLeftPercent = (1.0f - usernameScale) * 0.3f;
-         */
-
         const f32 scale = height / usernameFont->getHeight() * usernameScale;
 
         xCounter += this->avatar->getSize().x + height * 0.2f;

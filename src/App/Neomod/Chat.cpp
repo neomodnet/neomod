@@ -248,7 +248,11 @@ void ChatChannel::add_message(ChatMessage msg) {
     // convert to wstring for regex matching and correct codepoint-level indexing
     // (also implicitly sanitizes malformed utf-8 from the network)
     std::wstring msg_text = UniString::to_wide(msg.text);
-    std::vector<CBaseUILabel *> temp_text_fragments;
+    struct Fragment {
+        std::string text;
+        std::string link;  // empty for plain text
+    };
+    std::vector<Fragment> fragments;
     sSz text_idx = 0;
 
     for(auto match : ctre::search_all<url_pattern>(msg_text)) {
@@ -296,12 +300,10 @@ void ChatChannel::add_message(ChatMessage msg) {
 
         // Add preceding text
         if(match_start > text_idx) {
-            auto preceding_text = UniString::to_utf8(msg_text.substr(text_idx, match_start - text_idx));
-            temp_text_fragments.push_back(new CBaseUILabel(0, 0, 0, 0, "", preceding_text));
+            fragments.push_back({UniString::to_utf8(msg_text.substr(text_idx, match_start - text_idx)), {}});
         }
 
-        auto link = new ChatLink(0, 0, 0, 0, UniString::to_utf8(link_url), UniString::to_utf8(link_label));
-        temp_text_fragments.push_back(link);
+        fragments.push_back({UniString::to_utf8(link_label), UniString::to_utf8(link_url)});
 
         text_idx = match_start + match_len;
     }
@@ -313,39 +315,38 @@ void ChatChannel::add_message(ChatMessage msg) {
 
     // Add remaining text after last match
     if(text_idx < (sSz)msg_text.size()) {
-        auto text = UniString::to_utf8(msg_text.substr(text_idx));
-        temp_text_fragments.push_back(new CBaseUILabel(0, 0, 0, 0, "", text));
+        fragments.push_back({UniString::to_utf8(msg_text.substr(text_idx)), {}});
     }
 
     // We're offsetting the first fragment to account for the username + timestamp
     // Since first fragment will always be text, we don't care about the size being wrong
     float line_width = x;
 
+    const auto add_run = [&](const Fragment &fragment, const std::string &text_str) {
+        if(fragment.link.empty()) {
+            auto *text = new CBaseUILabel(x, this->y_total, line_width - x, line_height, "", text_str);
+            text->setDrawFrame(false);
+            text->setDrawBackground(false);
+            if(is_system_message) {
+                text->setTextColor(system_color);
+            }
+            text->setHandleLeftMouse(false);
+            this->ui->addRun(text, "");
+        } else {
+            this->ui->addRun(new ChatLink(x, this->y_total, line_width - x, line_height, fragment.link, text_str), "");
+        }
+    };
+
     // We got a bunch of text fragments, now position them, and if we start a new line,
     // possibly divide them into more text fragments.
-    for(CBaseUILabel *fragment : temp_text_fragments) {
+    for(const Fragment &fragment : fragments) {
         std::string text_str("");
-        auto fragment_text = fragment->getText();
 
-        const auto codepoints = UniString::codepoints(fragment_text);
+        const auto codepoints = UniString::codepoints(fragment.text);
         for(auto it = codepoints.begin(); it != codepoints.end(); ++it) {
             float char_width = chat_font->getGlyphWidth(*it);
             if(line_width + char_width + 20 >= this->ui->getSize().x) {
-                auto *link_fragment = dynamic_cast<ChatLink *>(fragment);
-                if(link_fragment == nullptr) {
-                    auto *text = new CBaseUILabel(x, this->y_total, line_width - x, line_height, "", text_str);
-                    text->setDrawFrame(false);
-                    text->setDrawBackground(false);
-                    if(is_system_message) {
-                        text->setTextColor(system_color);
-                    }
-                    text->setHandleLeftMouse(false);
-                    this->ui->addRun(text, "");
-                } else {
-                    auto *link = new ChatLink(x, this->y_total, line_width - x, line_height,
-                                              std::string{fragment->getName()}, text_str);
-                    this->ui->addRun(link, "");
-                }
+                add_run(fragment, text_str);
 
                 x = 10;
                 this->y_total += line_height;
@@ -357,27 +358,8 @@ void ChatChannel::add_message(ChatMessage msg) {
             line_width += char_width;
         }
 
-        auto *link_fragment = dynamic_cast<ChatLink *>(fragment);
-        if(link_fragment == nullptr) {
-            auto *text = new CBaseUILabel(x, this->y_total, line_width - x, line_height, "", text_str);
-            text->setDrawFrame(false);
-            text->setDrawBackground(false);
-            if(is_system_message) {
-                text->setTextColor(system_color);
-            }
-            text->setHandleLeftMouse(false);
-            this->ui->addRun(text, "");
-        } else {
-            auto *link =
-                new ChatLink(x, this->y_total, line_width - x, line_height, std::string{fragment->getName()}, text_str);
-            this->ui->addRun(link, "");
-        }
-
+        add_run(fragment, text_str);
         x = line_width;
-    }
-
-    for(auto &fragment : temp_text_fragments) {
-        SAFE_DELETE(fragment);
     }
 
     this->y_total += line_height;
@@ -657,8 +639,7 @@ void Chat::handle_command(std::string_view msg) {
         if(user->is_friend()) {
             this->addSystemMessage(tformat("You are already friends with {:s}!", friend_name));
         } else {
-            Packet packet;
-            packet.id = OUTP_FRIEND_ADD;
+            Packet packet{OUTP_FRIEND_ADD};
             packet.write<i32>(user->user_id);
             BANCHO::Net::send_packet(packet);
 
@@ -696,15 +677,11 @@ void Chat::handle_command(std::string_view msg) {
         }
 
         if(user->is_friend()) {
-            Packet packet;
-            packet.id = OUTP_FRIEND_REMOVE;
+            Packet packet{OUTP_FRIEND_REMOVE};
             packet.write<i32>(user->user_id);
             BANCHO::Net::send_packet(packet);
 
-            auto it = Mc::ranges::find(BANCHO::User::friends, user->user_id);
-            if(it != BANCHO::User::friends.end()) {
-                BANCHO::User::friends.erase(it);
-            }
+            BANCHO::User::friends.erase(user->user_id);
 
             this->addSystemMessage(tformat("You are no longer friends with {:s}.", friend_name));
         } else {
@@ -738,8 +715,7 @@ void Chat::handle_command(std::string_view msg) {
         auto invite_msg = fmt::format("\001ACTION has invited you to join [osump://{:d}/{:s} {:s}]\001",
                                       BanchoState::room.id, BanchoState::room.password, BanchoState::room.name);
 
-        Packet packet;
-        packet.id = OUTP_SEND_PRIVATE_MESSAGE;
+        Packet packet{OUTP_SEND_PRIVATE_MESSAGE};
         packet.write_string(BanchoState::get_username());
         packet.write_string(invite_msg);
         packet.write_string(username);
@@ -839,23 +815,10 @@ void Chat::onKeyDown(KeyboardEvent &key) {
     if(keyboard->isControlDown() && (sc == KEY_TAB)) {
         key.consume();
         if(this->selected_channel == nullptr) return;
-        int chan_index = this->channels.size();
-        for(auto chan : this->channels) {
-            if(chan == this->selected_channel) {
-                break;
-            }
-            chan_index++;
-        }
-
-        if(keyboard->isShiftDown()) {
-            // Ctrl+Shift+Tab: Go to previous channel
-            auto new_chan = this->channels[(chan_index - 1) % this->channels.size()];
-            this->switchToChannel(new_chan);
-        } else {
-            // Ctrl+Tab: Go to next channel
-            auto new_chan = this->channels[(chan_index + 1) % this->channels.size()];
-            this->switchToChannel(new_chan);
-        }
+        const int chan_index =
+            this->channels.size() + (Mc::ranges::find(this->channels, this->selected_channel) - this->channels.begin());
+        const int step = keyboard->isShiftDown() ? -1 : 1;
+        this->switchToChannel(this->channels[(chan_index + step) % this->channels.size()]);
 
         soundEngine->play(osu->getSkin()->s_click_button);
 
@@ -972,13 +935,11 @@ void Chat::openChannel(std::string_view channel_name) {
 }
 
 void Chat::addChannel(std::string_view channel_name, bool switch_to) {
-    for(auto chan : this->channels) {
-        if(chan->name == channel_name) {
-            if(switch_to) {
-                this->switchToChannel(chan);
-            }
-            return;
+    if(const auto it = Mc::ranges::find(this->channels, channel_name, &ChatChannel::name); it != this->channels.end()) {
+        if(switch_to) {
+            this->switchToChannel(*it);
         }
+        return;
     }
 
     auto *chan = new ChatChannel(this, std::string{channel_name});
@@ -1018,6 +979,14 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
         }
     }
 
+    const auto chat_toast = [](std::string text, const std::string &channel) {
+        ui->getNotificationOverlay()
+            ->addToast(
+                std::move(text), ToastClr::CHAT, [channel] { ui->getChat()->openChannel(channel); },
+                ToastElement::TYPE::CHAT)
+            .detach();
+    };
+
     bool should_highlight = false;
     auto highlight_list = SString::split(cv::chat_highlight_words.getString(), ' ');
     for(auto &word : msg_words) {
@@ -1036,12 +1005,7 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
     }
     if(should_highlight) {
         // TODO: highlight message
-        auto notif = tformat("{} mentioned you in {}", msg.author_name, channel_name);
-        ui->getNotificationOverlay()
-            ->addToast(
-                std::move(notif), ToastClr::CHAT, [channel_name] { ui->getChat()->openChannel(channel_name); },
-                ToastElement::TYPE::CHAT)
-            .detach();
+        chat_toast(tformat("{} mentioned you in {}", msg.author_name, channel_name), channel_name);
     }
 
     bool is_pm = msg.author_id != 0 && channel_name[0] != '#' && msg.author_name != BanchoState::get_username();
@@ -1050,12 +1014,7 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
         channel_name = msg.author_name;
 
         if(cv::chat_notify_on_dm.getBool()) {
-            auto notif = tformat("{} sent you a message", msg.author_name);
-            ui->getNotificationOverlay()
-                ->addToast(
-                    std::move(notif), ToastClr::CHAT, [channel_name] { ui->getChat()->openChannel(channel_name); },
-                    ToastElement::TYPE::CHAT)
-                .detach();
+            chat_toast(tformat("{} sent you a message", msg.author_name), channel_name);
         }
         if(cv::chat_ping_on_mention.getBool()) {
             // Yes, osu! really does use "match-start.wav" for when you get pinged
@@ -1067,12 +1026,7 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
     const bool mentioned =
         (msg.author_id != BanchoState::get_uid()) && SString::contains_ncase(msg.text, BanchoState::get_username());
     if(mentioned && cv::chat_notify_on_mention.getBool()) {
-        auto notif = tformat("You were mentioned in {:s}", channel_name);
-        ui->getNotificationOverlay()
-            ->addToast(
-                std::move(notif), ToastClr::CHAT, [channel_name] { ui->getChat()->openChannel(channel_name); },
-                ToastElement::TYPE::CHAT)
-            .detach();
+        chat_toast(tformat("You were mentioned in {:s}", channel_name), channel_name);
     }
     if(mentioned && cv::chat_ping_on_mention.getBool()) {
         // Yes, osu! really does use "match-start.wav" for when you get pinged
@@ -1087,40 +1041,35 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
     }
 
     this->addChannel(channel_name);
-    for(auto chan : this->channels) {
-        if(chan->name != channel_name) continue;
-        chan->messages.push_back(msg);
-        chan->add_message(msg);
+    ChatChannel *chan = *Mc::ranges::find(this->channels, channel_name, &ChatChannel::name);
+    chan->messages.push_back(msg);
+    chan->add_message(msg);
 
-        if(mark_unread) {
-            chan->read = false;
-            if(chan == this->selected_channel) {
-                this->mark_as_read(chan);
+    if(mark_unread) {
+        chan->read = false;
+        if(chan == this->selected_channel) {
+            this->mark_as_read(chan);
 
-                // Update ticker
-                if(msg.author_name != BanchoState::get_username()) {
-                    auto screen = osu->getVirtScreenSize();
-                    this->ticker_tms = engine->getTime();
-                    this->ticker->messages.clear();
-                    this->ticker->messages.push_back(msg);
-                    this->ticker->add_message(msg);
-                    this->updateTickerLayout(screen);
-                }
-            } else {
-                this->updateButtonLayout(this->getSize());
+            // Update ticker
+            if(msg.author_name != BanchoState::get_username()) {
+                auto screen = osu->getVirtScreenSize();
+                this->ticker_tms = engine->getTime();
+                this->ticker->messages.clear();
+                this->ticker->messages.push_back(msg);
+                this->ticker->add_message(msg);
+                this->updateTickerLayout(screen);
             }
+        } else {
+            this->updateButtonLayout(this->getSize());
         }
+    }
 
-        if(chan->messages.size() > 100) {
-            chan->messages.erase(chan->messages.begin());
-        }
-
-        break;
+    if(chan->messages.size() > 100) {
+        chan->messages.erase(chan->messages.begin());
     }
 
     if(is_pm && this->away_msg.length() > 0) {
-        Packet packet;
-        packet.id = OUTP_SEND_PRIVATE_MESSAGE;
+        Packet packet{OUTP_SEND_PRIVATE_MESSAGE};
 
         packet.write_string(BanchoState::get_username());
         packet.write_string(this->away_msg);
@@ -1385,8 +1334,7 @@ void Chat::join(std::string_view channel_name) {
     // XXX: Open the channel immediately, without letting the user send messages in it.
     //      Would require a way to signal if a channel is joined or not.
     //      Would allow to keep open the tabs of the channels we got kicked out of.
-    Packet packet;
-    packet.id = OUTP_CHANNEL_JOIN;
+    Packet packet{OUTP_CHANNEL_JOIN};
     packet.write_string(channel_name);
     BANCHO::Net::send_packet(packet);
 }
@@ -1396,8 +1344,7 @@ void Chat::leave(std::string_view channel_name) {
         (channel_name[0] == '#') && !(channel_name == "#lobby" || channel_name == "#multiplayer");
 
     if(send_leave_packet) {
-        Packet packet;
-        packet.id = OUTP_CHANNEL_PART;
+        Packet packet{OUTP_CHANNEL_PART};
         packet.write_string(channel_name);
         BANCHO::Net::send_packet(packet);
     }
@@ -1408,8 +1355,7 @@ void Chat::leave(std::string_view channel_name) {
 }
 
 void Chat::send_message(std::string_view msg) {
-    Packet packet;
-    packet.id = this->selected_channel->name[0] == '#' ? OUTP_SEND_PUBLIC_MESSAGE : OUTP_SEND_PRIVATE_MESSAGE;
+    Packet packet{this->selected_channel->name[0] == '#' ? OUTP_SEND_PUBLIC_MESSAGE : OUTP_SEND_PRIVATE_MESSAGE};
 
     packet.write_string(BanchoState::get_username());
     packet.write_string(msg);
@@ -1434,9 +1380,6 @@ void Chat::onDisconnect() {
     }
     this->channels.clear();
 
-    for(const auto &[_, chan] : BanchoState::chat_channels) {
-        delete chan;
-    }
     BanchoState::chat_channels.clear();
 
     this->selected_channel = nullptr;

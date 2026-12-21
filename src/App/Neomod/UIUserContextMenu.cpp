@@ -40,6 +40,21 @@ enum UserActions : uint8_t {
     UA_CHANGE_NAME,
     UA_CHANGE_ONLINE_SETTINGS
 };
+
+// -1 when the user isn't in our room
+int find_slot(i32 user_id) {
+    if(!BanchoState::is_in_a_multi_room()) return -1;
+    const auto &slots = BanchoState::room.slots;
+    const auto it = Mc::ranges::find(slots, user_id, &Slot::player_id);
+    return it == slots.end() ? -1 : (int)(it - slots.begin());
+}
+
+void add_spacer(UIContextMenu *menu) {
+    CBaseUIButton *spacer = menu->addButton("---");
+    spacer->setEnabled(false);
+    spacer->setTextColor(rgb(0x888888));
+    spacer->setTextDarkColor(Colors::BLACK);
+}
 }  // namespace
 
 UIUserContextMenuScreen::UIUserContextMenuScreen() : UIScreen() {
@@ -63,16 +78,6 @@ void UIUserContextMenuScreen::open(i32 user_id, bool is_song_browser_button) {
     this->user_id = user_id;
     this->from_user_button = is_song_browser_button;
 
-    int slot_number = -1;
-    if(BanchoState::is_in_a_multi_room()) {
-        for(int i = 0; i < BanchoState::room.slots.size(); i++) {
-            if(BanchoState::room.slots[i].player_id == user_id) {
-                slot_number = i;
-                break;
-            }
-        }
-    }
-
     this->menu->begin(is_song_browser_button ? osu->getUserButton()->getSize().x : 0);
 
     // offline user switcher (own card only)
@@ -87,10 +92,7 @@ void UIUserContextMenuScreen::open(i32 user_id, bool is_song_browser_button) {
             if(name == cv::name.getString()) nameButton->setTextBrightColor(Colors::GREEN);
         }
 
-        CBaseUIButton *spacer = this->menu->addButton("---");
-        spacer->setEnabled(false);
-        spacer->setTextColor(rgb(0x888888));
-        spacer->setTextDarkColor(Colors::BLACK);
+        add_spacer(this->menu);
 
         this->menu->addButton(_("Set custom name"), UA_CHANGE_NAME);
     }
@@ -106,10 +108,10 @@ void UIUserContextMenuScreen::open(i32 user_id, bool is_song_browser_button) {
         if(is_self && BanchoState::endpoint == NEOMOD_DOMAIN) {
             this->menu->addButton("Change online settings", UA_CHANGE_ONLINE_SETTINGS);
         }
-    };
+    }
 
     if(!is_self) {
-        if(BanchoState::room.is_host() && slot_number != -1) {
+        if(BanchoState::room.is_host() && find_slot(user_id) != -1) {
             this->menu->addButton("Set as Host", UA_TRANSFER_HOST);
             // (players can't leave the room of a discord activity, so they can't be kicked out of it either)
             if(!Osu::isDiscordActivity()) this->menu->addButton("Kick", UA_KICK);
@@ -154,40 +156,30 @@ void UIUserContextMenuScreen::close() { this->menu->setVisible2(false); }
 
 void UIUserContextMenuScreen::on_action(std::string_view text, int user_action) {
     UserInfo *user_info = BANCHO::User::get_user_info(this->user_id);
-    int slot_number = -1;
-    if(BanchoState::is_in_a_multi_room()) {
-        for(int i = 0; i < BanchoState::room.slots.size(); i++) {
-            if(BanchoState::room.slots[i].player_id == this->user_id) {
-                slot_number = i;
-                break;
-            }
-        }
-    }
+    const int slot_number = find_slot(this->user_id);
 
     switch(user_action) {
         case UA_TRANSFER_HOST: {
-            Packet packet;
             if(BanchoState::fully_supports_neomod) {
-                packet.id = OUTP_SET_HOST;
+                Packet packet{OUTP_SET_HOST};
                 packet.write<i32>(this->user_id);
                 BANCHO::Net::send_packet(packet);
                 break;
             }
 
-            packet.id = OUTP_TRANSFER_HOST;
+            Packet packet{OUTP_TRANSFER_HOST};
             packet.write<u32>(slot_number);
             BANCHO::Net::send_packet(packet);
         } break;
         case UA_KICK: {
-            Packet packet;
             if(BanchoState::fully_supports_neomod) {
-                packet.id = OUTP_KICK_PLAYER;
+                Packet packet{OUTP_KICK_PLAYER};
                 packet.write<i32>(this->user_id);
                 BANCHO::Net::send_packet(packet);
                 break;
             }
 
-            packet.id = OUTP_MATCH_LOCK;
+            Packet packet{OUTP_MATCH_LOCK};
             packet.write<u32>(slot_number);
             BANCHO::Net::send_packet(packet);  // kick by locking the slot
             BANCHO::Net::send_packet(packet);  // unlock the slot
@@ -205,22 +197,17 @@ void UIUserContextMenuScreen::on_action(std::string_view text, int user_action) 
             osu->openURLWithNotification(url);
         } break;
         case UA_ADD_FRIEND: {
-            Packet packet;
-            packet.id = OUTP_FRIEND_ADD;
+            Packet packet{OUTP_FRIEND_ADD};
             packet.write<i32>(this->user_id);
             BANCHO::Net::send_packet(packet);
             BANCHO::User::friends.insert(this->user_id);
         } break;
         case UA_REMOVE_FRIEND: {
-            Packet packet;
-            packet.id = OUTP_FRIEND_REMOVE;
+            Packet packet{OUTP_FRIEND_REMOVE};
             packet.write<i32>(this->user_id);
             BANCHO::Net::send_packet(packet);
 
-            auto it = Mc::ranges::find(BANCHO::User::friends, this->user_id);
-            if(it != BANCHO::User::friends.end()) {
-                BANCHO::User::friends.erase(it);
-            }
+            BANCHO::User::friends.erase(this->user_id);
         } break;
         case UA_TOGGLE_SPECTATE: {
             if(BanchoState::spectated_player_id == this->user_id) {
@@ -255,17 +242,9 @@ void UIUserContextMenuScreen::on_action(std::string_view text, int user_action) 
             {
                 this->menu->addButtonJustified(_("Enter Username:"))->setEnabled(false);
 
-                CBaseUIButton *spacer = this->menu->addButton("---");
-                spacer->setEnabled(false);
-                spacer->setTextColor(rgb(0x888888));
-                spacer->setTextDarkColor(Colors::BLACK);
-
+                add_spacer(this->menu);
                 this->menu->addTextbox(cv::name.getString(), UA_SWITCH_USER)->setCursorPosRight();
-
-                spacer = this->menu->addButton("---");
-                spacer->setEnabled(false);
-                spacer->setTextColor(rgb(0x888888));
-                spacer->setTextDarkColor(Colors::BLACK);
+                add_spacer(this->menu);
 
                 CBaseUIButton *hint = this->menu->addButton(_("(Press ENTER to confirm.)"), UA_SWITCH_USER);
                 hint->setTextColor(rgb(0x555555));

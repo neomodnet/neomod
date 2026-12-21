@@ -160,30 +160,26 @@ void UIModList::updateInput(CBaseUIEventCtx &c) {
 
 bool UIModList::isVisible() { return this->bVisible && this->mods != Replay::Mods{}; }
 
-#define INIT_LABEL(label_name, default_text, is_big)                        \
-    do {                                                                    \
-        (label_name) = new CBaseUILabel(0, 0, 0, 0, "label", default_text); \
-        (label_name)->setFont((is_big) ? lfont : font);                     \
-        (label_name)->setSizeToContent(0, 0);                               \
-        (label_name)->setDrawFrame(false);                                  \
-        (label_name)->setDrawBackground(false);                             \
-    } while(0)
+namespace {
+void send_room(u16 packet_id) {
+    Packet packet{packet_id};
+    BanchoState::room.pack(packet);
+    BANCHO::Net::send_packet(packet);
+}
 
-#define ADD_ELEMENT_WITH_PADDING(element, x_padding, y_padding)  \
-    do {                                                         \
-        (element)->onResized();                                  \
-        (element)->setSizeToContent(x_padding, y_padding);       \
-        (element)->setPos(10.f * Osu::getUIScale(), settings_y); \
-        this->settings->container.addBaseUIElement(element);     \
-        settings_y += (element)->getSize().y;                    \
-    } while(0)
+void unset_room_map() {
+    BanchoState::room.map_id = -1;
+    BanchoState::room.map_name = "";
+    BanchoState::room.map_md5 = {};
+    send_room(OUTP_MATCH_CHANGE_SETTINGS);
+}
 
-#define ADD_ELEMENT(element) ADD_ELEMENT_WITH_PADDING(element, button_padding, button_padding)
-
-#define PAD(x)                               \
-    do {                                     \
-        settings_y += x * Osu::getUIScale(); \
-    } while(0)
+bool is_player_ready() {
+    return Mc::ranges::any_of(BanchoState::room.slots, [](const Slot &slot) {
+        return slot.has_player() && slot.is_ready() && slot.player_id == BanchoState::get_uid();
+    });
+}
+}  // namespace
 
 RoomScreen::RoomScreen() : UIScreen() {
     this->font = engine->getDefaultFont();
@@ -200,54 +196,59 @@ RoomScreen::RoomScreen() : UIScreen() {
     this->settings->setHorizontalScrolling(false);
     this->addBaseUIElement(this->settings);
 
-    INIT_LABEL(this->room_name, _("Multiplayer room"), true);
-    INIT_LABEL(this->host, _("Host: None"), false);  // XXX: make it an UIUserLabel
+    auto make_label = [this](std::string text, bool is_big) {
+        auto *label = new CBaseUILabel(0, 0, 0, 0, "label", std::move(text));
+        label->setFont(is_big ? this->lfont : this->font);
+        label->setSizeToContent(0, 0);
+        label->setDrawFrame(false);
+        label->setDrawBackground(false);
+        return label;
+    };
 
-    INIT_LABEL(this->room_name_iptl, _("Room name"), false);
+    auto make_button = [](std::string name, std::string text, Color color, auto callback) {
+        auto *btn = new UIButton(0, 0, 0, 0, std::move(name), std::move(text));
+        btn->setColor(color);
+        btn->setUseDefaultSkin();
+        btn->setClickCallback(callback);
+        return btn;
+    };
+
+    this->room_name = make_label(_("Multiplayer room"), true);
+    this->host = make_label(_("Host: None"), false);  // XXX: make it an UIUserLabel
+
+    this->room_name_iptl = make_label(_("Room name"), false);
     this->room_name_ipt = new CBaseUITextbox(0, 0, this->settings->getSize().x, 40, "");
     this->room_name_ipt->setText(_("Multiplayer room"));
 
-    this->change_password_btn = new UIButton(0, 0, 0, 0, "change_password_btn", _("Change password"));
-    this->change_password_btn->setColor(rgb(0x0c7c99));
-    this->change_password_btn->setUseDefaultSkin();
-    this->change_password_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onChangePasswordClicked>(this));
+    this->change_password_btn = make_button("change_password_btn", _("Change password"), rgb(0x0c7c99),
+                                            SA::MakeDelegate<&RoomScreen::onChangePasswordClicked>(this));
 
-    INIT_LABEL(this->win_condition, _("Win condition: Score"), false);
-    this->change_win_condition_btn = new UIButton(0, 0, 0, 0, "change_win_condition_btn", _("Win condition: Score"));
-    this->change_win_condition_btn->setColor(rgb(0x00d900));
-    this->change_win_condition_btn->setUseDefaultSkin();
-    this->change_win_condition_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onChangeWinConditionClicked>(this));
+    this->win_condition = make_label(_("Win condition: Score"), false);
+    this->change_win_condition_btn = make_button("change_win_condition_btn", _("Win condition: Score"), rgb(0x00d900),
+                                                 SA::MakeDelegate<&RoomScreen::onChangeWinConditionClicked>(this));
 
-    INIT_LABEL(map_label, _("Beatmap"), true);
-    this->select_map_btn = new UIButton(0, 0, 0, 0, "select_map_btn", _("Select map"));
-    this->select_map_btn->setColor(rgb(0x0c7c99));
-    this->select_map_btn->setUseDefaultSkin();
-    this->select_map_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onSelectMapClicked>(this));
-    this->online_maps_btn = new UIButton(0, 0, 0, 0, "online_maps_btn", _("Download maps"));
-    this->online_maps_btn->setColor(rgb(0x0c7c99));
-    this->online_maps_btn->setUseDefaultSkin();
-    this->online_maps_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onDownloadMapsClicked>(this));
+    this->map_label = make_label(_("Beatmap"), true);
+    this->select_map_btn = make_button("select_map_btn", _("Select map"), rgb(0x0c7c99),
+                                       SA::MakeDelegate<&RoomScreen::onSelectMapClicked>(this));
+    this->online_maps_btn = make_button("online_maps_btn", _("Download maps"), rgb(0x0c7c99),
+                                        SA::MakeDelegate<&RoomScreen::onDownloadMapsClicked>(this));
 
-    INIT_LABEL(this->map_title, _("(no map selected)"), false);
-    INIT_LABEL(this->map_song_info, "", false);
-    INIT_LABEL(this->map_diff_info, "", false);
+    this->map_title = make_label(_("(no map selected)"), false);
+    this->map_song_info = make_label("", false);
+    this->map_diff_info = make_label("", false);
 
-    INIT_LABEL(mods_label, _("Mods"), true);
-    this->select_mods_btn = new UIButton(0, 0, 0, 0, "select_mods_btn", _("Select mods [F1]"));
-    this->select_mods_btn->setColor(rgb(0x0c7c99));
-    this->select_mods_btn->setUseDefaultSkin();
-    this->select_mods_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onSelectModsClicked>(this));
+    this->mods_label = make_label(_("Mods"), true);
+    this->select_mods_btn = make_button("select_mods_btn", _("Select mods [F1]"), rgb(0x0c7c99),
+                                        SA::MakeDelegate<&RoomScreen::onSelectModsClicked>(this));
     this->freemod = new UICheckbox(0, 0, 0, 0, "allow_freemod", _("Freemod"));
     this->freemod->setDrawFrame(false);
     this->freemod->setDrawBackground(false);
     this->freemod->setChangeCallback(SA::MakeDelegate<&RoomScreen::onFreemodCheckboxChanged>(this));
     this->mods = new UIModList();
-    INIT_LABEL(this->no_mods_selected, _("No mods selected."), false);
+    this->no_mods_selected = make_label(_("No mods selected."), false);
 
-    this->ready_btn = new UIButton(0, 0, 0, 0, "start_game_btn", _("Start game"));
-    this->ready_btn->setColor(rgb(0x00d900));
-    this->ready_btn->setUseDefaultSkin();
-    this->ready_btn->setClickCallback(SA::MakeDelegate<&RoomScreen::onReadyButtonClick>(this));
+    this->ready_btn = make_button("start_game_btn", _("Start game"), rgb(0x00d900),
+                                  SA::MakeDelegate<&RoomScreen::onReadyButtonClick>(this));
     this->ready_btn->is_loading = true;
 
     this->player_list_label = new CBaseUILabel(50, 50, 0, 0, "label", _("Player list"));
@@ -350,10 +351,7 @@ void RoomScreen::tick() {
         // XXX: should only update 500ms after last input
         BanchoState::room.name = this->room_name_ipt->getText();
 
-        Packet packet;
-        packet.id = OUTP_MATCH_CHANGE_SETTINGS;
-        BanchoState::room.pack(packet);
-        BANCHO::Net::send_packet(packet);
+        send_room(OUTP_MATCH_CHANGE_SETTINGS);
 
         // Update room name in rich presence info
         RichPresence::onMultiplayerLobby();
@@ -398,11 +396,6 @@ void RoomScreen::onKeyDown(KeyboardEvent &key) {
         }
         return;
     }
-}
-
-void RoomScreen::onKeyUp(KeyboardEvent &key) {
-    if(!this->bVisible) return;
-    UIScreen::onKeyUp(key);
 }
 
 void RoomScreen::onResolutionChange(vec2 newResolution) { this->updateLayout(newResolution); }
@@ -454,10 +447,20 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
         }
     };
 
+    const auto add_element = [&](auto *element) {
+        element->onResized();
+        element->setSizeToContent(button_padding, button_padding);
+        element->setPos(10.f * Osu::getUIScale(), settings_y);
+        this->settings->container.addBaseUIElement(element);
+        settings_y += element->getSize().y;
+    };
+
+    const auto pad = [&](f32 y) { settings_y += y * Osu::getUIScale(); };
+
     // Room name (title)
     this->room_name->setText(BanchoState::room.name);
     this->room_name->setSizeToContent();
-    ADD_ELEMENT(this->room_name);
+    add_element(this->room_name);
     if(is_host) {
         add_buttons(this->room_name, {this->change_password_btn});
     }
@@ -470,15 +473,15 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
             host_str = tformat("Host: {}", host->name.c_str());
         }
         this->host->setText(std::move(host_str));
-        ADD_ELEMENT(this->host);
+        add_element(this->host);
     }
 
     if(is_host) {
         // Room name (input)
-        ADD_ELEMENT(this->room_name_iptl);
+        add_element(this->room_name_iptl);
         this->room_name_ipt->setSize(this->settings->getSize().x - 20.f * Osu::getUIScale(), 40.f * Osu::getUIScale());
-        ADD_ELEMENT(this->room_name_ipt);
-        PAD(10.f);
+        add_element(this->room_name_ipt);
+        pad(10.f);
     }
 
     // Win condition
@@ -498,54 +501,48 @@ void RoomScreen::updateSettingsLayout(vec2 newResolution) {
     if(is_host) {
         this->change_win_condition_btn->setText(std::string{this->win_condition->getText()});
         this->change_win_condition_btn->setSizeToContent(button_padding, button_padding);
-        ADD_ELEMENT(this->change_win_condition_btn);
+        add_element(this->change_win_condition_btn);
     } else {
-        ADD_ELEMENT(this->win_condition);
+        add_element(this->win_condition);
     }
 
     // Beatmap
-    PAD(20.f);
-    ADD_ELEMENT(map_label);
+    pad(20.f);
+    add_element(this->map_label);
     if(is_host) {
-        add_buttons(map_label, {this->select_map_btn, this->online_maps_btn});
+        add_buttons(this->map_label, {this->select_map_btn, this->online_maps_btn});
     }
-    ADD_ELEMENT(this->map_title);
+    add_element(this->map_title);
     if(!this->ready_btn->is_loading) {
-        ADD_ELEMENT(this->map_song_info);
-        ADD_ELEMENT(this->map_diff_info);
+        add_element(this->map_song_info);
+        add_element(this->map_diff_info);
     }
 
     // Mods
-    PAD(20.f);
-    ADD_ELEMENT(mods_label);
+    pad(20.f);
+    add_element(this->mods_label);
     if(is_host || BanchoState::room.freemods) {
-        add_buttons(mods_label, {this->select_mods_btn});
+        add_buttons(this->mods_label, {this->select_mods_btn});
     }
     if(is_host) {
         this->freemod->setChecked(BanchoState::room.freemods);
-        ADD_ELEMENT(this->freemod);
+        add_element(this->freemod);
     }
     if(BanchoState::room.mods == Replay::Mods{}) {
-        ADD_ELEMENT(this->no_mods_selected);
+        add_element(this->no_mods_selected);
     } else {
         this->mods->setMods(BanchoState::room.mods);
         this->mods->setSize(this->settings->getSize().x - 20.f * Osu::getUIScale(), 90.f * Osu::getUIScale());
-        ADD_ELEMENT(this->mods);
+        add_element(this->mods);
     }
 
     // Ready button
-    const u32 nb_ready = BanchoState::room.nb_ready();
-    bool is_ready = false;
-    for(auto &slot : BanchoState::room.slots) {
-        if(slot.has_player() && slot.is_ready() && slot.player_id == BanchoState::get_uid()) {
-            is_ready = true;
-        }
-    }
+    const bool is_ready = is_player_ready();
     if(is_host && is_ready) {
-        const std::string force_start_str =
-            BanchoState::room.all_players_ready()
-                ? std::string{_("Start game")}
-                : tformat("Force start ({:d}/{:d})", nb_ready, BanchoState::room.nb_players);
+        const std::string force_start_str = BanchoState::room.all_players_ready()
+                                                ? std::string{_("Start game")}
+                                                : tformat("Force start ({:d}/{:d})", BanchoState::room.nb_ready_players,
+                                                          BanchoState::room.nb_players);
         this->ready_btn->setText(force_start_str);
         this->ready_btn->setColor(rgb(0x00d900));
     } else {
@@ -679,8 +676,7 @@ class RoomScreen::ActivityOverlay final : public LoadingScreen {
         } else if(now >= this->next_join) {
             this->next_join = now + RETRY_DELAY;
 
-            Packet packet;
-            packet.id = OUTP_JOIN_ACTIVITY_ROOM;
+            Packet packet{OUTP_JOIN_ACTIVITY_ROOM};
             packet.write_string(Environment::getEnvVariable("NEOMOD_DISCORD_INSTANCE"));
             BANCHO::Net::send_packet(packet);
         }
@@ -721,9 +717,7 @@ void RoomScreen::ragequit(bool play_sound) {
     BanchoState::match_started = false;
     ui->getHUD()->updateScoringMetric();
 
-    Packet packet;
-    packet.id = OUTP_EXIT_ROOM;
-    BANCHO::Net::send_packet(packet);
+    BANCHO::Net::send_packet(Packet{OUTP_EXIT_ROOM});
 
     BanchoState::room = Room();
     this->selectionHold.reset();
@@ -773,13 +767,9 @@ void RoomScreen::on_map_change() {
             this->updateMapInfo();
             this->ready_btn->is_loading = false;
 
-            Packet packet;
-            packet.id = OUTP_MATCH_HAS_BEATMAP;
-            BANCHO::Net::send_packet(packet);
+            BANCHO::Net::send_packet(Packet{OUTP_MATCH_HAS_BEATMAP});
         } else {
-            Packet packet;
-            packet.id = OUTP_MATCH_NO_BEATMAP;
-            BANCHO::Net::send_packet(packet);
+            BANCHO::Net::send_packet(Packet{OUTP_MATCH_NO_BEATMAP});
         }
     }
 
@@ -855,8 +845,7 @@ void RoomScreen::onModsChanged() {
     }
     if(room.freemods) slot->mods = mods;
 
-    Packet packet;
-    packet.id = OUTP_MATCH_CHANGE_MODS;
+    Packet packet{OUTP_MATCH_CHANGE_MODS};
     packet.write<LegacyFlags>(mods.to_legacy());
     if(room.has_full_mods) Replay::Mods::pack_and_write(packet, mods);
     BANCHO::Net::send_packet(packet);
@@ -874,9 +863,9 @@ void RoomScreen::on_room_updated(const Room &room) {
     } else if(BanchoState::room.nb_players > room.nb_players) {
         soundEngine->play(osu->getSkin()->s_room_quit);
     }
-    if(BanchoState::room.nb_ready() < room.nb_ready()) {
+    if(BanchoState::room.nb_ready_players < room.nb_ready_players) {
         soundEngine->play(osu->getSkin()->s_room_ready);
-    } else if(BanchoState::room.nb_ready() > room.nb_ready()) {
+    } else if(BanchoState::room.nb_ready_players > room.nb_ready_players) {
         soundEngine->play(osu->getSkin()->s_room_not_ready);
     }
     if(!BanchoState::room.all_players_ready() && room.all_players_ready()) {
@@ -887,14 +876,7 @@ void RoomScreen::on_room_updated(const Room &room) {
     bool map_changed = BanchoState::room.map_md5 != room.map_md5;
     BanchoState::room = room;
 
-    Slot *player_slot = nullptr;
-    for(auto &slot : BanchoState::room.slots) {
-        if(slot.player_id == BanchoState::get_uid()) {
-            player_slot = &slot;
-            break;
-        }
-    }
-    if(player_slot == nullptr) {
+    if(!Mc::ranges::contains(BanchoState::room.slots, BanchoState::get_uid(), &Slot::player_id)) {
         // Player got kicked
         this->ragequit();
         return;
@@ -1097,11 +1079,9 @@ void RoomScreen::on_match_finished() {
 }
 
 void RoomScreen::on_player_skip(i32 user_id) {
-    for(auto &slot : BanchoState::room.slots) {
-        if(slot.player_id == user_id) {
-            slot.skipped = true;
-            break;
-        }
+    if(const auto slot = Mc::ranges::find(BanchoState::room.slots, user_id, &Slot::player_id);
+       slot != BanchoState::room.slots.end()) {
+        slot->skipped = true;
     }
     ui->getHUD()->updateScoreboard(true);
 }
@@ -1165,20 +1145,11 @@ void RoomScreen::onReadyButtonClick() {
     if(this->ready_btn->is_loading) return;
     soundEngine->play(osu->getSkin()->s_menu_hit);
 
-    bool is_ready = false;
-    for(auto &slot : BanchoState::room.slots) {
-        if(slot.has_player() && slot.is_ready() && slot.player_id == BanchoState::get_uid()) {
-            is_ready = true;
-        }
-    }
+    const bool is_ready = is_player_ready();
     if(BanchoState::room.is_host() && is_ready) {
-        Packet packet;
-        packet.id = OUTP_START_MATCH;
-        BANCHO::Net::send_packet(packet);
+        BANCHO::Net::send_packet(Packet{OUTP_START_MATCH});
     } else {
-        Packet packet;
-        packet.id = is_ready ? OUTP_MATCH_NOT_READY : OUTP_MATCH_READY;
-        BANCHO::Net::send_packet(packet);
+        BANCHO::Net::send_packet(Packet{is_ready ? OUTP_MATCH_NOT_READY : OUTP_MATCH_READY});
     }
 }
 
@@ -1193,13 +1164,7 @@ void RoomScreen::onSelectMapClicked() {
     ui->setScreen(ui->getSongBrowser());
     soundEngine->play(osu->getSkin()->s_menu_hit);
 
-    Packet packet;
-    packet.id = OUTP_MATCH_CHANGE_SETTINGS;
-    BanchoState::room.map_id = -1;
-    BanchoState::room.map_name = "";
-    BanchoState::room.map_md5 = {};
-    BanchoState::room.pack(packet);
-    BANCHO::Net::send_packet(packet);
+    unset_room_map();
     this->selectionHold.reset();
 }
 
@@ -1209,13 +1174,7 @@ void RoomScreen::onDownloadMapsClicked() {
     ui->setScreen(ui->getOsuDirectScreen());
     soundEngine->play(osu->getSkin()->s_menu_hit);
 
-    Packet packet;
-    packet.id = OUTP_MATCH_CHANGE_SETTINGS;
-    BanchoState::room.map_id = -1;
-    BanchoState::room.map_name = "";
-    BanchoState::room.map_md5 = {};
-    BanchoState::room.pack(packet);
-    BANCHO::Net::send_packet(packet);
+    unset_room_map();
     this->selectionHold.reset();
 }
 
@@ -1243,10 +1202,7 @@ void RoomScreen::onWinConditionSelected(std::string_view /*win_condition_str*/, 
 
     BanchoState::room.win_condition = (WinCondition)win_condition;
 
-    Packet packet;
-    packet.id = OUTP_MATCH_CHANGE_SETTINGS;
-    BanchoState::room.pack(packet);
-    BANCHO::Net::send_packet(packet);
+    send_room(OUTP_MATCH_CHANGE_SETTINGS);
 
     this->updateLayout(osu->getVirtScreenSize());
 }
@@ -1255,10 +1211,7 @@ void RoomScreen::set_new_password(std::string_view new_password) {
     BanchoState::room.has_password = new_password.length() > 0;
     BanchoState::room.password = new_password;
 
-    Packet packet;
-    packet.id = OUTP_CHANGE_ROOM_PASSWORD;
-    BanchoState::room.pack(packet);
-    BANCHO::Net::send_packet(packet);
+    send_room(OUTP_CHANGE_ROOM_PASSWORD);
 }
 
 void RoomScreen::set_current_map(const DatabaseBeatmap *map) {
@@ -1270,10 +1223,7 @@ void RoomScreen::set_current_map(const DatabaseBeatmap *map) {
     BanchoState::room.map_md5 = map->getMD5();
     BanchoState::room.map_id = map->getID();
 
-    Packet packet;
-    packet.id = OUTP_MATCH_CHANGE_SETTINGS;
-    BanchoState::room.pack(packet);
-    BANCHO::Net::send_packet(packet);
+    send_room(OUTP_MATCH_CHANGE_SETTINGS);
 
     this->on_map_change();
 }
@@ -1283,10 +1233,7 @@ void RoomScreen::onFreemodCheckboxChanged(CBaseUICheckbox *checkbox) {
 
     BanchoState::room.freemods = checkbox->isChecked();
 
-    Packet packet;
-    packet.id = OUTP_MATCH_CHANGE_SETTINGS;
-    BanchoState::room.pack(packet);
-    BANCHO::Net::send_packet(packet);
+    send_room(OUTP_MATCH_CHANGE_SETTINGS);
 
     this->on_room_updated(BanchoState::room);
 }

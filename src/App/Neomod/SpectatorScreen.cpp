@@ -45,20 +45,10 @@ static CONSTINIT MapFetcher map_fetcher;
 // the spectated player picks the map for as long as we spectate
 static Mc::Registration selection_hold;
 
-#define INIT_LABEL(label_name, default_text, is_big)                      \
-    do {                                                                  \
-        label_name = new CBaseUILabel(0, 0, 0, 0, "label", default_text); \
-        label_name->setFont(is_big ? lfont : font);                       \
-        label_name->setSizeToContent(0, 0);                               \
-        label_name->setDrawFrame(false);                                  \
-        label_name->setDrawBackground(false);                             \
-    } while(0)
-
 void start(int user_id) {
     Spectating::stop();
 
-    Packet packet;
-    packet.id = OUTP_START_SPECTATING;
+    Packet packet{OUTP_START_SPECTATING};
     packet.write<i32>(user_id);
     BANCHO::Net::send_packet(packet);
 
@@ -113,9 +103,7 @@ void stop() {
 
     forget();
 
-    Packet packet;
-    packet.id = OUTP_STOP_SPECTATING;
-    BANCHO::Net::send_packet(packet);
+    BANCHO::Net::send_packet(Packet{OUTP_STOP_SPECTATING});
 
     ui->setScreen(ui->getMainMenuBase());
     soundEngine->play(osu->getSkin()->s_menu_back);
@@ -139,13 +127,22 @@ SpectatorScreen::SpectatorScreen() {
     this->background->setVerticalScrolling(false);
     this->addBaseUIElement(this->background);
 
-    INIT_LABEL(this->spectating, _("Spectating"), true);
+    auto make_label = [this](std::string text, bool is_big) {
+        auto *label = new CBaseUILabel(0, 0, 0, 0, "label", std::move(text));
+        label->setFont(is_big ? this->lfont : this->font);
+        label->setSizeToContent(0, 0);
+        label->setDrawFrame(false);
+        label->setDrawBackground(false);
+        return label;
+    };
+
+    this->spectating = make_label(_("Spectating"), true);
     this->background->container.addBaseUIElement(this->spectating);
 
     this->userCard = new UserCard(0);
     this->background->container.addBaseUIElement(this->userCard);
 
-    INIT_LABEL(this->status, _("..."), false);
+    this->status = make_label(_("..."), false);
     this->background->container.addBaseUIElement(this->status);
 
     this->stop_btn = new UIButton(0, 0, 190, 40, "stop_spec_btn", _("Stop spectating"));
@@ -173,9 +170,8 @@ void SpectatorScreen::controlClientState() {
                    u.action != LiveReplayAction::NONE;
         });
         for(auto u = this->player_updates.begin(); u != it; u++) {
-            for(auto frame : u->replay_frames) {
-                map_iface->judge->replay.push_back(frame);
-            }
+            map_iface->judge->replay.insert(map_iface->judge->replay.end(), u->replay_frames.begin(),
+                                            u->replay_frames.end());
             map_iface->score_frames.push_back(u->score);
         }
         this->player_updates.erase(this->player_updates.begin(), it);
@@ -360,9 +356,7 @@ void SpectatorScreen::tick() {
             this->status->setText(tformat("Failed to download Beatmap #{:d} :(", user_info->map_id));
 
             if(user_info->map_md5 != this->last_failed_map) {
-                Packet packet;
-                packet.id = OUTP_CANT_SPECTATE;
-                BANCHO::Net::send_packet(packet);
+                BANCHO::Net::send_packet(Packet{OUTP_CANT_SPECTATE});
                 this->last_failed_map = user_info->map_md5;
             }
         } else if(fs.status == MapFetcher::Status::Working) {
@@ -449,8 +443,7 @@ void SpectatorScreen::handleFrameBundle(PacketReader &packet) {
         update.music_pos = map_iface->judge->replay.back().cur_music_pos;
     }
 
-    i32 extra = packet.read<i32>();
-    (void)extra;  // this is mania seed or something we can't use
+    packet.skip<i32>();  // this is mania seed or something we can't use
 
     u16 nb_frames = packet.read<u16>();
     for(u16 i = 0; i < nb_frames; i++) {
@@ -475,8 +468,7 @@ void SpectatorScreen::handleFrameBundle(PacketReader &packet) {
 
     update.score = packet.read<ScoreFrame>();
 
-    auto sequence = packet.read<u16>();
-    (void)sequence;  // don't know how to use this
+    packet.skip<u16>();  // don't know how to use the sequence number
 
     // some clients send frames in the wrong order, so we're correcting it here.
     Mc::ranges::stable_sort(update.replay_frames, [](const Replay::Frame &a, const Replay::Frame &b) {

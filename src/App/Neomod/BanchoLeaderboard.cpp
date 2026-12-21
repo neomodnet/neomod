@@ -83,10 +83,6 @@ void process_leaderboard_response(const MD5Hash &beatmap_hash, std::string_view 
     // Don't update the leaderboard while playing, that's weird
     if(osu->isInPlayMode()) return;
 
-    // NOTE: We're not doing anything with the "info" struct.
-    //       Server can return partial responses in some cases, so make sure
-    //       you actually received the data if you plan on using it.
-    BANCHO::Leaderboard::OnlineMapInfo info{};
     OnlineLeaderboard lb;
 
     // line 0: ranked_status|server_has_osz2|beatmap_id|beatmap_set_id|nb_scores|fa_track_id|fa_license_text
@@ -103,28 +99,25 @@ void process_leaderboard_response(const MD5Hash &beatmap_hash, std::string_view 
         return i < info_tokens.size() ? info_tokens[i] : std::string_view{};
     };
 
-    info.ranked_status = Parsing::strto<i32>(info_at(0));
-    info.server_has_osz2 = info_at(1) == "true";
-    info.beatmap_id = Parsing::strto<u32>(info_at(2));
-    info.beatmap_set_id = Parsing::strto<u32>(info_at(3));
-    info.nb_scores = Parsing::strto<i32>(info_at(4));
-    info.online_offset = Parsing::strto<i32>(line_at(1));
+    const u32 beatmap_id = Parsing::strto<u32>(info_at(2));
+    const u32 beatmap_set_id = Parsing::strto<u32>(info_at(3));
+    const i32 online_offset = Parsing::strto<i32>(line_at(1));
 
-    debugLog("Received online leaderboard for Beatmap ID {:d}", info.beatmap_id);
+    debugLog("Received online leaderboard for Beatmap ID {:d}", beatmap_id);
     auto map = db->getBeatmapDifficulty(beatmap_hash);
     if(map) {
         const i16 previous_offset = (i16)map->getOnlineOffset();
-        map->setOnlineOffset((i16)info.online_offset);
-        if(previous_offset != info.online_offset) {
+        map->setOnlineOffset((i16)online_offset);
+        if(previous_offset != online_offset) {
             db->update_overrides(map);
         }
 
         // for now, only override local state if we didn't already have something valid
-        if(info.beatmap_id > 0 && map->getID() <= 0) {
-            map->setMapID((i32)info.beatmap_id);
+        if(beatmap_id > 0 && map->getID() <= 0) {
+            map->setMapID((i32)beatmap_id);
         }
-        if(info.beatmap_set_id > 0 && map->getSetID() <= 0) {
-            db->updateSetID(map, (i32)info.beatmap_set_id);
+        if(beatmap_set_id > 0 && map->getSetID() <= 0) {
+            db->updateSetID(map, (i32)beatmap_set_id);
         }
     }
 

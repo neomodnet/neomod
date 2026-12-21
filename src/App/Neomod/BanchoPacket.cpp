@@ -73,29 +73,24 @@ std::string PacketReader::read_string() {
     return UniString::sanitize_utf8(std::string(bytes.begin(), bytes.end()));
 }
 
-MD5String PacketReader::read_hash_chars() {
-    MD5String hash;
-    if(this->read<u8>() == 0) return hash;
+namespace {
+template <typename Hash>
+Hash read_hash(PacketReader &reader, std::string_view unit) {
+    Hash hash;
+    if(reader.read<u8>() == 0) return hash;
 
-    const auto bytes = this->read_span(this->read_uleb128());
+    const auto bytes = reader.read_span(reader.read_uleb128());
     if(bytes.size() != hash.length()) {
-        debugLog("expected a {}-char hash, got {} bytes!", hash.length(), bytes.size());
+        debugLog("expected a {}-{} hash, got {} bytes!", hash.length(), unit, bytes.size());
     }
     Mc::copy_n(bytes.begin(), Mc::min(bytes.size(), hash.length()), hash.begin());
     return hash;
 }
+}  // namespace
 
-MD5Hash PacketReader::read_hash_digest() {
-    MD5Hash hash;
-    if(this->read<u8>() == 0) return hash;
+MD5String PacketReader::read_hash_chars() { return read_hash<MD5String>(*this, "char"); }
 
-    const auto bytes = this->read_span(this->read_uleb128());
-    if(bytes.size() != hash.length()) {
-        debugLog("expected a {}-byte hash, got {} bytes!", hash.length(), bytes.size());
-    }
-    Mc::copy_n(bytes.begin(), Mc::min(bytes.size(), hash.length()), hash.begin());
-    return hash;
-}
+MD5Hash PacketReader::read_hash_digest() { return read_hash<MD5Hash>(*this, "byte"); }
 
 void PacketReader::skip_string() {
     if(this->read<u8>() == 0) return;

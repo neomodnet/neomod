@@ -6,8 +6,6 @@
 
 #include <memory>
 
-class ConVar;
-
 class UIAvatar;
 struct UserInfo;
 
