@@ -7,6 +7,7 @@
 
 #include "File.h"
 #include "FsPath.h"
+#include "Algorithms.h"
 #include "ContainerRanges.h"
 #include "ConVar.h"
 #include "Engine.h"
@@ -106,20 +107,20 @@ class DirectoryCache final {
     static constexpr uSz DIR_CACHE_MAX_ENTRIES = 1000;
     static constexpr uSz DIR_CACHE_EVICT_COUNT = DIR_CACHE_MAX_ENTRIES / 4;
 
+    static_assert(DIR_CACHE_EVICT_COUNT < DIR_CACHE_MAX_ENTRIES);
+
     // evict least recently used entries when cache is full
     void evictOldEntries() {
-        // collect entries with their access times
-        std::vector<std::pair<u64, decltype(this->cache)::iterator>> entries;
-        entries.reserve(this->cache.size());
+        std::vector<u64> accessTimes;
+        accessTimes.reserve(this->cache.size());
+        for(const auto &[path, entry] : this->cache) accessTimes.push_back(entry.lastCacheAccess);
 
-        for(auto it = this->cache.begin(); it != this->cache.end(); ++it)
-            entries.emplace_back(it->second.lastCacheAccess, it);
+        // the access time of the oldest entry to keep
+        const auto keep = accessTimes.begin() + DIR_CACHE_EVICT_COUNT;
+        Mc::nth_element(accessTimes.begin(), keep, accessTimes.end());
 
-        // sort by access time (oldest first)
-        Mc::ranges::sort(entries, [](const auto &a, const auto &b) { return a.first < b.first; });
-
-        // remove the oldest entries
-        for(uSz i = 0; i < DIR_CACHE_EVICT_COUNT; ++i) this->cache.erase(entries[i].second);
+        // erasing moves the last entry into the hole, so saved iterators can't be erased one by one
+        std::erase_if(this->cache, [cutoff = *keep](const auto &kv) { return kv.second.lastCacheAccess < cutoff; });
     }
 
     // cache storage

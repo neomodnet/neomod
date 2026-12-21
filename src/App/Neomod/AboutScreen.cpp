@@ -386,6 +386,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed skin elements being drawn slightly offset with mipmaps enabled on OpenGL (NVIDIA))",
         R"(- Sped up recalculating star ratings of the song database)",
         R"(- Fixed clicking "Select skin" with no skins installed scrolling to the top of the options menu)",
+        R"(- Fixed a possible hang after looking up many files with mismatched filename case on Linux/macOS)",
     };
     changelogs.push_back(std::move(v45_05));
 
