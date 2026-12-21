@@ -19,12 +19,14 @@ class Archive {
 
     static constexpr int COMPRESSION_STORE = 0;
     static constexpr int COMPRESSION_DEFAULT = -1;
+    static constexpr int COMPRESSION_MAX = 9;
 
     class Entry {
        public:
         Entry(struct archive* archive, struct archive_entry* entry);
 
         [[nodiscard]] const std::string& getFilename() const { return this->sFilename; }
+        [[nodiscard]] size_t getUncompressedSize() const { return this->iUncompressedSize; }
         [[nodiscard]] bool isDirectory() const { return this->bIsDirectory; }
         [[nodiscard]] bool isFile() const { return !this->bIsDirectory; }
 
@@ -33,6 +35,7 @@ class Archive {
 
        private:
         std::string sFilename;
+        size_t iUncompressedSize;
         unsigned iPermissions;
         bool bIsDirectory;
         std::vector<u8> data;  // store extracted data
@@ -53,19 +56,23 @@ class Archive {
         explicit Writer(std::string_view hdrCharset = {}, int compressionLevel = COMPRESSION_DEFAULT);
 
         // add a single file from disk; fails if diskPath is a directory
-        bool addFile(std::string_view diskPath, std::string_view archivePath);
+        // if archivePath is empty, uses filename from diskPath
+        bool addFile(std::string_view diskPath, std::string_view archivePath = "");
 
         // add file or directory recursively from disk
-        // if diskPath is a file, adds it at the archive root
-        // if diskPath is a directory, adds all contents recursively at the archive root
-        bool addPath(std::string_view diskPath, const Sync::stop_token& stopToken = {});
+        // if diskPath is a file, adds it at archiveRoot/filename
+        // if diskPath is a directory, adds all contents recursively under archiveRoot
+        bool addPath(std::string_view diskPath, std::string_view archiveRoot = "",
+                     const Sync::stop_token& stopToken = {});
 
         // add file from memory
         bool addData(std::string_view archivePath, std::span<const u8> data);
         bool addData(std::string_view archivePath, std::vector<u8>&& data);
 
         bool writeToFile(std::string outputPath, bool appendExtension = true, const Sync::stop_token& stopToken = {});
+        [[nodiscard]] std::vector<u8> writeToMemory(const Sync::stop_token& stopToken = {});
 
+        [[nodiscard]] bool isEmpty() const { return this->pendingEntries.empty(); }
         [[nodiscard]] size_t getEntryCount() const { return this->pendingEntries.size(); }
 
        private:

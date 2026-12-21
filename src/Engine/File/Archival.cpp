@@ -31,14 +31,14 @@ Archive::Entry::Entry(struct archive* archive, struct archive_entry* entry) {
         this->sFilename = archive_entry_pathname(entry);
     }
 
-    const size_t uncompressedSize = archive_entry_size(entry);
+    this->iUncompressedSize = archive_entry_size(entry);
     this->iPermissions = archive_entry_perm(entry);
     this->bIsDirectory = archive_entry_filetype(entry) == AE_IFDIR;
 
     // extract data immediately while archive is positioned correctly
     if(!this->bIsDirectory) {
-        if(uncompressedSize > 0) {
-            this->data.reserve(uncompressedSize);
+        if(this->iUncompressedSize > 0) {
+            this->data.reserve(this->iUncompressedSize);
         }
 
         const void* buff;
@@ -219,16 +219,24 @@ bool Archive::Writer::addFile(std::string_view diskPath, std::string_view archiv
     std::vector<u8> data;
     file.readToVector(data);
 
-    return addData(archivePath, std::move(data));
+    std::string finalArchivePath{archivePath};
+    if(finalArchivePath.empty()) {
+        finalArchivePath = extractFilename(diskPath);
+    }
+
+    return addData(finalArchivePath, std::move(data));
 }
 
-bool Archive::Writer::addPath(std::string_view diskPath, const Sync::stop_token& stopToken) {
+bool Archive::Writer::addPath(std::string_view diskPath, std::string_view archiveRoot,
+                              const Sync::stop_token& stopToken) {
     auto type = File::exists(diskPath);
 
     if(type == File::FILETYPE::FILE) {
-        return addFile(diskPath, extractFilename(diskPath));
+        std::string filename = extractFilename(diskPath);
+        std::string archivePath = archiveRoot.empty() ? filename : fmt::format("{}/{}", archiveRoot, filename);
+        return addFile(diskPath, archivePath);
     } else if(type == File::FILETYPE::FOLDER) {
-        return addDirectoryRecursive(diskPath, "", stopToken);
+        return addDirectoryRecursive(diskPath, archiveRoot, stopToken);
     }
 
     logIfCV(debug_file, "path does not exist or is not accessible: {:s}", diskPath);
@@ -450,4 +458,67 @@ bool Archive::Writer::writeToFile(std::string outputPath, bool appendExtension, 
         return writeToFile(std::move(outputPath), false, stopToken);
     }
     return success;
+}
+
+std::vector<u8> Archive::Writer::writeToMemory(const Sync::stop_token& stopToken) {
+    std::vector<u8> result;
+
+    if(this->pendingEntries.empty()) {
+        logIfCV(debug_file, "no entries to write");
+        return result;
+    }
+
+    struct archive* a = archive_write_new();
+    if(!a) {
+        logIfCV(debug_file, "failed to create archive writer");
+        return result;
+    }
+
+    if(!configureArchive(a)) {
+        archive_write_free(a);
+        return result;
+    }
+
+    struct WriteContext {
+        std::vector<u8>* output;
+        const Sync::stop_token* stopToken;
+    };
+    WriteContext ctx{&result, &stopToken};
+
+    auto writeCallback = [](struct archive*, void* clientData, const void* buffer, size_t length) -> la_ssize_t {
+        auto* c = static_cast<WriteContext*>(clientData);
+        if(c->stopToken->stop_requested()) {
+            return ARCHIVE_FATAL;
+        }
+        const u8* bytes = static_cast<const u8*>(buffer);
+        c->output->insert(c->output->end(), bytes, bytes + length);
+        return static_cast<la_ssize_t>(length);
+    };
+
+    int r = archive_write_open(a, &ctx, nullptr, writeCallback, nullptr);
+    if(r != ARCHIVE_OK) {
+        logIfCV(debug_file, "failed to open memory output: {:s}", archive_error_string(a));
+        archive_write_free(a);
+        return {};
+    }
+
+    if(const int written = writeEntries(a, stopToken); written != ARCHIVE_OK) {
+        archive_write_free(a);
+        // (see writeToFile)
+        if((written == ARCHIVE_WARN || written == ARCHIVE_FAILED) && this->sHdrCharset != "UTF-8") {
+            this->sHdrCharset = "UTF-8";
+            return writeToMemory(stopToken);
+        }
+        return {};
+    }
+
+    r = archive_write_close(a);
+    if(r != ARCHIVE_OK) {
+        logIfCV(debug_file, "failed to close archive: {:s}", archive_error_string(a));
+        archive_write_free(a);
+        return {};
+    }
+
+    archive_write_free(a);
+    return result;
 }
