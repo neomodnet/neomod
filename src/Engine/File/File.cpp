@@ -1131,6 +1131,11 @@ bool File::commitTmp(std::string_view path, bool written) {
     return false;
 }
 
+bool File::isSameFile(std::string_view pathA, std::string_view pathB) {
+    std::error_code ec;
+    return fs::equivalent(Mc::getFsPath(pathA), Mc::getFsPath(pathB), ec);
+}
+
 bool File::copy(std::string_view fromPath, std::string_view toPath) {
     if(fromPath.empty() || toPath.empty() || fromPath == toPath) {
         return false;

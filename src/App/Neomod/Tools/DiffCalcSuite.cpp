@@ -5,6 +5,7 @@
 
 #include "ContainerRanges.h"
 #include "DiffCalcToolShared.h"
+#include "Format.h"
 #include "ModFlags.h"
 #include "Parsing.h"
 #include "Replay.h"
@@ -16,7 +17,6 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
-#include <format>
 #include <fstream>
 #include <iostream>
 #include <optional>
@@ -57,7 +57,7 @@ constexpr auto TEST_MATRIX = std::to_array<TestConfig>({
 });
 
 std::string configLabel(const TestConfig &cfg) {
-    return std::format("{}@{}", cfg.mods.empty() ? "NM" : cfg.mods, cfg.speed);
+    return Mc::format("{}@{}", cfg.mods.empty() ? "NM" : cfg.mods, cfg.speed);
 }
 
 // sorted .osu filenames in <suite>/maps; a set ec means the directory walk itself failed
@@ -156,7 +156,7 @@ struct LineDiff {
 };
 
 std::string truncated(std::string_view s) {
-    return s.length() > 60 ? std::format("{:s}...", s.substr(0, 57)) : std::string{s};
+    return s.length() > 60 ? Mc::format("{:s}...", s.substr(0, 57)) : std::string{s};
 }
 
 std::optional<LineDiff> compareLine(std::string_view goldenLine, std::string_view actualLine, double relTol) {
@@ -168,8 +168,8 @@ std::optional<LineDiff> compareLine(std::string_view goldenLine, std::string_vie
         return LineDiff{.field = "<unparseable>", .expected = truncated(goldenLine), .got = truncated(actualLine)};
     if(golden.size() != actual.size())
         return LineDiff{.field = "<field count>",
-                        .expected = std::format("{}", golden.size()),
-                        .got = std::format("{}", actual.size())};
+                        .expected = Mc::format("{}", golden.size()),
+                        .got = Mc::format("{}", actual.size())};
     for(size_t i = 0; i < golden.size(); i++) {
         if(golden[i].first != actual[i].first)
             return LineDiff{.field = "<key order>", .expected = golden[i].first, .got = actual[i].first};
@@ -223,7 +223,7 @@ CalcSnapshot calcOnce(DiffCalc::LOAD_DIFFOBJ_RESULT &loaded, const CrosscheckSet
 std::optional<LineDiff> compareSnapshots(const CalcSnapshot &expected, const CalcSnapshot &got) {
     if(expected.stars != got.stars)
         return LineDiff{
-            .field = "stars", .expected = std::format("{}", expected.stars), .got = std::format("{}", got.stars)};
+            .field = "stars", .expected = Mc::format("{}", expected.stars), .got = Mc::format("{}", got.stars)};
 
     // direct comparison via the shortest-round-trip serializers, field-level message via the flat parser
     const std::string expectedAttrs = jsonDifficultyAttributes(expected.attrs);
@@ -244,14 +244,14 @@ std::optional<LineDiff> compareSnapshots(const CalcSnapshot &expected, const Cal
     auto compareStrains = [](std::string_view name, const std::vector<float> &e,
                              const std::vector<float> &g) -> std::optional<LineDiff> {
         if(e.size() != g.size())
-            return LineDiff{.field = std::format("{}.count", name),
-                            .expected = std::format("{}", e.size()),
-                            .got = std::format("{}", g.size())};
+            return LineDiff{.field = Mc::format("{}.count", name),
+                            .expected = Mc::format("{}", e.size()),
+                            .got = Mc::format("{}", g.size())};
         for(size_t i = 0; i < e.size(); i++) {
             if(e[i] != g[i])
-                return LineDiff{.field = std::format("{}[{}]", name, i),
-                                .expected = std::format("{}", e[i]),
-                                .got = std::format("{}", g[i])};
+                return LineDiff{.field = Mc::format("{}[{}]", name, i),
+                                .expected = Mc::format("{}", e[i]),
+                                .got = Mc::format("{}", g[i])};
         }
         return std::nullopt;
     };
@@ -289,10 +289,10 @@ int runSuiteTest(const std::vector<std::string> &argv) {
                 std::string_view token = argv[++i];
                 auto [ptr, ec] = Parsing::from_chars(token.data(), token.data() + token.size(), tolerance);
                 if(ec != std::errc() || ptr != token.data() + token.size() || tolerance <= 0.0)
-                    return argError(std::format("invalid tolerance '{}'", token));
+                    return argError(Mc::format("invalid tolerance '{}'", token));
             }
         } else {
-            return argError(std::format("unknown argument '{}'", arg));
+            return argError(Mc::format("unknown argument '{}'", arg));
         }
     }
     if(record && tolerance > 0.0) return argError("--record and --tolerance are mutually exclusive");
@@ -302,8 +302,8 @@ int runSuiteTest(const std::vector<std::string> &argv) {
 
     std::error_code ec;
     const std::vector<std::string> fixtures = listFixtures(mapsDir, ec);
-    if(ec) return argError(std::format("could not read fixtures from '{}': {}", mapsDir.string(), ec.message()));
-    if(fixtures.empty()) return argError(std::format("no fixture maps in '{}'", mapsDir.string()));
+    if(ec) return argError(Mc::format("could not read fixtures from '{}': {}", mapsDir.string(), ec.message()));
+    if(fixtures.empty()) return argError(Mc::format("no fixture maps in '{}'", mapsDir.string()));
 
     std::vector<BatchConfig> configs;
     configs.reserve(TEST_MATRIX.size());
@@ -312,7 +312,7 @@ int runSuiteTest(const std::vector<std::string> &argv) {
 
     if(record) {
         fs::create_directories(goldenDir, ec);
-        if(ec) return argError(std::format("could not create '{}': {}", goldenDir.string(), ec.message()));
+        if(ec) return argError(Mc::format("could not create '{}': {}", goldenDir.string(), ec.message()));
     }
 
     int passed = 0;
@@ -326,7 +326,7 @@ int runSuiteTest(const std::vector<std::string> &argv) {
 
         if(record) {
             std::ofstream out(goldenFile, std::ios::out | std::ios::binary | std::ios::trunc);
-            if(!out.good()) return argError(std::format("could not write '{}'", goldenFile.string()));
+            if(!out.good()) return argError(Mc::format("could not write '{}'", goldenFile.string()));
             out << block;
             recordedLines += lines.size();
             std::cout << "RECORDED " << fixture << " (" << lines.size() << " lines)\n";
@@ -425,15 +425,15 @@ int runCrosscheck(const std::vector<std::string> &argv) {
         if(arg == "--suite" && (i + 1) < argv.size()) {
             suiteDir = argv[++i];
         } else {
-            return argError(std::format("unknown argument '{}'", arg));
+            return argError(Mc::format("unknown argument '{}'", arg));
         }
     }
 
     const fs::path mapsDir = fs::path(suiteDir) / "maps";
     std::error_code ec;
     const std::vector<std::string> fixtures = listFixtures(mapsDir, ec);
-    if(ec) return argError(std::format("could not read fixtures from '{}': {}", mapsDir.string(), ec.message()));
-    if(fixtures.empty()) return argError(std::format("no fixture maps in '{}'", mapsDir.string()));
+    if(ec) return argError(Mc::format("could not read fixtures from '{}': {}", mapsDir.string(), ec.message()));
+    if(fixtures.empty()) return argError(Mc::format("no fixture maps in '{}'", mapsDir.string()));
 
     int passed = 0;
     int failed = 0;
@@ -502,7 +502,7 @@ int runCrosscheck(const std::vector<std::string> &argv) {
                 DiffCalc::LOAD_DIFFOBJ_RESULT freshLoad = load();
                 const CalcSnapshot truncatedFresh = calcOnce(freshLoad, setup, k, &freshLoad.strainState);
                 const CalcSnapshot truncatedReused = calcOnce(reused, setup, k, &reused.strainState);
-                check(label, std::format("prefix@{}", k), truncatedFresh, truncatedReused);
+                check(label, Mc::format("prefix@{}", k), truncatedFresh, truncatedReused);
             }
 
             // (b) od key mismatch forces a recompute over the used vector; reference is a fresh

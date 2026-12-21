@@ -2,6 +2,7 @@
 #include "BeatmapFile.h"
 
 #include "ContainerRanges.h"
+#include "Format.h"
 #include "Parsing.h"
 #include "SString.h"
 #include "Vectors.h"
@@ -13,13 +14,13 @@
 #include <limits>
 #include <string>
 
+namespace formatting = Mc::formatting;
+
 // the tools are built without fmt. std::format checks a "..."_cf string at compile time, fmt compiles it, and a compiled
 // one writes through the iterator it's given: into fmt's own buffer in place, into a std::string piece by piece
 #ifdef BUILD_TOOLS_ONLY
 #include <cstddef>
-#include <format>
 #include <iterator>
-namespace formatting = std;
 namespace {
 consteval std::string_view operator""_cf(const char *str, std::size_t len) { return {str, len}; }
 using Text = std::string;
@@ -27,8 +28,6 @@ auto writer(Text &text) { return std::back_inserter(text); }
 }  // namespace
 #else
 #include "fmt/compile.h"
-#include "fmt/format.h"
-namespace formatting = fmt;
 using fmt::operator""_cf;
 namespace {
 using Text = fmt::memory_buffer;

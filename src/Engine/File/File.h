@@ -140,6 +140,9 @@ class File {
     // utc there, matching what getDirectoryEntries reports)
     [[nodiscard]] static int stat_c(Mc::cstr_view utf8filename, struct stat64 *buffer) noexcept;
 
+    // whether both paths lead to one existing file, e.g. through a link, or in another case where case doesn't count
+    [[nodiscard]] static bool isSameFile(std::string_view pathA, std::string_view pathB);
+
     // copy file from source to destination, overwriting if exists
     [[nodiscard]] static bool copy(std::string_view fromPath, std::string_view toPath);
 

@@ -20,9 +20,10 @@
 #define SLIDER_CURVE_MAX_LENGTH cv::defaults::slider_curve_max_length
 #define SLIDER_CURVE_MAX_POINTS (u32) cv::defaults::slider_curve_max_points
 
-#include <format>
+#include "Format.h"
+
 #include <cstdio>
-#define debugLog(...) printf("%s\n", std::format(__VA_ARGS__).c_str())
+#define debugLog(...) printf("%s\n", Mc::format(__VA_ARGS__).c_str())
 #endif
 
 namespace neomod {

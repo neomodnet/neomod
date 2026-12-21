@@ -581,8 +581,7 @@ bool Environment::renameFile(Mc::cstr_view oldFileName, Mc::cstr_view newFileNam
     if(!SDL_RenamePath(oldFileName.c_str(), newFileName.c_str())) {
         // a move between filesystems, copied and removed; never one file under two names (a name in other case where
         // case doesn't count), whose removal would take the copy with it
-        if(std::error_code ec;
-           std::filesystem::equivalent(Mc::getFsPath(oldFileName), Mc::getFsPath(newFileName), ec)) {
+        if(File::isSameFile(oldFileName, newFileName)) {
             return false;
         }
         const std::string tempFile = std::string{newFileName}.append(".tmp");

@@ -2,6 +2,7 @@
 #include "DifficultyCalculator.h"
 
 #include "ContainerRanges.h"
+#include "Format.h"
 #include "DatabaseBeatmapTypes.h"
 #include "BeatmapStacking.h"
 #include "SliderCurves.h"
@@ -28,8 +29,6 @@
 #define SLIDER_END_INSIDE_CHECK_OFFSET (f64) cv::slider_end_inside_check_offset.getInt()
 #define STARS_STACKING cv::stars_stacking.getBool()
 
-#define FORMAT_STRING_ fmt::format
-
 #else
 
 #include "OsuConVars/DiffCalcDefaults.h"
@@ -39,9 +38,6 @@
 #define SLIDER_CURVE_MAX_LENGTH cv::defaults::slider_curve_max_length
 #define SLIDER_END_INSIDE_CHECK_OFFSET (f64) cv::defaults::slider_end_inside_check_offset
 #define STARS_STACKING cv::defaults::stars_stacking
-
-#include <format>
-#define FORMAT_STRING_ std::format
 
 #endif
 
@@ -1289,7 +1285,7 @@ f64 getScoreV1ScoreMultiplier(ModFlags flags, f64 speedOverride, bool mcosu) {
 
 std::string PPv2CalcParamsToString(const PPv2CalcParams &pars) {
     const auto &attrs = pars.attributes;
-    return FORMAT_STRING_(
+    return Mc::format(
         R"(attrs.AimDifficulty: {}
 attrs.AimDifficultSliderCount: {}
 attrs.SpeedDifficulty: {}

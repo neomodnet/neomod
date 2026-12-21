@@ -6,17 +6,14 @@
 #include "Document.h"
 #include "Environment.h"
 #include "File.h"
-#include "FsPath.h"
 #include "SString.h"
 
 #include "fmt/format.h"
 #include "fmt/ranges.h"
 #include "Algorithms.h"
 
-#include <filesystem>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 using Kind = neomod::BeatmapFile::SectionKind;
 
@@ -146,7 +143,7 @@ std::string newSet(std::string_view audio, std::string_view creator) {
 
 std::optional<std::string> takeIn(const std::string &folder, const std::string &path) {
     std::string name = Environment::getFileNameFromFilePath(path);
-    if(std::error_code ec; std::filesystem::equivalent(Mc::getFsPath(path), Mc::getFsPath(folder + name), ec)) {
+    if(File::isSameFile(path, folder + name)) {
         return name;
     }
     const uSz dot = Mc::min(name.rfind('.'), name.size());

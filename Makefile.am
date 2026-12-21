@@ -680,12 +680,14 @@ $(DEPS_PREFIX)/spdlog-$(SPDLOG_VERSION).built: $(DEPS_CACHE)/spdlog-$(SPDLOG_VER
 	touch $@
 endif # BUILD_SPDLOG
 
+# if changing build params, to invalidate .built stamps (without updating version)
+NSYNC_EPOCH := 1
 NSYNC_CFLAGS = -DNSYNC_ATOMIC_CPP11 -DNSYNC_USE_CPP11_TIMEPOINT
 NSYNC_LIBS =
 if BUILD_NSYNC
 NSYNC_CFLAGS += -I$(DEPS_PREFIX)/include
 NSYNC_LIBS += -L$(DEPS_PREFIX)/lib -lnsync_cpp
-$(DEPS_PREFIX)/nsync-$(NSYNC_VERSION).built: $(DEPS_CACHE)/nsync-$(NSYNC_VERSION).tar.gz
+$(DEPS_PREFIX)/nsync-$(NSYNC_VERSION)-$(NSYNC_EPOCH).built: $(DEPS_CACHE)/nsync-$(NSYNC_VERSION).tar.gz
 	rm -rf $(DEPS_PREFIX)/nsync
 	$(MKDIR_P) $(DEPS_PREFIX)/nsync/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/nsync-$(NSYNC_VERSION).tar.gz -C $(DEPS_PREFIX)/nsync --strip-components=1 && \
@@ -695,6 +697,7 @@ $(DEPS_PREFIX)/nsync-$(NSYNC_VERSION).built: $(DEPS_CACHE)/nsync-$(NSYNC_VERSION
 	$(SED) -i 's|Windows.h|windows.h|' platform/win32/src/nsync_semaphore_win32.c && \
 	$(SED) -i 's|Windows.h|windows.h|' platform/win32/atomic.h && \
 	$(SED) -i 's|Windows.h|windows.h|' platform/win32/platform_c++11_os.h && \
+	$(SED) -i 's|#include <chrono>|#include <condition_variable>|' public/nsync_time_internal.h && \
 	$(SED) -i -e 's|.*"/TP".*||' -e 's|install (TARGETS nsync EXPORT nsync|\0 OPTIONAL|' CMakeLists.txt && \
 	mv BUILD BUILD.bazel 2>/dev/null || true && \
 	PKG_CONFIG="$(PKG_CONFIG)" CC="$(CC)" CXX="$(CXX)" LDFLAGS="$(LDFLAGS) -xnone" \
@@ -719,7 +722,7 @@ $(DEPS_PREFIX)/nsync-$(NSYNC_VERSION).built: $(DEPS_CACHE)/nsync-$(NSYNC_VERSION
 	$(CMAKE) --install build && \
 	test -f $(DEPS_PREFIX)/include/nsync.h && test -f $(DEPS_PREFIX)/lib/libnsync_cpp$(if $(STATICBUILD),.*a,$(DLLEXT))
 	touch $@
-INSTALL_LIB_DEPS += $(DEPS_PREFIX)/nsync-$(NSYNC_VERSION).built
+INSTALL_LIB_DEPS += $(DEPS_PREFIX)/nsync-$(NSYNC_VERSION)-$(NSYNC_EPOCH).built
 endif # BUILD_NSYNC
 
 if BUILD_FREETYPE2
@@ -1235,7 +1238,7 @@ BUILT_SOURCES := \
 	$(DEPS_PREFIX)/libjpeg-$(LIBJPEG_VERSION).built \
 	$(DEPS_PREFIX)/fmt-$(FMT_VERSION).built \
 	$(DEPS_PREFIX)/spdlog-$(SPDLOG_VERSION).built \
-	$(DEPS_PREFIX)/nsync-$(NSYNC_VERSION).built \
+	$(DEPS_PREFIX)/nsync-$(NSYNC_VERSION)-$(NSYNC_EPOCH).built \
 	$(DEPS_PREFIX)/libpng-$(LIBPNG_VERSION).built \
 	$(DEPS_PREFIX)/bzip2-$(BZIP2_VERSION).built \
 	$(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built \

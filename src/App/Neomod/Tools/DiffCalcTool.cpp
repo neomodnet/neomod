@@ -11,6 +11,7 @@
 #include "ContainerRanges.h"
 #include "DiffCalcToolShared.h"
 #include "DifficultyCalculator.h"
+#include "Format.h"
 #include "ModFlags.h"
 #include "Parsing.h"
 #include "Replay.h"
@@ -28,7 +29,6 @@
 #include <condition_variable>
 #include <cstdint>
 #include <filesystem>
-#include <format>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -77,12 +77,13 @@ void initFPUFlags() {
 #endif  // !(defined(_MSC_VER) && !defined(__clang__))
 }
 
-// json helpers: shortest round-trip float formatting, nan/inf as quoted strings to stay valid json
+// json helpers: shortest round-trip float formatting (same text in every build), nan/inf as quoted strings
 template <typename T>
     requires(std::is_floating_point_v<T>)
 std::string jnum(T v) {
-    if(!std::isfinite(v)) return std::format(R"("{}")", v);
-    return std::format("{}", v);
+    std::array<char, 32> buf;
+    const std::string_view text{buf.data(), std::to_chars(buf.data(), buf.data() + buf.size(), v).ptr};
+    return std::isfinite(v) ? std::string{text} : Mc::format(R"("{}")", text);
 }
 
 std::string jstr(std::string_view s) {
@@ -108,7 +109,7 @@ std::string jstr(std::string_view s) {
                 break;
             default:
                 if(static_cast<unsigned char>(c) < 0x20)
-                    out += std::format("\\u{:04x}", static_cast<unsigned char>(c));
+                    out += Mc::format("\\u{:04x}", static_cast<unsigned char>(c));
                 else
                     out += c;
         }
@@ -121,7 +122,7 @@ std::string jsonPPv2CalcParams(const DiffCalc::PPv2CalcParams &pars) {
     // exhaustive, same idea as jsonDifficultyAttributes
     const auto &[attributes, modFlags, timescale, ar, od, numHitObjects, numCircles, numSliders, numSpinners,
                  maxPossibleCombo, combo, misses, c300, c100, c50, legacyTotalScore, isMcOsuImported] = pars;
-    return std::format(
+    return Mc::format(
         R"({{"attrs":{},"modFlags":"{:#x}","timescale":{},"ar":{},"od":{},"numHitObjects":{},)"
         R"("numCircles":{},"numSliders":{},"numSpinners":{},"maxPossibleCombo":{},"combo":{},"misses":{},)"
         R"("c300":{},"c100":{},"c50":{},"legacyTotalScore":{},"isMcOsuImported":{}}})",
@@ -299,26 +300,26 @@ StrainDigest digestStrains(const std::vector<float> &strains) {
 }
 
 std::string writeJsonLine(const OneMapResult &r, bool dumpStrains) {
-    std::string out = std::format(R"({{"schema":1,"algo":{},"map":{},"mods":{},"flags":"{:#x}","speed":{})",
-                                  DiffCalc::PP_ALGORITHM_VERSION, jstr(r.map),
-                                  jstr(modsStringFromMods(r.modFlags, r.speedMultiplier)),
-                                  static_cast<uint64_t>(r.modFlags), jnum(r.speedMultiplier));
+    std::string out =
+        Mc::format(R"({{"schema":1,"algo":{},"map":{},"mods":{},"flags":"{:#x}","speed":{})",
+                   DiffCalc::PP_ALGORITHM_VERSION, jstr(r.map), jstr(modsStringFromMods(r.modFlags, r.speedMultiplier)),
+                   static_cast<uint64_t>(r.modFlags), jnum(r.speedMultiplier));
 
     if(r.failed()) {
-        out += std::format(R"(,"error":{}}})", jstr(r.error));
+        out += Mc::format(R"(,"error":{}}})", jstr(r.error));
         return out;
     }
 
     out +=
-        std::format(R"(,"beatmap":{{"version":{},"ar":{},"cs":{},"od":{},"hp":{},"stackLeniency":{},)"
-                    R"("sliderMultiplier":{},"sliderTickRate":{},"circles":{},"sliders":{},"spinners":{},"objects":{},)"
-                    R"("maxCombo":{},"maxComboAtMid":{},"playableLength":{},"breakDuration":{}}})",
-                    r.version, jnum(r.AR), jnum(r.CS), jnum(r.OD), jnum(r.HP), jnum(r.stackLeniency),
-                    jnum(r.sliderMultiplier), jnum(r.sliderTickRate), r.numCircles, r.numSliders, r.numSpinners,
-                    r.numObjects, r.maxCombo, r.maxComboAtMid, r.playableLength, r.breakDuration);
+        Mc::format(R"(,"beatmap":{{"version":{},"ar":{},"cs":{},"od":{},"hp":{},"stackLeniency":{},)"
+                   R"("sliderMultiplier":{},"sliderTickRate":{},"circles":{},"sliders":{},"spinners":{},"objects":{},)"
+                   R"("maxCombo":{},"maxComboAtMid":{},"playableLength":{},"breakDuration":{}}})",
+                   r.version, jnum(r.AR), jnum(r.CS), jnum(r.OD), jnum(r.HP), jnum(r.stackLeniency),
+                   jnum(r.sliderMultiplier), jnum(r.sliderTickRate), r.numCircles, r.numSliders, r.numSpinners,
+                   r.numObjects, r.maxCombo, r.maxComboAtMid, r.playableLength, r.breakDuration);
 
-    out += std::format(R"(,"stars":{{"total":{},"aim":{},"speed":{}}})", jnum(r.totalStars),
-                       jnum(r.attrs.AimDifficulty), jnum(r.attrs.SpeedDifficulty));
+    out += Mc::format(R"(,"stars":{{"total":{},"aim":{},"speed":{}}})", jnum(r.totalStars), jnum(r.attrs.AimDifficulty),
+                      jnum(r.attrs.SpeedDifficulty));
 
     out += ",\"attrs\":";
     out += jsonDifficultyAttributes(r.attrs);
@@ -327,13 +328,13 @@ std::string writeJsonLine(const OneMapResult &r, bool dumpStrains) {
 
     const StrainDigest aim = digestStrains(r.aimStrains);
     const StrainDigest speed = digestStrains(r.speedStrains);
-    out += std::format(R"(,"strains":{{"aimCount":{},"aimSum":{},"aimMax":{},"speedCount":{},)"
-                       R"("speedSum":{},"speedMax":{})",
-                       r.aimStrains.size(), jnum(aim.sum), jnum(aim.max), r.speedStrains.size(), jnum(speed.sum),
-                       jnum(speed.max));
+    out += Mc::format(R"(,"strains":{{"aimCount":{},"aimSum":{},"aimMax":{},"speedCount":{},)"
+                      R"("speedSum":{},"speedMax":{})",
+                      r.aimStrains.size(), jnum(aim.sum), jnum(aim.max), r.speedStrains.size(), jnum(speed.sum),
+                      jnum(speed.max));
     if(dumpStrains) {
         for(const auto &[name, strains] : {std::pair{"aim", &r.aimStrains}, std::pair{"speed", &r.speedStrains}}) {
-            out += std::format(R"(,"{}":[)", name);
+            out += Mc::format(R"(,"{}":[)", name);
             for(size_t i = 0; i < strains->size(); ++i) {
                 if(i > 0) out += ',';
                 out += jnum((*strains)[i]);
@@ -343,8 +344,8 @@ std::string writeJsonLine(const OneMapResult &r, bool dumpStrains) {
     }
     out += '}';
 
-    out += std::format(R"(,"pp":{{"ss":{},"imperfect":{},"lowAcc":{},"mcosuImperfect":{}}})", jnum(r.ppSS),
-                       jnum(r.ppImperfect), jnum(r.ppLowAcc), jnum(r.ppMcosuImperfect));
+    out += Mc::format(R"(,"pp":{{"ss":{},"imperfect":{},"lowAcc":{},"mcosuImperfect":{}}})", jnum(r.ppSS),
+                      jnum(r.ppImperfect), jnum(r.ppLowAcc), jnum(r.ppMcosuImperfect));
 
     out += R"(,"ssParams":)";
     out += jsonPPv2CalcParams(r.ssParams);
@@ -464,16 +465,16 @@ int runBatch(const std::vector<std::string> &argv) {
                 float speed = 0.f;
                 auto [ptr, ec] = Parsing::from_chars(token.data(), token.data() + token.size(), speed);
                 if(ec != std::errc() || ptr != token.data() + token.size() || speed < 0.01f || speed > 3.f)
-                    return argError(std::format("invalid speed '{}' (expected 0.01-3)", token));
+                    return argError(Mc::format("invalid speed '{}' (expected 0.01-3)", token));
                 speeds.push_back(speed);
             }
         } else if(arg == "--jobs" && hasValue) {
             std::string_view token = argv[++i];
             auto [ptr, ec] = std::from_chars(token.data(), token.data() + token.size(), jobs);
             if(ec != std::errc() || ptr != token.data() + token.size() || jobs < 1)
-                return argError(std::format("invalid job count '{}'", token));
+                return argError(Mc::format("invalid job count '{}'", token));
         } else {
-            return argError(std::format("unknown argument '{}'", arg));
+            return argError(Mc::format("unknown argument '{}'", arg));
         }
     }
 
@@ -489,7 +490,7 @@ int runBatch(const std::vector<std::string> &argv) {
         const auto parsedFlags = parseBatchModCombo(token);
         if(!parsedFlags.has_value())
             return argError(
-                std::format("invalid mod combo '{}' (2-letter codes like HDHR, rates go to --speeds)", token));
+                Mc::format("invalid mod combo '{}' (2-letter codes like HDHR, rates go to --speeds)", token));
         for(const float speed : speeds) configs.push_back({.flags = *parsedFlags, .speed = speed});
     }
 
@@ -498,7 +499,7 @@ int runBatch(const std::vector<std::string> &argv) {
         std::ifstream listStream;
         if(!stdinList) {
             listStream.open(listFile, std::ios::in);
-            if(!listStream.good()) return argError(std::format("could not read list file '{}'", listFile));
+            if(!listStream.good()) return argError(Mc::format("could not read list file '{}'", listFile));
         }
         std::istream &list = stdinList ? std::cin : listStream;
         for(std::string line; std::getline(list, line);) {
@@ -509,9 +510,9 @@ int runBatch(const std::vector<std::string> &argv) {
         namespace fs = std::filesystem;
         std::error_code ec;
         auto it = fs::recursive_directory_iterator(dirPath, fs::directory_options::skip_permission_denied, ec);
-        if(ec) return argError(std::format("could not open directory '{}': {}", dirPath, ec.message()));
+        if(ec) return argError(Mc::format("could not open directory '{}': {}", dirPath, ec.message()));
         for(; it != fs::recursive_directory_iterator(); it.increment(ec)) {
-            if(ec) return argError(std::format("directory walk failed: {}", ec.message()));
+            if(ec) return argError(Mc::format("directory walk failed: {}", ec.message()));
             if(!it->is_regular_file(ec) || ec) continue;
             std::string path = it->path().string();
             if(path.length() > 4 && SString::to_lower(std::string_view{path}.substr(path.length() - 4)) == ".osu")
@@ -526,7 +527,7 @@ int runBatch(const std::vector<std::string> &argv) {
     if(!outFile.empty()) {
         // binary so output bytes are identical across platforms
         outStream.open(outFile, std::ios::out | std::ios::binary | std::ios::trunc);
-        if(!outStream.good()) return argError(std::format("could not open output file '{}'", outFile));
+        if(!outStream.good()) return argError(Mc::format("could not open output file '{}'", outFile));
     }
     std::ostream &out = outFile.empty() ? std::cout : outStream;
 
@@ -659,7 +660,7 @@ std::string jsonDifficultyAttributes(const DiffCalc::DifficultyAttributes &attrs
                  speedTopWeightedSliderFactor, aimDifficultStrainCount, speedDifficultStrainCount, nestedScorePerObject,
                  legacyScoreBaseMultiplier, sliderCount, maximumLegacyComboScore, approachRate, overallDifficulty] =
         attrs;
-    return std::format(
+    return Mc::format(
         R"({{"aimDifficulty":{},"aimDifficultSliderCount":{},"speedDifficulty":{},"speedNoteCount":{},)"
         R"("readingDifficulty":{},"readingDifficultNoteCount":{},"flashlightDifficulty":{},)"
         R"("sliderFactor":{},"aimTopWeightedSliderFactor":{},"speedTopWeightedSliderFactor":{},)"
@@ -676,10 +677,10 @@ std::string jsonDifficultyAttributes(const DiffCalc::DifficultyAttributes &attrs
 std::string jsonRawDifficultyValues(const DiffCalc::RawDifficultyValues &raw) {
     // exhaustive, same idea as jsonDifficultyAttributes
     const auto &[aimNoSliders, aim, speed, readingNoHidden, readingHidden, flashlightNoHidden, flashlightHidden] = raw;
-    return std::format(R"({{"aimNoSliders":{},"aim":{},"speed":{},"readingNoHidden":{},"readingHidden":{},)"
-                       R"("flashlightNoHidden":{},"flashlightHidden":{}}})",
-                       jnum(aimNoSliders), jnum(aim), jnum(speed), jnum(readingNoHidden), jnum(readingHidden),
-                       jnum(flashlightNoHidden), jnum(flashlightHidden));
+    return Mc::format(R"({{"aimNoSliders":{},"aim":{},"speed":{},"readingNoHidden":{},"readingHidden":{},)"
+                      R"("flashlightNoHidden":{},"flashlightHidden":{}}})",
+                      jnum(aimNoSliders), jnum(aim), jnum(speed), jnum(readingNoHidden), jnum(readingHidden),
+                      jnum(flashlightNoHidden), jnum(flashlightHidden));
 }
 
 std::string processMapForBatch(std::string_view path, std::string_view identity,
@@ -704,12 +705,12 @@ std::string processMapForBatch(std::string_view path, std::string_view identity,
 }
 
 std::string processMapForPrecalc(std::string_view path) {
-    std::string line = std::format(R"({{"schema":1,"algo":{},"map":{})", DiffCalc::PP_ALGORITHM_VERSION, jstr(path));
+    std::string line = Mc::format(R"({{"schema":1,"algo":{},"map":{})", DiffCalc::PP_ALGORITHM_VERSION, jstr(path));
 
     Primitives::PRIMITIVE_CONTAINER primitives;
     std::string error;
     if(loadPrimitivesFromPath(path, primitives, error) != OneMapResult::ErrorStage::NONE) {
-        line += std::format(R"(,"error":{}}})", jstr(error));
+        line += Mc::format(R"(,"error":{}}})", jstr(error));
         line += '\n';
         return line;
     }
@@ -717,9 +718,9 @@ std::string processMapForPrecalc(std::string_view path) {
     StarPrecalc::MapStars stars;
     const Primitives::LoadError loadError =
         StarPrecalc::calculate(stars, primitives, primitives.AR, primitives.CS, primitives.OD, primitives.HP);
-    if(loadError.errc) line += std::format(R"(,"error":{})", jstr(loadError.error_string()));
+    if(loadError.errc) line += Mc::format(R"(,"error":{})", jstr(loadError.error_string()));
 
-    line += std::format(R"(,"length":{},"stars":[)", stars.length_ms);
+    line += Mc::format(R"(,"length":{},"stars":[)", stars.length_ms);
     for(uSz i = 0; i < stars.star_ratings.size(); i++) {
         if(i > 0) line += ',';
         line += jnum(stars.star_ratings[i]);

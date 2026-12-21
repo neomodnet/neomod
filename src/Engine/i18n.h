@@ -3,14 +3,13 @@
 #include "config.h"
 
 #include "CStrView.h"
+#include "Format.h"
 
 #include <span>
 #include <string_view>
 
 // TODO: add CMake support for translation generation
 #if defined(MCENGINE_FEATURE_I18N)
-
-#include "fmt/format.h"
 
 #include "translations.h"
 
@@ -55,19 +54,12 @@ const Language& get_current_language();
 // Format a string with translation (compile-time checked arguments)
 template <typename... Args>
 // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
-std::string tformat_impl(fmt::format_string<Args...> /*original*/, Mc::cstr_view translated, Args&&... args) {
-    return fmt::vformat(translated, fmt::make_format_args(args...));
+std::string tformat_impl(Mc::format_string<Args...> /*original*/, Mc::cstr_view translated, Args&&... args) {
+    return Mc::vformat(translated, Mc::make_format_args(args...));
 }
 #define tformat(String, ...) tformat_impl(String, _(String) __VA_OPT__(, ) __VA_ARGS__)
 
 #else  // !(MCENGINE_FEATURE_I18N)
-
-// BUILD_TOOLS_ONLY explicitly avoids dragging in fmt
-#if defined(BUILD_TOOLS_ONLY)
-#include <format>
-#else
-#include "fmt/format.h"
-#endif
 
 namespace i18n {
 
@@ -92,10 +84,6 @@ inline const Language& get_current_language() { return get_available_languages()
 
 #define _(String) Mc::cstr_view(String)
 
-#if defined(BUILD_TOOLS_ONLY)
-#define tformat(String, ...) std::format(String __VA_OPT__(, ) __VA_ARGS__)
-#else
-#define tformat(String, ...) fmt::format(String __VA_OPT__(, ) __VA_ARGS__)
-#endif
+#define tformat(String, ...) Mc::format(String __VA_OPT__(, ) __VA_ARGS__)
 
 #endif  // MCENGINE_FEATURE_I18N

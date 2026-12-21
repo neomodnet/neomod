@@ -21,12 +21,11 @@
 // we use fmt pre-compiled but the headers are still pretty template-heavy
 #ifndef BUILD_TOOLS_ONLY
 #include "fmt/format.h"
-#include "fmt/ostream.h"
 #include "fmt/ranges.h"
 #include "fmt/printf.h"
 #endif
 
-// commonly-included stdlib includes
+// commonly-included stdlib includes (none that include <format>, like <chrono>, <filesystem>, <thread> or the streams)
 #include <array>
 #include <atomic>
 #include <cassert>
@@ -58,11 +57,6 @@
 #include <utility>
 #include <variant>
 #include <vector>
-
-// i have no idea where these come from but they seem to be transitively included through some stdlib header,
-// and they're so ridiculously slow to compile that it's worth putting them here as well
-#include <print>
-#include <format>
 
 // code compiled with MC_RELOADABLE_CODE shares this pch, so what that define decides has to stay out of it
 #ifdef MC_UNREVOCABLE

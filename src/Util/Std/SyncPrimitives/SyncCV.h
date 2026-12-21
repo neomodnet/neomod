@@ -14,8 +14,7 @@
 #include <utility>
 #endif  // USE_NSYNC
 
-#include <chrono>
-#include <condition_variable>
+#include <condition_variable>  // also for std::chrono
 
 namespace Sync {
 #ifdef USE_NSYNC
