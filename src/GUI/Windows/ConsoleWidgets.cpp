@@ -238,7 +238,7 @@ std::string ConsoleSuggestionList::cycle(int dir) {
     else
         this->iSelected = (this->iSelected <= 0) ? count - 1 : this->iSelected - 1;
 
-    this->scrollToElement(rows[this->iSelected], 0, 1);
+    this->scrollToElement(rows[this->iSelected], 1);
 
     return fmt::format("{:s} ", rows[this->iSelected]->getName());
 }
