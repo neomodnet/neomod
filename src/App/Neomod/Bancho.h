@@ -65,6 +65,10 @@ struct BanchoState final {
     // cached uuid
     [[nodiscard]] static const std::string &get_disk_uuid();
 
+    // cached install id (currently unimplemented, just returns disk uuid)
+    // TODO: an actual install id
+    [[nodiscard]] static inline const std::string &get_install_id() { return get_disk_uuid(); }
+
     // Room ID can be 0 on private servers! So we check if the room has players instead.
     [[nodiscard]] static bool is_in_a_multi_room();
     [[nodiscard]] static inline bool is_playing_a_multi_map() { return match_started; }

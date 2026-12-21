@@ -37,6 +37,7 @@ enum class MusicDependentCallback : u8 {
     ON_MAINMENU,
     ON_SONGBROWSER,
     ON_PLAYSTART,
+    //ON_PLAYEND, // this doesn't set discord status for some reason?
     ON_MULTI,
     ON_EDITOR,
 };
@@ -163,6 +164,9 @@ void refreshStatus() {
         case ON_PLAYSTART:
             onPlayStart();
             break;
+        // case ON_PLAYEND:
+        //     onPlayEnd(false);
+        //     break;
         case ON_MULTI:
             onMultiplayerLobby();
             break;
@@ -304,6 +308,7 @@ void onEditor(const DatabaseBeatmap& map) {
 void onPlayEnd(bool quit) {
     if(quit) return;
     if(BanchoState::spectating) return;
+    // last_callback = MusicDependentCallback::ON_PLAYEND;
 
     // e.g.: 230pp 900x 95.50% HDHRDT 6*
 

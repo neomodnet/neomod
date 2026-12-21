@@ -182,9 +182,7 @@ void send_submission(PendingSubmission &sub) {
     add_field("bmk", beatmap_hash_str.string());
     add_field("sbk", score.storyboard_hash.to_chars().string());
 
-    // supposed to be install_id|disk_uuid but we don't have an install id
-    // so we just put disk uuid in both
-    add_field("c1", fmt::format("{0}|{0}", BanchoState::get_disk_uuid()));
+    add_field("c1", fmt::format("{}|{}", BanchoState::get_install_id(), BanchoState::get_disk_uuid()));
 
     add_field("pass", BanchoState::is_oauth ? BanchoState::cho_token : BanchoState::pw_md5.string());
     add_field("osuver", MC_STRINGIZE(OSU_VERSION_DATEONLY));

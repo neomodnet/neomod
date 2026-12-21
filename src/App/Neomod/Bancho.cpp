@@ -945,9 +945,11 @@ std::string BanchoState::build_login_packet() {
     // XXX: Should remove '|' from the disk UUID just to be safe
     MD5String disk_md5 = crypto::hash::md5(BanchoState::get_disk_uuid());
 
-    // XXX: The install id is not implemented, I'm lazy so just reusing disk signature
+    // XXX: Not implemented, I'm lazy so just reusing disk signature
+    MD5String install_md5 = crypto::hash::md5(BanchoState::get_install_id());
+
     BanchoState::client_hashes =
-        fmt::format("{:s}:{:s}:{:s}:{:s}:{:s}:", osu_path_md5, adapters, adapters_md5, disk_md5, disk_md5);
+        fmt::format("{:s}:{:s}:{:s}:{:s}:{:s}:", osu_path_md5, adapters, adapters_md5, install_md5, disk_md5);
 
     req.append(BanchoState::client_hashes.c_str());
     req.append("|");

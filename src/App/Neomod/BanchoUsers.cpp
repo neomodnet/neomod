@@ -56,6 +56,9 @@ void send_requests(u16 packet_id, Hash::flat::set<const UserInfo*>& requests, bo
 }
 }  // namespace
 
+void dequeue_presence_request(const UserInfo* info) { presence_requests.erase(info); }
+void dequeue_stats_request(const UserInfo* info) { stats_requests.erase(info); }
+
 void enqueue_presence_request(const UserInfo* info) {
     if(info->has_presence) return;
     presence_requests.insert(info);
@@ -95,8 +98,8 @@ void logout_user(i32 user_id) {
 
         status_changes.try_emplace(user_id, true);
         online_users.erase(it);
-        presence_requests.erase(user_info);
-        stats_requests.erase(user_info);
+        dequeue_presence_request(user_info);
+        dequeue_stats_request(user_info);
         ui->getChat()->updateUserList();
     }
 }
@@ -234,8 +237,8 @@ UserInfo* get_user_info(i32 user_id, bool wants_presence) {
 using namespace BANCHO::User;
 
 UserInfo::~UserInfo() {
-    presence_requests.erase(this);
-    stats_requests.erase(this);
+    dequeue_presence_request(this);
+    dequeue_stats_request(this);
 }
 
 bool UserInfo::is_friend() const { return friends.contains(this->user_id); }
