@@ -7,6 +7,7 @@
 #include "ConVar.h"
 #include "Logging.h"
 #include "Timing.h"
+#include "App.h"
 
 #include "fmt/format.h"
 
@@ -126,7 +127,8 @@ void ProfilerProfile::logSlowFrame() const {
     };
     appendNodes(main, 0);
 
-    debugLog("slow frame ({:.3f} ms):{:s}", main->fTimeLastFrame * 1000.0, tree);
+    debugLog("slow {} frame ({:.3f} ms):{:s}", app->isInUnpausedGameplay() ? "gameplay" : "",
+             main->fTimeLastFrame * 1000.0, tree);
 }
 
 int ProfilerProfile::groupNameToID(const char *group) {
