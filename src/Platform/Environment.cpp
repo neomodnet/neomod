@@ -424,7 +424,7 @@ void Environment::handlePageLeave() {
 #endif
 }
 
-bool Environment::openDataInDefaultBrowser([[maybe_unused]] std::span<const u8> data,
+bool Environment::openDataInDefaultBrowser([[maybe_unused]] Mc::span<const u8> data,
                                            [[maybe_unused]] std::string_view mimeType) noexcept {
 #ifdef MCENGINE_PLATFORM_WASM
     return js_open_data_in_new_tab(data.data(), data.size(), mimeType.data(), mimeType.size());

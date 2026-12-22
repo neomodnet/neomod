@@ -10,7 +10,6 @@
 #include "Logging.h"
 
 #include <cstdint>
-#include <span>
 #include <vector>
 
 namespace {
@@ -60,7 +59,7 @@ void OpenGLVertexArrayObject::init() {
     // gl leaves the split to the driver), so the vertices stay as they are (partial updates included)
     const bool quadsAsTriangles = this->primitive == DrawPrimitive::QUADS;
     if(quadsAsTriangles || !this->blockIndices.empty()) {
-        const auto pattern = quadsAsTriangles ? std::span<const u16>{QUAD_TRIANGLES} : this->blockIndices;
+        const auto pattern = quadsAsTriangles ? Mc::span<const u16>{QUAD_TRIANGLES} : this->blockIndices;
         const u16 blockSize = quadsAsTriangles ? 4 : this->blockSize;
         this->iBlockIndexBuffer = static_cast<OpenGLInterface *>(g)->reserveBlockIndices(
             pattern, blockSize, (u32)this->vertices.size() / blockSize);

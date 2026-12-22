@@ -3,8 +3,7 @@
 #include "noinclude.h"
 #include "types.h"
 #include "Vectors.h"
-
-#include <span>
+#include "Span.h"
 
 class VertexArrayObject;
 
@@ -17,11 +16,11 @@ class StrainGraph final {
 
     // draws a strain graph with bars growing upwards from the baseline at pos (bottom-left corner)
     // and the highest strain stack reaching heightPx
-    void draw(std::span<const f32> aimStrains, std::span<const f32> speedStrains, f64 stars, vec2 pos, f32 widthPx,
+    void draw(Mc::span<const f32> aimStrains, Mc::span<const f32> speedStrains, f64 stars, vec2 pos, f32 widthPx,
               f32 heightPx, f32 alpha, bool drawAim = true, bool drawSpeed = true);
 
    private:
-    void rebuild(std::span<const f32> aimStrains, std::span<const f32> speedStrains, i32 widthPx, bool drawAim,
+    void rebuild(Mc::span<const f32> aimStrains, Mc::span<const f32> speedStrains, i32 widthPx, bool drawAim,
                  bool drawSpeed);
 
     VertexArrayObject *aimVao{nullptr};

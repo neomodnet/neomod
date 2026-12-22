@@ -154,7 +154,7 @@ void Compose::mapSelection(Document::Change &c, const F &map, bool reshape) cons
     }
 }
 
-i32 Compose::selectCombos(i32 timeMS, std::span<const i32> numbers) {
+i32 Compose::selectCombos(i32 timeMS, Mc::span<const i32> numbers) {
     const MapObjects &objects = *this->state.objects;
     const uSz first = objects.firstFrom(timeMS);
     std::vector<Document::Id> picked;
@@ -208,7 +208,7 @@ void Compose::select(std::vector<Document::Id> ids) {
     }
 }
 
-void Compose::select(std::vector<Document::Id> ids, std::span<const Document::Id> kept) {
+void Compose::select(std::vector<Document::Id> ids, Mc::span<const Document::Id> kept) {
     const Hash::flat::set<Document::Id> in{ids.begin(), ids.end()};
     for(const Document::Id id : kept) {
         if(!in.contains(id)) ids.push_back(id);
@@ -923,7 +923,7 @@ const Compose::ShownSlider *Compose::selectedSlider() const {
     return s.slider ? &*s.slider : nullptr;
 }
 
-std::optional<HO> Compose::reshaped(const HO &slider, std::span<const vec2> points, SLIDERCURVETYPE type) const {
+std::optional<HO> Compose::reshaped(const HO &slider, Mc::span<const vec2> points, SLIDERCURVETYPE type) const {
     const f64 length =
         SliderPath::snappedLength(SliderPath::curveLength(type, points), this->tickLengthAt(slider.time));
     if(!(length > 0.0)) return std::nullopt;
@@ -1291,7 +1291,7 @@ Compose::Placed Compose::clone() {
     return this->place(Action::CLONE, lines, snap.snap(after, this->state.divisor, after));
 }
 
-Compose::Placed Compose::place(Action action, std::span<const std::string> lines, i32 timeMS) {
+Compose::Placed Compose::place(Action action, Mc::span<const std::string> lines, i32 timeMS) {
     std::vector<HO> records;
     for(const std::string &line : lines) {
         if(HO record; BeatmapFile::parse(line, record)) records.push_back(std::move(record));
@@ -1313,7 +1313,7 @@ Compose::Placed Compose::place(Action action, std::span<const std::string> lines
     return Placed::DONE;
 }
 
-std::optional<std::vector<Document::Id>> Compose::replacedBy(std::span<const HO> records) {
+std::optional<std::vector<Document::Id>> Compose::replacedBy(Mc::span<const HO> records) {
     const i32 length = (i32)this->state.clock.getLength();
     std::vector<i32> times;
     for(const HO &record : records) {
@@ -1743,7 +1743,7 @@ bool Compose::previewMap(const std::function<vec2(vec2)> &map, bool reshape) {
     return this->state.document->getLastGesture() == this->previewing->gesture;
 }
 
-bool Compose::previewPlace(std::span<const HO> records, std::optional<Document::Id> replacing) {
+bool Compose::previewPlace(Mc::span<const HO> records, std::optional<Document::Id> replacing) {
     if(!this->previewing) return false;
     auto replaced = records.empty() ? std::nullopt : this->replacedBy(records);
     if(replaced && replacing && !Mc::ranges::contains(*replaced, *replacing)) replaced->push_back(*replacing);

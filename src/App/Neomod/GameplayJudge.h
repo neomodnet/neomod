@@ -9,9 +9,9 @@
 #include "ReplayFile.h"
 #include "Vectors.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <memory>
-#include <span>
 #include <vector>
 
 class LiveScore;
@@ -160,14 +160,14 @@ class GameplayJudge final {
     // the objects, in the order they are played, and their indices sorted by end time
     [[nodiscard]] inline const neomod::HitObjects &getHitObjects() const { return this->hitobjects; }
     [[nodiscard]] inline neomod::HitObjects &getHitObjects() { return this->hitobjects; }
-    [[nodiscard]] std::span<const u32> getHitObjectsSortedByEndTime() const;
+    [[nodiscard]] Mc::span<const u32> getHitObjectsSortedByEndTime() const;
 
     [[nodiscard]] uSz getFirstLiveObject(f64 time) const;
     [[nodiscard]] uSz getFirstLiveObjectByEndTime(f64 time) const;
     [[nodiscard]] uSz getFirstFutureObjectByEndTime(f64 time) const;
 
     // the unfinished objects the last clicks could have been meant for (see cv::hiterrorbar_misaims)
-    [[nodiscard]] std::span<const u32> getMisaimObjects() const;
+    [[nodiscard]] Mc::span<const u32> getMisaimObjects() const;
 
     [[nodiscard]] inline i32 getCurMusicPos() const { return this->iCurMusicPos; }
     // the latest started object index, -1 if none started

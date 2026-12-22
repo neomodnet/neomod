@@ -2,9 +2,9 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "BeatmapFile/BeatmapFile.h"
 #include "types.h"
+#include "Span.h"
 
 #include <array>
-#include <span>
 #include <vector>
 
 // the beat grid from the uninherited timing points in a map, to snap to and step through
@@ -15,7 +15,7 @@ class BeatSnap {
     // one of them for any number
     [[nodiscard]] static i32 clampDivisor(i32 divisor);
 
-    explicit BeatSnap(std::span<const neomod::BeatmapFile::TimingPoint> timingPoints);
+    explicit BeatSnap(Mc::span<const neomod::BeatmapFile::TimingPoint> timingPoints);
 
     // the tick of `divisor` nearest to `time` in the section `from` is in (ties go to the later one). ticks fall on
     // whole milliseconds, truncated; when `from` isn't `time`, a tick at `from` doesn't count, so a step always moves

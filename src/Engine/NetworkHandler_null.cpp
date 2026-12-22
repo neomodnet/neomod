@@ -3,6 +3,7 @@
 #include "config.h"
 
 #include "NetworkHandler.h"
+#include "Span.h"
 
 #if !defined(MCENGINE_FEATURE_NETWORKING) || defined(MCENGINE_PLATFORM_WASM)
 
@@ -41,7 +42,7 @@ namespace Mc::Net {
 
 WSInstance::~WSInstance() = default;
 
-void WSInstance::write(std::span<const u8> data) { this->out.insert(this->out.end(), data.begin(), data.end()); }
+void WSInstance::write(Mc::span<const u8> data) { this->out.insert(this->out.end(), data.begin(), data.end()); }
 
 std::vector<u8> WSInstance::read() { return std::exchange(this->in, {}); }
 

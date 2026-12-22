@@ -6,7 +6,7 @@
 #ifdef MCENGINE_PLATFORM_WASM
 
 namespace Mc::SingleInstance {
-Claim claim(std::string_view /*name*/, std::span<const std::string> /*args*/, bool /*forward*/) noexcept {
+Claim claim(std::string_view /*name*/, Mc::span<const std::string> /*args*/, bool /*forward*/) noexcept {
     return Claim::ALONE;
 }
 std::vector<std::vector<std::string>> take_forwarded() noexcept { return {}; }
@@ -68,7 +68,7 @@ std::vector<std::vector<std::string>> s_forwarded;
 enum class Attempt : u8 { OWNER, TAKEN, FAILED };
 enum class Delivery : u8 { DELIVERED, RETRY, FAILED };
 
-std::vector<char> encode(std::span<const std::string> args) {
+std::vector<char> encode(Mc::span<const std::string> args) {
     std::vector<char> msg(sizeof(u32));
     for(const auto &arg : args) {
         msg.insert(msg.end(), arg.c_str(), arg.c_str() + arg.size() + 1);
@@ -78,7 +78,7 @@ std::vector<char> encode(std::span<const std::string> args) {
     return msg;
 }
 
-void receive(std::span<const char> payload) {
+void receive(Mc::span<const char> payload) {
     std::vector<std::string> args;
     for(auto it = payload.begin(); it != payload.end();) {
         const auto end = Mc::find(it, payload.end(), '\0');
@@ -223,7 +223,7 @@ Attempt try_own(const Endpoint &pipe_name) {
     return Attempt::OWNER;
 }
 
-Delivery deliver(const Endpoint &pipe_name, std::span<const char> msg, u64 deadline) {
+Delivery deliver(const Endpoint &pipe_name, Mc::span<const char> msg, u64 deadline) {
     HANDLE pipe = CreateFileW(pipe_name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
                               FILE_FLAG_OVERLAPPED, nullptr);
     if(pipe == INVALID_HANDLE_VALUE) {
@@ -466,7 +466,7 @@ Attempt try_own(const Endpoint &ep) {
     return Attempt::OWNER;
 }
 
-Delivery deliver(const Endpoint &ep, std::span<const char> msg, u64 deadline) {
+Delivery deliver(const Endpoint &ep, Mc::span<const char> msg, u64 deadline) {
     const int sock = make_socket();
     if(sock < 0) {
         debugLog("can't create a socket: {}", strerror(errno));
@@ -493,7 +493,7 @@ Delivery deliver(const Endpoint &ep, std::span<const char> msg, u64 deadline) {
 
 }  // namespace
 
-Claim claim(std::string_view name, std::span<const std::string> args, bool forward) noexcept {
+Claim claim(std::string_view name, Mc::span<const std::string> args, bool forward) noexcept {
     assert(!s_listener);
     const Endpoint ep = endpoint(name);
     const std::vector<char> msg = encode(args);

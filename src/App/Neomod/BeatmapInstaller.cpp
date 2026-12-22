@@ -339,7 +339,7 @@ fs::file_time_type folder_state(std::string_view folder) {
 
 // static helpers
 
-std::string BeatmapInstaller::resolve_and_extract_osz(std::span<const u8> data, std::string_view osz_name,
+std::string BeatmapInstaller::resolve_and_extract_osz(Mc::span<const u8> data, std::string_view osz_name,
                                                       i32 set_id_override) {
     debugLog("Reading beatmapset {:s} ({:d} bytes)", osz_name, data.size());
 

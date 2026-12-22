@@ -800,7 +800,7 @@ void Skin::loadElements() {
     }
 }
 
-void Skin::loadBeatmapOverride(std::string_view folder, std::span<const std::string> sampleFiles,
+void Skin::loadBeatmapOverride(std::string_view folder, Mc::span<const std::string> sampleFiles,
                                std::optional<Color> sliderBorder, std::optional<Color> sliderTrackOverride, bool images,
                                bool sounds) {
     this->unloadBeatmapOverride();
@@ -856,7 +856,7 @@ void Skin::loadBeatmapOverride(std::string_view folder, std::span<const std::str
     this->is_ready = false;
 }
 
-void Skin::updateBeatmapOverride(std::span<const std::string> sampleFiles, std::optional<Color> sliderBorder,
+void Skin::updateBeatmapOverride(Mc::span<const std::string> sampleFiles, std::optional<Color> sliderBorder,
                                  std::optional<Color> sliderTrackOverride) {
     auto *o = this->beatmap_override.get();
     if(!o) return;
@@ -1224,7 +1224,7 @@ void Skin::fixupPrefix(std::string &prefix, const std::string &baseDir) {
     logIf(debug, "prefix fixup result: {}", prefix);
 }
 
-Color Skin::getComboColorForCounter(int i, int offset, std::span<const Color> beatmapColors) const {
+Color Skin::getComboColorForCounter(int i, int offset, Mc::span<const Color> beatmapColors) const {
     i += cv::skin_color_index_add.getInt();
     i = Mc::max(i, 0);
 

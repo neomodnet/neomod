@@ -94,7 +94,7 @@ void TooltipOverlay::end() {
     this->fAnim.set(1.0f, (1.0f - this->fAnim) * cv::tooltip_anim_duration.getFloat(), anim::Linear);
 }
 
-void TooltipOverlay::show(std::span<const std::string> lines) {
+void TooltipOverlay::show(Mc::span<const std::string> lines) {
     this->begin();
     this->lines.assign(lines.begin(), lines.end());
     this->end();

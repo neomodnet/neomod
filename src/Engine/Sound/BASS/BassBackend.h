@@ -4,6 +4,7 @@
 
 #ifdef MCENGINE_FEATURE_BASS
 #include "SoundBackend.h"
+#include "Span.h"
 
 class BassBackend final : public SoundBackend {
     NOCOPY_NOMOVE(BassBackend)
@@ -13,7 +14,7 @@ class BassBackend final : public SoundBackend {
 
     [[nodiscard]] SoundEngine::Type getType() const override { return SoundEngine::Type::BASS; }
     [[nodiscard]] std::string_view getEngineValue() const override { return "bass"; }
-    [[nodiscard]] std::span<ConVar *const> getRestartConVars() const override;
+    [[nodiscard]] Mc::span<ConVar *const> getRestartConVars() const override;
 
     Mc::unique_ptr<SoundSource> load(Sound &snd) override;
 

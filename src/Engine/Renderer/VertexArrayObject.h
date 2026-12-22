@@ -8,9 +8,9 @@
 #include "Vectors.h"
 #include "noinclude.h"
 #include "types.h"
+#include "Span.h"
 
 #include <array>
-#include <span>
 #include <utility>
 #include <vector>
 
@@ -34,21 +34,21 @@ class VertexArrayObject : public Resource {
     inline void addVertex(vec2 v) noexcept { return addVertex(vec3{v.x, v.y, 0.f}); }
     inline void addVertex(float x, float y, float z = 0.f) noexcept { return addVertex(vec3{x, y, z}); }
     void addVertices(std::vector<vec3> &&vertices) noexcept;
-    void addVertices(std::span<const vec3> vertices) noexcept;
+    void addVertices(Mc::span<const vec3> vertices) noexcept;
 
     void addTexcoord(vec2 uv) noexcept;
     inline void addTexcoord(float u, float v) noexcept { return addTexcoord(vec2{u, v}); }
     void addTexcoords(std::vector<vec2> &&texcoords) noexcept;
-    void addTexcoords(std::span<const vec2> texcoords) noexcept;
+    void addTexcoords(Mc::span<const vec2> texcoords) noexcept;
 
     void addNormal(vec3 normal) noexcept;
     inline void addNormal(float x, float y, float z) noexcept { return addNormal(vec3{x, y, z}); }
     void addNormals(std::vector<vec3> &&normals) noexcept;
-    void addNormals(std::span<const vec3> normals) noexcept;
+    void addNormals(Mc::span<const vec3> normals) noexcept;
 
     void addColor(Color color) noexcept;
     void addColors(std::vector<Color> &&colors) noexcept;
-    void addColors(std::span<const Color> color) noexcept;
+    void addColors(Mc::span<const Color> color) noexcept;
 
     void setVertex(int index, vec2 v) noexcept;
     void setVertex(int index, vec3 v) noexcept;
@@ -56,10 +56,10 @@ class VertexArrayObject : public Resource {
         return setVertex(index, vec3{x, y, z});
     }
 
-    void setVertices(std::span<const vec3> vertices) noexcept;
-    void setTexcoords(std::span<const vec2> texcoords) noexcept;
-    void setNormals(std::span<const vec3> normals) noexcept;
-    void setColors(std::span<const Color> colors) noexcept;
+    void setVertices(Mc::span<const vec3> vertices) noexcept;
+    void setTexcoords(Mc::span<const vec2> texcoords) noexcept;
+    void setNormals(Mc::span<const vec3> normals) noexcept;
+    void setColors(Mc::span<const Color> colors) noexcept;
 
     void setVertices(std::vector<vec3> &&vertices) noexcept;
     void setTexcoords(std::vector<vec2> &&texcoords) noexcept;
@@ -71,14 +71,14 @@ class VertexArrayObject : public Resource {
     inline void setType(DrawPrimitive primitive) noexcept { this->primitive = primitive; }
     // draws every blockSize vertices through the same pattern of indices into them (TRIANGLES only), so that a mesh of
     // equal blocks stores the vertices its triangles share once. the draw range then counts these indices
-    void setBlockIndices(std::span<const u16> pattern, u16 blockSize) noexcept;
+    void setBlockIndices(Mc::span<const u16> pattern, u16 blockSize) noexcept;
     // the indices setBlockIndices() draws for blocks [0, numBlocks), which backends keep in one buffer per pattern
-    static void writeBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks, u32 *out) noexcept;
+    static void writeBlockIndices(Mc::span<const u16> pattern, u16 blockSize, u32 numBlocks, u32 *out) noexcept;
 
     // rewrites QUADS and TRIANGLE_FAN vertex data into a TRIANGLES list, for backends that can't draw them natively.
     // returns the primitive to draw the outputs with; other primitives come back unchanged and leave the outputs empty
-    static DrawPrimitive convertToTriangles(DrawPrimitive primitive, std::span<const vec3> vertices,
-                                            std::span<const vec2> texcoords, std::span<const Color> colors,
+    static DrawPrimitive convertToTriangles(DrawPrimitive primitive, Mc::span<const vec3> vertices,
+                                            Mc::span<const vec2> texcoords, Mc::span<const Color> colors,
                                             std::vector<vec3> &outVertices, std::vector<vec2> &outTexcoords,
                                             std::vector<Color> &outColors);
 
@@ -93,10 +93,10 @@ class VertexArrayObject : public Resource {
     [[nodiscard]] inline DrawPrimitive getPrimitive() const noexcept { return this->primitive; }
     [[nodiscard]] inline DrawUsageType getUsage() const noexcept { return this->usage; }
 
-    [[nodiscard]] std::span<const vec3> getVertices() const noexcept;
-    [[nodiscard]] std::span<const vec2> getTexcoords() const noexcept;
-    [[nodiscard]] std::span<const vec3> getNormals() const noexcept;
-    [[nodiscard]] std::span<const Color> getColors() const noexcept;
+    [[nodiscard]] Mc::span<const vec3> getVertices() const noexcept;
+    [[nodiscard]] Mc::span<const vec2> getTexcoords() const noexcept;
+    [[nodiscard]] Mc::span<const vec3> getNormals() const noexcept;
+    [[nodiscard]] Mc::span<const Color> getColors() const noexcept;
 
     [[nodiscard]] inline unsigned int getNumVertices() const noexcept { return this->iNumVertices; }
     [[nodiscard]] inline bool hasTexcoords() const noexcept {

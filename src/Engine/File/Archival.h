@@ -3,11 +3,11 @@
 #include "noinclude.h"
 #include "types.h"
 #include "SyncStoptoken.h"
+#include "Span.h"
 
 #include <optional>
 #include <string>
 #include <vector>
-#include <span>
 
 struct archive;
 struct archive_entry;
@@ -45,7 +45,7 @@ class Archive {
     // hdrCharset sets libarchive's assumed charset for non-UTF8-flagged entry names (e.g. "CP932" for Shift-JIS).
     [[nodiscard]] static std::optional<std::vector<Entry>> readEntries(const std::string& filePath,
                                                                        std::string_view hdrCharset = {});
-    [[nodiscard]] static std::optional<std::vector<Entry>> readEntries(std::span<const u8> data,
+    [[nodiscard]] static std::optional<std::vector<Entry>> readEntries(Mc::span<const u8> data,
                                                                        std::string_view hdrCharset = {});
 
     class Writer {
@@ -67,7 +67,7 @@ class Archive {
                      const Sync::stop_token& stopToken = {});
 
         // add file from memory
-        bool addData(std::string_view archivePath, std::span<const u8> data);
+        bool addData(std::string_view archivePath, Mc::span<const u8> data);
         bool addData(std::string_view archivePath, std::vector<u8>&& data);
 
         bool writeToFile(std::string outputPath, bool appendExtension = true, const Sync::stop_token& stopToken = {});

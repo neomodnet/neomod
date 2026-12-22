@@ -15,12 +15,12 @@
 #include "Registration.h"
 #include "types.h"
 #include "StaticPImpl.h"
+#include "Span.h"
 
 #include <string_view>
 #include <vector>
 #include <memory>
 #include <string>
-#include <span>
 
 enum class MultisampleType : uint8_t;
 enum class DrawPrimitive : uint8_t;
@@ -87,7 +87,7 @@ class ResourceManager final {
     // fonts
     McFont *loadFont(std::string filepath, const std::string &resourceName, int fontSize = 16, bool antialiasing = true,
                      int fontDPI = 96);
-    McFont *loadFont(std::string filepath, const std::string &resourceName, const std::span<const char32_t> &characters,
+    McFont *loadFont(std::string filepath, const std::string &resourceName, const Mc::span<const char32_t> &characters,
                      int fontSize = 16, bool antialiasing = true, int fontDPI = 96);
 
     // sounds

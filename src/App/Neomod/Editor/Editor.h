@@ -11,10 +11,10 @@
 #include "noinclude.h"
 #include "types.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <functional>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,7 +43,7 @@ class Editor final : public CBaseUIContainer {
     using Command = Commands::Command;
 
     // continues the session saveSession() returned earlier; anything it can't read starts a fresh one
-    explicit Editor(std::span<const u8> session);
+    explicit Editor(Mc::span<const u8> session);
     ~Editor() override;
 
     [[nodiscard]] std::vector<u8> saveSession() const;
@@ -56,7 +56,7 @@ class Editor final : public CBaseUIContainer {
     void jump(std::string_view timestamp);
     // files dropped on the game window that the game had no use for: an audio file is the sample an open sample popup
     // is choosing, or starts a new beatmap while no map is shown; an image becomes the shown map background
-    void drop(std::span<const std::string> paths);
+    void drop(Mc::span<const std::string> paths);
     // reads the open map file again if another program changed it since the document read or saved it (a step, which
     // undo takes back). unsaved changes stay instead, with a notification
     void followFile();
@@ -124,7 +124,7 @@ class Editor final : public CBaseUIContainer {
     void openSampleSets(i32 index);
     // goes to a time, paused. with combo numbers, the objects they name from that time on are selected on the Compose
     // tab, and it goes to the first of them (see Compose::selectCombos())
-    void jumpTo(i32 timeMS, std::span<const i32> combos);
+    void jumpTo(i32 timeMS, Mc::span<const i32> combos);
     void setDivisor(i32 divisor);
     // writes the document to its file (nothing without changes) for the database to read; `then` runs once it's written
     // (after an osu!stable map set was copied first), never after a refused or failed save

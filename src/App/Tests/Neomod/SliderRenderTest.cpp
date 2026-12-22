@@ -18,6 +18,7 @@
 #include "SliderCurves.h"
 #include "Logging.h"
 #include "Algorithms.h"
+#include "Span.h"
 
 #include <array>
 #include <cmath>
@@ -158,7 +159,7 @@ void SliderRenderTest::rebuildBattery() {
 
         // as long as the curve itself: a longer slider would go on in a straight line past its last point
         SliderCurve curve{shape.type, shape.ctrl, 0.f, cv::slider_curve_points_separation.getFloat()};
-        const std::span<const vec2> local = curve.getPoints();
+        const Mc::span<const vec2> local = curve.getPoints();
         if(local.size() < 2) continue;
 
         // fit the curve's local bounds into its grid cell (uniform scale, centered)

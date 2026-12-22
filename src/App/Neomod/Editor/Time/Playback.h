@@ -3,8 +3,7 @@
 #include "HitObjects.h"
 #include "noinclude.h"
 #include "types.h"
-
-#include <span>
+#include "Span.h"
 
 class Clock;
 class Document;
@@ -24,8 +23,8 @@ class Playback {
     void stop();
 
     // the cues (in time order) that play when the time goes from `from` to `to`: after `from`, up to `to`
-    [[nodiscard]] static std::span<const neomod::SoundCue> crossed(std::span<const neomod::SoundCue> cues, i32 from,
-                                                                   i32 to);
+    [[nodiscard]] static Mc::span<const neomod::SoundCue> crossed(Mc::span<const neomod::SoundCue> cues, i32 from,
+                                                                  i32 to);
 
    private:
     bool sliding{false};

@@ -183,7 +183,7 @@ void ConVarHandler::clearLayer(CvarEditor editor) {
     }
 }
 
-void ConVarHandler::beginSession(std::span<ConVar *const> convars) {
+void ConVarHandler::beginSession(Mc::span<ConVar *const> convars) {
     // (nothing for anyone to hear about: the values are what they were, from somewhere else)
     this->change([&] {
         for(auto *cv : convars) {
@@ -200,7 +200,7 @@ void ConVarHandler::endSession() {
 }
 
 std::vector<CvarSetResult> ConVarHandler::setLayer(CvarEditor editor,
-                                                   std::span<const std::pair<ConVar *, std::string>> values) {
+                                                   Mc::span<const std::pair<ConVar *, std::string>> values) {
     std::vector<CvarSetResult> results(values.size(), CvarSetResult::DENIED);
     assert(editor != CvarEditor::CLIENT && "the client's values don't get replaced as a whole");
     if(editor == CvarEditor::CLIENT) return results;

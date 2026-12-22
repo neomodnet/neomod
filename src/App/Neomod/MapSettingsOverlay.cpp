@@ -31,9 +31,9 @@
 
 #include "fmt/format.h"
 #include "Algorithms.h"
+#include "Span.h"
 
 #include <cmath>
-#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -299,7 +299,7 @@ void MapSettingsOverlay::updateInput(CBaseUIEventCtx &c) {
     const bool onPanel = this->getRect().contains(cursor) ||
                          (this->bAvailable &&
                           cursor.y >= (f32)osu->getVirtScreenHeight() - std::round(HEADER_HEIGHT * Osu::getUIScale()));
-    const bool covered = Mc::ranges::any_of(std::span(c.hitCandidates).first(firstCandidate),
+    const bool covered = Mc::ranges::any_of(Mc::span(c.hitCandidates).first(firstCandidate),
                                             [](const auto &cand) { return !cand.clipped && !cand.wheelOnly; });
     if(!onPanel || covered || osu->getMapInterface()->isCursorOnContinuePoint()) {
         for(uSz i = firstCandidate; i < c.hitCandidates.size(); i++) c.hitCandidates[i].clipped = true;

@@ -31,7 +31,6 @@
 #include <cmath>
 #include <iterator>
 #include <optional>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -340,7 +339,7 @@ void PlayfieldPanel::updateRings() {
     this->ringsFor = now;
 
     // a ring around the head (and the slider end) on each selected object, however far it is from the time
-    const auto ringsOf = [&](std::span<const Document::Id> ids) {
+    const auto ringsOf = [&](Mc::span<const Document::Id> ids) {
         std::vector<vec2> centers;
         for(const Document::Id id : ids) {
             const std::optional<HitObject> object = objects.find(id);
@@ -402,7 +401,7 @@ void PlayfieldPanel::updateRings() {
     this->drawRings(this->drawnRings, true);
 }
 
-void PlayfieldPanel::drawRings(std::span<const vec2> centers, bool clear) {
+void PlayfieldPanel::drawRings(Mc::span<const vec2> centers, bool clear) {
     const vec2 half = this->drawnLook.half;
     auto quads = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
     for(const vec2 center : centers) {

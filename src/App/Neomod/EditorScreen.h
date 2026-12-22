@@ -9,6 +9,7 @@
 #include "types.h"
 
 #include "CStrView.h"
+#include "Span.h"
 
 #ifdef MCENGINE_FEATURE_HOT_RELOAD
 #include "Registration.h"
@@ -16,7 +17,6 @@
 #endif
 
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -41,7 +41,7 @@ class EditorScreen final : public UIScreen {
     // where it goes in the map then (see EditorModule::jump)
     void enter(std::optional<MapLocation> map = std::nullopt, std::string timestamp = {});
     // files dropped on the window while it's shown, which the game has no use for
-    void onDrop(std::span<const std::string> paths);
+    void onDrop(Mc::span<const std::string> paths);
     // the game window has the focus again
     void onFocusGained();
     // rebuilds the editor at the start of the next tick, continuing its session unless `fresh`

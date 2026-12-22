@@ -10,6 +10,7 @@
 #include "ModFlags.h"
 #include "InlineVec.h"
 #include "Algorithms.h"
+#include "Span.h"
 
 #include <array>
 #include <bit>
@@ -17,7 +18,6 @@
 #include <numbers>
 #include <utility>
 #include <type_traits>
-#include <span>
 #include <variant>
 #include <functional>
 
@@ -182,11 +182,11 @@ static FlashlightDifficultyPair evaluate_flashlight_difficulty_of(const StrainCo
 static f64 calculate_aim_difficulty(const f64 *strains, const DifficultyHitObject *dobjects, uSz dobjectCount);
 // index^0.9 for every index a harmonic sum over dobjectCount objects can reach (lazer HarmonicSkill
 // decay, every harmonic skill uses the same exponent), extending the table as needed
-static std::span<const f64> harmonic_index_decay(std::vector<f64> &table, uSz dobjectCount);
-static f64 calculate_speed_difficulty(const f64 *difficulties, uSz dobjectCount, std::span<const f64> indexDecay,
+static Mc::span<const f64> harmonic_index_decay(std::vector<f64> &table, uSz dobjectCount);
+static f64 calculate_speed_difficulty(const f64 *difficulties, uSz dobjectCount, Mc::span<const f64> indexDecay,
                                       f64 &outObjectWeightSum);
 static f64 calculate_reading_difficulty(const f64 *strains, const DifficultyHitObject *dobjects, uSz dobjectCount,
-                                        std::span<const f64> indexDecay, f64 *outDifficultNoteCount);
+                                        Mc::span<const f64> indexDecay, f64 *outDifficultNoteCount);
 static f64 calculate_flashlight_difficulty(const f64 *strains, const DifficultyHitObject *dobjects, uSz dobjectCount);
 template <typename T>
     requires(std::is_same_v<T, float> || std::is_same_v<T, double>)
@@ -990,7 +990,7 @@ f64 calculateStarDiffForHitObjects(StarCalcParams &params) {
     const f64 aimNoSlidersDifficultyValue =
         withAttributes ? calculate_aim_difficulty(s.aimNoSlidersStrain.data(), diffObjects, numDiffObjects) : 0.0;
 
-    const std::span<const f64> harmonicIndexDecay = harmonic_index_decay(s.harmonicIndexDecay, numDiffObjects);
+    const Mc::span<const f64> harmonicIndexDecay = harmonic_index_decay(s.harmonicIndexDecay, numDiffObjects);
 
     f64 speedObjectWeightSum = 0.0;
     const f64 speedDifficultyValue =
@@ -1648,7 +1648,7 @@ f64 calculate_aim_difficulty(const f64 *strains, const DifficultyHitObject *dobj
 // see https://github.com/ppy/osu/blob/master/osu.Game/Rulesets/Difficulty/Skills/HarmonicSkill.cs
 // harmonic weighted sum over the sorted per-object difficulties; every note contributes.
 // objectWeightSum is needed by the top-weighted counts and must come from this same sum.
-std::span<const f64> harmonic_index_decay(std::vector<f64> &table, uSz dobjectCount) {
+Mc::span<const f64> harmonic_index_decay(std::vector<f64> &table, uSz dobjectCount) {
     static constexpr f64 decay_exponent = 0.9;
 
     const uSz count = dobjectCount > 1 ? dobjectCount - 1 : 0;
@@ -1659,7 +1659,7 @@ std::span<const f64> harmonic_index_decay(std::vector<f64> &table, uSz dobjectCo
 }
 
 // sorts descending with an LSD radix sort on the bits (equal values are equal bits, so this matches any comparison sort)
-void sort_descending(std::span<f64> values) {
+void sort_descending(Mc::span<f64> values) {
     if(values.size() < 256) {
         Mc::ranges::sort(values, std::greater<>{});
         return;
@@ -1667,7 +1667,7 @@ void sort_descending(std::span<f64> values) {
 
     // keys ascend as the values descend: flip every bit but the sign of non-negative values, keep negative ones
     std::vector<u64> keys(values.size() * 2);
-    const std::span<u64> scratch{keys.data() + values.size(), values.size()};
+    const Mc::span<u64> scratch{keys.data() + values.size(), values.size()};
     std::array<std::array<u32, 256>, 8> counts{};
     for(uSz i = 0; i < values.size(); i++) {
         const u64 bits = std::bit_cast<u64>(values[i]);
@@ -1699,7 +1699,7 @@ void sort_descending(std::span<f64> values) {
     }
 }
 
-f64 harmonic_difficulty_sum(std::span<f64> difficulties, f64 harmonicScale, std::span<const f64> indexDecay,
+f64 harmonic_difficulty_sum(Mc::span<f64> difficulties, f64 harmonicScale, Mc::span<const f64> indexDecay,
                             f64 &outObjectWeightSum) {
     outObjectWeightSum = 0.0;
 
@@ -1723,7 +1723,7 @@ f64 harmonic_difficulty_sum(std::span<f64> difficulties, f64 harmonicScale, std:
 }
 
 // see DifficultyValue() @ https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Difficulty/Skills/Speed.cs
-f64 calculate_speed_difficulty(const f64 *difficulties, uSz dobjectCount, std::span<const f64> indexDecay,
+f64 calculate_speed_difficulty(const f64 *difficulties, uSz dobjectCount, Mc::span<const f64> indexDecay,
                                f64 &outObjectWeightSum) {
     outObjectWeightSum = 0.0;
     if(dobjectCount < 2) return 0.0;
@@ -1738,7 +1738,7 @@ f64 calculate_speed_difficulty(const f64 *difficulties, uSz dobjectCount, std::s
 // the top-weighted note count (order dependency: it needs this sum's ObjectWeightSum) unless outDifficultNoteCount
 // is null
 f64 calculate_reading_difficulty(const f64 *strains, const DifficultyHitObject *dobjects, uSz dobjectCount,
-                                 std::span<const f64> indexDecay, f64 *outDifficultNoteCount) {
+                                 Mc::span<const f64> indexDecay, f64 *outDifficultNoteCount) {
     if(outDifficultNoteCount != nullptr) *outDifficultNoteCount = 0.0;
     if(dobjectCount < 2) return 0.0;
 

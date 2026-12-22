@@ -38,6 +38,7 @@
 #include "crypto.h"
 
 #include "fmt/ranges.h"
+#include "Span.h"
 
 #include <ctime>
 #include <utility>
@@ -70,7 +71,7 @@ void append_to_batch(Packet &batch, const Packet &packet) {
     batch.write_bytes(packet.data);
 }
 
-void parse_packets(std::span<const u8> packet_data) {
+void parse_packets(Mc::span<const u8> packet_data) {
     PacketReader batch{packet_data};
 
     // Treat packet_data as a PONG even if it's empty
@@ -169,7 +170,7 @@ void attempt_logging_in() {
     });
 }
 
-void send_bancho_packet_http(std::span<const u8> batch) {
+void send_bancho_packet_http(Mc::span<const u8> batch) {
     if(auth_token.empty()) return;
 
     Mc::Net::RequestOptions options{
@@ -194,7 +195,7 @@ void send_bancho_packet_http(std::span<const u8> batch) {
     });
 }
 
-void send_bancho_packet_ws(std::span<const u8> batch) {
+void send_bancho_packet_ws(Mc::span<const u8> batch) {
     if(auth_token.empty()) return;
 
     if(websocket == nullptr || websocket->status.load(std::memory_order_relaxed) == Mc::Net::WSStatus::DISCONNECTED) {

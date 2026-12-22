@@ -22,8 +22,8 @@
 #include "demoji.h"
 #include "Algorithms.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
-#include <span>
 #include <vector>
 
 namespace {
@@ -107,8 +107,7 @@ Async::CancellableHandle<BGPathResult> parseBgFromOsuFile(std::string file_path)
             if(tok.stop_requested()) return result;
 
             BeatmapFile::Event event;
-            for(const auto line :
-                BeatmapFile{std::span<const u8>{bytes}}.getEntries(BeatmapFile::SectionKind::EVENTS)) {
+            for(const auto line : BeatmapFile{Mc::span<const u8>{bytes}}.getEntries(BeatmapFile::SectionKind::EVENTS)) {
                 if(BeatmapFile::parse(line.text, event) && event.kind == BeatmapFile::Event::Kind::BACKGROUND) {
                     result.filename = event.file;
                     found = true;

@@ -37,7 +37,6 @@
 #include "Algorithms.h"
 
 #include <cstring>
-#include <span>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -1089,7 +1088,7 @@ void read_map_convars(ByteBufferedFile::Reader &dbr, std::vector<std::pair<std::
     }
 }
 
-void write_map_convars(ByteBufferedFile::Writer &dbw, std::span<const std::pair<std::string, std::string>> convars) {
+void write_map_convars(ByteBufferedFile::Writer &dbw, Mc::span<const std::pair<std::string, std::string>> convars) {
     dbw.write<u16>(static_cast<u16>(convars.size()));
     for(const auto &[name, value] : convars) {
         dbw.write_string(name);
@@ -1284,7 +1283,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                                 std::vector<u8> bytes;
                                 File file(osufile_fullpath);
                                 file.readToVector(bytes);
-                                tempiID = BeatmapFile{std::span<const u8>{bytes}}
+                                tempiID = BeatmapFile{Mc::span<const u8>{bytes}}
                                               .getValue<i32>(BeatmapFile::SectionKind::METADATA, "BeatmapID")
                                               .value_or(tempiID);
                             }

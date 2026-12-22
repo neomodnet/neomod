@@ -189,7 +189,7 @@ int get_plural(int n) {
 static_assert(Mc::is_sorted(std::begin(TRANSLATABLE_STRINGS), std::end(TRANSLATABLE_STRINGS)),
               "TRANSLATABLE_STRINGS must be sorted (string_index relies on binary search)");
 
-std::span<const Language> get_available_languages() { return {std::data(LANGUAGES), std::size(LANGUAGES)}; }
+Mc::span<const Language> get_available_languages() { return {std::data(LANGUAGES), std::size(LANGUAGES)}; }
 
 const Language& get_current_language() { return current_language ? *current_language : LANGUAGES[0]; }
 

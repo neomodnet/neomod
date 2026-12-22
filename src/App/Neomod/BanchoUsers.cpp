@@ -14,8 +14,8 @@
 #include "Timing.h"
 #include "UI.h"
 #include "Logging.h"
+#include "Span.h"
 
-#include <span>
 #include <vector>
 
 #ifdef MCENGINE_PLATFORM_WASM
@@ -106,7 +106,7 @@ void logout_user(i32 user_id) {
 
 namespace {
 // a single user gets a toast of their own, which their next status change replaces
-void toast_status_change(std::span<const UserInfo* const> users, bool online) {
+void toast_status_change(Mc::span<const UserInfo* const> users, bool online) {
     if(users.empty()) return;
     auto* toasts = ui->getNotificationOverlay();
     if(users.size() > 1) {

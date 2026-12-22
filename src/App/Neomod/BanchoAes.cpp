@@ -7,6 +7,7 @@
 #include "BanchoNetworking.h"
 #include "BanchoAes.h"
 #include "Algorithms.h"
+#include "Span.h"
 
 #include <array>
 #include <cstring>
@@ -146,7 +147,7 @@ u32 T4[] = {1667474886, 2088535288, 2004326894, 2071694838, 4075949567, 18022230
             218961690,  3217021541, 3873845719, 1111672452, 1751693520, 1094828930, 2576986153, 757954394,  252645662,
             2964376443, 1414855848, 3149649517, 370555436};
 
-AESKey aes_init_key(std::span<const u8> key) {
+AESKey aes_init_key(Mc::span<const u8> key) {
     AESKey k_e{};
     u32 tk[8];
     for(int i = 0; i < 8; i++) {
@@ -222,9 +223,9 @@ void aes_encrypt_block(u8 *in, u8 *out, const AESKey &k_e) {
 }  // namespace
 
 namespace BANCHO::AES {
-std::vector<u8> encrypt(std::span<const u8, 32> iv, std::string_view msg) {
+std::vector<u8> encrypt(const std::array<u8, 32> &iv, std::string_view msg) {
     constexpr std::string_view key_str = "osu!-scoreburgr---------" MC_STRINGIZE(OSU_VERSION_DATEONLY);
-    const auto key = aes_init_key(std::span<const u8>{reinterpret_cast<const u8 *>(key_str.data()), key_str.size()});
+    const auto key = aes_init_key(Mc::span<const u8>{reinterpret_cast<const u8 *>(key_str.data()), key_str.size()});
 
     const u8 padding = static_cast<u8>(32 - (msg.size() % 32));
     std::vector<u8> out(msg.size() + padding);

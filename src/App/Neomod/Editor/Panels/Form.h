@@ -5,9 +5,9 @@
 #include "Document.h"
 #include "noinclude.h"
 #include "types.h"
+#include "Span.h"
 
 #include <functional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -72,7 +72,7 @@ class Form final : public CBaseUIBox {
 
     // goes to the field after the focused one in these forms (backwards: before it) that can be typed in, to the first
     // (last) one when none has the focus; false without any
-    static bool visitNext(std::span<Form *const> forms, bool backwards);
+    static bool visitNext(Mc::span<Form *const> forms, bool backwards);
 
    private:
     struct Row {

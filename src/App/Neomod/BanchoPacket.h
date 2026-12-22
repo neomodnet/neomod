@@ -2,9 +2,9 @@
 // Copyright (c) 2023, kiwec, All rights reserved.
 #include "MD5Hash.h"
 #include "types.h"
+#include "Span.h"
 
 #include <cstring>
-#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -27,7 +27,7 @@ struct Packet {
     }
 
     void write_bytes(const u8 *bytes, uSz n);
-    void write_bytes(std::span<const u8> bytes) { this->write_bytes(bytes.data(), bytes.size()); }
+    void write_bytes(Mc::span<const u8> bytes) { this->write_bytes(bytes.data(), bytes.size()); }
     void write_uleb128(u32 num);
     void write_string(std::string_view str);
     void write_hash_chars(const MD5String &hash_str);
@@ -39,7 +39,7 @@ struct Packet {
 // so a handler can read a whole packet unguarded and check good() at the end (or not; the zeros are harmless)
 class PacketReader {
    public:
-    explicit PacketReader(std::span<const u8> data, u16 id = 0) : id(id), data(data) {}
+    explicit PacketReader(Mc::span<const u8> data, u16 id = 0) : id(id), data(data) {}
 
     u16 id;
 
@@ -61,7 +61,7 @@ class PacketReader {
     }
 
     // the next n bytes (empty unless they are all there), advancing past them
-    [[nodiscard]] std::span<const u8> read_span(uSz n);
+    [[nodiscard]] Mc::span<const u8> read_span(uSz n);
 
     [[nodiscard]] u32 read_uleb128();
     [[nodiscard]] std::string read_string();
@@ -87,7 +87,7 @@ class PacketReader {
     [[nodiscard]] uSz remaining() const { return this->data.size() - this->pos; }
 
    private:
-    std::span<const u8> data;
+    Mc::span<const u8> data;
     uSz pos{0};
     bool overrun{false};
 };

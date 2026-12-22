@@ -51,7 +51,7 @@ i64 prand() noexcept { return rngdist(rngalg); }
 namespace rng {
 
 void get_bytes(void* dest, uSz size) {
-    std::span<u8> out{static_cast<u8*>(dest), size};
+    Mc::span<u8> out{static_cast<u8*>(dest), size};
     if(out.empty()) return;
 
 #ifdef USE_OPENSSL
@@ -113,7 +113,7 @@ constexpr size_t FILE_CHUNK_SIZE{32768};
 struct MD5Vendored {
     MD5 hasher;
 
-    void update(std::span<const u8> data) {
+    void update(Mc::span<const u8> data) {
         // the vendored implementation takes 32-bit lengths
         while(!data.empty()) {
             const auto chunk =
@@ -136,7 +136,7 @@ struct SHA256Vendored {
 
     SHA256Vendored() { sha256_init(&buff); }
 
-    void update(std::span<const u8> data) {
+    void update(Mc::span<const u8> data) {
         if(!data.empty()) sha256_update(&buff, data.data(), data.size());
     }
 
@@ -173,12 +173,12 @@ class EVPDigest {
 
     [[nodiscard]] bool good() const { return ok; }
 
-    void update(std::span<const u8> data) {
+    void update(Mc::span<const u8> data) {
         if(data.empty()) return;
         ok = ok && EVP_DigestUpdate(ctx, data.data(), data.size()) == 1;
     }
 
-    [[nodiscard]] bool finalize(std::span<u8> out) {
+    [[nodiscard]] bool finalize(Mc::span<u8> out) {
         unsigned int len{0};
         return ok && EVP_DigestFinal_ex(ctx, out.data(), &len) == 1 && len == out.size();
     }
@@ -210,7 +210,7 @@ std::optional<typename Algo::Digest> compute(const Feed& feed) {
 }
 
 template <typename Algo>
-typename Algo::Digest hash_bytes(std::span<const u8> data) {
+typename Algo::Digest hash_bytes(Mc::span<const u8> data) {
     // can't fail: in-memory input has no read errors and the vendored fallback always succeeds
     return *compute<Algo>([data](auto& digest) {
         digest.update(data);
@@ -228,19 +228,19 @@ std::optional<typename Algo::Digest> hash_file(std::string_view file_path) {
         while(reader.good()) {
             const size_t bytes_read = reader.read_bytes(buffer.data(), buffer.size());
             if(bytes_read == 0) break;
-            digest.update(std::span{buffer}.first(bytes_read));
+            digest.update(Mc::span{buffer}.first(bytes_read));
         }
         return reader.good();
     });
 }
 
-std::span<const u8> as_bytes(std::string_view str) { return {reinterpret_cast<const u8*>(str.data()), str.size()}; }
+Mc::span<const u8> as_bytes(std::string_view str) { return {reinterpret_cast<const u8*>(str.data()), str.size()}; }
 }  // namespace
 
-MD5Hash md5(std::span<const u8> data) { return hash_bytes<MD5Algo>(data); }
+MD5Hash md5(Mc::span<const u8> data) { return hash_bytes<MD5Algo>(data); }
 MD5Hash md5(std::string_view data) { return md5(as_bytes(data)); }
 
-std::array<u8, 32> sha256(std::span<const u8> data) { return hash_bytes<SHA256Algo>(data); }
+std::array<u8, 32> sha256(Mc::span<const u8> data) { return hash_bytes<SHA256Algo>(data); }
 std::array<u8, 32> sha256(std::string_view data) { return sha256(as_bytes(data)); }
 
 std::optional<MD5Hash> md5_file(std::string_view file_path) { return hash_file<MD5Algo>(file_path); }
@@ -254,7 +254,7 @@ constexpr std::string_view BASE64_ALPHABET{"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij
 constexpr std::string_view HEX_ALPHABET{"0123456789abcdef"};
 }  // namespace
 
-std::string encode64(std::span<const u8> src) {
+std::string encode64(Mc::span<const u8> src) {
     std::string out;
     out.reserve(((src.size() + 2) / 3) * 4);
 
@@ -317,7 +317,7 @@ std::vector<u8> decode64(std::string_view src) {
     return out;
 }
 
-std::string encodehex(std::span<const u8> src) {
+std::string encodehex(Mc::span<const u8> src) {
     std::string out;
     out.reserve(src.size() * 2);
 

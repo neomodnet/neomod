@@ -76,7 +76,6 @@
 #include <cmath>
 #include <cstdlib>
 #include <numbers>
-#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -271,7 +270,7 @@ u8 arrowBit(const KeyboardEvent &e) {
 }
 }  // namespace
 
-Editor::Editor(std::span<const u8> session)
+Editor::Editor(Mc::span<const u8> session)
     : CBaseUIContainer(0, 0, 0, 0, "editor"),
       hitAnimations(
           new ConVar{"editor_hit_animations", false, cv::CLIENT,
@@ -1657,7 +1656,7 @@ void Editor::openStepPopup(Command command) {
     popup->open(action, this->playfield->getPos() + vec2{padding});
 }
 
-void Editor::jumpTo(i32 timeMS, std::span<const i32> combos) {
+void Editor::jumpTo(i32 timeMS, Mc::span<const i32> combos) {
     Clock &clock = this->state.clock;
     if(!clock.isAttached()) return;
     clock.pause();
@@ -1745,7 +1744,7 @@ void Editor::save(const std::function<void()> &then) {
     }
     // the content the save overwrote is the saved document content until here, unless another program wrote the file
     EditorHistory::record(fileBefore, outside.empty() ? document.getMD5() : crypto::hash::md5(outside),
-                          outside.empty() ? document.getSavedBytes() : std::span<const u8>{outside},
+                          outside.empty() ? document.getSavedBytes() : Mc::span<const u8>{outside},
                           document.getLocation(), bytes, Timing::getUnixTimeMS());
     document.saved(bytes);
     // the song browser reads the folder again, giving the new content the map offsets and collections
@@ -1775,7 +1774,7 @@ void Editor::startTest() {
     this->testing = game->test(this->state.clock.getTime());
 }
 
-void Editor::drop(std::span<const std::string> paths) {
+void Editor::drop(Mc::span<const std::string> paths) {
     if(const auto audio = Mc::ranges::find_if(paths, [](const std::string &path) { return MapFiles::isSound(path); });
        audio != paths.end()) {
         // dropped while a sample is being chosen, it's that

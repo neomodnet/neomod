@@ -40,7 +40,7 @@ void editObjects(Document::Change &c, const Document &document, F &&edit) {
 f64 beatLengthOf(f64 bpm) { return toFifteenDigits(60000.0 / bpm); }
 f64 velocityBeatLength(f64 velocity) { return toFifteenDigits(-100.0 / velocity); }
 
-std::optional<f64> tappedBpm(std::span<const i32> taps) {
+std::optional<f64> tappedBpm(Mc::span<const i32> taps) {
     if(taps.size() < 4) return std::nullopt;
     std::vector<f64> gaps;
     for(uSz i = 1; i < taps.size(); i++) gaps.push_back(taps[i] - taps[i - 1]);
@@ -69,7 +69,7 @@ std::optional<f64> tappedBpm(std::span<const i32> taps) {
     return Mc::clamp(std::round(60000.0 / beatLength), 1.0, 10000.0);
 }
 
-void apply(Document::Change &c, const Document &document, std::span<const Edit> edits, bool carry) {
+void apply(Document::Change &c, const Document &document, Mc::span<const Edit> edits, bool carry) {
     Hash::flat::map<Document::Id, const TimingPoint *> edited;
     for(const Edit &edit : edits) edited[edit.id] = &edit.point;
     if(!carry) {

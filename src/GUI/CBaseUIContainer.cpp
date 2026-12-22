@@ -63,7 +63,7 @@ CBaseUIContainer *CBaseUIContainer::addBaseUIElement(CBaseUIElement *element) {
     return this;
 }
 
-CBaseUIContainer *CBaseUIContainer::addBaseUIElements(std::span<CBaseUIElement *const> elements) {
+CBaseUIContainer *CBaseUIContainer::addBaseUIElements(Mc::span<CBaseUIElement *const> elements) {
     if(elements.empty()) return this;
 
     this->vElements.reserve(this->vElements.size() + elements.size());
@@ -319,6 +319,6 @@ bool CBaseUIContainer::isActive() {
     return false;
 }
 
-std::span<CBaseUIElement *const> CBaseUIContainer::getAllChildren() const {
+Mc::span<CBaseUIElement *const> CBaseUIContainer::getAllChildren() const {
     return {this->vElements.data(), this->vElements.size()};
 }

@@ -194,7 +194,7 @@ u32 sum_counters(std::atomic<u32> LoudnessCalcThread::*counter) {
 u32 get_computed() { return sum_counters(&LoudnessCalcThread::nb_computed); }
 u32 get_total() { return sum_counters(&LoudnessCalcThread::nb_total); }
 
-void start_calc(std::span<DatabaseBeatmap *const> maps_to_calc) {
+void start_calc(Mc::span<DatabaseBeatmap *const> maps_to_calc) {
     VolNormalization::abort();
 #ifdef MCENGINE_FEATURE_NO_THREADS
     // decoding whole songs would freeze the game: maps keep their fallback loudness

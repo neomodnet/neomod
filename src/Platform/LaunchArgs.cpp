@@ -145,11 +145,11 @@ void init(int argc, char *argv[]) noexcept {
 
 const ArgMap &get_map() noexcept { return s_map; }
 
-std::span<const std::string> get_array() noexcept { return {s_array.data(), s_array.size()}; }
+Mc::span<const std::string> get_array() noexcept { return {s_array.data(), s_array.size()}; }
 
-std::span<const std::string> get_switches() noexcept { return s_switches; }
+Mc::span<const std::string> get_switches() noexcept { return s_switches; }
 
-std::span<const std::string> get_operands() noexcept { return s_operands; }
+Mc::span<const std::string> get_operands() noexcept { return s_operands; }
 
 #ifdef MCENGINE_PLATFORM_WINDOWS
 std::optional<std::string> get_switches_cmdline() noexcept {
@@ -173,7 +173,7 @@ std::optional<std::string> get_switches_cmdline() noexcept {
     for(size_t cut = 1; cut <= cmdline.size() && ends.size() < args.size(); cut++) {
         if(cut < cmdline.size() && cmdline[cut] != L' ' && cmdline[cut] != L'\t') continue;
         const auto head = parse(cmdline.substr(0, cut));
-        if(head.size() == ends.size() + 1 && Mc::ranges::equal(head, std::span{args}.first(head.size()))) {
+        if(head.size() == ends.size() + 1 && Mc::ranges::equal(head, Mc::span{args}.first(head.size()))) {
             ends.push_back(cut);
         }
     }

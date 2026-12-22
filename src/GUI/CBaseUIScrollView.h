@@ -4,6 +4,7 @@
 #include "Color.h"
 
 #include "CBaseUIContainer.h"
+#include "Span.h"
 #include <memory>
 
 class CBaseUIScrollView : public CBaseUIElement {
@@ -206,7 +207,7 @@ class CBaseUIScrollView : public CBaseUIElement {
         this->previousClippingVisibleElements = 0;
     }
 
-    [[nodiscard]] std::span<CBaseUIElement *const> getAllChildren() const override {
+    [[nodiscard]] Mc::span<CBaseUIElement *const> getAllChildren() const override {
         return this->container.getAllChildren();
     }
 

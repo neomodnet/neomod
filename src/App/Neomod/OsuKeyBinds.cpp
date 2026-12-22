@@ -3,6 +3,7 @@
 #include "ConVar.h"
 #include "KeyBindings.h"
 #include "KeyboardEvent.h"
+#include "Span.h"
 
 #include <array>
 
@@ -120,7 +121,7 @@ Bind::operator SCANCODE() const { return get(); }
 bool Bind::operator==(const KeyboardEvent &e) const { return get() == e.getScanCode(); }
 bool Bind::operator!=(const KeyboardEvent &e) const { return get() != e.getScanCode(); }
 
-std::span<Bind *> getAll() {
+Mc::span<Bind *> getAll() {
     static std::array allBindsList{&binds::LEFT_CLICK,
                                    &binds::LEFT_CLICK_2,
                                    &binds::RIGHT_CLICK,

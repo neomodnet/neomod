@@ -9,11 +9,11 @@
 #include "noinclude.h"
 #include "types.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <cassert>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -105,9 +105,9 @@ class Document {
         // a new line before position `at` (the number of lines: at the end), with the line break the file uses there
         Id insert(uSz at, std::string_view text);
         // new lines there, in this order
-        std::vector<Id> insert(uSz at, std::span<const std::string> texts);
+        std::vector<Id> insert(uSz at, Mc::span<const std::string> texts);
         void remove(Id id);
-        void remove(std::span<const Id> ids);
+        void remove(Mc::span<const Id> ids);
 
         // the last `key: value` line in the sections read as `kind` becomes `key: value` with this value, or a new one
         // goes after the last line of those sections that says something (in a new section if there's none); no value
@@ -119,7 +119,7 @@ class Document {
         void setObject(Id id, const neomod::BeatmapFile::HitObject &object);
         // a new object line (in a new [HitObjects] if there's none)
         Id addObject(const neomod::BeatmapFile::HitObject &object);
-        std::vector<Id> addObjects(std::span<const neomod::BeatmapFile::HitObject> objects);
+        std::vector<Id> addObjects(Mc::span<const neomod::BeatmapFile::HitObject> objects);
         // a new break line, in time order among the others (in a new [Events] if there's none)
         Id addBreak(i64 start, i64 end);
         // one break edge goes to timeMS, as near as its gap allows: no earlier than a break starts by itself or later
@@ -158,7 +158,7 @@ class Document {
     // the file at `path` (on the main thread, as read by a play)
     static ReadResult read(MapLocation location, std::string_view path);
     // the file at `path` with `draft` as its content: unsaved changes made to it
-    static ReadResult read(MapLocation location, std::string_view path, std::span<const u8> draft);
+    static ReadResult read(MapLocation location, std::string_view path, Mc::span<const u8> draft);
     ~Document();
 
     // makes the edits `edit` (a callable taking a Change &) does as one step; whether anything changed. it changes
@@ -217,7 +217,7 @@ class Document {
     [[nodiscard]] std::vector<u8> getBytesWith(const EditorSettings &settings);
     // the content was written to the file as `written` (as getBytesWith() made it): an unchanged document has it from
     // now on
-    void saved(std::span<const u8> written);
+    void saved(Mc::span<const u8> written);
     // the file is at `location` from now on (renamed): the content, its changes and the history stay
     void moveTo(MapLocation location) { this->location = std::move(location); }
 
@@ -226,14 +226,14 @@ class Document {
     [[nodiscard]] const MD5Hash &getMD5() const { return this->fileMD5; }
     // the content when the file was last read or saved. after a save it lacks the editor settings the save wrote (see
     // getBytesWith()), so it doesn't hash to getMD5()
-    [[nodiscard]] std::span<const u8> getSavedBytes() const;
+    [[nodiscard]] Mc::span<const u8> getSavedBytes() const;
     // the content differs from what was last read or saved
     [[nodiscard]] bool isChanged() const;
     // why the last change was refused (see change()), if it was
     [[nodiscard]] const neomod::Primitives::LoadError &getError() const { return this->error; }
     // the content as it is now (a save adds the editor settings, see getBytesWith())
-    [[nodiscard]] std::span<const u8> getBytes() const;
-    [[nodiscard]] std::span<const Line> getLines() const;
+    [[nodiscard]] Mc::span<const u8> getBytes() const;
+    [[nodiscard]] Mc::span<const Line> getLines() const;
     // the id for line `number` (1-based) in getBytes(), as the file layer counts lines (0 without one)
     [[nodiscard]] Id getIdAt(u32 number) const;
     // the line number for this id (1-based, 0 without one)
@@ -254,15 +254,15 @@ class Document {
     };
     [[nodiscard]] const std::optional<Patch> &getPatched() const { return this->patched; }
     // in time order, with their meters, kiai and omitted bar lines
-    [[nodiscard]] std::span<const neomod::BeatmapFile::TimingPoint> getTimingPoints() const;
+    [[nodiscard]] Mc::span<const neomod::BeatmapFile::TimingPoint> getTimingPoints() const;
     // the line each one is on
-    [[nodiscard]] std::span<const Id> getTimingPointIds() const;
+    [[nodiscard]] Mc::span<const Id> getTimingPointIds() const;
     // the beat grid from its uninherited ones
     [[nodiscard]] const BeatSnap &getBeatSnap() const { return this->beatSnap; }
     // in time order
-    [[nodiscard]] std::span<const i32> getBookmarks() const;
+    [[nodiscard]] Mc::span<const i32> getBookmarks() const;
     // by start, as read by the game
-    [[nodiscard]] std::span<const Break> getBreaks() const;
+    [[nodiscard]] Mc::span<const Break> getBreaks() const;
     // the rules give its gap a break (a gap of 5 s or more): taken out, the next fit of that gap would put one back
     [[nodiscard]] bool isRequired(const Break &b) const;
     // where the song select preview starts (-1 without one)
@@ -327,7 +327,7 @@ class Document {
     // these, made from the lines as they are, in the open step
     void splice(std::vector<Splice> splices);
     // makes the lines what the splices made them (backwards: what they were before them)
-    void apply(std::span<const Splice> splices, bool backwards);
+    void apply(Mc::span<const Splice> splices, bool backwards);
     void apply(const Splice &splice, bool backwards);
     // the ids a step brought in, or (backwards) took out, that are there now (none for a step that replaced the whole
     // content)
@@ -378,7 +378,7 @@ class Document {
     neomod::Primitives::LoadError error;
     std::vector<neomod::BeatmapFile::TimingPoint> timingPoints;
     std::vector<Id> timingIds;
-    BeatSnap beatSnap{std::span<const neomod::BeatmapFile::TimingPoint>{}};
+    BeatSnap beatSnap{Mc::span<const neomod::BeatmapFile::TimingPoint>{}};
     std::vector<i32> bookmarks;
     std::vector<Break> breaks;
     i32 previewTime{-1};

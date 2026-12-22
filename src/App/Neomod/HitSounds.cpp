@@ -262,7 +262,7 @@ f32 playedPan(f32 pan) {
     return pan * cv::sound_panning_multiplier.getFloat();
 }
 
-std::vector<Set_Slider_Hit> play(const Skin &skin, std::span<const ResolvedHitSound> sounds, f32 pan, f32 pitch) {
+std::vector<Set_Slider_Hit> play(const Skin &skin, Mc::span<const ResolvedHitSound> sounds, f32 pan, f32 pitch) {
     std::vector<Set_Slider_Hit> played_list;
     for(const auto &r : sounds) {
         Sound *snd = r.filename != 0 ? skin.getBeatmapFileSample(r.filename) : nullptr;

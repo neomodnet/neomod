@@ -65,7 +65,7 @@ bool readLocation(PacketReader &in, MapLocation &location) {
 }
 }  // namespace
 
-EditorSession EditorSession::read(std::span<const u8> bytes) {
+EditorSession EditorSession::read(Mc::span<const u8> bytes) {
     PacketReader in(bytes);
     EditorSession session;
     const u8 version = in.read<u8>();

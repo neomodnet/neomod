@@ -4,8 +4,8 @@
 
 #include "CStrView.h"
 #include "Format.h"
+#include "Span.h"
 
-#include <span>
 #include <string_view>
 
 // TODO: add CMake support for translation generation
@@ -42,7 +42,7 @@ void load(std::string_view locale);
 Mc::cstr_view translate(int index, Mc::cstr_view original);
 Mc::cstr_view translate_plural(int index, Mc::cstr_view singular, Mc::cstr_view plural, int n);
 
-std::span<const Language> get_available_languages();
+Mc::span<const Language> get_available_languages();
 // the language load() resolved its locale to (English if it matched none)
 const Language& get_current_language();
 
@@ -70,7 +70,7 @@ struct Language {
     std::string_view name;
 };
 
-inline std::span<const Language> get_available_languages() {
+inline Mc::span<const Language> get_available_languages() {
     using namespace std::string_view_literals;
     static constexpr Language AVAILABLE_LANGUAGES[]{
         {.code = "en"sv, .name = "English"sv},

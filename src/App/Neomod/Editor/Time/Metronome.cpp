@@ -20,7 +20,7 @@ namespace {
 constexpr i32 MAX_FRAME_MS{300};
 
 // the uninherited point in force at `time` (the first one before them all), if it has a tempo
-const TimingPoint *sectionAt(std::span<const TimingPoint> points, f64 time) {
+const TimingPoint *sectionAt(Mc::span<const TimingPoint> points, f64 time) {
     auto section = Mc::ranges::upper_bound(points, time, {}, &TimingPoint::time);
     while(section != points.begin() && !std::prev(section)->uninherited) --section;
     section = section != points.begin() ? std::prev(section) : Mc::ranges::find_if(points, &TimingPoint::uninherited);
@@ -28,7 +28,7 @@ const TimingPoint *sectionAt(std::span<const TimingPoint> points, f64 time) {
 }
 }  // namespace
 
-std::optional<Beat> beatAt(std::span<const TimingPoint> points, f64 time) {
+std::optional<Beat> beatAt(Mc::span<const TimingPoint> points, f64 time) {
     const TimingPoint *section = sectionAt(points, time);
     if(!section) return std::nullopt;
     const f64 beats = (time - section->time) / section->beatLength;
@@ -37,7 +37,7 @@ std::optional<Beat> beatAt(std::span<const TimingPoint> points, f64 time) {
     return Beat{.inBar = (i32)(((whole % meter) + meter) % meter), .meter = meter, .phase = beats - (f64)whole};
 }
 
-Tick crossed(std::span<const TimingPoint> points, i32 from, i32 to) {
+Tick crossed(Mc::span<const TimingPoint> points, i32 from, i32 to) {
     const TimingPoint *section = sectionAt(points, to);
     if(!section || to <= from) return Tick::NONE;
     // a time before the section point is before its first beat

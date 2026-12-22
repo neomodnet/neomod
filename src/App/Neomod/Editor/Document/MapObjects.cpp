@@ -10,7 +10,6 @@
 #include "Algorithms.h"
 
 #include <iterator>
-#include <span>
 #include <tuple>
 #include <variant>
 
@@ -115,7 +114,7 @@ MapObjects::Shown &MapObjects::shownOf(const HitObject &object) {
     return *it;
 }
 
-void MapObjects::remake(const Document &document, std::span<const uSz> indexes) {
+void MapObjects::remake(const Document &document, Mc::span<const uSz> indexes) {
     const Primitives::PRIMITIVE_CONTAINER &c = document.getPrimitives();
     // their entries by end time give way to the new entries, each where it goes
     std::erase_if(this->byEndTime, [&](const Shown &shown) {
@@ -155,7 +154,7 @@ void MapObjects::remake(const Document &document, std::span<const uSz> indexes) 
     this->byEndTime = std::move(merged);
 }
 
-void MapObjects::startCombosAround(std::span<const uSz> indexes) {
+void MapObjects::startCombosAround(Mc::span<const uSz> indexes) {
     // from the combo start for each one through the end of the combo after it (its end may have moved)
     const uSz count = this->objects.size();
     uSz done = 0;
@@ -170,7 +169,7 @@ void MapObjects::startCombosAround(std::span<const uSz> indexes) {
     }
 }
 
-void MapObjects::restackAround(std::span<const uSz> indexes, const Primitives::PRIMITIVE_CONTAINER &c) {
+void MapObjects::restackAround(Mc::span<const uSz> indexes, const Primitives::PRIMITIVE_CONTAINER &c) {
     // the runs found again from the one holding the object before the first (which starts where it did) until, past
     // the last, one starts where one did; the ones in between stacked again (a slider whose stack changed draws its
     // body anew)

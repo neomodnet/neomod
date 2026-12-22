@@ -135,7 +135,7 @@ Mc::cstr_view setName(i32 set) {
 }
 }  // namespace
 
-std::span<const Binding> bindings() { return BINDINGS; }
+Mc::span<const Binding> bindings() { return BINDINGS; }
 
 std::string label(Command command, i32 value) {
     switch(command) {

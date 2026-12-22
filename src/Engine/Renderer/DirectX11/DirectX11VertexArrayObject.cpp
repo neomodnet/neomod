@@ -15,8 +15,8 @@
 #include "Algorithms.h"
 
 #include "DirectX11Interface.h"
+#include "Span.h"
 
-#include <span>
 #include <vector>
 
 DirectX11VertexArrayObject::DirectX11VertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
@@ -70,9 +70,9 @@ void DirectX11VertexArrayObject::init() {
             this->primitive, this->vertices, this->texcoords, this->colors, convVertices, convTexcoords, convColors);
         const bool converted = this->convertedPrimitive != this->primitive;
 
-        const std::span<const vec3> finalVertices = converted ? convVertices : std::span<const vec3>{this->vertices};
-        const std::span<const vec2> finalTexcoords = converted ? convTexcoords : std::span<const vec2>{this->texcoords};
-        const std::span<const Color> finalColors = converted ? convColors : std::span<const Color>{this->colors};
+        const Mc::span<const vec3> finalVertices = converted ? convVertices : Mc::span<const vec3>{this->vertices};
+        const Mc::span<const vec2> finalTexcoords = converted ? convTexcoords : Mc::span<const vec2>{this->texcoords};
+        const Mc::span<const Color> finalColors = converted ? convColors : Mc::span<const Color>{this->colors};
 
         // build directx vertices
         this->convertedVertices.resize(finalVertices.size());

@@ -4,9 +4,10 @@
 #include "Editor.h"
 #include "EditorTests.h"
 #include "Logging.h"
+#include "Span.h"
 
 namespace {
-CBaseUIElement *create(std::span<const u8> session) {
+CBaseUIElement *create(Mc::span<const u8> session) {
 #ifdef EDITOR_PROBE
     // tells builds apart in tests that rebuild the library while the game runs (CXXFLAGS_EXTRA=-DEDITOR_PROBE=n)
     debugLog("editor probe {}", EDITOR_PROBE);
@@ -22,7 +23,7 @@ bool open(CBaseUIElement *root, const MapLocation &map) { return static_cast<Edi
 
 void jump(CBaseUIElement *root, std::string_view timestamp) { static_cast<Editor *>(root)->jump(timestamp); }
 
-void drop(CBaseUIElement *root, std::span<const std::string> paths) { static_cast<Editor *>(root)->drop(paths); }
+void drop(CBaseUIElement *root, Mc::span<const std::string> paths) { static_cast<Editor *>(root)->drop(paths); }
 
 void focus(CBaseUIElement *root) { static_cast<Editor *>(root)->followFile(); }
 

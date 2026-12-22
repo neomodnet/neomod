@@ -290,4 +290,4 @@ void CBaseUIElement::updateInput(CBaseUIEventCtx &c) {
     c.currentHitTier -= this->bDrawsOnTop;
 }
 
-std::span<CBaseUIElement *const> CBaseUIElement::getAllChildren() const { return {}; }
+Mc::span<CBaseUIElement *const> CBaseUIElement::getAllChildren() const { return {}; }

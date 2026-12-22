@@ -6,11 +6,11 @@
 #include "Document.h"
 #include "noinclude.h"
 #include "types.h"
+#include "Span.h"
 
 #include <functional>
 #include <limits>
 #include <optional>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -100,7 +100,7 @@ class TimingPanel final : public CBaseUIBox, private CBaseUIList::Model {
     // run (0 starts one and is set to its id): one step, which carries the point sections from where they were before
     // the run, however many times it changes them
     template <typename F>
-    void retime(std::span<const Document::Id> targets, Which which, u64 &gesture, F &&edit);
+    void retime(Mc::span<const Document::Id> targets, Which which, u64 &gesture, F &&edit);
     // the tempo on the selected uninherited points, a tenth of a beat a minute down (-1) or up (1); a whole one with
     // Shift held, a hundredth with Ctrl
     void nudgeTempo(f64 by);

@@ -27,7 +27,7 @@ constexpr std::array RESTART_CONVARS{&cv::snd_rate_transpose_algorithm};
 #endif
 }  // namespace
 
-std::span<ConVar *const> BassBackend::getRestartConVars() const { return RESTART_CONVARS; }
+Mc::span<ConVar *const> BassBackend::getRestartConVars() const { return RESTART_CONVARS; }
 
 Mc::unique_ptr<SoundSource> BassBackend::load(Sound &snd) {
     auto source = Mc::make_unique<BassSource>(*this, snd);

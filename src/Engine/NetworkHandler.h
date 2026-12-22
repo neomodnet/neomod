@@ -9,6 +9,7 @@
 #include "Hashing.h"
 #include "SyncMutex.h"
 #include "SyncStoptoken.h"
+#include "Span.h"
 
 #include <string>
 #include <string_view>
@@ -16,7 +17,6 @@
 #include <memory>
 #include <atomic>
 #include <vector>
-#include <span>
 
 // forward defs
 #if defined(MCENGINE_FEATURE_NETWORKING) && !defined(MCENGINE_PLATFORM_WASM)
@@ -62,7 +62,7 @@ struct WSInstance {
     f64 time_created{0.f};
 
     // thread-safe I/O (on native, websocket I/O runs on the network thread)
-    void write(std::span<const u8> data);
+    void write(Mc::span<const u8> data);
     [[nodiscard]] std::vector<u8> read();
     [[nodiscard]] std::vector<u8> drain_output();
 

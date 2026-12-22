@@ -8,9 +8,9 @@
 #include "DatabaseBeatmapTypes.h"
 #include "SliderCurves.h"
 #include "SliderRenderer.h"
+#include "Span.h"
 
 #include <optional>
-#include <span>
 #include <utility>
 #include <vector>
 
@@ -122,7 +122,7 @@ struct SliderHitAnim {
 };
 
 struct SliderState {
-    SliderState(SLIDERCURVETYPE stype, std::span<const vec2> points, f32 pixelLength);
+    SliderState(SLIDERCURVETYPE stype, Mc::span<const vec2> points, f32 pixelLength);
 
     std::vector<SliderHitAnim> clickAnimations;
     std::vector<DatabaseBeatmapTypes::HITSAMPLE_BITS> edgeSamples;
@@ -429,7 +429,7 @@ void rebuildMesh(const PlayfieldView &view, HitObjects &objects, uSz index);
 // draws the objects at these indices (the ones to show, latest-ending first) the way play does: spinners first (unless
 // not spinnersFirst), then the others with their slider bodies rendered together into sliderBodies, so that earlier
 // objects end up on top. the caller runs their draw2(), earliest-ending first
-void draw(const PlayfieldView &view, HitObjects &objects, std::span<const u32> indices, RenderTarget *sliderBodies,
+void draw(const PlayfieldView &view, HitObjects &objects, Mc::span<const u32> indices, RenderTarget *sliderBodies,
           bool spinnersFirst = true);
 // what goes over all of them: approach circles, follow circles, slider balls and hit results
 void draw2(const PlayfieldView &view, HitObjects &objects, uSz index);

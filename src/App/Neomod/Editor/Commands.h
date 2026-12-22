@@ -4,8 +4,8 @@
 #include "types.h"
 
 #include "CStrView.h"
+#include "Span.h"
 
-#include <span>
 #include <string>
 
 class CBaseUIElement;
@@ -90,7 +90,7 @@ struct Binding {
 };
 
 // every key, in the order a key press tries them: the first whose command applies runs
-[[nodiscard]] std::span<const Binding> bindings();
+[[nodiscard]] Mc::span<const Binding> bindings();
 // what a command with this value is called, in a menu, a tooltip and the shortcut list
 [[nodiscard]] std::string label(Command command, i32 value = 0);
 [[nodiscard]] Group group(Command command);

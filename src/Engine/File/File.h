@@ -21,11 +21,11 @@
 
 #include "CStrView.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <iosfwd>
 #include <string>
 #include <vector>
-#include <span>
 
 #include <sys/stat.h>
 
@@ -70,7 +70,7 @@ class File {
     [[nodiscard]] bool canRead() const;
     [[nodiscard]] bool canWrite() const;
 
-    bool write(std::span<const u8> buffer);
+    bool write(Mc::span<const u8> buffer);
     bool writeLine(std::string_view line, bool insertNewline = true);
 
     // commit the writes. returns false if write failed.
@@ -184,10 +184,10 @@ class MappedFile final {
     ~MappedFile();
 
     // empty if the file couldn't be opened or mapped
-    [[nodiscard]] inline std::span<const u8> data() const { return this->view; }
+    [[nodiscard]] inline Mc::span<const u8> data() const { return this->view; }
 
    private:
-    std::span<const u8> view;
+    Mc::span<const u8> view;
 };
 
 #endif

@@ -1871,7 +1871,7 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
 }
 }  // namespace
 
-SliderState::SliderState(SLIDERCURVETYPE stype, std::span<const vec2> points, f32 pixelLength)
+SliderState::SliderState(SLIDERCURVETYPE stype, Mc::span<const vec2> points, f32 pixelLength)
     : curve(stype, points, pixelLength), numCtrlPoints(static_cast<u32>(points.size())) {}
 
 const DatabaseBeatmapTypes::HITSAMPLE_BITS &SliderState::repeatSamples(i32 repeat) const {
@@ -1976,7 +1976,7 @@ void HitObjects::make(const Primitives::PRIMITIVE_CONTAINER &primitives, uSz ind
         slider.sliderTimeMS = s->sliderTime;
         slider.sliderTimeMSWithoutRepeats = s->sliderTimeWithoutRepeats;
         slider.repeat = s->repeat;
-        const std::span<const f32> ticks = s->ticks;
+        const Mc::span<const f32> ticks = s->ticks;
         // build raw ticks
         slider.ticks.reserve(ticks.size());
         for(f32 tick : ticks) {
@@ -2315,7 +2315,7 @@ void rebuildMesh(const PlayfieldView &view, HitObjects &objects, uSz index) {
     if(objects.types[index] == HitObjectType::SLIDER) rebuildSliderMesh(view, objects, index);
 }
 
-void draw(const PlayfieldView &view, HitObjects &objects, std::span<const u32> indices, RenderTarget *sliderBodies,
+void draw(const PlayfieldView &view, HitObjects &objects, Mc::span<const u32> indices, RenderTarget *sliderBodies,
           bool spinnersFirst) {
     // in order to avoid covering circles/sliders with spinner skin elements, draw spinners first
     // and overlay circles/sliders on top

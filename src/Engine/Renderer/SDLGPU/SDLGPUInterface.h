@@ -19,13 +19,13 @@
 #include "Algorithms.h"
 #include "Color.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <vector>
 #include <array>
 #include <atomic>
 #include <bit>
 #include <cassert>
-#include <span>
 #include <utility>
 
 class SDLGPUShader;
@@ -145,7 +145,7 @@ class SDLGPUInterface final : public Graphics {
 
     // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
     // numBlocks. what recordBakedDraw() takes, NO_BLOCK_INDICES if it couldn't be created
-    u32 reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks);
+    u32 reserveBlockIndices(Mc::span<const u16> pattern, u16 blockSize, u32 numBlocks);
     static constexpr u32 NO_BLOCK_INDICES{~0u};
 
     // record a baked VAO draw into the deferred command list: [first, first + count) of its vertices, or of the block

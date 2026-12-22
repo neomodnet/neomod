@@ -1643,16 +1643,16 @@ DBType::BREAK GameplayJudge::getBreakForTimeRange(i32 startMS, i32 positionMS, i
 namespace {
 // counts how many objects in a row, from the first one, are finished and end before time.
 // latestTimeBefore[i] is the latest start or end time among the first i objects.
-uSz countBefore(std::span<const i32> latestTimeBefore, uSz numFinished, f64 time) {
+uSz countBefore(Mc::span<const i32> latestTimeBefore, uSz numFinished, f64 time) {
     if(latestTimeBefore.empty()) return 0;
     const auto before = latestTimeBefore.first(numFinished + 1);
     return (uSz)(Mc::ranges::lower_bound(before, time) - before.begin()) - 1;
 }
 }  // namespace
 
-std::span<const u32> GameplayJudge::getHitObjectsSortedByEndTime() const { return this->hitobjectsSortedByEndTime; }
+Mc::span<const u32> GameplayJudge::getHitObjectsSortedByEndTime() const { return this->hitobjectsSortedByEndTime; }
 
-std::span<const u32> GameplayJudge::getMisaimObjects() const { return this->misaimObjects; }
+Mc::span<const u32> GameplayJudge::getMisaimObjects() const { return this->misaimObjects; }
 
 uSz GameplayJudge::getFirstLiveObject(f64 time) const {
     return countBefore(this->latestTimeBefore, this->numFinishedFirst, time);

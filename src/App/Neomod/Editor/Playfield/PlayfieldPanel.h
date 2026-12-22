@@ -3,8 +3,8 @@
 #include "CBaseUIElement.h"
 #include "Document.h"
 #include "noinclude.h"
+#include "Span.h"
 
-#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -54,7 +54,7 @@ class PlayfieldPanel final : public CBaseUIElement {
     // blend every frame)
     void updateRings();
     // these rings into the target (clear: instead of what it has)
-    void drawRings(std::span<const vec2> centers, bool clear);
+    void drawRings(Mc::span<const vec2> centers, bool clear);
     void drawBackground() const;
     void drawGrid() const;
     void drawMarks();

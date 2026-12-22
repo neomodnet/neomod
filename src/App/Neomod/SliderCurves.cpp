@@ -285,7 +285,7 @@ static CONSTINIT thread_local SCEDMBuilder g_curveBuilder{};
 //	 Bezier Curves	 //
 //*******************//
 
-void SliderCurve::constructBezier(std::span<const vec2> controlPoints, f32 curvePointsSeparation, bool line) {
+void SliderCurve::constructBezier(Mc::span<const vec2> controlPoints, f32 curvePointsSeparation, bool line) {
     const u32 max_points = SLIDER_CURVE_MAX_POINTS;
 
     const u32 numControlPoints = controlPoints.size();
@@ -322,7 +322,7 @@ void SliderCurve::constructBezier(std::span<const vec2> controlPoints, f32 curve
 //   Catmull Curves   //
 //********************//
 
-void SliderCurve::constructCatmull(std::span<const vec2> controlPoints, f32 curvePointsSeparation) {
+void SliderCurve::constructCatmull(Mc::span<const vec2> controlPoints, f32 curvePointsSeparation) {
     const u32 max_points = SLIDER_CURVE_MAX_POINTS;
 
     const u32 numControlPoints = controlPoints.size();
@@ -531,12 +531,12 @@ void SliderCurve::constructCircular(const CircularArc &arc, f32 curvePointsSepar
 //	 Curve Base Class Factory	//
 //******************************//
 
-SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, std::span<const vec2> controlPoints, f32 ctorPixelLength)
+SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, Mc::span<const vec2> controlPoints, f32 ctorPixelLength)
     : SliderCurve(ctorType, controlPoints, ctorPixelLength, SLIDER_CURVE_POINTS_SEPARATION) {}
 
 // they are initialized in the construct<type> functions
 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init,hicpp-member-init)
-SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, std::span<const vec2> controlPoints, f32 ctorPixelLength,
+SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, Mc::span<const vec2> controlPoints, f32 ctorPixelLength,
                          f32 curvePointsSeparation)
     : m_startAngle(0.f), m_endAngle(0.f), m_pixelLength(std::abs(ctorPixelLength)) {
     using enum SLIDERCURVETYPE;
@@ -560,7 +560,7 @@ SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, std::span<const vec2> control
     }
 }
 
-std::span<const vec2> SliderCurve::getPoints() const { return m_curvePoints; }
+Mc::span<const vec2> SliderCurve::getPoints() const { return m_curvePoints; }
 
 vec2 SliderCurve::pointAt(f32 t) const {
     if(m_type != CIRCULAR /* BEZIER || CATMULL */) {

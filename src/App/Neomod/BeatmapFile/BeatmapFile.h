@@ -2,10 +2,10 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "types.h"
 #include "Vectors_fwd.h"
+#include "Span.h"
 
 #include <iterator>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -59,7 +59,7 @@ class BeatmapFile {
             using difference_type = std::ptrdiff_t;
 
             Iterator() = default;
-            Iterator(std::span<const Section> sections, SectionKind kind);
+            Iterator(Mc::span<const Section> sections, SectionKind kind);
 
             Line operator*() const { return this->line; }
             Iterator &operator++();
@@ -67,25 +67,25 @@ class BeatmapFile {
             bool operator==(std::default_sentinel_t) const { return this->done; }
 
            private:
-            std::span<const Section> sections;  // from the one being read on
-            std::string_view rest;              // what's left of its body
+            Mc::span<const Section> sections;  // from the one being read on
+            std::string_view rest;             // what's left of its body
             Line line{};
             u32 nextNumber{0};
             SectionKind kind{SectionKind::NONE};
             bool done{true};
         };
 
-        Entries(std::span<const Section> sections, SectionKind kind) : sections(sections), kind(kind) {}
+        Entries(Mc::span<const Section> sections, SectionKind kind) : sections(sections), kind(kind) {}
         [[nodiscard]] Iterator begin() const { return {this->sections, this->kind}; }
         [[nodiscard]] std::default_sentinel_t end() const { return {}; }
 
        private:
-        std::span<const Section> sections;
+        Mc::span<const Section> sections;
         SectionKind kind;
     };
 
     explicit BeatmapFile(std::string_view bytes);
-    explicit BeatmapFile(std::span<const u8> bytes);
+    explicit BeatmapFile(Mc::span<const u8> bytes);
 
     // the name a known section has between the brackets in its header (empty for NONE and UNKNOWN)
     [[nodiscard]] static std::string_view sectionName(SectionKind kind);
@@ -99,7 +99,7 @@ class BeatmapFile {
     [[nodiscard]] bool hasBom() const { return this->bom; }
     // in file order, starting with the lines before the first section (possibly none); they cover every byte after the
     // byte order mark
-    [[nodiscard]] std::span<const Section> getSections() const;
+    [[nodiscard]] Mc::span<const Section> getSections() const;
     [[nodiscard]] Entries getEntries(SectionKind kind) const;
 
     // N from the "osu file format vN" line before the first section

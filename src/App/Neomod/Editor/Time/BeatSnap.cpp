@@ -18,7 +18,7 @@ i32 truncated(f64 time) {
 }
 }  // namespace
 
-BeatSnap::BeatSnap(std::span<const neomod::BeatmapFile::TimingPoint> timingPoints) {
+BeatSnap::BeatSnap(Mc::span<const neomod::BeatmapFile::TimingPoint> timingPoints) {
     for(const auto &point : timingPoints) {
         if(point.uninherited) this->sections.push_back({.time = point.time, .beatLength = point.beatLength});
     }

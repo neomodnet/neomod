@@ -26,7 +26,6 @@
 #include "UniquePtr.h"
 
 #include <atomic>
-#include <span>
 #include <variant>
 
 namespace cv {
@@ -52,7 +51,7 @@ struct internal {
     // outdiffs: what a calculation fills in is outdated; bpm_only: just the BPM
     static void collect_outdated_db_diffs(const Sync::stop_token& stoken, std::vector<BeatmapDifficulty*>& outdiffs,
                                           std::vector<BeatmapDifficulty*>& bpm_only);
-    static void flush_score_results(std::span<const ScoreResult> pending);
+    static void flush_score_results(Mc::span<const ScoreResult> pending);
 };
 
 void internal::collect_outdated_db_diffs(const Sync::stop_token& stoken, std::vector<BeatmapDifficulty*>& outdiffs,
@@ -504,7 +503,7 @@ void coordinator(const Sync::stop_token& stoken) {
 
 }  // namespace
 
-void internal::flush_score_results(std::span<const ScoreResult> pending) {
+void internal::flush_score_results(Mc::span<const ScoreResult> pending) {
     bool any_updated = false;
 
     Sync::unique_lock lk(db->scores_mtx);
@@ -584,7 +583,7 @@ MapResult calc_map(BeatmapDifficulty* map) {
     return calc_map_attributes(map, primitives, {}, ctx);
 }
 
-void apply_results(std::span<const MapResult> results) {
+void apply_results(Mc::span<const MapResult> results) {
     if(results.empty()) return;
 
     auto& unique_parents = updbuf.unique_parents;

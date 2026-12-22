@@ -2,15 +2,14 @@
 // Copyright (c) 2024, kiwec, All rights reserved.
 #include "noinclude.h"
 #include "types.h"
-
-#include <span>
+#include "Span.h"
 
 class DatabaseBeatmap;
 namespace VolNormalization {
 
 // start a batch calculation over the given maps. replaces any in-flight batch but
 // leaves the persistent priority worker and its queue untouched.
-void start_calc(std::span<DatabaseBeatmap* const> maps_to_calc);
+void start_calc(Mc::span<DatabaseBeatmap* const> maps_to_calc);
 
 u32 get_total();
 u32 get_computed();

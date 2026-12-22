@@ -39,6 +39,7 @@
 #include "VertexArrayObject.h"
 
 #include "fmt/format.h"
+#include "Span.h"
 
 #include <array>
 #include <cmath>
@@ -46,7 +47,6 @@
 #include <iterator>
 #include <limits>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -896,7 +896,7 @@ void PresentTestScreen::drawHUD() {
         {.label = "frame", .value = fmt::format("{}", engine->getFrameCount()), .rating = Rating::NONE},
     }};
     f32 labelWidth = 0.f;
-    for(const auto &rows : {std::span<const Stats::Row>{live}, std::span<const Stats::Row>{stats.rows}}) {
+    for(const auto &rows : {Mc::span<const Stats::Row>{live}, Mc::span<const Stats::Row>{stats.rows}}) {
         for(const Stats::Row &row : rows) labelWidth = Mc::max(labelWidth, font->getStringWidth(row.label));
     }
     const f32 valueX = margin + labelWidth + gap;
@@ -965,7 +965,7 @@ void PresentTestScreen::drawHUD() {
 
     drawText(font, "[1-4] scene   [Tab] settings   [H] readout   [P] log   [Esc] back", margin, margin, rgb(0x9090a0));
     f32 y = margin + lineHeight;
-    for(const auto &rows : {std::span<const Stats::Row>{live}, std::span<const Stats::Row>{stats.rows}}) {
+    for(const auto &rows : {Mc::span<const Stats::Row>{live}, Mc::span<const Stats::Row>{stats.rows}}) {
         for(const Stats::Row &row : rows) {
             drawText(font, row.label, margin, y, rgb(0x9090a0));
             drawText(font, row.value, valueX, y, ratingColor(row.rating));

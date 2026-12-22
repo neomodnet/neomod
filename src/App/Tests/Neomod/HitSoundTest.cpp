@@ -7,9 +7,9 @@
 #include "HitObjects.h"
 #include "HitSounds.h"
 #include "OsuConVars.h"
+#include "Span.h"
 
 #include <memory>
-#include <span>
 #include <string_view>
 #include <vector>
 
@@ -566,7 +566,7 @@ void HitSoundTest::runTests() {
             "256,192,6000,12,4,7000,0:0:0:0:\n"                                   // a spinner with a finish
             "64,192,8000,2,0,L|344:192,4,280,8|4,0:0|0:0,0:0:0:0:\n";             // three repeats, two edge sounds
         auto c = Primitives::loadPrimitiveObjectsFromData(
-            std::span{reinterpret_cast<const u8 *>(map.data()), map.size()}, {});
+            Mc::span{reinterpret_cast<const u8 *>(map.data()), map.size()}, {});
         TEST_ASSERT(!c.error, "the map loads");
         HitObjects objects;
         objects.build(c);
@@ -639,7 +639,7 @@ void HitSoundTest::runTests() {
             "64,192,4000,2,8,L|344:192,1,280,,,2:3:0:0:\n"      // a clap and sets, but no edge sounds or sets
             "64,192,6000,2,4,L|344:192,1,280,2|0,,3:2:0:0:\n";  // edge sounds without edge sets
         auto c = Primitives::loadPrimitiveObjectsFromData(
-            std::span{reinterpret_cast<const u8 *>(map.data()), map.size()}, {});
+            Mc::span{reinterpret_cast<const u8 *>(map.data()), map.size()}, {});
         TEST_ASSERT(!c.error, "the map with unified sliders loads");
         HitObjects objects;
         objects.build(c);

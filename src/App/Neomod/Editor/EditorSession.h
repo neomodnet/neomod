@@ -3,9 +3,9 @@
 #include "MD5Hash.h"
 #include "MapLocation.h"
 #include "types.h"
+#include "Span.h"
 
 #include <optional>
-#include <span>
 #include <vector>
 
 // what the editor keeps across reloads and restarts: the open map with its unsaved changes, and where the last maps
@@ -39,7 +39,7 @@ struct EditorSession {
     u8 tab{0};                   // what the editor showed of it (EditorState::Tab)
     std::vector<u32> selection;  // line numbers for the objects selected in the open map, until its document is read
 
-    [[nodiscard]] static EditorSession read(std::span<const u8> bytes);
+    [[nodiscard]] static EditorSession read(Mc::span<const u8> bytes);
     [[nodiscard]] std::vector<u8> write() const;
     // `location` is the open map now: its view goes first (for a map in the songs folder, the one for its copy in
     // maps/), a new one if it has none

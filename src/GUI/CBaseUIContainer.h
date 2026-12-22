@@ -2,9 +2,9 @@
 // Copyright (c) 2011, PG, All rights reserved.
 #include "CBaseUIElement.h"
 #include "types.h"
+#include "Span.h"
 
 #include <concepts>
-#include <span>
 #include <vector>
 
 class CBaseUIContainer : public CBaseUIElement {
@@ -30,7 +30,7 @@ class CBaseUIContainer : public CBaseUIElement {
     CBaseUIContainer *addBaseUIElement(CBaseUIElement *element, float xPos, float yPos);
     CBaseUIContainer *addBaseUIElement(CBaseUIElement *element, vec2 pos);
     CBaseUIContainer *addBaseUIElement(CBaseUIElement *element);
-    CBaseUIContainer *addBaseUIElements(std::span<CBaseUIElement *const> elements);
+    CBaseUIContainer *addBaseUIElements(Mc::span<CBaseUIElement *const> elements);
 
     CBaseUIContainer *addBaseUIElementBack(CBaseUIElement *element, float xPos, float yPos);
     CBaseUIContainer *addBaseUIElementBack(CBaseUIElement *element, vec2 pos);
@@ -61,7 +61,7 @@ class CBaseUIContainer : public CBaseUIElement {
     // the elements, each cast to T on access
     template <typename T>
     class ElementsAs {
-        std::span<CBaseUIElement *const> elements;
+        Mc::span<CBaseUIElement *const> elements;
 
        public:
         struct iterator {
@@ -74,7 +74,7 @@ class CBaseUIContainer : public CBaseUIElement {
             bool operator==(const iterator &) const = default;
         };
 
-        explicit ElementsAs(std::span<CBaseUIElement *const> elements) : elements(elements) {}
+        explicit ElementsAs(Mc::span<CBaseUIElement *const> elements) : elements(elements) {}
         [[nodiscard]] iterator begin() const { return {elements.data()}; }
         [[nodiscard]] iterator end() const { return {elements.data() + elements.size()}; }
         [[nodiscard]] uSz size() const { return elements.size(); }
@@ -89,7 +89,7 @@ class CBaseUIContainer : public CBaseUIElement {
         return ElementsAs<T>{this->vElements};
     }
 
-    [[nodiscard]] std::span<CBaseUIElement *const> getAllChildren() const override;
+    [[nodiscard]] Mc::span<CBaseUIElement *const> getAllChildren() const override;
 
    protected:
     std::vector<CBaseUIElement *> vElements;

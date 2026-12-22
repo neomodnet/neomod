@@ -154,7 +154,7 @@ u32 SampleSets::open(vec2 pos) {
     return this->id;
 }
 
-std::string_view SampleSets::fileFor(std::span<const std::string> files, uSz set, uSz sound, i32 index) {
+std::string_view SampleSets::fileFor(Mc::span<const std::string> files, uSz set, uSz sound, i32 index) {
     const std::string stem = neomod::HitSoundUtils::mapSampleName((u8)set, SOUNDS[sound], (u16)index);
     for(const std::string_view extension : MapFiles::SOUND_EXTENSIONS) {
         for(const std::string &file : files) {
@@ -169,7 +169,7 @@ std::string_view SampleSets::fileFor(std::span<const std::string> files, uSz set
     return {};
 }
 
-std::vector<i32> SampleSets::indicesIn(std::span<const std::string> files) {
+std::vector<i32> SampleSets::indicesIn(Mc::span<const std::string> files) {
     // "<set>-<sound>", after which a name has nothing (index 1) or its index from 2 on
     std::array<std::string, SETS * SOUNDS.size()> firsts;
     for(uSz set = 0; set < SETS; set++) {

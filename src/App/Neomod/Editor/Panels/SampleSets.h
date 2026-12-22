@@ -6,10 +6,10 @@
 #include "SamplePreview.h"
 #include "noinclude.h"
 #include "types.h"
+#include "Span.h"
 
 #include <array>
 #include <functional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -44,9 +44,9 @@ class SampleSets final : public CBaseUIBox {
 
     // which file in `files` (from one folder) is the sample for a set (0 normal, 1 soft, 2 drum), a sound (from SOUNDS)
     // and an index: the first among .wav, .mp3 and .ogg with its name, in any case (empty: none)
-    [[nodiscard]] static std::string_view fileFor(std::span<const std::string> files, uSz set, uSz sound, i32 index);
+    [[nodiscard]] static std::string_view fileFor(Mc::span<const std::string> files, uSz set, uSz sound, i32 index);
     // the indices `files` have samples for, in order
-    [[nodiscard]] static std::vector<i32> indicesIn(std::span<const std::string> files);
+    [[nodiscard]] static std::vector<i32> indicesIn(Mc::span<const std::string> files);
 
     void tick() override;
     void draw() override;

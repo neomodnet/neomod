@@ -25,7 +25,7 @@ enum class Part : u8 { OBJECTS, TIMING, OTHER };
 
 // every line in the map text that says something, with the map section it's in ([Editor] left out)
 template <typename F>
-void eachLine(std::span<const u8> bytes, F &&fn) {
+void eachLine(Mc::span<const u8> bytes, F &&fn) {
     std::string_view text{reinterpret_cast<const char *>(bytes.data()), bytes.size()};
     std::optional<Part> part{Part::OTHER};
     while(!text.empty()) {
@@ -45,7 +45,7 @@ void eachLine(std::span<const u8> bytes, F &&fn) {
     }
 }
 
-u32 objectsIn(std::span<const u8> bytes) {
+u32 objectsIn(Mc::span<const u8> bytes) {
     u32 objects = 0;
     eachLine(bytes, [&](Part part, std::string_view) { objects += part == Part::OBJECTS; });
     return objects;
@@ -104,7 +104,7 @@ std::optional<std::pair<std::string, std::vector<Version>>> find(const std::stri
     return byName;
 }
 
-bool write(const std::string &dir, const Version &v, std::span<const u8> content) {
+bool write(const std::string &dir, const Version &v, Mc::span<const u8> content) {
     const std::vector<u8> packed = Mc::Deflate::pack(content);
     ByteBufferedFile::Writer file(fmt::format("{}/{:020}-{}.snap", dir, v.time, v.md5));
     file.write<u8>(FILE_VERSION);
@@ -126,7 +126,7 @@ bool write(const std::string &dir, const Version &v, std::span<const u8> content
 }
 }  // namespace
 
-Changes compare(std::span<const u8> from, std::span<const u8> to) {
+Changes compare(Mc::span<const u8> from, Mc::span<const u8> to) {
     // what `from` has of each line, taken off by the lines of `to`: what's left is gone, what wasn't there is new
     std::array<Hash::flat::map<std::string_view, i32>, 3> lines;
     eachLine(from, [&](Part part, std::string_view line) { lines[(uSz)part][line]++; });
@@ -149,8 +149,8 @@ Changes compare(std::span<const u8> from, std::span<const u8> to) {
             .otherLines = added[(uSz)Part::OTHER] + removed[(uSz)Part::OTHER]};
 }
 
-void record(std::string_view was, const MD5Hash &held, std::span<const u8> before, const MapLocation &now,
-            std::span<const u8> after, i64 time) {
+void record(std::string_view was, const MD5Hash &held, Mc::span<const u8> before, const MapLocation &now,
+            Mc::span<const u8> after, i64 time) {
     const std::string folder = folderOf(now);
     auto found = find(folder, held, was);
     const std::string dir = found ? found->first : fmt::format("{}/{}-{}", folder, time, held);

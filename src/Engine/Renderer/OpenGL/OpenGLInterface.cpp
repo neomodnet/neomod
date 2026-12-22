@@ -342,7 +342,7 @@ bool OpenGLInterface::init() {
     return true;
 }
 
-GLuint OpenGLInterface::reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks) {
+GLuint OpenGLInterface::reserveBlockIndices(Mc::span<const u16> pattern, u16 blockSize, u32 numBlocks) {
     auto it = Mc::ranges::find_if(this->blockIndexBuffers, [&](const BlockIndexBuffer &indices) {
         return indices.blockSize == blockSize && Mc::ranges::equal(indices.pattern, pattern);
     });
@@ -464,9 +464,9 @@ void OpenGLInterface::drawVAO(VertexArrayObject *vao) {
         return;
     }
 
-    const std::span<const vec3> vertices = vao->getVertices();
-    const std::span<const vec2> texcoords = vao->getTexcoords();
-    const std::span<const Color> colors = vao->getColors();
+    const Mc::span<const vec3> vertices = vao->getVertices();
+    const Mc::span<const vec2> texcoords = vao->getTexcoords();
+    const Mc::span<const Color> colors = vao->getColors();
     const DrawPrimitive primitive = vao->getPrimitive();
 
     // fewer texcoords or colors than vertices is a programmer error, only draw the vertices they cover
@@ -523,7 +523,7 @@ void OpenGLInterface::drawVAO(VertexArrayObject *vao) {
     }
 }
 
-void OpenGLInterface::setVertexInputs(std::span<const VertexSource, NUM_VERTEX_INPUTS> sources, bool textured) {
+void OpenGLInterface::setVertexInputs(const std::array<VertexSource, NUM_VERTEX_INPUTS> &sources, bool textured) {
     struct Format {
         GLint size;
         GLenum type;

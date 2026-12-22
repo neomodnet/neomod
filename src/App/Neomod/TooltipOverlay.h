@@ -2,8 +2,7 @@
 // Copyright (c) 2016, PG, All rights reserved.
 #include "AnimationHandler.h"
 #include "UIScreen.h"
-
-#include <span>
+#include "Span.h"
 
 class TooltipOverlay final : public UIScreen {
     NOCOPY_NOMOVE(TooltipOverlay)
@@ -17,7 +16,7 @@ class TooltipOverlay final : public UIScreen {
     void addLine(std::string text);
     void end();
     // begin() with these lines, then end()
-    void show(std::span<const std::string> lines);
+    void show(Mc::span<const std::string> lines);
 
    private:
     AnimFloat fAnim;

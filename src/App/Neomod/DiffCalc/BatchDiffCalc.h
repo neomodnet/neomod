@@ -2,8 +2,7 @@
 // Copyright (c) 2024, kiwec & 2025-2026, WH, All rights reserved.
 #include "types.h"
 #include "StarPrecalc.h"
-
-#include <span>
+#include "Span.h"
 
 class DatabaseBeatmap;
 using BeatmapDifficulty = DatabaseBeatmap;
@@ -40,7 +39,7 @@ void abort_calc();
 [[nodiscard]] MapResult calc_map(BeatmapDifficulty* map);
 
 // Stores results into their difficulties and the database's star rating cache. Must be called from the main thread.
-void apply_results(std::span<const MapResult> results);
+void apply_results(Mc::span<const MapResult> results);
 
 [[nodiscard]] u32 get_maps_total();
 [[nodiscard]] u32 get_maps_processed();

@@ -30,9 +30,9 @@
 
 #include "fmt/format.h"
 #include "Algorithms.h"
+#include "Span.h"
 
 #include <cmath>
-#include <span>
 #include <cstring>
 #include <filesystem>
 #include <iterator>
@@ -574,7 +574,7 @@ void JudgeTest::update() {
     logRaw("JudgeTest: done in {:.1f} s, {} bytes", Timing::getTimeReal() - start, out.size());
     if(const auto outPath = getTestArg("out")) {
         File file(*outPath, File::MODE::WRITE);
-        file.write(std::span<const u8>{reinterpret_cast<const u8 *>(out.data()), out.size()});
+        file.write(Mc::span<const u8>{reinterpret_cast<const u8 *>(out.data()), out.size()});
     }
     engine->shutdown();
 }

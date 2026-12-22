@@ -30,7 +30,6 @@
 
 #include <cmath>
 #include <functional>
-#include <span>
 #include <utility>
 
 using Step = Document::Action;
@@ -374,7 +373,7 @@ void TimingPanel::edit(Change &c, Which which, F &&edit) {
 }
 
 template <typename F>
-void TimingPanel::retime(std::span<const Document::Id> targets, Which which, u64 &gesture, F &&edit) {
+void TimingPanel::retime(Mc::span<const Document::Id> targets, Which which, u64 &gesture, F &&edit) {
     const Document &document = *this->state.document;
     const auto points = document.getTimingPoints();
     const auto ids = document.getTimingPointIds();
@@ -460,7 +459,7 @@ void TimingPanel::selectionChanged() {
 
 void TimingPanel::select(Document::Id id) {
     const u64 key = id;
-    this->list->setSelection(std::span{&key, 1});
+    this->list->setSelection(Mc::span{&key, 1});
     this->selectionChanged();
     const auto ids = this->state.document->getTimingPointIds();
     if(const auto at = Mc::ranges::find(ids, id); at != ids.end()) this->list->scrollTo((uSz)(at - ids.begin()));

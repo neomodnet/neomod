@@ -1733,7 +1733,7 @@ SDL_GPUTransferBuffer *SDLGPUInterface::acquireUploadTransferBuffer(u32 minSize,
     return SDL_CreateGPUTransferBuffer(m_device, &tbInfo);
 }
 
-u32 SDLGPUInterface::reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks) {
+u32 SDLGPUInterface::reserveBlockIndices(Mc::span<const u16> pattern, u16 blockSize, u32 numBlocks) {
     auto it = Mc::ranges::find_if(m_blockIndexBuffers, [&](const BlockIndexBuffer &indices) {
         return indices.blockSize == blockSize && Mc::ranges::equal(indices.pattern, pattern);
     });

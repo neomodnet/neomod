@@ -2,9 +2,9 @@
 #pragma once
 #include "BaseEnvironment.h"
 #include "Hashing.h"
+#include "Span.h"
 
 #include <vector>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -79,7 +79,7 @@ class ConVarHandler {
     // go to a stand-in for its value (which starts out the same, and is what gets read instead). the value
     // itself stays what ConVar::getClientString() and with that configs get to see, and it is back in effect
     // afterwards, as one change for all of them. sessions don't nest: beginning one during another adds to it
-    void beginSession(std::span<ConVar *const> convars);
+    void beginSession(Mc::span<ConVar *const> convars);
     void endSession();
     [[nodiscard]] forceinline bool isInSession() const { return !this->vSessionConVars.empty(); }
 
@@ -88,7 +88,7 @@ class ConVarHandler {
     // callbacks only run for convars whose value actually changed (once everything is in place). commands among them
     // get run after that, in order. returns what became of each entry
     // (not for the client: its values aren't a set that comes and goes as a whole)
-    std::vector<CvarSetResult> setLayer(CvarEditor editor, std::span<const std::pair<ConVar *, std::string>> values);
+    std::vector<CvarSetResult> setLayer(CvarEditor editor, Mc::span<const std::pair<ConVar *, std::string>> values);
 
     // the app's say in what happens to convars, which is where its anti-cheat rules go (both are optional)
     struct Policy {

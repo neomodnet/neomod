@@ -4,9 +4,9 @@
 #include "MD5Hash.h"
 #include "Hashing.h"
 #include "types.h"
+#include "Span.h"
 
 #include <vector>
-#include <span>
 
 #define COLLECTIONS_DB_VERSION 20240429
 namespace Collections {
@@ -25,7 +25,7 @@ bool load_peppy(std::string_view peppy_collections_path, MapsOwner owner = MapsO
 bool load_mcneomod(std::string_view neomod_collections_path);
 void unload_all();
 bool save_collections();
-bool save_collections(std::span<const Collection> collections, std::string_view save_path);
+bool save_collections(Mc::span<const Collection> collections, std::string_view save_path);
 void save_collections_async();  // fire-and-forget
 
 // a map's content changed: the collections that have it get the new md5 instead. returns whether any had it
@@ -44,7 +44,7 @@ class Collection {
 
     friend bool load_peppy(std::string_view peppy_collections_path, MapsOwner owner);
     friend bool load_mcneomod(std::string_view neomod_collections_path);
-    friend bool save_collections(std::span<const Collection> collections, std::string_view save_path);
+    friend bool save_collections(Mc::span<const Collection> collections, std::string_view save_path);
 
    public:
     [[nodiscard]] inline const std::string &get_name() const { return this->name; }

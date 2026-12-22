@@ -22,11 +22,11 @@
 #include "Paths.h"
 #include "MakeDelegateWrapper.h"
 #include "FsPath.h"
+#include "Span.h"
 
 #include <array>
 #include <filesystem>
 #include <optional>
-#include <span>
 #include <string_view>
 #include <vector>
 
@@ -81,7 +81,7 @@ std::string sha256FileHex(const std::string &path) {
     return hash ? crypto::conv::encodehex(*hash) : std::string{};
 }
 
-bool writeFile(const std::string &path, std::span<const u8> data) {
+bool writeFile(const std::string &path, Mc::span<const u8> data) {
     File file(path, File::MODE::WRITE);
     return file.canWrite() && file.write(data) && file.commit();
 }

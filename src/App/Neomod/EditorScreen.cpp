@@ -32,7 +32,6 @@
 #endif
 
 #include <cmath>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -54,7 +53,7 @@ std::string sessionFile(std::string_view suffix = {}) {
 }
 
 // replaced in one step (.tmp + rename)
-void writeSessionFile(std::span<const u8> session) {
+void writeSessionFile(Mc::span<const u8> session) {
     ByteBufferedFile::Writer out(sessionFile());
     out.write_bytes(session.data(), session.size());
     if(!out.good()) debugLog("couldn't write the editor's session: {}", out.error());
@@ -114,7 +113,7 @@ void EditorScreen::enter(std::optional<MapLocation> map, std::string timestamp) 
     ui->setScreen(this);
 }
 
-void EditorScreen::onDrop(std::span<const std::string> paths) {
+void EditorScreen::onDrop(Mc::span<const std::string> paths) {
     if(this->root) this->module->drop(this->root, paths);
 }
 

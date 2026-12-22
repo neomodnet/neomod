@@ -5,6 +5,7 @@
 #include "CBaseUIElement.h"
 #include "types.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <array>
 
@@ -38,7 +39,7 @@ class ConsoleBox : public CBaseUIElement {
     bool isBusy() override;
     bool isActive() override;
 
-    [[nodiscard]] std::span<CBaseUIElement *const> getAllChildren() const override { return this->children; }
+    [[nodiscard]] Mc::span<CBaseUIElement *const> getAllChildren() const override { return this->children; }
 
    private:
     float getAnimTargetY();

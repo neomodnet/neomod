@@ -190,7 +190,7 @@ DiffCalc::LOAD_DIFFOBJ_RESULT DatabaseBeatmap::loadDifficultyHitObjects(std::str
     return DiffCalc::loadDifficultyHitObjects(c, AR, CS, speedMultiplier, hardRock, dead);
 }
 
-DiffCalc::LOAD_DIFFOBJ_RESULT DatabaseBeatmap::loadDifficultyHitObjects(std::span<const u8> osuFileData, float AR,
+DiffCalc::LOAD_DIFFOBJ_RESULT DatabaseBeatmap::loadDifficultyHitObjects(Mc::span<const u8> osuFileData, float AR,
                                                                         float CS, float speedMultiplier, bool hardRock,
                                                                         const Sync::stop_token &dead) {
     Primitives::PRIMITIVE_CONTAINER c =

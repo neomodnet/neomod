@@ -3,8 +3,8 @@
 
 #include "types.h"
 #include "DatabaseBeatmapTypes.h"
+#include "Span.h"
 
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -70,7 +70,7 @@ struct Set_Slider_Hit {
 [[nodiscard]] std::string mapSampleName(u8 set, std::string_view sound, u16 index);
 
 // plays resolved hitsounds with skin/map sounds; returns the ones it played, for stopSliderSounds()
-std::vector<Set_Slider_Hit> play(const Skin &skin, std::span<const ResolvedHitSound> sounds, f32 pan, f32 pitch);
+std::vector<Set_Slider_Hit> play(const Skin &skin, Mc::span<const ResolvedHitSound> sounds, f32 pan, f32 pitch);
 void playSliderTick(const Skin &skin, ResolvedSliderTick tick, f32 pan);
 // the given ones, or every slider sound if there are none
 void stopSliderSounds(const Skin &skin, const std::vector<Set_Slider_Hit> &specific_sets);

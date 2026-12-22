@@ -2,8 +2,8 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "MapLocation.h"
 #include "types.h"
+#include "Span.h"
 
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,7 +19,7 @@ class CBaseUIElement;
 struct EditorModule {
     // builds the editor UI. `session` is what save() returned, in this run or an earlier one (empty: fresh start). the
     // root setVisible() follows the editor screen (shown, left), starting right after this
-    CBaseUIElement *(*create)(std::span<const u8> session);
+    CBaseUIElement *(*create)(Mc::span<const u8> session);
     // what a later create() needs to continue from here. called whenever the game writes the session (on the main
     // thread, so it has to stay cheap): when the editor says it changed (EditorScreen::sessionChanged()), is left or
     // is destroyed
@@ -32,7 +32,7 @@ struct EditorModule {
     // parentheses or without any. given before or while the editor is shown, nothing happens for one that doesn't parse
     void (*jump)(CBaseUIElement *root, std::string_view timestamp);
     // files dropped on the game window while the editor is shown, which the game has no use for
-    void (*drop)(CBaseUIElement *root, std::span<const std::string> paths);
+    void (*drop)(CBaseUIElement *root, Mc::span<const std::string> paths);
     // the game window has the focus again while the editor is shown: another program may have changed the open map
     void (*focus)(CBaseUIElement *root);
     // runs the editor tests whose names contain `filter` (all of them for an empty one), logging what they find;

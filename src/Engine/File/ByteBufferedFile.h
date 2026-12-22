@@ -5,13 +5,13 @@
 #include "noinclude.h"
 #include "types.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <cassert>
 #include <cstring>
 #include <string>
 #include <string_view>
 #include <iosfwd>
-#include <span>
 
 #ifndef UTIL_MD5HASH_H
 #if defined(__GNUC__) && !defined(__clang__) && (defined(__MINGW32__) || defined(__MINGW64__))
@@ -259,7 +259,7 @@ class Writer {
 
     void flush() noexcept;
     void write_bytes(const u8 *bytes, uSz n) noexcept;
-    void write_bytes(std::span<const u8> bytes) noexcept { this->write_bytes(bytes.data(), bytes.size()); }
+    void write_bytes(Mc::span<const u8> bytes) noexcept { this->write_bytes(bytes.data(), bytes.size()); }
     void write_hash_chars(const MD5String &hash_str) noexcept;
     void write_hash_digest(const MD5Hash &hash_digest) noexcept;
     void write_uleb128(u32 num) noexcept;

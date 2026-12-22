@@ -25,7 +25,6 @@
 #include <array>
 #include <iterator>
 #include <optional>
-#include <span>
 #include <utility>
 
 #if defined(MCENGINE_PLATFORM_WINDOWS)
@@ -77,7 +76,7 @@ struct GPUAPI {
     std::string_view driver;
     std::string_view name;
 };
-std::span<const GPUAPI> sdlgpuAPIs() {
+Mc::span<const GPUAPI> sdlgpuAPIs() {
     static constexpr std::array WINDOWS{GPUAPI{"direct3d12", "Direct3D 12"}, GPUAPI{"vulkan", "Vulkan"}};
     static constexpr std::array MAC{GPUAPI{"metal", "Metal"}};
     static constexpr std::array OTHER{GPUAPI{"vulkan", "Vulkan"}};
@@ -192,7 +191,7 @@ bool shiftHeld() {
 
 // one message box, with Enter on the first button and Escape on the last: which one was picked (-1 if the box was
 // closed), none if no box could be shown
-std::optional<int> ask(const std::string &message, std::span<const std::string> buttons) {
+std::optional<int> ask(const std::string &message, Mc::span<const std::string> buttons) {
     std::vector<SDL_MessageBoxButtonData> data;
     data.reserve(buttons.size());
     for(int i = 0; i < static_cast<int>(buttons.size()); i++) {
@@ -225,7 +224,7 @@ bool showDialog(std::string_view notice) {
     struct Pick {
         std::string name;
         ConVar *cvar;
-        std::span<const Choice> choices;
+        Mc::span<const Choice> choices;
         bool switched;
     };
     std::vector<Pick> picks;
@@ -425,7 +424,7 @@ std::vector<Choice> soundEngineChoices() {
     return choices;
 }
 
-std::string choiceName(std::span<const Choice> choices, std::string_view value) {
+std::string choiceName(Mc::span<const Choice> choices, std::string_view value) {
     const auto it = Mc::ranges::find_if(
         choices, [value](const Choice &choice) { return SString::strcase_equal(choice.value, value); });
     return it != choices.end() ? it->name : std::string{value};

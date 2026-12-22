@@ -11,11 +11,11 @@
 #include "Hashing.h"
 #include "DiffCalc/StarPrecalc.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <atomic>
 #include <optional>
 #include <set>
-#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -27,7 +27,7 @@ enum class MapsOwner : u8;
 extern bool load_peppy(std::string_view peppy_collections_path, MapsOwner owner);
 extern bool load_mcneomod(std::string_view neomod_collections_path);
 extern bool save_collections();
-extern bool save_collections(std::span<const Collection> collections, std::string_view save_path);
+extern bool save_collections(Mc::span<const Collection> collections, std::string_view save_path);
 extern void save_collections_async();
 }  // namespace Collections
 namespace Replay {
@@ -252,7 +252,7 @@ class Database final {
     friend bool Collections::load_peppy(std::string_view peppy_collections_path, Collections::MapsOwner owner);
     friend bool Collections::load_mcneomod(std::string_view neomod_collections_path);
     friend bool Collections::save_collections();
-    friend bool Collections::save_collections(std::span<const Collections::Collection> collections,
+    friend bool Collections::save_collections(Mc::span<const Collections::Collection> collections,
                                               std::string_view save_path);
     friend void Collections::save_collections_async();
     friend class DatabaseBeatmap;

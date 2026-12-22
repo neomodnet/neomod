@@ -1,7 +1,7 @@
 // Copyright (c) 2016, PG, 2025, kiwec, 2025, WH, All rights reserved.
 #pragma once
 
-#include <span>
+#include "Span.h"
 
 using SCANCODE = unsigned short;
 class ConVar;
@@ -38,7 +38,7 @@ struct Bind final {
     operator SCANCODE() const;
 };
 
-extern std::span<Bind *> getAll();
+extern Mc::span<Bind *> getAll();
 
 namespace binds {
 extern Bind BOSS_KEY;

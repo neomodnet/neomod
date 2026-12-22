@@ -43,11 +43,11 @@
 #include "TextInput.h"
 #include "NeomodEnvInterop.h"
 #include "ConsoleReader.h"
+#include "Span.h"
 
 #include <array>
 #include <cmath>
 #include <ctime>
-#include <span>
 #include <string>
 
 namespace cv {
@@ -514,7 +514,7 @@ void UIDebug::debugFocus(std::string_view arg) {
 void UIDebug::debugDrop(std::string_view path) {
     // a file dropped on the window, which a headless window never gets
     const std::string dropped{SString::trimmed(path)};
-    neomod::handle_open_requests(std::span{&dropped, 1});
+    neomod::handle_open_requests(Mc::span{&dropped, 1});
 }
 
 void UIDebug::debugTestPlay(std::string_view startMS) {

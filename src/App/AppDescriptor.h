@@ -4,7 +4,8 @@
 #ifndef APPDESCRIPTOR_H
 #define APPDESCRIPTOR_H
 
-#include <span>
+#include "Span.h"
+
 #include <string_view>
 
 class App;
@@ -17,7 +18,7 @@ struct AppDescriptor {
 };
 
 // implemented in AppRegistry.cpp
-std::span<const AppDescriptor> getAllAppDescriptors();
+Mc::span<const AppDescriptor> getAllAppDescriptors();
 const AppDescriptor &getDefaultAppDescriptor();
 const AppDescriptor &getCrashReporterAppDescriptor();
 }  // namespace Mc

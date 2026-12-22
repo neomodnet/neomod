@@ -2,9 +2,9 @@
 // Copyright (c) 2014, PG, All rights reserved.
 #include "SoundEngine.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -35,7 +35,7 @@ class SoundBackend {
     // see SoundEngine::getEngineValue()
     [[nodiscard]] virtual std::string_view getEngineValue() const = 0;
     // the convars only this library reads, which apply by reopening the output
-    [[nodiscard]] virtual std::span<ConVar *const> getRestartConVars() const { return {}; }
+    [[nodiscard]] virtual Mc::span<ConVar *const> getRestartConVars() const { return {}; }
 
     // what plays `snd`, made from its file, or null if that can't be loaded. runs on resource loader threads (never
     // while the output changes) and gives up early once the sound's load is interrupted

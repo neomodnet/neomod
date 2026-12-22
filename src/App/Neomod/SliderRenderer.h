@@ -5,9 +5,9 @@
 #include "Vectors.h"
 #include "Color.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <optional>
-#include <span>
 
 class VertexArrayObject;
 class RenderTarget;
@@ -35,7 +35,7 @@ struct Mesh {
     vec4 bounds{};     // what its field covers (minX, minY, maxX, maxY), minX > maxX when nothing
 };
 
-Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDiameter, bool skipOOBPoints = true);
+Mesh generateMesh(vec2 screenRect, Mc::span<const vec2> points, f32 hitcircleDiameter, bool skipOOBPoints = true);
 
 struct Body final {
     // a mesh, or screen-space curve points drawn as one disc each (curves that change shape every frame)
@@ -43,8 +43,8 @@ struct Body final {
     vec2 translation{0.0f};  // mesh -> screen
     f32 scale{1.0f};
     f32 rotation{0.0f};  // degrees, around the mesh origin
-    std::span<const vec2> points{};
-    std::span<const vec2> alwaysPoints{};  // discs drawn regardless of from/to (the moving snake ends)
+    Mc::span<const vec2> points{};
+    Mc::span<const vec2> alwaysPoints{};  // discs drawn regardless of from/to (the moving snake ends)
     f32 hitcircleDiameter{0.0f};
     f32 from = 0.0f;  // the drawn part of the curve
     f32 to = 1.0f;

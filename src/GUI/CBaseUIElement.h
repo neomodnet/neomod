@@ -7,11 +7,11 @@
 #include "Rect.h"
 #include "CBaseUIEventCtx.h"
 #include "Cursors.h"
+#include "Span.h"
 
 #include <optional>
 #include <string>
 #include <string_view>
-#include <span>
 #include <vector>
 
 class CBaseUIElement;
@@ -188,7 +188,7 @@ class CBaseUIElement : public KeyboardListener {
     void requestFocus();
     bool isFocused();
 
-    [[nodiscard]] virtual std::span<CBaseUIElement *const> getAllChildren() const;
+    [[nodiscard]] virtual Mc::span<CBaseUIElement *const> getAllChildren() const;
 
    protected:
     friend class CBaseUIContainer;

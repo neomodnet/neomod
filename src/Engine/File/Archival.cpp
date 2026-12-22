@@ -142,7 +142,7 @@ std::optional<std::vector<Archive::Entry>> Archive::readEntries(const std::strin
     return readAllEntries(a);
 }
 
-std::optional<std::vector<Archive::Entry>> Archive::readEntries(std::span<const u8> data, std::string_view hdrCharset) {
+std::optional<std::vector<Archive::Entry>> Archive::readEntries(Mc::span<const u8> data, std::string_view hdrCharset) {
     if(data.empty()) {
         logIfCV(debug_file, "invalid memory buffer");
         return std::nullopt;
@@ -291,7 +291,7 @@ bool Archive::Writer::addDirectoryRecursive(std::string_view diskDir, std::strin
     return true;
 }
 
-bool Archive::Writer::addData(std::string_view archivePath, std::span<const u8> data) {
+bool Archive::Writer::addData(std::string_view archivePath, Mc::span<const u8> data) {
     return addData(archivePath, std::vector<u8>{data.begin(), data.end()});
 }
 

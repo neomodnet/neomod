@@ -12,10 +12,10 @@
 #include "Resource.h"
 #include "StaticPImpl.h"
 #include "Color.h"
+#include "Span.h"
 
 #include <vector>
 #include <optional>
-#include <span>
 #include <string>
 
 class Graphics;
@@ -32,7 +32,7 @@ class McFont final : public Resource {
 
    public:
     McFont(std::string filepath, int fontSize = 16, bool antialiasing = true, int fontDPI = 96);
-    McFont(std::string filepath, const std::span<const char32_t> &characters, int fontSize = 16,
+    McFont(std::string filepath, const Mc::span<const char32_t> &characters, int fontSize = 16,
            bool antialiasing = true, int fontDPI = 96);
     ~McFont() override;
 

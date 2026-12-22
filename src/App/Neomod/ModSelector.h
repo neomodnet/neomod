@@ -5,6 +5,7 @@
 #include "ModFlags.h"
 #include "UIScreen.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <array>
 
@@ -61,7 +62,7 @@ class ModSelector final : public UIScreen {
 
     void close(bool force);
 
-    [[nodiscard]] std::span<CBaseUIElement *const> getAllChildren() const override;
+    [[nodiscard]] Mc::span<CBaseUIElement *const> getAllChildren() const override;
 
    private:
     enum class OvrSliderType : u8 { CS, AR, OD, HP, SPEED };

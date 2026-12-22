@@ -158,7 +158,7 @@ class OvrSliderLockButton final : public CBaseUICheckbox {
     std::string sIconStrings[2];
 };
 
-void add_text_outlines(std::span<CBaseUIElement *const> elements) {
+void add_text_outlines(Mc::span<CBaseUIElement *const> elements) {
     const f32 outline_size = 1.f * Osu::getUIScale();
     for(auto *e : elements) {
         if(auto *label = dynamic_cast<CBaseUILabel *>(e)) {
@@ -1476,7 +1476,7 @@ void ModSelector::onResolutionChange(vec2 newResolution) {
     this->updateLayout();
 }
 
-[[nodiscard]] std::span<CBaseUIElement *const> ModSelector::getAllChildren() const {
+[[nodiscard]] Mc::span<CBaseUIElement *const> ModSelector::getAllChildren() const {
     this->allChildren.assign(this->vElements.begin(), this->vElements.end());
     this->allChildren.push_back(this->overrideSliderContainer.get());
     this->allChildren.push_back(this->experimentalContainer.get());

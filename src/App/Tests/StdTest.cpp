@@ -5,10 +5,12 @@
 #include "ContainerRanges.h"
 #include "TestMacros.h"
 #include "Engine.h"
+#include "Span.h"
 #include "UniquePtr.h"
 
 #include <algorithm>  // the std headers that the replacements are checked against
 #include <memory>
+#include <span>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -124,6 +126,34 @@ constexpr bool same_conversions_all = (same_conversions_from<To, Base, const Bas
 static_assert(same_conversions_all<Base, const Base, Derived, const Derived, Unrelated, Base[], const Base[], Derived[],
                                    const Derived[]>);
 
+// ditto for a span, from everything that has contiguous elements or looks like it could
+template <typename T, typename... From>
+constexpr bool same_span_conversions =
+    ((std::is_convertible_v<From, std::span<T>> == std::is_convertible_v<From, Mc::span<T>>) && ...);
+template <typename T>
+constexpr bool same_span_conversions_from_all =
+    same_span_conversions<T, std::vector<int> &, const std::vector<int> &, std::vector<int>, std::array<int, 3> &,
+                          const std::array<int, 3> &, std::array<int, 3>, std::array<const int, 3> &, int (&)[3],
+                          const int (&)[3], std::vector<long> &, std::vector<int *> &, std::vector<bool> &,
+                          std::string &, const std::string &, std::string, std::string_view, std::string_view &,
+                          std::initializer_list<int>, int *, int, std::nullptr_t, std::vector<Derived> &,
+                          std::vector<Derived *> &>;
+static_assert(same_span_conversions_from_all<int> && same_span_conversions_from_all<const int> &&
+              same_span_conversions_from_all<char> && same_span_conversions_from_all<const char> &&
+              same_span_conversions_from_all<int *> && same_span_conversions_from_all<int *const> &&
+              same_span_conversions_from_all<const int *const> && same_span_conversions_from_all<const bool> &&
+              same_span_conversions_from_all<const Base> && same_span_conversions_from_all<Base *const>);
+static_assert(std::is_convertible_v<Mc::span<int>, Mc::span<const int>> &&
+              !std::is_convertible_v<Mc::span<const int>, Mc::span<int>> &&
+              !std::is_convertible_v<Mc::span<Derived>, Mc::span<const Base>>);
+// libraries take and return the std one
+static_assert(std::is_convertible_v<Mc::span<const int>, std::span<const int>> &&
+              std::is_convertible_v<std::span<const int>, Mc::span<const int>>);
+static_assert(std::is_same_v<decltype(Mc::span{std::declval<std::vector<int> &>()}), Mc::span<int>> &&
+              std::is_same_v<decltype(Mc::span{std::declval<const std::vector<int> &>()}), Mc::span<const int>> &&
+              std::is_same_v<decltype(Mc::span{std::declval<const int *>(), 3}), Mc::span<const int>>);
+static_assert(std::is_trivially_copyable_v<Mc::span<int>> && sizeof(Mc::span<int>) == 2 * sizeof(int *));
+
 struct EmptyDeleter {
     void operator()(int *p) const { delete p; }
 };
@@ -168,6 +198,7 @@ void StdTest::update() {
 
     this->testAlgorithms();
     this->testUniquePtr();
+    this->testSpan();
 
     TEST_PRINT_RESULTS("StdTest");
     engine->shutdown();
@@ -862,6 +893,34 @@ void StdTest::testUniquePtr() {
         const Mc::unique_ptr<void, VoidFunction> opaque{new int{6}, [](void *p) { delete static_cast<int *>(p); }};
         TEST_ASSERT_EQ(*static_cast<int *>(opaque.get()), 6, "a pointer to void");
     }
+}
+
+void StdTest::testSpan() {
+    TEST_SECTION("span");
+    std::vector<int> v(10);
+    for(int i = 0; i < 10; i++) v[i] = i;
+    const std::span<const int> expected{v};
+    const Mc::span<const int> s{v};
+    const auto same = [](Mc::span<const int> a, std::span<const int> b) {
+        return a.data() == b.data() && a.size() == b.size() && a.size_bytes() == b.size_bytes() &&
+               a.empty() == b.empty() && std::equal(a.begin(), a.end(), b.begin(), b.end()) &&
+               std::equal(a.rbegin(), a.rend(), b.rbegin(), b.rend());
+    };
+    bool parts = true;
+    for(uSz n = 0; n <= v.size(); n++) {
+        parts = parts && same(s.first(n), expected.first(n)) && same(s.last(n), expected.last(n)) &&
+                same(s.subspan(n), expected.subspan(n));
+        for(uSz m = 0; m <= v.size() - n; m++) parts = parts && same(s.subspan(n, m), expected.subspan(n, m));
+    }
+    TEST_ASSERT(parts, "first, last and subspan of every size match std");
+    TEST_ASSERT(same(s, expected) && same({v.data() + 2, v.data() + 5}, expected.subspan(2, 3)), "from two pointers");
+    TEST_ASSERT(s.front() == 0 && s.back() == 9 && s[4] == 4, "element access");
+    TEST_ASSERT(Mc::span<int>{}.empty() && Mc::span<int>{}.data() == nullptr, "an empty one");
+
+    const Mc::span<int> writable{v};
+    writable[3] = 33;
+    for(int &i : writable.subspan(8)) i = -1;
+    TEST_ASSERT(v[3] == 33 && v[8] == -1 && v[9] == -1, "writing through a span");
 }
 
 }  // namespace Mc::Tests

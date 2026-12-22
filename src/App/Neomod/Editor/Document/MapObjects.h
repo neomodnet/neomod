@@ -6,10 +6,10 @@
 #include "PlayfieldView.h"
 #include "noinclude.h"
 #include "types.h"
+#include "Span.h"
 
 #include <memory>
 #include <optional>
-#include <span>
 #include <vector>
 
 // the document objects as made by the game (combos, slider timing, stacking), drawn on `view`, and the sounds a perfect
@@ -60,11 +60,11 @@ class MapObjects {
     // the entry for the object
     Shown &shownOf(const neomod::HitObject &object);
     // these (indexes, in order) made again from the document objects
-    void remake(const Document &document, std::span<const uSz> indexes);
+    void remake(const Document &document, Mc::span<const uSz> indexes);
     // the objects around these (in order) given their combo start times again
-    void startCombosAround(std::span<const uSz> indexes);
+    void startCombosAround(Mc::span<const uSz> indexes);
     // the runs of objects around these (in order) that stack among themselves found again and stacked again
-    void restackAround(std::span<const uSz> indexes, const neomod::Primitives::PRIMITIVE_CONTAINER &c);
+    void restackAround(Mc::span<const uSz> indexes, const neomod::Primitives::PRIMITIVE_CONTAINER &c);
     // where the run after the one starting at `start` starts (see Primitives::nextStackingRun())
     [[nodiscard]] uSz nextRun(uSz start, const neomod::Primitives::PRIMITIVE_CONTAINER &c) const;
 

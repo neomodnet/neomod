@@ -13,6 +13,7 @@
 #include "fmt/format.h"
 #include "Algorithms.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <array>
 
@@ -35,7 +36,7 @@ struct Tip {
     Mc::unique_ptr<DynamicTipFunc> dynamicTipFunc{nullptr};
 };
 
-std::span<const Tip> getAllTips() {
+Mc::span<const Tip> getAllTips() {
     // clang-format off
 // NOTE: must have at least 1 non-empty tip in here
 static std::array s_tips{

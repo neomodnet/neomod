@@ -3,10 +3,10 @@
 #include "BeatmapFile/BeatmapFile.h"
 #include "MapLocation.h"
 #include "types.h"
+#include "Span.h"
 
 #include <array>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,7 +21,7 @@ namespace MapFiles {
 
 // a new difficulty in the map set, made from the map content: named `version`, without an online id of its own
 // (BeatmapID 0, the set id kept), and without objects and breaks when `empty`; nothing if the game couldn't read it
-[[nodiscard]] std::vector<u8> newDifficulty(std::span<const u8> content, std::string_view version, bool empty);
+[[nodiscard]] std::vector<u8> newDifficulty(Mc::span<const u8> content, std::string_view version, bool empty);
 
 // the first difficulty in a new set whose audio file is `audio` (its name): the fresh map osu! makes, titled after the
 // file (the romanised title its ASCII characters), by `creator`, with a timing point of 120 BPM at 0 (the game takes no

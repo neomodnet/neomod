@@ -92,7 +92,7 @@ double ProfilerProfile::sumTimes(const ProfilerNode *node, int groupID) const {
     return sum;
 }
 
-void ProfilerProfile::getGroupTimes(std::span<double> out) const {
+void ProfilerProfile::getGroupTimes(Mc::span<double> out) const {
     Mc::ranges::fill(out, 0.0);
 
     const auto addNodes = [&](this const auto &self, const ProfilerNode *node) -> void {

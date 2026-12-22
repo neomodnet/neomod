@@ -43,10 +43,10 @@ void Packet::write_hash_digest(const MD5Hash &hash_digest) {
     this->write_bytes(hash_digest);
 }
 
-std::span<const u8> PacketReader::read_span(uSz n) {
+Mc::span<const u8> PacketReader::read_span(uSz n) {
     const uSz start = this->pos;
     this->skip_bytes(n);
-    return this->good() ? this->data.subspan(start, n) : std::span<const u8>{};
+    return this->good() ? this->data.subspan(start, n) : Mc::span<const u8>{};
 }
 
 u32 PacketReader::read_uleb128() {

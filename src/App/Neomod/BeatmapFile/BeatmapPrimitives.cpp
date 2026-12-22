@@ -534,7 +534,7 @@ void countCombos(PRIMITIVE_CONTAINER &c, std::vector<uSz> *recounted) {
     }
 }
 
-PRIMITIVE_CONTAINER loadPrimitiveObjectsFromData(std::span<const u8> fileBuffer, const Limits &limits,
+PRIMITIVE_CONTAINER loadPrimitiveObjectsFromData(Mc::span<const u8> fileBuffer, const Limits &limits,
                                                  const Sync::stop_token &dead) {
     using Kind = BeatmapFile::SectionKind;
     using HO = BeatmapFile::HitObject;

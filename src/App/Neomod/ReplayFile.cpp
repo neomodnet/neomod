@@ -39,7 +39,6 @@
 #include <limits>
 #include <memory>
 #include <string>
-#include <span>
 #include <string_view>
 
 namespace Replay {
@@ -74,7 +73,7 @@ BEATMAP_VALUES getBeatmapValuesForModsLegacy(LegacyFlags modsLegacy, float legac
 namespace {
 // streams the decompressed lzma data to on_chunk. returns false on a decompression error.
 template <typename F>
-bool decompress(std::span<const u8> data, F&& on_chunk) {
+bool decompress(Mc::span<const u8> data, F&& on_chunk) {
     if(data.empty()) return false;
 
     lzma_stream strm = LZMA_STREAM_INIT;
@@ -104,7 +103,7 @@ bool decompress(std::span<const u8> data, F&& on_chunk) {
     return ret == LZMA_OK || ret == LZMA_STREAM_END;
 }
 
-std::vector<Frame> get_frames(std::span<const u8> replay_data) {
+std::vector<Frame> get_frames(Mc::span<const u8> replay_data) {
     std::vector<Frame> replay_frames;
 
     i32 cur_music_pos = 0;
@@ -369,7 +368,7 @@ void read_lazer_score_info(std::string_view json, Info& info) {
     info.score = std::llround(hits + Mc::max(classic - hits, 0.) * multiplier);
 }
 
-Info from_bytes(std::span<const u8> data) {
+Info from_bytes(Mc::span<const u8> data) {
     Info info{};
 
     PacketReader replay{data};
@@ -449,7 +448,7 @@ bool load_osr(std::string_view osr_path, FinishedScore& score_out) {
     return !data.empty() && load_osr(data, score_out);
 }
 
-bool load_osr(std::span<const u8> osr_data, FinishedScore& score_out) {
+bool load_osr(Mc::span<const u8> osr_data, FinishedScore& score_out) {
     auto info = from_bytes(osr_data);
     if(info.frames.empty()) return false;
 
@@ -477,7 +476,7 @@ bool load_osr(std::span<const u8> osr_data, FinishedScore& score_out) {
     return true;
 }
 
-bool save_osr(const FinishedScore& score, std::span<const std::string> additional_data) {
+bool save_osr(const FinishedScore& score, Mc::span<const std::string> additional_data) {
     if(score.replay.empty()) {
         debugLog("Cannot save empty replay!");
         return false;

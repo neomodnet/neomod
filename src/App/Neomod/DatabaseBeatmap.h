@@ -15,11 +15,11 @@
 #include "MD5Hash.h"
 #include "Color.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <atomic>
 #include <string_view>
 #include <memory>
-#include <span>
 #include <vector>
 
 using namespace std::string_view_literals;
@@ -67,7 +67,7 @@ class DatabaseBeatmap final {
                                                                           float CS, float speedMultiplier,
                                                                           bool hardRock,
                                                                           const Sync::stop_token &dead = {});
-    static neomod::DiffCalc::LOAD_DIFFOBJ_RESULT loadDifficultyHitObjects(std::span<const u8> osuFileData, float AR,
+    static neomod::DiffCalc::LOAD_DIFFOBJ_RESULT loadDifficultyHitObjects(Mc::span<const u8> osuFileData, float AR,
                                                                           float CS, float speedMultiplier,
                                                                           bool hardRock,
                                                                           const Sync::stop_token &dead = {});

@@ -8,10 +8,10 @@
 #include "Keyboard.h"
 #include "Mouse.h"
 #include "TextInput.h"
+#include "Span.h"
 
 #include <array>
 #include <optional>
-#include <span>
 #include <utility>
 #include <vector>
 #include <cassert>
@@ -391,7 +391,7 @@ CBaseUIElement *State::locateFocus(CBaseUIElement *top) {
 
     if(this->focusPath.front() != top) return nullptr;
     const bool shown =
-        Mc::ranges::all_of(std::span{this->focusPath}.subspan(1), [](CBaseUIElement *e) { return e->isVisible(); });
+        Mc::ranges::all_of(Mc::span{this->focusPath}.subspan(1), [](CBaseUIElement *e) { return e->isVisible(); });
     return shown ? this->focused : nullptr;
 }
 

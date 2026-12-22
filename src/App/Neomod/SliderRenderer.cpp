@@ -273,7 +273,7 @@ McIRect composite_area(const Body &b, vec2 target) {
     return {minX, minY, maxX - minX, maxY - minY};
 }
 
-void draw_discs(std::span<const vec2> points, f32 radius, vec2 target) {
+void draw_discs(Mc::span<const vec2> points, f32 radius, vec2 target) {
     if(radius != s_DISC_QUAD_RADIUS) {
         s_DISC_QUAD_RADIUS = radius;
         s_DISC_QUAD_SDF.clear();
@@ -751,7 +751,7 @@ SkinSettings::SkinSettings(const Skin *skin) {
 // invalidate config uniforms (convar callbacks)
 void onUniformConfigChanged() { s_uniformCache.needsConfigUpdate = true; }
 
-Mesh generateMesh(vec2 screenRect, std::span<const vec2> points, f32 hitcircleDiameter, bool skipOOBPoints) {
+Mesh generateMesh(vec2 screenRect, Mc::span<const vec2> points, f32 hitcircleDiameter, bool skipOOBPoints) {
     load_shaders();
 
     Mesh mesh{.vao{g->createVertexArrayObject(DrawPrimitive::TRIANGLES, DrawUsageType::STATIC,

@@ -1,6 +1,7 @@
 #pragma once
 // Copyright (c) 2020, PG, All rights reserved.
-#include <span>
+#include "Span.h"
+
 #include <string>
 
 #define VPROF_MAIN()                 \
@@ -238,7 +239,7 @@ class ProfilerProfile {
     // the last frame split by group: out[groupID] is the time spent in scopes of that group, without the scopes of other
     // groups nested in them, so the groups add up to the whole frame (time no scope covers goes to the root group).
     // groups from out.size() on are left out
-    void getGroupTimes(std::span<double> out) const;
+    void getGroupTimes(Mc::span<double> out) const;
 
     // forgets the addresses where node names were last seen (see ProfilerNode::isNamed()). call it before unloading
     // code whose string literals named scopes: a different literal could show up at the same address later

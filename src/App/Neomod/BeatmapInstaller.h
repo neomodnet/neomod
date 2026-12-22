@@ -6,9 +6,9 @@
 #include "types.h"
 #include "StaticPImpl.h"
 #include "MD5Hash.h"
+#include "Span.h"
 
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -47,7 +47,7 @@ class BeatmapInstaller final {
     // "<setid> Artist - Title" (the .osz stem for local files). a set id isn't required: it comes from
     // set_id_override (downloads), else the archive's .osu files, else (when they don't say) the number osz_name
     // starts with (Database::setIdFromName).
-    static std::string resolve_and_extract_osz(std::span<const u8> data, std::string_view osz_name,
+    static std::string resolve_and_extract_osz(Mc::span<const u8> data, std::string_view osz_name,
                                                i32 set_id_override = -1);
 
     // same as resolve_and_extract_osz but reading from a path on disk instead of directly from memory

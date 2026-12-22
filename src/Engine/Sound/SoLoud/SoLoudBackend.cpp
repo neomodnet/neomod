@@ -36,7 +36,7 @@ constexpr std::array RESTART_CONVARS{&cv::snd_soloud_resampler, &cv::snd_soloud_
                                      &cv::snd_sanity_simultaneous_limit};
 }  // namespace
 
-std::span<ConVar *const> SoLoudBackend::getRestartConVars() const { return RESTART_CONVARS; }
+Mc::span<ConVar *const> SoLoudBackend::getRestartConVars() const { return RESTART_CONVARS; }
 
 Mc::unique_ptr<SoundSource> SoLoudBackend::load(Sound &snd) {
     auto source = Mc::make_unique<SoLoudSource>(snd);

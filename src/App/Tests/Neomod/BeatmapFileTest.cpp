@@ -17,6 +17,7 @@
 
 #include "fmt/format.h"
 #include "Algorithms.h"
+#include "Span.h"
 
 #include <atomic>
 #include <cmath>
@@ -109,7 +110,7 @@ void roundTrip(const BeatmapFile &file, Kind kind, std::string_view where, Recor
 }
 
 // what the game loads from one file, in a form two builds can be compared by
-std::string dumpGameLoad(const std::string &path, const std::string &relative, std::span<const u8> bytes) {
+std::string dumpGameLoad(const std::string &path, const std::string &relative, Mc::span<const u8> bytes) {
     std::string out = fmt::format("== {}\n", relative);
 
     DatabaseBeatmap meta(path, std::filesystem::path(path).parent_path().string() + "/",
@@ -182,7 +183,7 @@ FileResult checkFile(const std::string &path, const std::string &relative, bool 
         File file(path);
         file.readToVector(bytes);
     }
-    const BeatmapFile file{std::span<const u8>{bytes}};
+    const BeatmapFile file{Mc::span<const u8>{bytes}};
 
     const std::string back = concatSections(file);
     result.bytesBack =
@@ -249,7 +250,7 @@ void bench(const std::vector<std::pair<std::string, std::string>> &files, int ro
         BeatmapFile::TimingPoint tp;
         BeatmapFile::KeyValue kv;
         for(const auto &bytes : contents) {
-            const BeatmapFile file{std::span<const u8>{bytes}};
+            const BeatmapFile file{Mc::span<const u8>{bytes}};
             for(const Kind kind : {Kind::GENERAL, Kind::METADATA, Kind::DIFFICULTY}) {
                 for(const auto line : file.getEntries(kind)) sink += BeatmapFile::parse(line.text, kv);
             }
@@ -537,7 +538,7 @@ void BeatmapFileTest::runTests() {
     {
         const auto load = [](std::string_view text) {
             return Primitives::loadPrimitiveObjectsFromData(
-                std::span{reinterpret_cast<const u8 *>(text.data()), text.size()}, {});
+                Mc::span{reinterpret_cast<const u8 *>(text.data()), text.size()}, {});
         };
         const auto bom = load("\xEF\xBB\xBFosu file format v5\r\n[HitObjects]\r\n1,2,3,1,0\r\n");
         TEST_ASSERT_EQ(bom.version, 5, "the version after a BOM");

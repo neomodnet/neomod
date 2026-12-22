@@ -8,10 +8,10 @@
 #include "StaticPImpl.h"
 #include "Vectors_fwd.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -48,7 +48,7 @@ class Storyboard {
 
     // skinDirs: where the skin looks for its elements, first match first (for UseSkinSprites)
     Storyboard(std::string folder, std::string_view osuFile, std::string_view osbFile, std::string backgroundFile,
-               std::span<const std::string> skinDirs);
+               Mc::span<const std::string> skinDirs);
     ~Storyboard();
 
     // reads and parses a storyboard off the main thread

@@ -5,6 +5,7 @@
 // $NoKeywords: $sdlgpuvao
 //===============================================================================//
 #include "config.h"
+#include "Span.h"
 
 #ifdef MCENGINE_FEATURE_SDLGPU
 
@@ -18,7 +19,6 @@
 #include "Logging.h"
 
 #include <cstring>
-#include <span>
 
 SDLGPUVertexArrayObject::SDLGPUVertexArrayObject(SDLGPUInterface *gpu, SDL_GPUDevice *device, DrawPrimitive primitive,
                                                  DrawUsageType usage, bool keepInSystemMemory)
@@ -52,9 +52,9 @@ void SDLGPUVertexArrayObject::init() {
     const bool converted = m_convertedPrimitive != this->primitive;
 
     // interleave() clamps the color index, so a short color array is fine as-is
-    const std::span<const vec3> srcVerts = converted ? convVertices : std::span<const vec3>{this->vertices};
-    const std::span<const vec2> srcTCs = converted ? convTexcoords : std::span<const vec2>{this->texcoords};
-    const std::span<const Color> srcColors = converted ? convColors : std::span<const Color>{this->colors};
+    const Mc::span<const vec3> srcVerts = converted ? convVertices : Mc::span<const vec3>{this->vertices};
+    const Mc::span<const vec2> srcTCs = converted ? convTexcoords : Mc::span<const vec2>{this->texcoords};
+    const Mc::span<const Color> srcColors = converted ? convColors : Mc::span<const Color>{this->colors};
 
     const size_t numVerts = srcVerts.size();
     if(numVerts == 0) return;

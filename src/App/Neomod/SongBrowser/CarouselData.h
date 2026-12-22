@@ -2,8 +2,8 @@
 // Copyright (c) 2026, kiwec, All rights reserved.
 #include "types.h"
 #include "MD5Hash.h"
+#include "Span.h"
 
-#include <span>
 #include <string>
 #include <vector>
 
@@ -56,7 +56,7 @@ struct CarouselData {
 
     std::vector<CarouselGroup> groups;
 
-    [[nodiscard]] std::span<const u32> setChildren(u32 set) const {
+    [[nodiscard]] Mc::span<const u32> setChildren(u32 set) const {
         return {this->setDiffs.data() + this->setDiffBegin[set], this->setDiffCount[set]};
     }
 

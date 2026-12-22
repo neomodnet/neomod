@@ -2,11 +2,11 @@
 #include "BeatmapInterface.h"
 #include "Algorithms.h"
 #include "ContainerRanges.h"
+#include "Span.h"
 
 #include <array>
 #include <cmath>
 #include <limits>
-#include <span>
 #include <utility>
 
 #include "Environment.h"
@@ -1718,7 +1718,7 @@ void BeatmapInterface::drawHitObjects() {
             HitObjectDrawing::draw2(*this, objects, obj);
         }
     } else {
-        const auto drawObjects = [&](std::span<const u32> indices) {
+        const auto drawObjects = [&](Mc::span<const u32> indices) {
             HitObjectDrawing::draw(*this, objects, indices, osu->getSliderFrameBuffer(), false);
         };
 

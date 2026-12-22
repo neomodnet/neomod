@@ -1281,7 +1281,7 @@ bool File::openForWriting() {
     return true;
 }
 
-bool File::write(std::span<const u8> buffer) {
+bool File::write(Mc::span<const u8> buffer) {
     logIfCV(debug_file, "{:s} (canWrite: {})", this->sFilePath, canWrite());
 
     if(!canWrite()) return false;

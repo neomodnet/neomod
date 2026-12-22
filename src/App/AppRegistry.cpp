@@ -4,6 +4,7 @@
 
 #include "CrashReporter.h"
 #include "Osu.h"
+#include "Span.h"
 
 #ifdef MCENGINE_TESTS
 
@@ -66,7 +67,7 @@ static constexpr std::array sDescriptors{
 
 static constexpr AppDescriptor sCrashReporter{"CrashReporter", [] -> App * { return new CrashReporter(); }};
 
-std::span<const AppDescriptor> getAllAppDescriptors() { return sDescriptors; }
+Mc::span<const AppDescriptor> getAllAppDescriptors() { return sDescriptors; }
 const AppDescriptor &getDefaultAppDescriptor() { return sDescriptors[0]; }
 const AppDescriptor &getCrashReporterAppDescriptor() { return sCrashReporter; }
 

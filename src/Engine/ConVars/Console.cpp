@@ -13,10 +13,10 @@
 
 #include "fmt/format.h"
 #include "Algorithms.h"
+#include "Span.h"
 
 #include <cassert>
 #include <deque>
-#include <span>
 #include <utility>
 #include <vector>
 
@@ -310,7 +310,7 @@ void log(std::string_view text, Color color) {
 
     // split on any newlines inside the string (before taking the lock, so the main thread's poll finds it free)
     std::vector<std::string_view> split;
-    std::span<const std::string_view> lines{&text, 1};
+    Mc::span<const std::string_view> lines{&text, 1};
     if(text.find('\n') != std::string_view::npos) {
         SString::split_newlines(split, text);
         for(auto &line : split) SString::trim_inplace(line);

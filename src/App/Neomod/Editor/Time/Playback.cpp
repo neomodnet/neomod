@@ -70,7 +70,7 @@ void Playback::update(const Clock &clock, const MapObjects &objects, const Docum
     this->sliding = inSlide;
 }
 
-std::span<const Cue> Playback::crossed(std::span<const Cue> cues, i32 from, i32 to) {
+Mc::span<const Cue> Playback::crossed(Mc::span<const Cue> cues, i32 from, i32 to) {
     const auto first = Mc::ranges::upper_bound(cues, from, {}, &Cue::timeMS);
     const auto last =
         Mc::upper_bound(first, cues.end(), to, [](i32 time, const Cue &cue) { return time < cue.timeMS; });

@@ -6,10 +6,10 @@
 
 #include "Vectors.h"
 #include "types.h"
+#include "Span.h"
 
 #include <optional>
 #include <vector>
-#include <span>
 
 namespace neomod {
 
@@ -35,7 +35,7 @@ struct CircularArc {
 // calls piece(first, count) with each piece osu! draws a bezier slider's points as: the runs between its red anchors
 // (two equal points), each starting where the one before ends (a doubled last point stays in its run)
 template <typename F>
-void forEachBezierPiece(std::span<const vec2> points, F &&piece) {
+void forEachBezierPiece(Mc::span<const vec2> points, F &&piece) {
     uSz start = 0;
     for(uSz i = 1; i < points.size(); i++) {
         if(points[i] != points[i - 1] || i + 1 == points.size()) continue;
@@ -52,15 +52,15 @@ void forEachBezierPiece(std::span<const vec2> points, F &&piece) {
 class SliderCurve final {
    public:
     // a pixelLength of 0 makes the curve as long as its control points, as osu! plays a slider without a length
-    SliderCurve(SLIDERCURVETYPE type, std::span<const vec2> controlPoints, f32 pixelLength);
-    SliderCurve(SLIDERCURVETYPE type, std::span<const vec2> controlPoints, f32 pixelLength, f32 curvePointsSeparation);
+    SliderCurve(SLIDERCURVETYPE type, Mc::span<const vec2> controlPoints, f32 pixelLength);
+    SliderCurve(SLIDERCURVETYPE type, Mc::span<const vec2> controlPoints, f32 pixelLength, f32 curvePointsSeparation);
 
     [[nodiscard]] vec2 pointAt(f32 t) const;  // NOTE: not adjusted for stacking/HR
 
     [[nodiscard]] inline f32 getStartAngle() const { return m_startAngle; }
     [[nodiscard]] inline f32 getEndAngle() const { return m_endAngle; }
 
-    [[nodiscard]] std::span<const vec2> getPoints() const;  // NOTE: not adjusted for stacking/HR
+    [[nodiscard]] Mc::span<const vec2> getPoints() const;  // NOTE: not adjusted for stacking/HR
 
     [[nodiscard]] inline f32 getPixelLength() const { return m_pixelLength; }
 
@@ -106,8 +106,8 @@ class SliderCurve final {
 
     SLIDERCURVETYPE m_type;
 
-    void constructBezier(std::span<const vec2> controlPoints, f32 curvePointsSeparation, bool line);
-    void constructCatmull(std::span<const vec2> controlPoints, f32 curvePointsSeparation);
+    void constructBezier(Mc::span<const vec2> controlPoints, f32 curvePointsSeparation, bool line);
+    void constructCatmull(Mc::span<const vec2> controlPoints, f32 curvePointsSeparation);
     void constructCircular(const CircularArc &arc, f32 curvePointsSeparation);
 };
 }  // namespace neomod

@@ -10,7 +10,6 @@
 #include "VertexArrayObject.h"
 
 #include <array>
-#include <span>
 
 class OpenGLVertexArrayObject final : public VertexArrayObject {
     NOCOPY_NOMOVE(OpenGLVertexArrayObject)
@@ -23,7 +22,7 @@ class OpenGLVertexArrayObject final : public VertexArrayObject {
     void draw() override;
 
     // the buffer of each OpenGLInterface::VertexInput, 0 for the ones this vao has no data for
-    [[nodiscard]] std::span<const unsigned int, 3> getBuffers() const { return this->buffers; }
+    [[nodiscard]] const std::array<unsigned int, 3> &getBuffers() const { return this->buffers; }
 
    protected:
     void init() override;

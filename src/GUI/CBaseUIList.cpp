@@ -29,7 +29,7 @@ CBaseUIList::CBaseUIList(const Model &model, std::vector<Column> columns, std::s
 
 CBaseUIList::~CBaseUIList() = default;
 
-CBaseUIList *CBaseUIList::setSelection(std::span<const u64> keys) {
+CBaseUIList *CBaseUIList::setSelection(Mc::span<const u64> keys) {
     this->selection.clear();
     this->selection.insert(keys.begin(), keys.end());
     if(this->anchor && !this->selection.contains(*this->anchor)) this->anchor.reset();

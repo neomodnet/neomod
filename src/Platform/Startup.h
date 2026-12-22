@@ -4,8 +4,8 @@
 // while it starts (or -setup) shows them in a dialog first
 
 #include "types.h"
+#include "Span.h"
 
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -57,6 +57,6 @@ struct Choice {
 [[nodiscard]] std::vector<Choice> rendererChoices();  // SDL_gpu as one choice per API
 [[nodiscard]] std::vector<Choice> soundEngineChoices();
 // what the UI calls a value of such a list (the value itself if it's none of them)
-[[nodiscard]] std::string choiceName(std::span<const Choice> choices, std::string_view value);
+[[nodiscard]] std::string choiceName(Mc::span<const Choice> choices, std::string_view value);
 
 }  // namespace Mc::Startup

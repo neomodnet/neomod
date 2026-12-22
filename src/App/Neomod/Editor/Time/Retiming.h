@@ -3,9 +3,9 @@
 #include "BeatmapFile/BeatmapFile.h"
 #include "Document.h"
 #include "types.h"
+#include "Span.h"
 
 #include <optional>
-#include <span>
 
 // changes to the timing points in a map, and what follows from them for its objects
 namespace Retiming {
@@ -18,7 +18,7 @@ using TimingPoint = neomod::BeatmapFile::TimingPoint;
 
 // the tempo of taps along the music (their times, in order), as a whole number of beats a minute: a line through
 // them, where a gap of about twice the usual counts as two beats (a tap left out). none before the fourth tap
-[[nodiscard]] std::optional<f64> tappedBpm(std::span<const i32> taps);
+[[nodiscard]] std::optional<f64> tappedBpm(Mc::span<const i32> taps);
 
 // a timing point line and what it becomes
 struct Edit {
@@ -34,7 +34,7 @@ struct Edit {
 //   came before, and stays in its section (a millisecond before the next uninherited point at the latest)
 // it reads the document lines as they are. within a Document::drag() it so carries from where things were before the
 // gesture: times are whole milliseconds, and a tempo changed in many small steps must not round at each
-void apply(Document::Change &c, const Document &document, std::span<const Edit> edits, bool carry);
+void apply(Document::Change &c, const Document &document, Mc::span<const Edit> edits, bool carry);
 
 // puts every object start on the nearest tick at `divisor` in its section, spinner ends too (a tick after the start
 // at least). inherited points go with them as in apply(): still before what they came before, and in their sections

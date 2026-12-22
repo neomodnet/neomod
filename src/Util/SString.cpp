@@ -160,7 +160,7 @@ template void split_newlines<std::string>(std::vector<std::string>&, std::string
 template void split_newlines<std::string_view>(std::vector<std::string_view>&, std::string_view) noexcept;
 
 template <typename S, split_join_enabled_t<S>>
-std::string join(std::span<const std::string> strings, S delim) noexcept {
+std::string join(Mc::span<const std::string> strings, S delim) noexcept {
     if(strings.empty()) return {};
 
     std::string result = strings[0];
@@ -174,9 +174,9 @@ std::string join(std::span<const std::string> strings, S delim) noexcept {
 }
 
 // explicit instantiations
-template std::string join<char>(std::span<const std::string>, char) noexcept;
-template std::string join<const char*>(std::span<const std::string>, const char*) noexcept;
-template std::string join<std::string_view>(std::span<const std::string>, std::string_view) noexcept;
+template std::string join<char>(Mc::span<const std::string>, char) noexcept;
+template std::string join<const char*>(Mc::span<const std::string>, const char*) noexcept;
+template std::string join<std::string_view>(Mc::span<const std::string>, std::string_view) noexcept;
 
 #ifndef BUILD_TOOLS_ONLY
 template <Integral T>

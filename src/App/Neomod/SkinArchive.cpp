@@ -17,10 +17,10 @@
 
 #include "Algorithms.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <atomic>
 #include <ctime>
-#include <span>
 #include <utility>
 #include <vector>
 
@@ -273,7 +273,7 @@ ExportResult run(const Job &job) {
         }
         append_list(log, "left to the default skin (set skin_export_include_default 1 to include)", left_to_default);
         append_list(log, "skipped", skipped);
-        ar.addData(LOG_NAME, std::span{reinterpret_cast<const u8 *>(log.data()), log.size()});
+        ar.addData(LOG_NAME, Mc::span{reinterpret_cast<const u8 *>(log.data()), log.size()});
     }
 
     if(!Environment::directoryExists(job.out_dir) && !Environment::createDirectory(job.out_dir)) {

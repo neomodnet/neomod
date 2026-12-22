@@ -12,6 +12,7 @@
 #include "ConVar.h"
 #include "Logging.h"
 #include "SyncStoptoken.h"
+#include "Span.h"
 
 #include <emscripten/em_js.h>
 #include <emscripten/fetch.h>
@@ -119,7 +120,7 @@ WSInstance::~WSInstance() {
     }
 }
 
-void WSInstance::write(std::span<const u8> data) { this->out.insert(this->out.end(), data.begin(), data.end()); }
+void WSInstance::write(Mc::span<const u8> data) { this->out.insert(this->out.end(), data.begin(), data.end()); }
 
 std::vector<u8> WSInstance::read() { return std::exchange(this->in, {}); }
 

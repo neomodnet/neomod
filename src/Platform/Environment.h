@@ -16,13 +16,13 @@
 
 #include "CStrView.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <optional>
 #include <unordered_map>
 #include <vector>
 #include <functional>
 #include <array>
-#include <span>
 #include <string>
 
 typedef uint32_t SDL_WindowID;
@@ -140,7 +140,7 @@ class Environment {
     void openURLInDefaultBrowser(std::string_view url, bool preventFocusSteal = false) noexcept;
     // opens in-memory file contents in a new browser tab, for platforms whose files the user can't reach (WASM)
     // returns false if unsupported or blocked by the browser
-    bool openDataInDefaultBrowser(std::span<const u8> data, std::string_view mimeType) noexcept;
+    bool openDataInDefaultBrowser(Mc::span<const u8> data, std::string_view mimeType) noexcept;
     // held while the user has work the app hasn't written yet (main thread only). while one is held, and after it
     // ends until what was written by then is stored for good, leaving the page asks first: on WASM only what's in
     // IndexedDB outlives the page. the first one also asks the browser to keep the storage for good, instead of

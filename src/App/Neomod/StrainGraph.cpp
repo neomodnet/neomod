@@ -17,7 +17,7 @@ StrainGraph::~StrainGraph() {
     if(this->speedVao) resourceManager->destroyResource(this->speedVao);
 }
 
-void StrainGraph::draw(std::span<const f32> aimStrains, std::span<const f32> speedStrains, f64 stars, vec2 pos,
+void StrainGraph::draw(Mc::span<const f32> aimStrains, Mc::span<const f32> speedStrains, f64 stars, vec2 pos,
                        f32 widthPx, f32 heightPx, f32 alpha, bool drawAim, bool drawSpeed) {
     if((!drawAim && !drawSpeed) || widthPx < 1.f || heightPx <= 0.f) return;
     if(aimStrains.empty() || aimStrains.size() != speedStrains.size()) return;
@@ -72,7 +72,7 @@ void StrainGraph::draw(std::span<const f32> aimStrains, std::span<const f32> spe
     g->drawRect((i32)(rectX - 4), (i32)(rectY - 4), (i32)(rectW + 8), (i32)(rectH + 8));
 }
 
-void StrainGraph::rebuild(std::span<const f32> aimStrains, std::span<const f32> speedStrains, i32 widthPx, bool drawAim,
+void StrainGraph::rebuild(Mc::span<const f32> aimStrains, Mc::span<const f32> speedStrains, i32 widthPx, bool drawAim,
                           bool drawSpeed) {
     this->bValid = false;
 

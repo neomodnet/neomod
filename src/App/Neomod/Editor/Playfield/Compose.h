@@ -8,11 +8,11 @@
 #include "Vectors.h"
 #include "noinclude.h"
 #include "types.h"
+#include "Span.h"
 
 #include <array>
 #include <functional>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -72,7 +72,7 @@ class Compose {
     // these become the selection (a part picked goes with the old one); anything selected switches to Select
     void select(std::vector<Document::Id> ids);
     // the same with `kept` staying selected (a box or a range that adds to what was selected when it started)
-    void select(std::vector<Document::Id> ids, std::span<const Document::Id> kept);
+    void select(std::vector<Document::Id> ids, Mc::span<const Document::Id> kept);
     void toggle(Document::Id id);
     void selectAll();
     // ...and resets what the next object gets
@@ -88,7 +88,7 @@ class Compose {
     // selects by combo numbers from the first object starting at timeMS or later: each number the next object that
     // has it, across combos (a spinner has 1; a number without one is skipped). returns the start of that first object
     // (timeMS when there's none)
-    i32 selectCombos(i32 timeMS, std::span<const i32> numbers);
+    i32 selectCombos(i32 timeMS, Mc::span<const i32> numbers);
 
     // a part of the selected slider (when it's the only selection): one of its edges (0 its head, then its repeats,
     // last its tail) or its body. while one is picked, the hitsounds and sample sets shown and set belong to that part:
@@ -181,7 +181,7 @@ class Compose {
     // if it's one slider, else those on the hovered slider (see hover()); where they are drawn is `offset` (its stack
     // offset) away. the points are kept until the next change
     struct ControlPoints {
-        std::span<const vec2> points;
+        Mc::span<const vec2> points;
         std::optional<vec2> aim;
         vec2 offset;
     };
@@ -316,7 +316,7 @@ class Compose {
     [[nodiscard]] f32 maxScale(vec2 center, bool x, bool y) const;
     // objects at their own times, replacing the objects that started at exactly those times as the preview started (and
     // `replacing`); nothing when one starts after the song ends. they become the selection; whether any went in
-    bool previewPlace(std::span<const neomod::BeatmapFile::HitObject> records,
+    bool previewPlace(Mc::span<const neomod::BeatmapFile::HitObject> records,
                       std::optional<Document::Id> replacing = std::nullopt);
     // circles around the playfield center from the snapped playhead, a divisor tick apart: `corners` of them (the first
     // at `offsetDegrees` + 360 / corners, clockwise) `repeats` times round, a side `spacing` times as long as the tick
@@ -496,7 +496,7 @@ class Compose {
     [[nodiscard]] const ShownSlider *sliderToEdit();
     // `slider` with these points and this curve type, its length snapped again; none under a tick
     [[nodiscard]] std::optional<neomod::BeatmapFile::HitObject> reshaped(const neomod::BeatmapFile::HitObject &slider,
-                                                                         std::span<const vec2> points,
+                                                                         Mc::span<const vec2> points,
                                                                          neomod::SLIDERCURVETYPE type) const;
     // the last object ending before the time, which a position at it is spaced from (none: there's none, or it's a
     // spinner)
@@ -521,11 +521,11 @@ class Compose {
     void mapSelection(Document::Change &c, const F &map, bool reshape = false) const;
     // objects (lines of them) as one step, the earliest at timeMS and the others at their distances from it; the new
     // lines become the selection
-    Placed place(Document::Action action, std::span<const std::string> lines, i32 timeMS);
+    Placed place(Document::Action action, Mc::span<const std::string> lines, i32 timeMS);
     // the objects starting at exactly the record times, which putting them in replaces (as the map was when the preview
     // started, while one goes on); none when a record starts after the song ends
     [[nodiscard]] std::optional<std::vector<Document::Id>> replacedBy(
-        std::span<const neomod::BeatmapFile::HitObject> records);
+        Mc::span<const neomod::BeatmapFile::HitObject> records);
     // a circle there with what the next object gets
     [[nodiscard]] neomod::BeatmapFile::HitObject brushed(vec2 pos, i32 time, bool newCombo) const;
     // the sample a circle or a spinner placed next gets (good while the brush stays as it is)

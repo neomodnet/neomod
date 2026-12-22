@@ -109,7 +109,7 @@ SliderPath::Edge bodyEdge(const HO &slider) {
 }
 
 // the control points for the part of a bezier from its start to t (the first point on each level, as in de Casteljau)
-std::vector<vec2> bezierTo(std::span<const vec2> points, f32 t) {
+std::vector<vec2> bezierTo(Mc::span<const vec2> points, f32 t) {
     std::vector<vec2> level(points.begin(), points.end());
     std::vector<vec2> part{level.front()};
     while(level.size() > 1) {
@@ -122,7 +122,7 @@ std::vector<vec2> bezierTo(std::span<const vec2> points, f32 t) {
 
 // where the length a bezier has from its start is `fraction` of all of it, as a parameter (its length measured in
 // chords of a few osu!px, enough to be within a hundredth of one)
-f32 bezierParameterAt(std::span<const vec2> points, f64 fraction, f64 length) {
+f32 bezierParameterAt(Mc::span<const vec2> points, f64 fraction, f64 length) {
     const i32 chords = Mc::clamp((i32)(length / 2.0), 16, 4096);
     std::vector<f64> lengths{0.0};
     lengths.reserve((uSz)chords + 1);
@@ -146,7 +146,7 @@ f32 bezierParameterAt(std::span<const vec2> points, f64 fraction, f64 length) {
 }
 
 // the visible part of a bezier slider, backwards (see SliderPath::reversed())
-std::vector<vec2> reversedBezier(std::span<const vec2> points, f32 length, vec2 visualEnd) {
+std::vector<vec2> reversedBezier(Mc::span<const vec2> points, f32 length, vec2 visualEnd) {
     std::vector<std::vector<vec2>> pieces;
     forEachBezierPiece(points, [&](const vec2 *piece, uSz count) { pieces.emplace_back(piece, piece + count); });
     if(pieces.empty()) return {vec::round(visualEnd), points.front()};
@@ -202,13 +202,13 @@ std::vector<vec2> pointsOf(const HO &slider) {
     return points;
 }
 
-void setPoints(HO &slider, std::span<const vec2> points) {
+void setPoints(HO &slider, Mc::span<const vec2> points) {
     slider.x = points[0].x;
     slider.y = points[0].y;
     slider.curvePoints.assign(points.begin() + 1, points.end());
 }
 
-SLIDERCURVETYPE curveTypeFor(std::span<const vec2> points) {
+SLIDERCURVETYPE curveTypeFor(Mc::span<const vec2> points) {
     using enum SLIDERCURVETYPE;
     if(points.size() < 3) return LINEAR;
     if(points.size() > 3) return BEZIER;
@@ -216,20 +216,20 @@ SLIDERCURVETYPE curveTypeFor(std::span<const vec2> points) {
     return circularArcThrough(points[0], points[1], points[2]) ? BEZIER : LINEAR;
 }
 
-bool makesCircle(std::span<const vec2> points) {
+bool makesCircle(Mc::span<const vec2> points) {
     const auto arc = points.size() == 3 ? circularArcThrough(points[0], points[1], points[2]) : std::nullopt;
     if(!arc) return false;
     const vec2 box = arcBox(*arc);
     return box.x < MAX_ARC_BOX.x && box.y < MAX_ARC_BOX.y;
 }
 
-SLIDERCURVETYPE typeAfterEdit(SLIDERCURVETYPE type, std::span<const vec2> points, bool moved) {
+SLIDERCURVETYPE typeAfterEdit(SLIDERCURVETYPE type, Mc::span<const vec2> points, bool moved) {
     if(type == SLIDERCURVETYPE::CATMULL) return type;
     if(moved && (type != SLIDERCURVETYPE::PASSTHROUGH || makesCircle(points))) return type;
     return curveTypeFor(points);
 }
 
-f64 curveLength(SLIDERCURVETYPE type, std::span<const vec2> points) {
+f64 curveLength(SLIDERCURVETYPE type, Mc::span<const vec2> points) {
     if(points.size() < 2) return 0.0;
     // the widest separation the curve takes: its resampling is wasted here
     return SliderCurve{type, points, 0.f, 100.f}.getPixelLength();
@@ -248,7 +248,7 @@ f64 snappedLength(f64 length, f64 tick) {
     return read;
 }
 
-uSz insertionIndex(std::span<const vec2> points, vec2 p) {
+uSz insertionIndex(Mc::span<const vec2> points, vec2 p) {
     uSz best = points.size();
     f32 nearest = std::numeric_limits<f32>::max();
     for(uSz i = 1; i < points.size(); i++) {
@@ -285,7 +285,7 @@ std::vector<Edge> edgesOf(const HO &slider) {
     return edges;
 }
 
-void setEdges(HO &slider, std::span<const Edge> edges) {
+void setEdges(HO &slider, Mc::span<const Edge> edges) {
     slider.edgeSounds.clear();
     slider.edgeSets.clear();
     for(const Edge &edge : edges) {
@@ -314,7 +314,7 @@ void setSpans(HO &slider, i32 spans) {
     slider.slides = spans;
 }
 
-Path reversed(SLIDERCURVETYPE type, std::span<const vec2> points, f64 length) {
+Path reversed(SLIDERCURVETYPE type, Mc::span<const vec2> points, f64 length) {
     using enum SLIDERCURVETYPE;
     if(points.size() < 2) return {.type = type, .points = {points.begin(), points.end()}};
     // as drawn by the game: how long, and where it ends

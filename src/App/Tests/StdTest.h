@@ -16,6 +16,7 @@ class StdTest : public App {
    private:
     void testAlgorithms();
     void testUniquePtr();
+    void testSpan();
 
     int m_passes{0};
     int m_failures{0};

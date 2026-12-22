@@ -119,36 +119,36 @@ void VertexArrayObject::addColors(std::vector<Color> &&colors) noexcept {
     Mc::ranges::append(this->colors, std::move(colors));
 }
 
-void VertexArrayObject::addVertices(std::span<const vec3> vertices) noexcept {
+void VertexArrayObject::addVertices(Mc::span<const vec3> vertices) noexcept {
     Mc::ranges::append(this->vertices, vertices);
     this->iNumVertices = this->vertices.size();
 }
 
-void VertexArrayObject::addTexcoords(std::span<const vec2> texcoords) noexcept {
+void VertexArrayObject::addTexcoords(Mc::span<const vec2> texcoords) noexcept {
     Mc::ranges::append(this->texcoords, texcoords);
 }
 
-void VertexArrayObject::addNormals(std::span<const vec3> normals) noexcept {
+void VertexArrayObject::addNormals(Mc::span<const vec3> normals) noexcept {
     Mc::ranges::append(this->normals, normals);
 }
 
-void VertexArrayObject::addColors(std::span<const Color> colors) noexcept { Mc::ranges::append(this->colors, colors); }
+void VertexArrayObject::addColors(Mc::span<const Color> colors) noexcept { Mc::ranges::append(this->colors, colors); }
 
-void VertexArrayObject::setVertices(std::span<const vec3> vertices) noexcept {
+void VertexArrayObject::setVertices(Mc::span<const vec3> vertices) noexcept {
     Mc::ranges::assign(this->vertices, vertices);
     this->iNumVertices = this->vertices.size();
 }
 
-void VertexArrayObject::setTexcoords(std::span<const vec2> texcoords) noexcept {
+void VertexArrayObject::setTexcoords(Mc::span<const vec2> texcoords) noexcept {
     Mc::ranges::assign(this->texcoords, texcoords);
     this->bHasTexcoords = !this->texcoords.empty();
 }
 
-void VertexArrayObject::setNormals(std::span<const vec3> normals) noexcept {
+void VertexArrayObject::setNormals(Mc::span<const vec3> normals) noexcept {
     Mc::ranges::assign(this->normals, normals);
 }
 
-void VertexArrayObject::setColors(std::span<const Color> colors) noexcept { Mc::ranges::assign(this->colors, colors); }
+void VertexArrayObject::setColors(Mc::span<const Color> colors) noexcept { Mc::ranges::assign(this->colors, colors); }
 
 void VertexArrayObject::setVertices(std::vector<vec3> &&vertices) noexcept {
     this->vertices = std::move(vertices);
@@ -188,21 +188,21 @@ void VertexArrayObject::setColor(int index, Color color) noexcept {
     this->partialUpdateColorIndices.push_back(index);
 }
 
-void VertexArrayObject::setBlockIndices(std::span<const u16> pattern, u16 blockSize) noexcept {
+void VertexArrayObject::setBlockIndices(Mc::span<const u16> pattern, u16 blockSize) noexcept {
     assert(this->primitive == DrawPrimitive::TRIANGLES && "block indices draw triangle lists");
     assert(blockSize > 0 && pattern.size() % 3 == 0);
     Mc::ranges::assign(this->blockIndices, pattern);
     this->blockSize = blockSize;
 }
 
-void VertexArrayObject::writeBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks,
+void VertexArrayObject::writeBlockIndices(Mc::span<const u16> pattern, u16 blockSize, u32 numBlocks,
                                           u32 *out) noexcept {
     for(u32 block = 0, base = 0; block < numBlocks; ++block, base += blockSize)
         for(const u16 index : pattern) *out++ = base + index;
 }
 
-DrawPrimitive VertexArrayObject::convertToTriangles(DrawPrimitive primitive, std::span<const vec3> vertices,
-                                                    std::span<const vec2> texcoords, std::span<const Color> colors,
+DrawPrimitive VertexArrayObject::convertToTriangles(DrawPrimitive primitive, Mc::span<const vec3> vertices,
+                                                    Mc::span<const vec2> texcoords, Mc::span<const Color> colors,
                                                     std::vector<vec3> &outVertices, std::vector<vec2> &outTexcoords,
                                                     std::vector<Color> &outColors) {
     outVertices.clear();
@@ -308,13 +308,13 @@ void VertexArrayObject::setDrawRange(int fromIndex, int toIndex) noexcept {
     this->iDrawRangeToIndex = toIndex;
 }
 
-std::span<const vec3> VertexArrayObject::getVertices() const noexcept { return this->vertices; }
+Mc::span<const vec3> VertexArrayObject::getVertices() const noexcept { return this->vertices; }
 
-std::span<const vec2> VertexArrayObject::getTexcoords() const noexcept { return this->texcoords; }
+Mc::span<const vec2> VertexArrayObject::getTexcoords() const noexcept { return this->texcoords; }
 
-std::span<const vec3> VertexArrayObject::getNormals() const noexcept { return this->normals; }
+Mc::span<const vec3> VertexArrayObject::getNormals() const noexcept { return this->normals; }
 
-std::span<const Color> VertexArrayObject::getColors() const noexcept { return this->colors; }
+Mc::span<const Color> VertexArrayObject::getColors() const noexcept { return this->colors; }
 
 void VertexArrayObject::reserve(size_t vertexCount) noexcept {
     this->vertices.reserve(vertexCount);

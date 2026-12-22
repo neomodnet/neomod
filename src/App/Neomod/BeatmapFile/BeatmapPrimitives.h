@@ -8,11 +8,11 @@
 #include "SyncStoptoken.h"
 #include "OsuConVars/DiffCalcDefaults.h"
 #include "Algorithms.h"
+#include "Span.h"
 
 #include <array>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -192,7 +192,7 @@ struct PRIMITIVE_CONTAINER final {
 TimingPoints readTimingPoints(const BeatmapFile &file);
 
 // with its sliders' durations, ticks and scoring times when it has timing points (what needs those checks it has some)
-PRIMITIVE_CONTAINER loadPrimitiveObjectsFromData(std::span<const u8> fileData, const Limits &limits,
+PRIMITIVE_CONTAINER loadPrimitiveObjectsFromData(Mc::span<const u8> fileData, const Limits &limits,
                                                  const Sync::stop_token &dead = {});
 // reads one object line (line `number` in its file, without its line break) as loadPrimitiveObjectsFromData() does,
 // with the settings, timing points and sample files `c` has. combos aren't counted yet (they're 0). none for a line

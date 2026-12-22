@@ -8,9 +8,9 @@
 #include "Environment.h"
 #include "MD5Hash.h"
 #include "crypto.h"
+#include "Span.h"
 
 #include <array>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -33,7 +33,7 @@ void CryptoTest::update() {
 
     TEST_SECTION("md5");
     TEST_ASSERT_EQ(hash::md5(""), "d41d8cd98f00b204e9800998ecf8427e", "md5 of empty string");
-    TEST_ASSERT_EQ(hash::md5(std::span<const u8>{}), "d41d8cd98f00b204e9800998ecf8427e", "md5 of empty span");
+    TEST_ASSERT_EQ(hash::md5(Mc::span<const u8>{}), "d41d8cd98f00b204e9800998ecf8427e", "md5 of empty span");
     TEST_ASSERT_EQ(hash::md5("abc"), "900150983cd24fb0d6963f7d28e17f72", "md5 of \"abc\"");
     TEST_ASSERT_EQ(hash::md5(fox), "9e107d9d372bb6826bd81d3542a419d6", "md5 of std::string");
     TEST_ASSERT(hash::md5(fox_bytes) == hash::md5(fox), "md5 of byte span matches string overload");
@@ -105,7 +105,7 @@ void CryptoTest::update() {
 
     TEST_SECTION("hex");
     TEST_ASSERT_EQ(conv::encodehex(std::array<u8, 4>{0x00, 0x0F, 0xA5, 0xFF}), "000fa5ff", "encodehex");
-    TEST_ASSERT_EQ(conv::encodehex(std::span<const u8>{}), "", "encodehex of empty span");
+    TEST_ASSERT_EQ(conv::encodehex(Mc::span<const u8>{}), "", "encodehex of empty span");
 
     TEST_SECTION("rng");
     {

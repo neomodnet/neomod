@@ -2,11 +2,11 @@
 #pragma once
 
 #include "types.h"
+#include "Span.h"
 
 #include <array>
 #include <concepts>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -55,9 +55,9 @@ void get_rand(R& out) {
 }  // namespace rng
 
 namespace hash {
-[[nodiscard]] MD5Hash md5(std::span<const u8> data);
+[[nodiscard]] MD5Hash md5(Mc::span<const u8> data);
 [[nodiscard]] MD5Hash md5(std::string_view data);
-[[nodiscard]] std::array<u8, 32> sha256(std::span<const u8> data);
+[[nodiscard]] std::array<u8, 32> sha256(Mc::span<const u8> data);
 [[nodiscard]] std::array<u8, 32> sha256(std::string_view data);
 
 // hash a file in chunks without loading it entirely into memory (nullopt if it couldn't be read)
@@ -66,10 +66,10 @@ namespace hash {
 }  // namespace hash
 
 namespace conv {
-[[nodiscard]] std::string encode64(std::span<const u8> src);
+[[nodiscard]] std::string encode64(Mc::span<const u8> src);
 // empty if src isn't valid (padded) base64
 [[nodiscard]] std::vector<u8> decode64(std::string_view src);
-[[nodiscard]] std::string encodehex(std::span<const u8> src);
+[[nodiscard]] std::string encodehex(Mc::span<const u8> src);
 }  // namespace conv
 
 }  // namespace crypto

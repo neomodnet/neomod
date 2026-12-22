@@ -41,7 +41,6 @@
 #include <array>
 #include <bit>
 #include <cstring>
-#include <span>
 #include <string_view>
 #include <vector>
 
@@ -502,9 +501,9 @@ void DirectX11Interface::drawVAO(VertexArrayObject *vao) {
         vao->getPrimitive(), vertices, texcoords, vcolors, convVertices, convTexcoords, convColors);
     const bool converted = primitive != vao->getPrimitive();
 
-    const std::span<const vec3> finalVertices = converted ? std::span<const vec3>{convVertices} : vertices;
-    const std::span<const vec2> finalTexcoords = converted ? std::span<const vec2>{convTexcoords} : texcoords;
-    const std::span<const Color> finalColors = converted ? std::span<const Color>{convColors} : vcolors;
+    const Mc::span<const vec3> finalVertices = converted ? Mc::span<const vec3>{convVertices} : vertices;
+    const Mc::span<const vec2> finalTexcoords = converted ? Mc::span<const vec2>{convTexcoords} : texcoords;
+    const Mc::span<const Color> finalColors = converted ? Mc::span<const Color>{convColors} : vcolors;
 
     // build directx vertices
     const bool hasTexcoords0 = (finalTexcoords.size() > 0);
@@ -959,7 +958,7 @@ VertexArrayObject *DirectX11Interface::createVertexArrayObject(DrawPrimitive pri
     return new DirectX11VertexArrayObject(primitive, usage, keepInSystemMemory);
 }
 
-u32 DirectX11Interface::reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks) {
+u32 DirectX11Interface::reserveBlockIndices(Mc::span<const u16> pattern, u16 blockSize, u32 numBlocks) {
     auto it = Mc::ranges::find_if(this->blockIndexBuffers, [&](const BlockIndexBuffer &indices) {
         return indices.blockSize == blockSize && Mc::ranges::equal(indices.pattern, pattern);
     });

@@ -17,10 +17,10 @@
 #include "Color.h"
 #include "types.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <array>
 #include <optional>
-#include <span>
 #include <vector>
 
 class DirectX11Shader;
@@ -134,7 +134,7 @@ class DirectX11Interface final : public Graphics {
 
     // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
     // numBlocks. what getBlockIndexBuffer() takes, NO_BLOCK_INDICES if it couldn't be created
-    u32 reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks);
+    u32 reserveBlockIndices(Mc::span<const u16> pattern, u16 blockSize, u32 numBlocks);
     [[nodiscard]] inline ID3D11Buffer *getBlockIndexBuffer(u32 blockIndices) const {
         return this->blockIndexBuffers[blockIndices].buffer;
     }

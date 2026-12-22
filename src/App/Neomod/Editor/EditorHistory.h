@@ -3,9 +3,9 @@
 #include "MD5Hash.h"
 #include "MapLocation.h"
 #include "types.h"
+#include "Span.h"
 
 #include <optional>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -24,7 +24,7 @@ struct Changes {
     u32 otherLines{0};  // lines elsewhere that one text has and the other doesn't
     bool operator==(const Changes &) const = default;
 };
-[[nodiscard]] Changes compare(std::span<const u8> from, std::span<const u8> to);
+[[nodiscard]] Changes compare(Mc::span<const u8> from, Mc::span<const u8> to);
 
 struct Version {
     std::string path;   // its file
@@ -38,8 +38,8 @@ struct Version {
 
 // a save at `time`: the file `was` (its name) had the md5 `held` and is `now` with `after`. `before` is what it held,
 // kept when that isn't the latest difficulty version (the content a save writes may differ from it in [Editor])
-void record(std::string_view was, const MD5Hash &held, std::span<const u8> before, const MapLocation &now,
-            std::span<const u8> after, i64 time);
+void record(std::string_view was, const MD5Hash &held, Mc::span<const u8> before, const MapLocation &now,
+            Mc::span<const u8> after, i64 time);
 // the versions for the map at `location` whose file holds content with this md5, the latest first
 [[nodiscard]] std::vector<Version> versionsOf(const MapLocation &location, const MD5Hash &md5);
 // the version content (none: its file is gone or unreadable)

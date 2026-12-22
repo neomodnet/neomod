@@ -1,12 +1,12 @@
 // Copyright (c) 2023-2024, kiwec & 2025, WH, All rights reserved.
 #pragma once
 #include "noinclude.h"
+#include "Span.h"
 
 #include <cstdint>
 #include <string>
 #include <type_traits>
 #include <vector>
-#include <span>
 
 // fast and small string manipulation helpers
 
@@ -94,7 +94,7 @@ void split_newlines(std::vector<R>& ret, std::string_view s) noexcept;
 
 // join a vector of std::strings
 template <typename S = char, split_join_enabled_t<S> = true>
-std::string join(std::span<const std::string> strings, S delim = ' ') noexcept;
+std::string join(Mc::span<const std::string> strings, S delim = ' ') noexcept;
 
 // in-place whitespace/newline trimming (both sides)
 void trim_inplace(std::string& str) noexcept;
@@ -152,9 +152,9 @@ extern template std::vector<std::string_view> split_newlines<std::string_view>(s
 extern template void split_newlines<std::string>(std::vector<std::string>&, std::string_view) noexcept;
 extern template void split_newlines<std::string_view>(std::vector<std::string_view>&, std::string_view) noexcept;
 
-extern template std::string join<char>(std::span<const std::string>, char) noexcept;
-extern template std::string join<const char*>(std::span<const std::string>, const char*) noexcept;
-extern template std::string join<std::string_view>(std::span<const std::string>, std::string_view) noexcept;
+extern template std::string join<char>(Mc::span<const std::string>, char) noexcept;
+extern template std::string join<const char*>(Mc::span<const std::string>, const char*) noexcept;
+extern template std::string join<std::string_view>(Mc::span<const std::string>, std::string_view) noexcept;
 
 #ifndef BUILD_TOOLS_ONLY
 // format an integer with thousands separators (locale-dependent commas/spaces/periods)

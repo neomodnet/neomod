@@ -6,10 +6,10 @@
 #include "Image.h"
 #include "SkinImage.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <array>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -132,13 +132,13 @@ struct Skin final {
 
     // a map's folder replaces what it has of the skin's images (with the map's slider colours) and of its sounds (with
     // the files its hit samples name), until it's unloaded
-    void loadBeatmapOverride(std::string_view folder, std::span<const std::string> sampleFiles,
+    void loadBeatmapOverride(std::string_view folder, Mc::span<const std::string> sampleFiles,
                              std::optional<Color> sliderBorder, std::optional<Color> sliderTrackOverride, bool images,
                              bool sounds);
     void unloadBeatmapOverride();
     // the override map changed in place: the files its hit samples name now and its slider colours. sounds are kept by
     // file name, so only new names load
-    void updateBeatmapOverride(std::span<const std::string> sampleFiles, std::optional<Color> sliderBorder,
+    void updateBeatmapOverride(Mc::span<const std::string> sampleFiles, std::optional<Color> sliderBorder,
                                std::optional<Color> sliderTrackOverride);
     // loads the override `other` has
     void copyBeatmapOverride(const Skin &other);
@@ -153,7 +153,7 @@ struct Skin final {
 
     // drawable helpers
     // the colour of the i-th combo, skipped ahead by offset: one of the map's colours unless they're ignored, else the skin's
-    [[nodiscard]] Color getComboColorForCounter(int i, int offset, std::span<const Color> beatmapColors = {}) const;
+    [[nodiscard]] Color getComboColorForCounter(int i, int offset, Mc::span<const Color> beatmapColors = {}) const;
 
     // these theoretically "should" match osu!stable mod image stacking order (by increasing bit position)
     static void getModImagesForMods(std::vector<SkinImage Skin::*> &outVec, LegacyFlags flags);

@@ -24,10 +24,10 @@
 
 #include "fmt/format.h"
 #include "Algorithms.h"
+#include "Span.h"
 
 #include <array>
 #include <optional>
-#include <span>
 #include <string>
 #include <tuple>
 #include <string_view>
@@ -71,7 +71,7 @@ std::array<std::optional<Color>, MAX_COLOURS> colourKeys(const Document &documen
 
 // the colours a map or skin has as they come in its file (the first combo has the second one), in the order combos get
 // them
-std::vector<Color> inPlayOrder(std::span<const Color> inFile) {
+std::vector<Color> inPlayOrder(Mc::span<const Color> inFile) {
     std::vector<Color> played(inFile.size());
     for(uSz i = 0; i < played.size(); i++) played[i] = inFile[(i + 1) % inFile.size()];
     return played;
@@ -81,7 +81,7 @@ std::vector<Color> inPlayOrder(std::span<const Color> inFile) {
 std::vector<Color> comboColours(const Document &document) { return inPlayOrder(document.getPrimitives().combocolors); }
 
 // makes them the map combo colours: the keys whose colours they aren't yet are written, the ones past them go
-void setComboColours(Change &c, const Document &document, std::span<const Color> played) {
+void setComboColours(Change &c, const Document &document, Mc::span<const Color> played) {
     std::vector<Color> inFile(played.size());
     for(uSz i = 0; i < played.size(); i++) inFile[(i + 1) % played.size()] = played[i];
 
@@ -321,7 +321,7 @@ SetupPanel::SetupPanel(EditorState &state, CBaseUIPopupLayer &popups)
             if(!played.empty()) {
                 played.push_back(rgb(240, 240, 240));
             } else if(const Skin *skin = osu->getSkin(); skin && !skin->c_combo_colors.empty()) {
-                const std::span<const Color> skins{skin->c_combo_colors};
+                const Mc::span<const Color> skins{skin->c_combo_colors};
                 played = inPlayOrder(skins.first(Mc::min(skins.size(), MAX_COLOURS)));
             } else {
                 played.push_back(rgb(240, 240, 240));

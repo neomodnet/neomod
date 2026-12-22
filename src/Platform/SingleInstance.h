@@ -3,8 +3,8 @@
 // one running instance per user session: later launches hand their arguments to it instead of starting up
 
 #include "types.h"
+#include "Span.h"
 
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,7 +20,7 @@ enum class Claim : u8 {
 // claims `name` for this user session or, if another process holds it and `forward` is set, hands it `args`.
 // meant to be called once, early in main(): from the moment the name is claimed, launches forwarded to this process
 // are received on a thread of its own, so they never wait for it to finish starting up
-[[nodiscard]] Claim claim(std::string_view name, std::span<const std::string> args, bool forward) noexcept;
+[[nodiscard]] Claim claim(std::string_view name, Mc::span<const std::string> args, bool forward) noexcept;
 
 // the launches forwarded since the last call, oldest first, each with the arguments it was handed over with
 // (possibly none, e.g. a plain launch that just asks the instance to come to the front). never waits for the thread

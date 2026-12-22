@@ -28,7 +28,6 @@
 #include <cmath>
 #include <limits>
 #include <memory>
-#include <span>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -169,8 +168,8 @@ struct Lists {
     }
 
     template <typename T>
-    [[nodiscard]] std::span<const T> operator[](List<T> list) const {
-        return std::span{std::get<std::vector<T>>(this->all)}.subspan(list.first, list.count);
+    [[nodiscard]] Mc::span<const T> operator[](List<T> list) const {
+        return Mc::span{std::get<std::vector<T>>(this->all)}.subspan(list.first, list.count);
     }
 };
 
@@ -253,7 +252,7 @@ struct Pick {
 
     // a list sorted by start time: the first running one is the first whose reach gets to `time`, and with none
     // running the last one started is the last finished
-    void sorted(std::span<const Command<T>> cmds, f64 offset, f64 time) {
+    void sorted(Mc::span<const Command<T>> cmds, f64 offset, f64 time) {
         const f64 local = time - offset;
         const auto started = Mc::ranges::upper_bound(cmds, local, {}, &Command<T>::start);
         if(const auto first =
@@ -268,7 +267,7 @@ struct Pick {
 
     // a loop's list: the commands that start by `split` (in the iteration's time) are `current` later, the rest
     // `previous`
-    void loop(std::span<const Command<T>> cmds, f64 current, f64 previous, f64 split, f64 time) {
+    void loop(Mc::span<const Command<T>> cmds, f64 current, f64 previous, f64 split, f64 time) {
         const auto rest = Mc::ranges::upper_bound(cmds, split, {}, &Command<T>::start);
         this->sorted({cmds.begin(), rest}, current, time);
         for(auto it = rest; it != cmds.end(); ++it) this->one(*it, previous, time);
@@ -347,7 +346,7 @@ struct Slots {
             std::array<Move, 3> list;
             uSz count{0};
 
-            [[nodiscard]] std::span<Move> sorted() {
+            [[nodiscard]] Mc::span<Move> sorted() {
                 Mc::ranges::sort(this->list, {}, [](const Move &m) { return std::pair{m.key, m.kind}; });
                 return {this->list.data(), this->count};
             }
@@ -464,7 +463,7 @@ std::optional<TriggerCondition> parseTriggerCondition(std::string_view s) {
     s.remove_prefix(prefix.size());
 
     // take the next word of `words` that is at the start of `s`
-    const auto take = [&s](std::span<const std::string_view> words) -> std::optional<u8> {
+    const auto take = [&s](Mc::span<const std::string_view> words) -> std::optional<u8> {
         for(uSz i = 0; i < words.size(); i++) {
             if(s.size() >= words[i].size() && SString::strcase_equal(s.substr(0, words[i].size()), words[i])) {
                 s.remove_prefix(words[i].size());
@@ -579,7 +578,7 @@ struct Storyboard::Impl {
     std::array<std::vector<u32>, (uSz)Layer::COUNT> live;
 
     void finish();
-    void resolveFiles(std::span<const std::string> skinDirs);
+    void resolveFiles(Mc::span<const std::string> skinDirs);
 
     // fn(group, add) for each sprite group at `time` (with the triggers fired by `firedBy`), where add(pick, list) puts
     // one property list from the group into the pick for that property
@@ -829,7 +828,7 @@ void StoryboardParser::eventLine(std::string_view line) {
         return;
     }
 
-    const auto values = std::span{fields}.subspan(4);
+    const auto values = Mc::span{fields}.subspan(4);
     const auto commands = [&]<typename T>(std::vector<Command<T>> &list, uSz arity, auto read) {
         T from;
         if(values.size() < arity || !read(values.subspan(0, arity), from)) return;
@@ -855,8 +854,8 @@ void StoryboardParser::eventLine(std::string_view line) {
             group->add(list, Command<T>{.start = start, .end = end, .from = from, .to = from, .easing = ease});
         }
     };
-    const auto one = [](std::span<const std::string_view> v, f32 &out) { return readNumber(v[0], out); };
-    const auto two = [](std::span<const std::string_view> v, vec2 &out) {
+    const auto one = [](Mc::span<const std::string_view> v, f32 &out) { return readNumber(v[0], out); };
+    const auto two = [](Mc::span<const std::string_view> v, vec2 &out) {
         return readNumber(v[0], out.x) && readNumber(v[1], out.y);
     };
 
@@ -875,7 +874,7 @@ void StoryboardParser::eventLine(std::string_view line) {
     } else if(type == "M") {
         commands(group->move, 2, two);
     } else if(type == "C") {
-        commands(group->colour, 3, [](std::span<const std::string_view> v, vec3 &out) {
+        commands(group->colour, 3, [](Mc::span<const std::string_view> v, vec3 &out) {
             if(!readNumber(v[0], out.x) || !readNumber(v[1], out.y) || !readNumber(v[2], out.z)) return false;
             out /= 255.f;
             return true;
@@ -907,7 +906,7 @@ void Storyboard::Impl::finish() {
 
         const auto visible = [](f32 alpha) { return drawnOpacity(alpha) > 0.f; };
         std::vector<std::pair<f64, const Command<f32> *>> alphas;  // (startTime, cmd)
-        const auto collectAlphas = [&](std::span<const Command<f32>> cmds, f64 offset) {
+        const auto collectAlphas = [&](Mc::span<const Command<f32>> cmds, f64 offset) {
             for(const auto &cmd : cmds) {
                 alphas.emplace_back(cmd.start + offset, &cmd);
                 if(visible(cmd.from) || visible(cmd.to)) break;
@@ -928,7 +927,7 @@ void Storyboard::Impl::finish() {
         if(!alphas.empty() && sprite.triggers.empty()) {
             Pick<f32> last;
             f64 fadeEnd = -INF;
-            const auto add = [&](std::span<const Command<f32>> cmds, f64 offset) {
+            const auto add = [&](Mc::span<const Command<f32>> cmds, f64 offset) {
                 if(cmds.empty()) return;
                 last.sorted(cmds, offset, INF);
                 fadeEnd = Mc::max(fadeEnd, cmds.back().reach + offset);
@@ -965,12 +964,12 @@ void Storyboard::Impl::finish() {
     Mc::ranges::stable_sort(this->samples, {}, &Sample::time);
 }
 
-void Storyboard::Impl::resolveFiles(std::span<const std::string> skinDirs) {
+void Storyboard::Impl::resolveFiles(Mc::span<const std::string> skinDirs) {
     const auto files = this->folder.empty() ? Hash::unstable_ncase_stringmap<std::string>{} : listFolder(this->folder);
 
     // the set's file a script names (case-insensitive), else the name with one of `extensions` instead of its own:
     // for a name without one (old storyboards leave it out), or for any name that isn't there with `replace`
-    const auto resolve = [&files](std::string_view path, std::span<const std::string_view> extensions,
+    const auto resolve = [&files](std::string_view path, Mc::span<const std::string_view> extensions,
                                   bool replace) -> std::string {
         if(path.empty() || path.starts_with('/') ||
            Mc::ranges::any_of(SString::split(path, '/'), [](std::string_view part) { return part == ".."; })) {
@@ -1078,7 +1077,7 @@ void Storyboard::Impl::eachGroup(u32 index, f64 time, f64 firedBy, Fn &&fn) cons
             pick.loop(this->lists[cmds], current, current - duration, split, time);
         });
     }
-    for(const auto &fired : sprite.fired == NO_INDEX ? std::span<const FiredTrigger>{} : this->fired[sprite.fired]) {
+    for(const auto &fired : sprite.fired == NO_INDEX ? Mc::span<const FiredTrigger>{} : this->fired[sprite.fired]) {
         if(fired.time > firedBy) continue;
         fn(this->lists[sprite.triggers][fired.trigger].cmds,
            [&](auto &pick, const auto &cmds) { pick.sorted(this->lists[cmds], fired.time, time); });
@@ -1175,7 +1174,7 @@ void Storyboard::Impl::fire(TriggerCondition::Kind kind, const HitSound *sound, 
 }
 
 Storyboard::Storyboard(std::string folder, std::string_view osuFile, std::string_view osbFile,
-                       std::string backgroundFile, std::span<const std::string> skinDirs)
+                       std::string backgroundFile, Mc::span<const std::string> skinDirs)
     : impl() {
     this->impl->folder = std::move(folder);
     if(!this->impl->folder.empty() && !this->impl->folder.ends_with('/')) this->impl->folder.push_back('/');

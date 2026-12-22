@@ -25,7 +25,6 @@
 #include <iterator>
 #include <limits>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -310,7 +309,7 @@ void Timeline::drawObjects(f64 left, f64 right) const {
 }
 
 std::string Timeline::soundLabel(const neomod::DatabaseBeatmapTypes::HITSAMPLE_BITS &samples,
-                                 std::span<const std::string> sampleFiles) {
+                                 Mc::span<const std::string> sampleFiles) {
     using neomod::DatabaseBeatmapTypes::HitSoundType;
     static constexpr std::string_view SETS{"NSD"};
     std::string label;
@@ -341,7 +340,7 @@ void Timeline::drawSoundLabels(f64 left, f64 right) const {
     if(!this->state.objects || this->state.zoom < LABEL_MIN_ZOOM) return;
     const MapObjects &objects = *this->state.objects;
     const auto &read = this->state.document->getPrimitives().objects;
-    const std::span<const std::string> sampleFiles = this->state.document->getPrimitives().sampleFiles;
+    const Mc::span<const std::string> sampleFiles = this->state.document->getPrimitives().sampleFiles;
     McFont *font = uiStyle().font();
     const f32 baseline = std::round(this->getPos().y + font->getHeight() + uiStyle().px(1.f));
     const f32 gap = uiStyle().px(LABEL_GAP);

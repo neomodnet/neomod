@@ -91,7 +91,6 @@
 #include <ctime>
 #include <limits>
 #include <optional>
-#include <span>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -161,7 +160,7 @@ struct SongBrowserImpl final {
     CBaseUIElement *getTextTarget(CBaseUIElement *focus);
     void onResolutionChange(vec2 newResolution);
     CBaseUIContainer *setVisible(bool visible);
-    [[nodiscard]] std::span<CBaseUIElement *const> getAllChildren() const;
+    [[nodiscard]] Mc::span<CBaseUIElement *const> getAllChildren() const;
     void updateLayout();
     void onBack();
 
@@ -185,12 +184,12 @@ struct SongBrowserImpl final {
     [[nodiscard]] bool isIndependentDiff(CarouselNode node) const;
     // whether the carousel has diff, as its own row or collapsed into a set row
     [[nodiscard]] bool isDiffShown(u32 diff) const;
-    [[nodiscard]] std::span<const u32> getNeighbours(u32 diff) const;
+    [[nodiscard]] Mc::span<const u32> getNeighbours(u32 diff) const;
     [[nodiscard]] const std::vector<CarouselNode> &getRows() const;
     [[nodiscard]] CarouselNode getDiffNodeByHash(const MD5Hash &diff_hash) const;
     [[nodiscard]] size_t getQueuedMissingCollectionMapsCount(u32 group) const;
     // the position of diff in diffs (which are in carousel order), or diffs.size()
-    [[nodiscard]] size_t findDiff(std::span<const u32> diffs, u32 diff) const;
+    [[nodiscard]] size_t findDiff(Mc::span<const u32> diffs, u32 diff) const;
     [[nodiscard]] std::optional<f32> getNodeY(CarouselNode node) const;
     [[nodiscard]] std::vector<f32> layoutRows(const std::vector<CarouselNode> &rows) const;
     void toggleGroup(u32 group);
@@ -443,7 +442,7 @@ void SongBrowser::onKeyUp(KeyboardEvent &e) { return pImpl->onKeyUp(e); }
 CBaseUIElement *SongBrowser::getTextTarget(CBaseUIElement *focus) { return pImpl->getTextTarget(focus); }
 void SongBrowser::onResolutionChange(vec2 newResolution) { return pImpl->onResolutionChange(newResolution); }
 CBaseUIContainer *SongBrowser::setVisible(bool visible) { return pImpl->setVisible(visible); }
-std::span<CBaseUIElement *const> SongBrowser::getAllChildren() const { return pImpl->getAllChildren(); }
+Mc::span<CBaseUIElement *const> SongBrowser::getAllChildren() const { return pImpl->getAllChildren(); }
 void SongBrowser::updateLayout() { return pImpl->updateLayout(); }
 void SongBrowser::onBack() { return pImpl->onBack(); }
 
@@ -483,7 +482,7 @@ void SongBrowser::refreshBeatmaps(UIScreen *next_screen, bool full_rescan) {
 void SongBrowser::applyReconcile(const ReconcileResult &r) { return pImpl->applyReconcile(r); }
 void SongBrowser::onGotNewLeaderboard(const MD5Hash &lbHash) { return pImpl->onGotNewLeaderboard(lbHash); }
 void SongBrowser::rebuildScoreButtons() { return pImpl->rebuildScoreButtons(); }
-std::span<const u32> SongBrowser::getNeighbours(u32 diff) const { return pImpl->getNeighbours(diff); }
+Mc::span<const u32> SongBrowser::getNeighbours(u32 diff) const { return pImpl->getNeighbours(diff); }
 const std::vector<CarouselNode> &SongBrowser::getRows() const { return pImpl->getRows(); }
 size_t SongBrowser::getQueuedMissingCollectionMapsCount(u32 group) const {
     return pImpl->getQueuedMissingCollectionMapsCount(group);
@@ -708,7 +707,7 @@ std::vector<u32> sorted_diffs(SortTypes::type method, const CarouselData &data) 
             }
         }
 
-        Mc::ranges::sort(std::span{children}.subspan(first), [](const DiffKey &a, const DiffKey &b) {
+        Mc::ranges::sort(Mc::span{children}.subspan(first), [](const DiffKey &a, const DiffKey &b) {
             return std::tie(a.str1, a.str2, a.num, a.stars, a.diff) < std::tie(b.str1, b.str2, b.num, b.stars, b.diff);
         });
         const auto sameKey = [](const DiffKey &a, const DiffKey &b) {
@@ -1235,7 +1234,7 @@ bool SongBrowserImpl::isSearchMatch(CarouselNode node) const {
     return !node.isDiff() || this->data.diffMatch[node.idx];
 }
 
-size_t SongBrowserImpl::findDiff(std::span<const u32> diffs, u32 diff) const {
+size_t SongBrowserImpl::findDiff(Mc::span<const u32> diffs, u32 diff) const {
     const auto it =
         Mc::ranges::lower_bound(diffs, this->diffRank[diff], {}, [this](u32 d) { return this->diffRank[d]; });
     return it != diffs.end() && *it == diff ? (size_t)(it - diffs.begin()) : diffs.size();
@@ -1245,8 +1244,8 @@ bool SongBrowserImpl::isDiffShown(u32 diff) const {
     return this->findDiff(this->shownDiffs, diff) < this->shownDiffs.size();
 }
 
-std::span<const u32> SongBrowserImpl::getNeighbours(u32 diff) const {
-    const std::span<const u32> shown{this->shownDiffs};
+Mc::span<const u32> SongBrowserImpl::getNeighbours(u32 diff) const {
+    const Mc::span<const u32> shown{this->shownDiffs};
     size_t begin = this->findDiff(shown, diff);
     if(begin == shown.size()) return {};
 
@@ -1327,7 +1326,7 @@ void SongBrowserImpl::select(CarouselNode node, SelOpts opts) {
     switch(node.kind) {
         case CarouselNode::Kind::SET: {
             // the bottom one of its difficulties (the hardest, assuming default sorting), or the top one
-            const std::span<const u32> diffs = this->getNeighbours(node.idx);
+            const Mc::span<const u32> diffs = this->getNeighbours(node.idx);
             return this->selectDiff(opts.topChild && !diffs.empty() ? diffs.front() : node.idx, opts);
         }
         case CarouselNode::Kind::DIFF:
@@ -1423,7 +1422,7 @@ std::optional<f32> SongBrowserImpl::getNodeY(CarouselNode node) const {
     size_t row = this->carousel->findRow(node);
     if(row == numRows && node.isDiff()) {
         // collapsed into a set row
-        if(const std::span<const u32> diffs = this->getNeighbours(node.idx); !diffs.empty()) {
+        if(const Mc::span<const u32> diffs = this->getNeighbours(node.idx); !diffs.empty()) {
             row = this->carousel->findRow(CarouselNode::set(diffs.back()));
         }
     }
@@ -1782,7 +1781,7 @@ void SongBrowserImpl::onResolutionChange(vec2 newResolution) {
     }
 }
 
-[[nodiscard]] std::span<CBaseUIElement *const> SongBrowserImpl::getAllChildren() const {
+[[nodiscard]] Mc::span<CBaseUIElement *const> SongBrowserImpl::getAllChildren() const {
     this->allChildren.assign(parent->vElements.begin(), parent->vElements.end());
     for(CBaseUIElement *extra :
         {static_cast<CBaseUIElement *>(this->topbarLeft), static_cast<CBaseUIElement *>(this->topbarRight),

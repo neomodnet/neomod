@@ -58,7 +58,7 @@ std::string nameFor(const neomod::BeatmapFile &file) {
     return name + ".osu";
 }
 
-std::vector<u8> newDifficulty(std::span<const u8> content, std::string_view version, bool empty) {
+std::vector<u8> newDifficulty(Mc::span<const u8> content, std::string_view version, bool empty) {
     auto [document, error] = Document::read({}, "", content);
     if(!document) return {};
     std::vector<Document::Id> gone;

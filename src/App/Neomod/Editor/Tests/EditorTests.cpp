@@ -4,6 +4,7 @@
 #include "Logging.h"
 #include "Algorithms.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #ifdef MCENGINE_TESTS
 #include "BeatSnap.h"
@@ -59,7 +60,6 @@
 #include <limits>
 #include <numbers>
 #include <optional>
-#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -140,7 +140,7 @@ class EditorTests {
         const BeatSnap odd{std::vector{uninherited(337, 333.333333333333)}};
         TEST_ASSERT_EQ(odd.snap(1337, 4, 1337), 1336, "a tick at x.999... truncates to the millisecond before");
 
-        const BeatSnap none{std::span<const TimingPoint>{}};
+        const BeatSnap none{Mc::span<const TimingPoint>{}};
         TEST_ASSERT_EQ(none.step(1100, 1, 4, false), 1250, "without timing, a beat is 1000 ms");
         TEST_ASSERT_EQ(none.step(1100, -1, 4, false), 750, "back too");
         TEST_ASSERT_EQ(none.step(100, -1, 4, false), 0, "not before 0");
@@ -242,7 +242,7 @@ class EditorTests {
         const std::vector<u8> v2{2, 0, 0};
         const EditorSession old = EditorSession::read(v2);
         TEST_ASSERT(!old.open && old.views.empty(), "another version is a fresh session");
-        const std::span<const u8> cut{bytes.data(), bytes.size() - 1};
+        const Mc::span<const u8> cut{bytes.data(), bytes.size() - 1};
         TEST_ASSERT(EditorSession::read(cut).views.empty(), "a cut-off session is a fresh one");
 
         // anything reads as a session
@@ -335,7 +335,7 @@ class EditorTests {
             "\r\n[TimingPoints]\r\n0,500,4,2,0,100,1,0\r\n\r\n[Colours]\r\nCombo1 : 255,0,0\r\n\r\n[HitObjects]\r\n";
         const std::string objects = "256,192,1000,5,0,0:0:0:0:\r\n256,192,9000,1,0,0:0:0:0:\r\n";
         const std::string map = head + body + "2,1500,8500\r\n" + timing + objects;
-        auto text = [](std::span<const u8> bytes) { return std::string{bytes.begin(), bytes.end()}; };
+        auto text = [](Mc::span<const u8> bytes) { return std::string{bytes.begin(), bytes.end()}; };
         const std::string newHead =
             "osu file format v14\r\n\r\n[General]\r\nAudioFilename: a.mp3\r\n\r\n[Editor]\r\nBookmarks: "
             "500,9000\r\n\r\n"
@@ -1220,7 +1220,7 @@ class EditorTests {
         compose.clearSelection();
 
         // polygon circles and streams, previewed in place (140 osu!px a beat)
-        const auto lines = [](std::span<const neomod::BeatmapFile::HitObject> records) {
+        const auto lines = [](Mc::span<const neomod::BeatmapFile::HitObject> records) {
             std::string out;
             for(const auto &record : records) out += neomod::BeatmapFile::format(record) + "\r\n";
             return out;
@@ -2398,7 +2398,7 @@ class EditorTests {
         TEST_SECTION("history");
         using Changes = EditorHistory::Changes;
         const auto bytes = [](std::string_view text) {
-            return std::span<const u8>{reinterpret_cast<const u8 *>(text.data()), text.size()};
+            return Mc::span<const u8>{reinterpret_cast<const u8 *>(text.data()), text.size()};
         };
         const auto md5 = [&](std::string_view text) { return crypto::hash::md5(bytes(text)); };
         const std::string head = "osu file format v14\r\n\r\n[General]\r\nAudioFilename: ";
@@ -2735,7 +2735,7 @@ class EditorTests {
             point.time = time;
             point.beatLength = beatLength;
             const Retiming::Edit edit{.id = map.getTimingPointIds()[index], .point = point};
-            return map.change(Action::TIMING, [&](Change &c) { Retiming::apply(c, map, std::span{&edit, 1}, carry); });
+            return map.change(Action::TIMING, [&](Change &c) { Retiming::apply(c, map, Mc::span{&edit, 1}, carry); });
         };
 
         retime(0, 1000.0, 250.0, true);
@@ -3017,7 +3017,7 @@ class EditorTests {
             TimingPoint tempo = once->getTimingPoints()[0];
             tempo.beatLength = Retiming::beatLengthOf(130.0);
             const Retiming::Edit edit{.id = once->getTimingPointIds()[0], .point = tempo};
-            once->change(Action::TIMING, [&](Change &c) { Retiming::apply(c, *once, std::span{&edit, 1}, true); });
+            once->change(Action::TIMING, [&](Change &c) { Retiming::apply(c, *once, Mc::span{&edit, 1}, true); });
             TEST_ASSERT(sectionOf(shown, "[TimingPoints]").starts_with("1000,461.538461538462,4,2,0,100,1,0\r\n") &&
                             text(shown) == text(*once),
                         "a tempo nudged up a hundred times is as if it was set once: nothing rounds on the way");
@@ -3049,7 +3049,7 @@ class EditorTests {
             TimingPoint moved = once->getTimingPoints()[2];
             moved.time = 3900.0;
             const Retiming::Edit edit{.id = once->getTimingPointIds()[2], .point = moved};
-            once->change(Action::TIMING, [&](Change &c) { Retiming::apply(c, *once, std::span{&edit, 1}, true); });
+            once->change(Action::TIMING, [&](Change &c) { Retiming::apply(c, *once, Mc::span{&edit, 1}, true); });
             TEST_ASSERT_EQ(text(shown), text(*once),
                            "a point nudged 1100 ms earlier takes its section along as if moved once (not the spinner "
                            "it passed on the way)");
@@ -3128,11 +3128,11 @@ class EditorTests {
             const Retiming::Edit edit{.id = big.getTimingPointIds()[(uSz)(first - big.getTimingPoints().begin())],
                                       .point = tempo};
             timedStep("a tempo change that carries its section", [&] {
-                state.edit(Action::TIMING, [&](Change &c) { Retiming::apply(c, big, std::span{&edit, 1}, true); });
+                state.edit(Action::TIMING, [&](Change &c) { Retiming::apply(c, big, Mc::span{&edit, 1}, true); });
             });
             timedStep("its undo", [&] { state.undo(); });
             timedStep("the same without carrying", [&] {
-                state.edit(Action::TIMING, [&](Change &c) { Retiming::apply(c, big, std::span{&edit, 1}, false); });
+                state.edit(Action::TIMING, [&](Change &c) { Retiming::apply(c, big, Mc::span{&edit, 1}, false); });
             });
             state.undo();
             timedStep("a resnap", [&] { state.edit(Action::RESNAP, [&](Change &c) { Retiming::resnap(c, big, 4); }); });
@@ -3232,7 +3232,7 @@ class EditorTests {
             "a repeat past the listed edges plays the last one before the tail");
 
         // reversed: as drawn by the game, the path backwards (osu!px at most between them, along their lengths)
-        const auto apart = [](neomod::SLIDERCURVETYPE type, std::span<const vec2> points, f64 length,
+        const auto apart = [](neomod::SLIDERCURVETYPE type, Mc::span<const vec2> points, f64 length,
                               const SliderPath::Path &other) {
             const neomod::SliderCurve a{type, points, (f32)length};
             const neomod::SliderCurve b{other.type, other.points, (f32)length};

@@ -53,7 +53,7 @@ std::string urlEncode(std::string_view unencodedString) noexcept {
 
 WSInstance::~WSInstance() = default;
 
-void WSInstance::write(std::span<const u8> data) {
+void WSInstance::write(Mc::span<const u8> data) {
     {
         const Sync::scoped_lock lock{this->io_mutex};
         this->out.insert(this->out.end(), data.begin(), data.end());
@@ -663,7 +663,7 @@ size_t NetworkImpl::writeCallback(char* contents, size_t size, size_t nmemb, voi
             ws->status.store(WSStatus::DISCONNECTED, std::memory_order_relaxed);
         }
     } else if(!ws) {  // non-websocket path
-        Mc::ranges::append(request->response.body, std::span{reinterpret_cast<const u8*>(contents), real_size});
+        Mc::ranges::append(request->response.body, Mc::span{reinterpret_cast<const u8*>(contents), real_size});
     }
 
     return real_size;

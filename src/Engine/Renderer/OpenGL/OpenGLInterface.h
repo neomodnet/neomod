@@ -9,10 +9,10 @@
 
 #include "Graphics.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <array>
 #include <optional>
-#include <span>
 #include <vector>
 
 using GLuint = unsigned int;
@@ -93,7 +93,7 @@ class OpenGLInterface final : public Graphics {
 
     // the shared index buffer of the vaos with this pattern (see VertexArrayObject::setBlockIndices), grown to
     // numBlocks under the same name, or 0 if that fails
-    GLuint reserveBlockIndices(std::span<const u16> pattern, u16 blockSize, u32 numBlocks);
+    GLuint reserveBlockIndices(Mc::span<const u16> pattern, u16 blockSize, u32 numBlocks);
     // binds one of those for an indexed draw, which leaves it bound
     void bindIndexBuffer(GLuint buffer);
 
@@ -126,7 +126,7 @@ class OpenGLInterface final : public Graphics {
     };
 
     // points the vertex inputs at these sources and binds the shader of a draw from them, up to date
-    void setVertexInputs(std::span<const VertexSource, NUM_VERTEX_INPUTS> sources, bool textured);
+    void setVertexInputs(const std::array<VertexSource, NUM_VERTEX_INPUTS> &sources, bool textured);
 
     void useProgram(GLuint program);
 

@@ -3,8 +3,8 @@
 // enumeration of valid startup arguments that change persistent program behavior
 
 #include "config.h"
+#include "Span.h"
 
-#include <span>
 #include <unordered_map>
 #include <string>
 #include <optional>
@@ -32,17 +32,17 @@ using ArgMap = std::unordered_map<std::string, std::optional<std::string>>;
 // simple string array of arguments without any further parsing
 // NOTE: the program name is stored as the first element, but it may no longer point to the executable
 // if it was launched from a different directory initially (since we change the working directory to the exe root on startup)
-[[nodiscard]] std::span<const std::string> get_array() noexcept;
+[[nodiscard]] Mc::span<const std::string> get_array() noexcept;
 
 // the known switches (the ones behind ArgSwitch), each followed by its value if it was given one, in get_array() order.
 // everything else is left out: the program name, operands (files or urls to open), unknown switches and the ones that
 // only ask something of this launch (-setup). relaunching in the same configuration (restart, "open with") passes
 // exactly these
-[[nodiscard]] std::span<const std::string> get_switches() noexcept;
+[[nodiscard]] Mc::span<const std::string> get_switches() noexcept;
 
 // the operands: the files or urls this launch was asked to open, i.e. every argument after the program name that is
 // neither a switch nor a switch's value
-[[nodiscard]] std::span<const std::string> get_operands() noexcept;
+[[nodiscard]] Mc::span<const std::string> get_operands() noexcept;
 
 #ifdef MCENGINE_PLATFORM_WINDOWS
 // get_switches() as a piece of a windows command line: each argument cut out of this process's own command line exactly

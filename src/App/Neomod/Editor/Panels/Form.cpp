@@ -167,7 +167,7 @@ void Form::commit() {
     for(CBaseUIStyledTextbox *field : this->fields) field->commit();
 }
 
-bool Form::visitNext(std::span<Form *const> forms, bool backwards) {
+bool Form::visitNext(Mc::span<Form *const> forms, bool backwards) {
     // what the focused one has typed may change which of them can be typed in
     for(Form *form : forms) form->commit();
     for(Form *form : forms) form->refresh();

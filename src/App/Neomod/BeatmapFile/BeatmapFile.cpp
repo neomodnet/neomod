@@ -220,14 +220,14 @@ BeatmapFile::BeatmapFile(std::string_view bytes) : bytes(bytes), bom(bytes.start
     this->sections.push_back(current);
 }
 
-BeatmapFile::BeatmapFile(std::span<const u8> bytes)
+BeatmapFile::BeatmapFile(Mc::span<const u8> bytes)
     : BeatmapFile(std::string_view{reinterpret_cast<const char *>(bytes.data()), bytes.size()}) {}
 
-std::span<const BeatmapFile::Section> BeatmapFile::getSections() const { return this->sections; }
+Mc::span<const BeatmapFile::Section> BeatmapFile::getSections() const { return this->sections; }
 
 BeatmapFile::Entries BeatmapFile::getEntries(SectionKind kind) const { return {this->sections, kind}; }
 
-BeatmapFile::Entries::Iterator::Iterator(std::span<const Section> sections, SectionKind kind)
+BeatmapFile::Entries::Iterator::Iterator(Mc::span<const Section> sections, SectionKind kind)
     : sections(sections), kind(kind), done(false) {
     ++*this;
 }
@@ -262,7 +262,7 @@ BeatmapFile::Entries::Iterator &BeatmapFile::Entries::Iterator::operator++() {
 }
 
 std::optional<i32> BeatmapFile::getVersion() const {
-    for(const Line line : Entries{std::span{this->sections}.first(1), NONE}) {
+    for(const Line line : Entries{Mc::span{this->sections}.first(1), NONE}) {
         if(i32 version; Parsing::parse(line.text, "osu file format v", &version)) return version;
     }
     return std::nullopt;

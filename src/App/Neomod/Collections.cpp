@@ -213,7 +213,7 @@ void unload_all() {
     s_collections.clear();
 }
 
-bool save_collections(std::span<const Collection> collections, std::string_view save_path) {
+bool save_collections(Mc::span<const Collection> collections, std::string_view save_path) {
     debugLog("Osu: Saving collections ...");
 
     const double startTime = Timing::getTimeReal();

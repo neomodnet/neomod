@@ -4,10 +4,10 @@
 #include "Color.h"
 #include "Hashing.h"
 #include "types.h"
+#include "Span.h"
 
 #include <functional>
 #include <optional>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -47,7 +47,7 @@ class CBaseUIList : public CBaseUIElement {
     [[nodiscard]] const Model &getModel() const { return this->model; }
     [[nodiscard]] const Hash::flat::set<u64> &getSelection() const { return this->selection; }
     // a row selected alone is the one the keys go on from (doesn't call the callback)
-    CBaseUIList *setSelection(std::span<const u64> keys);
+    CBaseUIList *setSelection(Mc::span<const u64> keys);
     // called when the user changed the selection
     CBaseUIList *setSelectionCallback(std::function<void()> callback);
     // called with the row the user double-clicked or pressed Enter on

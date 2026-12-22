@@ -7,6 +7,7 @@
 #ifdef MCENGINE_FEATURE_SOLOUD
 #include "SoundBackend.h"
 #include "UniquePtr.h"
+#include "Span.h"
 
 #include <map>
 #include <optional>
@@ -27,7 +28,7 @@ class SoLoudBackend final : public SoundBackend {
     [[nodiscard]] std::string_view getEngineValue() const override {
         return this->activeBackend == OutputDriver::SOLOUD_SDL ? "neoloud-sdl" : "neoloud-miniaudio";
     }
-    [[nodiscard]] std::span<ConVar *const> getRestartConVars() const override;
+    [[nodiscard]] Mc::span<ConVar *const> getRestartConVars() const override;
 
     Mc::unique_ptr<SoundSource> load(Sound &snd) override;
 

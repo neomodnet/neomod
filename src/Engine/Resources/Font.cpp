@@ -133,7 +133,7 @@ struct SharedFace {
     NOCOPY_NOMOVE(SharedFace)
    public:
     explicit SharedFace(Mc::cstr_view path) : file(path) {
-        const std::span<const u8> bytes = this->file.data();
+        const Mc::span<const u8> bytes = this->file.data();
         if(bytes.empty() || !std::in_range<FT_Long>(bytes.size()) ||
            FT_New_Memory_Face(s_sharedFtLibrary, bytes.data(), static_cast<FT_Long>(bytes.size()), 0, &this->face)) {
             return;
@@ -266,7 +266,7 @@ struct McFontImpl final {
 
    public:
     McFontImpl(McFont *parent, int fontSize, bool antialiasing, int fontDPI);
-    McFontImpl(McFont *parent, const std::span<const char32_t> &characters, int fontSize, bool antialiasing,
+    McFontImpl(McFont *parent, const Mc::span<const char32_t> &characters, int fontSize, bool antialiasing,
                int fontDPI);
 
     ~McFontImpl() { destroy(); }
@@ -361,7 +361,7 @@ McFont::McFont(std::string filepath, int fontSize, bool antialiasing, int fontDP
     : Resource(FONT, std::move(filepath), /*doFilesystemExistenceCheck=*/false),
       pImpl(this, fontSize, antialiasing, fontDPI) {}
 
-McFont::McFont(std::string filepath, const std::span<const char32_t> &characters, int fontSize, bool antialiasing,
+McFont::McFont(std::string filepath, const Mc::span<const char32_t> &characters, int fontSize, bool antialiasing,
                int fontDPI)
     : Resource(FONT, std::move(filepath), /*doFilesystemExistenceCheck=*/false),
       pImpl(this, characters, fontSize, antialiasing, fontDPI) {}
@@ -412,7 +412,7 @@ McFontImpl::McFontImpl(McFont *parent, int fontSize, bool antialiasing, int font
 }
 
 // don't try to find fallbacks if we had an explicitly-passed character set on construction
-McFontImpl::McFontImpl(McFont *parent, const std::span<const char32_t> &characters, int fontSize, bool antialiasing,
+McFontImpl::McFontImpl(McFont *parent, const Mc::span<const char32_t> &characters, int fontSize, bool antialiasing,
                        int fontDPI)
     : m_parent(parent),
       m_vInitialGlyphs(characters.begin(), characters.end()),

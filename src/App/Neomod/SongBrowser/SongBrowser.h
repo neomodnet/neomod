@@ -4,8 +4,8 @@
 
 #include "ScreenBackable.h"
 #include "StaticPImpl.h"
+#include "Span.h"
 
-#include <span>
 #include <string_view>
 #include <vector>
 
@@ -63,7 +63,7 @@ class SongBrowser final : public ScreenBackable {
 
     CBaseUIContainer *setVisible(bool visible) override;
 
-    [[nodiscard]] std::span<CBaseUIElement *const> getAllChildren() const override;
+    [[nodiscard]] Mc::span<CBaseUIElement *const> getAllChildren() const override;
 
     bool selectBeatmapset(const BeatmapSet *set);
     void selectSelectedBeatmapSongButton();
@@ -105,7 +105,7 @@ class SongBrowser final : public ScreenBackable {
     void rebuildScoreButtons();
 
     // the shown difficulties of the same set next to diff, including it (a set row is these collapsed)
-    [[nodiscard]] std::span<const u32> getNeighbours(u32 diff) const;
+    [[nodiscard]] Mc::span<const u32> getNeighbours(u32 diff) const;
     [[nodiscard]] const std::vector<CarouselNode> &getRows() const;
     [[nodiscard]] CarouselNode getDiffNodeByHash(const MD5Hash &diff_hash) const;
     [[nodiscard]] size_t getQueuedMissingCollectionMapsCount(u32 group) const;

@@ -9,9 +9,9 @@
 #include "MD5Hash.h"
 #include "ModFlags.h"
 #include "Replay.h"
+#include "Span.h"
 
 #include <array>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -193,7 +193,7 @@ void PacketTest::update() {
         liar_skipper.skip_string();
         TEST_ASSERT(!liar_skipper.good(), "skipping an oversized string fails too");
 
-        PacketReader empty{std::span<const u8>{}};
+        PacketReader empty{Mc::span<const u8>{}};
         TEST_ASSERT(empty.read<u8>() == 0 && !empty.good() && empty.remaining() == 0,
                     "reading an empty blob fails cleanly");
     }
@@ -308,7 +308,7 @@ void PacketTest::update() {
                     "keeps the legacy mods (not zeros)");
 
         // and so do cut off ones
-        PacketReader cut_reader{std::span{packet.data}.first(packet.data.size() - 1)};
+        PacketReader cut_reader{Mc::span{packet.data}.first(packet.data.size() - 1)};
         const Room cut(cut_reader);
         TEST_ASSERT(
             !cut.has_full_mods && cut.mods == older_server.mods && cut.slots[2].mods == older_server.slots[2].mods,
@@ -366,7 +366,7 @@ void PacketTest::update() {
         TEST_ASSERT(parsed == mods, "mods round trip");
 
         // the flag-dependent tail is what a truncated blob loses
-        PacketReader truncated{std::span{packet.data}.first(packet.data.size() - 1)};
+        PacketReader truncated{Mc::span{packet.data}.first(packet.data.size() - 1)};
         (void)Replay::Mods::unpack(truncated);
         TEST_ASSERT(!truncated.good(), "a truncated mods blob fails the reader");
     }

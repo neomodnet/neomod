@@ -41,7 +41,7 @@ bool handle_osk(std::string_view osk_path, bool auto_select) {
     return true;
 }
 
-void handle_open_requests(std::span<const std::string> requests) {
+void handle_open_requests(Mc::span<const std::string> requests) {
     bool got_db_related_import = false;
     std::vector<std::string> osz_imports;
     std::vector<std::string> replay_imports;

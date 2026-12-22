@@ -95,7 +95,7 @@ struct Gap {
     auto operator<=>(const Gap &) const = default;
 };
 
-std::vector<Gap> gapsOf(std::span<const Span> spans) {
+std::vector<Gap> gapsOf(Mc::span<const Span> spans) {
     std::vector<Gap> gaps;
     gaps.reserve(spans.size() + 1);
     i64 latest = -OPEN;
@@ -108,7 +108,7 @@ std::vector<Gap> gapsOf(std::span<const Span> spans) {
 }
 
 // the gap a break belongs to: the one its middle is in
-uSz gapIndexOf(std::span<const Gap> gaps, const Document::Break &b) {
+uSz gapIndexOf(Mc::span<const Gap> gaps, const Document::Break &b) {
     return Mc::ranges::lower_bound(gaps, std::midpoint(b.start, b.end), {}, &Gap::to) - gaps.begin();
 }
 
@@ -133,7 +133,7 @@ std::shared_ptr<const std::vector<u8>> readFile(std::string_view path) {
     return bytes;
 }
 
-std::string_view textOf(std::span<const u8> bytes) {
+std::string_view textOf(Mc::span<const u8> bytes) {
     return {reinterpret_cast<const char *>(bytes.data()), bytes.size()};
 }
 
@@ -174,7 +174,7 @@ Document::ReadResult Document::read(MapLocation location, std::string_view path)
     return {.document = std::move(document), .error = {}};
 }
 
-Document::ReadResult Document::read(MapLocation location, std::string_view path, std::span<const u8> draft) {
+Document::ReadResult Document::read(MapLocation location, std::string_view path, Mc::span<const u8> draft) {
     Mc::unique_ptr<Document> document{new Document(std::move(location), readFile(path))};
     auto bytes = std::make_shared<const std::vector<u8>>(draft.begin(), draft.end());
     document->lines = document->split(textOf(*bytes), bytes);
@@ -525,7 +525,7 @@ void Document::splice(std::vector<Splice> splices) {
     for(Splice &s : splices) this->open->splices.push_back(std::move(s));
 }
 
-void Document::apply(std::span<const Splice> splices, bool backwards) {
+void Document::apply(Mc::span<const Splice> splices, bool backwards) {
     // runs of one-line removals at descending positions, where each leaves the lines before it where they were, go in
     // one pass
     const auto removal = [](const Splice &s) { return s.removed.size() == 1 && s.inserted.empty(); };
@@ -696,7 +696,7 @@ std::vector<u8> Document::getBytesWith(const EditorSettings &settings) {
     return out;
 }
 
-void Document::saved(std::span<const u8> written) {
+void Document::saved(Mc::span<const u8> written) {
     assert(!this->open && "a save within a step");
     this->fileBytes = std::make_shared<const std::vector<u8>>(this->getBytes().begin(), this->getBytes().end());
     this->fileMD5 = crypto::hash::md5(written);
@@ -741,22 +741,22 @@ std::string_view Document::lineBreakAt(uSz at) const {
     return CRLF;
 }
 
-std::span<const u8> Document::getSavedBytes() const { return *this->fileBytes; }
+Mc::span<const u8> Document::getSavedBytes() const { return *this->fileBytes; }
 
-std::span<const u8> Document::getBytes() const {
+Mc::span<const u8> Document::getBytes() const {
     this->structure();
     return {reinterpret_cast<const u8 *>(this->bytes.data()), this->bytes.size()};
 }
 
-std::span<const Document::Line> Document::getLines() const { return this->lines; }
+Mc::span<const Document::Line> Document::getLines() const { return this->lines; }
 
-std::span<const BeatmapFile::TimingPoint> Document::getTimingPoints() const { return this->timingPoints; }
+Mc::span<const BeatmapFile::TimingPoint> Document::getTimingPoints() const { return this->timingPoints; }
 
-std::span<const Document::Id> Document::getTimingPointIds() const { return this->timingIds; }
+Mc::span<const Document::Id> Document::getTimingPointIds() const { return this->timingIds; }
 
-std::span<const i32> Document::getBookmarks() const { return this->bookmarks; }
+Mc::span<const i32> Document::getBookmarks() const { return this->bookmarks; }
 
-std::span<const Document::Break> Document::getBreaks() const { return this->breaks; }
+Mc::span<const Document::Break> Document::getBreaks() const { return this->breaks; }
 
 const BeatmapFile &Document::structure() const {
     if(this->structureStale || !this->file) {
@@ -978,10 +978,10 @@ void Document::Change::replace(Id id, std::string_view text) {
 
 Document::Id Document::Change::insert(uSz at, std::string_view text) {
     const std::string line{text};
-    return this->insert(at, std::span{&line, 1}).front();
+    return this->insert(at, Mc::span{&line, 1}).front();
 }
 
-std::vector<Document::Id> Document::Change::insert(uSz at, std::span<const std::string> texts) {
+std::vector<Document::Id> Document::Change::insert(uSz at, Mc::span<const std::string> texts) {
     Document &d = this->document;
     if(texts.empty()) return {};
     const std::string_view eol = d.lineBreakAt(at);
@@ -998,9 +998,9 @@ std::vector<Document::Id> Document::Change::insert(uSz at, std::span<const std::
     return ids;
 }
 
-void Document::Change::remove(Id id) { this->remove(std::span{&id, 1}); }
+void Document::Change::remove(Id id) { this->remove(Mc::span{&id, 1}); }
 
-void Document::Change::remove(std::span<const Id> ids) {
+void Document::Change::remove(Mc::span<const Id> ids) {
     Document &d = this->document;
     std::vector<uSz> at;
     at.reserve(ids.size());
@@ -1047,10 +1047,10 @@ void Document::Change::setObject(Id id, const BeatmapFile::HitObject &object) {
 }
 
 Document::Id Document::Change::addObject(const BeatmapFile::HitObject &object) {
-    return this->addObjects(std::span{&object, 1}).front();
+    return this->addObjects(Mc::span{&object, 1}).front();
 }
 
-std::vector<Document::Id> Document::Change::addObjects(std::span<const BeatmapFile::HitObject> objects) {
+std::vector<Document::Id> Document::Change::addObjects(Mc::span<const BeatmapFile::HitObject> objects) {
     if(objects.empty()) return {};
     std::vector<std::string> texts;
     texts.reserve(objects.size());

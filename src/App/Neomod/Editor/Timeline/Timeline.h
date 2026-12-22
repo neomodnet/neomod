@@ -5,9 +5,9 @@
 #include "Document.h"
 #include "noinclude.h"
 #include "types.h"
+#include "Span.h"
 
 #include <optional>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -34,7 +34,7 @@ class Timeline final : public CBaseUIElement {
     // own sample index, or the start of its file name in `sampleFiles`), a colon and its whistle, finish and clap (W,
     // F, C), then its own volume ("S", "WC", "D2:F", "kick:C", "2 60%"; empty for a plain hit)
     [[nodiscard]] static std::string soundLabel(const neomod::DatabaseBeatmapTypes::HITSAMPLE_BITS &samples,
-                                                std::span<const std::string> sampleFiles);
+                                                Mc::span<const std::string> sampleFiles);
 
    protected:
     bool onWheel(WheelDelta vertical, WheelDelta horizontal) override;
