@@ -113,6 +113,11 @@ void init_sleeper() {
     cv::alt_sleep.setCallback([](float newVal) -> void { s_force_use_sdl_sleep = !static_cast<i32>(newVal); });
 }
 
+bool use_sdl_sleep() {
+    const bool is_wine = RuntimePlatform::current() & RuntimePlatform::WIN_WINE;
+    return !pNtDelayExecution || (!is_wine && (s_force_use_sdl_sleep || !s_use_ntdelayexec));
+}
+
 }  // namespace
 
 void sleep_ns_internal(u64 ns) noexcept {
@@ -121,11 +126,9 @@ void sleep_ns_internal(u64 ns) noexcept {
         init_sleeper();
     }
 
-    if(!(RuntimePlatform::current() & RuntimePlatform::WIN_WINE)) {
-        if(s_force_use_sdl_sleep || !s_use_ntdelayexec) {
-            SDL_DelayNS(ns);
-            return;
-        }
+    if(use_sdl_sleep()) {
+        SDL_DelayNS(ns);
+        return;
     }
 
     // for imprecise sleeps, just do a full NtDelayExecution (best effort) and full yields
@@ -146,11 +149,9 @@ void sleep_ns_precise_internal(u64 ns) noexcept {
         init_sleeper();
     }
 
-    if(!(RuntimePlatform::current() & RuntimePlatform::WIN_WINE)) {
-        if(s_force_use_sdl_sleep || !s_use_ntdelayexec) {
-            SDL_DelayPrecise(ns);
-            return;
-        }
+    if(use_sdl_sleep()) {
+        SDL_DelayPrecise(ns);
+        return;
     }
 
     // use NtDelayExecution for bulk delay, busy-wait for remainder
