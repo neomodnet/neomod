@@ -903,7 +903,7 @@ __EOF__
     AC_PATH_TOOL([DLLTOOL], [dlltool], [dlltool], [$toolchain_path]) # needed for ffmpeg build
 
     CMAKE_SYSTEM_NAME="Windows"
-    CMAKERCOPT="-DCMAKE_RC_COMPILER=$WINDRES"
+    CMAKE_DEP_FLAGS="$CMAKE_DEP_FLAGS -DCMAKE_RC_COMPILER=$WINDRES"
     SYSNAME="windows"
     DLLEXT=".dll"
     LIBPREFIX=""
@@ -1127,23 +1127,35 @@ $PKGCONF --personality=$host_cpu-w64-mingw32 $pc_addflags "\$@"
 __EOF__
         chmod +x "$PWD/build/pkg-config"
         CMAKE_GEN="MSYS Makefiles"
-        CMAKEIDOPT="-DCMAKE_CXX_COMPILER_ID=$_cid -DCMAKE_C_COMPILER_ID=$_cid"
+        CMAKE_DEP_FLAGS="$CMAKE_DEP_FLAGS -DCMAKE_CXX_COMPILER_ID=$_cid -DCMAKE_C_COMPILER_ID=$_cid"
         CFLAGS="$CFLAGS -UHAVE_SYMLINK" # for some reason libarchive's configure thinks we have it then fails to compile...
         MSYS2_BUILD=1
     ])
 ])
 
-CMAKE_AR_RANLIB_FLAGS="-DCMAKE_AR=\"\$(AR)\" -DCMAKE_RANLIB=\"\$(RANLIB)\" -DCMAKE_C_COMPILER_AR=\"\$(AR)\" -DCMAKE_C_COMPILER_RANLIB=\"\$(RANLIB)\" -DCMAKE_CXX_COMPILER_AR=\"\$(AR)\" -DCMAKE_CXX_COMPILER_RANLIB=\"\$(RANLIB)\""
-AC_SUBST([CMAKE_AR_RANLIB_FLAGS])
+# what all cmake dependencies share, cmake_configure in Makefile.am adds the compiler flags
+AS_IF([test "x$enable_debug" = "xyes"], [_cmake_build_type=Debug], [_cmake_build_type=Release])
+AS_IF([test "x$STATICBUILD" = "xyes"], [_cmake_shared_libs=OFF], [_cmake_shared_libs=ON])
+CMAKE_DEP_FLAGS="-G \"$CMAKE_GEN\" -DCMAKE_BUILD_TYPE=$_cmake_build_type -DBUILD_SHARED_LIBS=$_cmake_shared_libs $CMAKE_DEP_FLAGS"
+CMAKE_DEP_FLAGS="$CMAKE_DEP_FLAGS -DCMAKE_SYSTEM_NAME=$CMAKE_SYSTEM_NAME -DCMAKE_SYSTEM_PROCESSOR=$host_cpu"
+CMAKE_DEP_FLAGS="$CMAKE_DEP_FLAGS -DCMAKE_INSTALL_PREFIX=\"\$(DEPS_PREFIX)\" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_FIND_ROOT_PATH=\"\$(DEPS_PREFIX)\""
+CMAKE_DEP_FLAGS="$CMAKE_DEP_FLAGS -DCMAKE_C_COMPILER=\"\$(CC)\" -DCMAKE_CXX_COMPILER=\"\$(CXX)\""
+# the build type adds no flags of its own (like -O3 -DNDEBUG). ours go into CMAKE_<LANG>_FLAGS, because feature checks
+# don't see the ones of a build type
+for _lang in C CXX OBJC; do
+    CMAKE_DEP_FLAGS="$CMAKE_DEP_FLAGS -DCMAKE_${_lang}_FLAGS_RELEASE= -DCMAKE_${_lang}_FLAGS_DEBUG="
+done
+CMAKE_DEP_FLAGS="$CMAKE_DEP_FLAGS -DCMAKE_AR=\"\$(AR)\" -DCMAKE_C_COMPILER_AR=\"\$(AR)\" -DCMAKE_CXX_COMPILER_AR=\"\$(AR)\""
+CMAKE_DEP_FLAGS="$CMAKE_DEP_FLAGS -DCMAKE_RANLIB=\"\$(RANLIB)\" -DCMAKE_C_COMPILER_RANLIB=\"\$(RANLIB)\" -DCMAKE_CXX_COMPILER_RANLIB=\"\$(RANLIB)\""
+# static dependencies end up in a PIE or a shared library, and some only use their PIC asm if they are told.
+# pointless on wasm, where it only makes the code bigger
+AS_IF([test -z "$WASM_CC"], [CMAKE_DEP_FLAGS="$CMAKE_DEP_FLAGS -DCMAKE_POSITION_INDEPENDENT_CODE=ON"])
+AC_SUBST([CMAKE_DEP_FLAGS])
 
 PKG_CONFIG="$PWD/build/pkg-config"
 AC_SUBST([PKG_CONFIG])
-AC_SUBST([CMAKE_SYSTEM_NAME])
-AC_SUBST([CMAKERCOPT])
-AC_SUBST([CMAKEIDOPT])
 CMAKEPAROPT="--parallel $CPU_COUNT"
 AC_SUBST([CMAKEPAROPT])
-AC_SUBST([CMAKE_GEN])
 AC_SUBST([SYSNAME])
 AC_SUBST([DLLEXT])
 AC_SUBST([LIBPREFIX])

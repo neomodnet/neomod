@@ -26,6 +26,12 @@ CONFIG_STATUS_DEPENDENCIES = $(top_srcdir)/deps.lock
 # downloads the deps.lock entry $(1) to the target, which only appears once it matches the pinned hash
 fetch = $(PYTHON) $(srcdir)/build-aux/fetch_dep.py --curl "$(CURLBIN)" $(1) $@ "$($(1)_SHA256)" $(patsubst %,"%",$($(1)_URL))
 
+# runs cmake with what all dependencies share. the caller adds -S, -B and its own options, which win over shared ones.
+# $(1), $(2) and $(3) are extra C, C++ and linker flags
+cmake_configure = PKG_CONFIG="$(PKG_CONFIG)" CC="$(CC)" CXX="$(CXX)" LDFLAGS="$(LDFLAGS) $(3)" \
+	$(CMAKE_CONF_PFX) $(CMAKE) $(CMAKE_DEP_FLAGS) \
+	-D CMAKE_C_FLAGS="$(CFLAGS) $(1)" -D CMAKE_CXX_FLAGS="$(CXXFLAGS) $(2)"
+
 # always needed (if not on host)
 $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).tar.gz:
 	$(call fetch,SDL3)
@@ -252,21 +258,8 @@ $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMA
 	patch -Np1<$(BUILD_MISCDIR)/mimalloc-win-emulated-tls.patch && \
 	$(MKDIR_P) $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 	cd $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
-	env PKG_CONFIG="$(PKG_CONFIG)" \
-		LDFLAGS="$(LDFLAGS) $(WINPTHREAD_LDFLAGS) -xnone" $(CMAKE_CONF_PFX) $(CMAKE) -S ../.. -B . -G "$(CMAKE_GEN)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS) -Wno-array-bounds" \
-		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS) -Wno-array-bounds" \
-		-D CMAKE_CXX_FLAGS_RELEASE="$(CXXFLAGS) -xc++ -Wno-array-bounds" \
-		-D CMAKE_CXX_FLAGS_DEBUG="$(CXXFLAGS) -xc++ -Wno-array-bounds" \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
+	$(call cmake_configure,-Wno-array-bounds,-xc++ -Wno-array-bounds,$(WINPTHREAD_LDFLAGS) -xnone) -S ../.. -B . \
 		-D CMAKE_EXPORT_COMPILE_COMMANDS=ON \
-		$(CMAKERCOPT) $(CMAKEIDOPT) \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
 		-D MI_OPT_ARCH=$(if $(DISABLE_NATIVE),OFF,ON) \
 		-D MI_NO_OPT_ARCH=$(if $(DISABLE_NATIVE),ON,OFF) \
 		-D MI_OPT_SIMD=$(if $(DISABLE_NATIVE),OFF,ON) \
@@ -315,19 +308,13 @@ $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).ta
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-terminating-quit.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-cocoa-Add-IOHID-based-mouse-raw-input-path.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-d3d12-swapchain-property.patch && \
-	PKG_CONFIG="$(PKG_CONFIG)" LDFLAGS="$(LDFLAGS) $(if $(SDL3_STATIC),,$(SDL3_EXTRALIBS))" CC="$(CC)" CXX="$(CXX)" OBJCFLAGS="$(OBJCFLAGS)" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
+	OBJCFLAGS="$(OBJCFLAGS)" \
+	$(call cmake_configure,-Wno-error=incompatible-pointer-types -DUSE_XINPUT2_KEYBOARD=1,,$(if $(SDL3_STATIC),,$(SDL3_EXTRALIBS))) \
+		-S . -B build \
 		$(if $(ENABLE_ASAN),-DSDL_ASAN=ON,) \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
 		-D SDL_SHARED="$(if $(SDL3_STATIC),OFF,ON)" \
 		-D SDL_STATIC="$(if $(SDL3_STATIC),ON,OFF)" \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
 		-D CMAKE_EXPORT_COMPILE_COMMANDS=ON \
-		$(CMAKERCOPT) $(CMAKEIDOPT) \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
 		$(if $(WASM_CC),-DSDL_PTHREADS=$(WASM_SDL_PTHREADS) -DSDL_LEAN_AND_MEAN=ON,) \
 		-D SDL_RPATH=OFF \
 		-D SDL_IBUS=OFF \
@@ -349,12 +336,7 @@ $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).ta
 		-D SDL_RENDER=OFF \
 		-D SDL_HIDAPI=OFF \
 		-D SDL_VIRTUAL_JOYSTICK=OFF \
-		-D SDL_CCACHE="$(if $(filter ccache,$(CCACHE)),ON,OFF)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS) -Wno-error=incompatible-pointer-types -DUSE_XINPUT2_KEYBOARD=1" \
-		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS) -Wno-error=incompatible-pointer-types -DUSE_XINPUT2_KEYBOARD=1" \
-		-D CMAKE_OBJC_FLAGS_RELEASE="$(CFLAGS)" \
-		-D CMAKE_OBJC_FLAGS_DEBUG="$(CFLAGS)" && \
+		-D SDL_CCACHE="$(if $(filter ccache,$(CCACHE)),ON,OFF)" && \
 	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
 	$(CMAKE) --install build
 	$(PKG_CONFIG) --exists --print-errors sdl3
@@ -371,22 +353,9 @@ $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built: $(DEPS_CACHE)/mpg123-$(MPG123_VER
 	$(TAR) xf $(DEPS_CACHE)/mpg123-$(MPG123_VERSION).tar.gz -C $(DEPS_PREFIX)/mpg123 --strip-components=1 && \
 	cd $(DEPS_PREFIX)/mpg123 && \
 	patch -Np1<$(BUILD_MISCDIR)/0001-libmpg123-initial-support-for-VBRI-tag-parsing.patch && \
-	PKG_CONFIG="$(PKG_CONFIG)" LDFLAGS="$(LDFLAGS)" CC="$(CC)" CXX="$(CXX)" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S ports/cmake -B build -G "$(CMAKE_GEN)" \
-		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-D CMAKE_INSTALL_LIBDIR=lib \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_C_FLAGS="$(CFLAGS)" \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
+	$(cmake_configure) -S ports/cmake -B build \
 		-D BUILD_LIBOUT123=OFF \
-		-D BUILD_PROGRAMS=OFF \
-		-D CMAKE_POSITION_INDEPENDENT_CODE=ON \
-		$(CMAKERCOPT) $(CMAKEIDOPT) \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D BUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" && \
+		-D BUILD_PROGRAMS=OFF && \
 	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
 	$(CMAKE) --install build
 	$(PKG_CONFIG) --exists --print-errors libmpg123
@@ -449,23 +418,8 @@ $(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built: $(DEPS_CACHE)/SoLoud-$(SOLOUD_VER
 	$(MKDIR_P) $(DEPS_PREFIX) $(DEPS_PREFIX)/include $(DEPS_PREFIX)/lib/pkgconfig $(DEPS_PREFIX)/SoLoud/build
 	$(TAR) xf $(DEPS_CACHE)/SoLoud-$(SOLOUD_VERSION).tar.gz -C $(DEPS_PREFIX)/SoLoud --strip-components=1 && \
 	cd $(DEPS_PREFIX)/SoLoud && \
-	PKG_CONFIG="$(PKG_CONFIG)" LDFLAGS="$(LDFLAGS)" CC="$(CC)" CXX="$(CXX)" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_C_FLAGS_RELEASE="$(WASM_MINIAUDIO_FLAGS) $(FFMPEG_INCFLAG) $(CFLAGS)" \
-		-D CMAKE_C_FLAGS_DEBUG="$(WASM_MINIAUDIO_FLAGS) $(FFMPEG_INCFLAG) $(CFLAGS)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_CXX_FLAGS_RELEASE="$(WASM_MINIAUDIO_FLAGS) $(FFMPEG_INCFLAG) $(CXXFLAGS)" \
-		-D CMAKE_CXX_FLAGS_DEBUG="$(WASM_MINIAUDIO_FLAGS) $(FFMPEG_INCFLAG) $(CXXFLAGS)" \
-		$(CMAKERCOPT) $(CMAKEIDOPT) \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
-		-D SOLOUD_WITH_ASIO=$(if $(filter mingw%,$(host_os)),ON,OFF) \
-		-D BUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" && \
+	$(call cmake_configure,$(WASM_MINIAUDIO_FLAGS) $(FFMPEG_INCFLAG),$(WASM_MINIAUDIO_FLAGS) $(FFMPEG_INCFLAG)) -S . -B build \
+		-D SOLOUD_WITH_ASIO=$(if $(filter mingw%,$(host_os)),ON,OFF) && \
 	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
 	$(CMAKE) --install build
 	$(PKG_CONFIG) --env-only --modversion --print-errors soloud # since we never accept system SoLoud, use --modversion instead of --exists to find sdl3/mpg123 from the system
@@ -509,22 +463,7 @@ $(DEPS_PREFIX)/libjpeg-$(LIBJPEG_VERSION).built: $(DEPS_PREFIX)/zlib-$(ZLIB_VERS
 	$(MKDIR_P) $(DEPS_PREFIX)/libjpeg/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/libjpeg-$(LIBJPEG_VERSION).tar.gz -C $(DEPS_PREFIX)/libjpeg --strip-components=1 && \
 	cd $(DEPS_PREFIX)/libjpeg && \
-	PKG_CONFIG="$(PKG_CONFIG)" CC="$(CC)" CXX="$(CXX)" \
-	LDFLAGS="$(LDFLAGS)" $(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		$(CMAKERCOPT) $(CMAKEIDOPT) \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS) $(ZLIB_CFLAGS) -DNO_PUTENV -DNO_GETENV" \
-		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS) $(ZLIB_CFLAGS) -DNO_PUTENV -DNO_GETENV" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_CXX_FLAGS_RELEASE="$(CXXFLAGS) -DNO_PUTENV -DNO_GETENV" \
-		-D CMAKE_CXX_FLAGS_DEBUG="$(CXXFLAGS) -DNO_PUTENV -DNO_GETENV" \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
-		-DCMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-DCMAKE_ASM_NASM_FLAGS="-DPIC" \
+	$(call cmake_configure,$(ZLIB_CFLAGS) -DNO_PUTENV -DNO_GETENV,-DNO_PUTENV -DNO_GETENV) -S . -B build \
 		-DWITH_JPEG8=ON \
 		-DWITH_TOOLS=OFF \
 		-DWITH_TESTS=OFF \
@@ -632,21 +571,7 @@ $(DEPS_PREFIX)/fmt-$(FMT_VERSION).built: $(DEPS_CACHE)/fmt-$(FMT_VERSION).tar.gz
 	$(MKDIR_P) $(DEPS_PREFIX)/fmt/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/fmt-$(FMT_VERSION).tar.gz -C $(DEPS_PREFIX)/fmt --strip-components=1 && \
 	cd $(DEPS_PREFIX)/fmt && \
-	PKG_CONFIG="$(PKG_CONFIG)" CC="$(CC)" CXX="$(CXX)" LDFLAGS="$(LDFLAGS) $(FMT_EXTRA_BUILDFLAGS)" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-DCMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-DCMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-DCMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-DCMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS)" \
-		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_CXX_FLAGS_RELEASE="$(CXXFLAGS) $(FMT_EXTRA_BUILDFLAGS)" \
-		-D CMAKE_CXX_FLAGS_DEBUG="$(CXXFLAGS) $(FMT_EXTRA_BUILDFLAGS)" \
-		$(CMAKERCOPT) $(CMAKEIDOPT) \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
+	$(call cmake_configure,,$(FMT_EXTRA_BUILDFLAGS),$(FMT_EXTRA_BUILDFLAGS)) -S . -B build \
 		-DFMT_PEDANTIC=OFF \
 		-DFMT_WERROR=OFF \
 		-DFMT_DOC=OFF \
@@ -658,8 +583,7 @@ $(DEPS_PREFIX)/fmt-$(FMT_VERSION).built: $(DEPS_CACHE)/fmt-$(FMT_VERSION).tar.gz
 		-DFMT_MODULE=OFF \
 		-DFMT_SYSTEM_HEADERS=OFF \
 		-DFMT_UNICODE=ON \
-		$(FMT_EXTRA_CMAKEFLAGS) \
-		-DBUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" && \
+		$(FMT_EXTRA_CMAKEFLAGS) && \
 	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
 	$(CMAKE) --install build
 	$(PKG_CONFIG) --exists --print-errors fmt
@@ -701,24 +625,9 @@ $(DEPS_PREFIX)/nsync-$(NSYNC_VERSION)-$(NSYNC_EPOCH).built: $(DEPS_CACHE)/nsync-
 	$(SED) -i 's|#include <chrono>|#include <condition_variable>|' public/nsync_time_internal.h && \
 	$(SED) -i -e 's|.*"/TP".*||' -e 's|install (TARGETS nsync EXPORT nsync|\0 OPTIONAL|' CMakeLists.txt && \
 	mv BUILD BUILD.bazel 2>/dev/null || true && \
-	PKG_CONFIG="$(PKG_CONFIG)" CC="$(CC)" CXX="$(CXX)" LDFLAGS="$(LDFLAGS) -xnone" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-DCMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-DCMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-DCMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-DCMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS)" \
-		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS)" \
-		-D CMAKE_CXX_FLAGS_RELEASE="$(CXXFLAGS) -xc++" \
-		-D CMAKE_CXX_FLAGS_DEBUG="$(CXXFLAGS) -xc++" \
-		$(CMAKERCOPT) $(CMAKEIDOPT) \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
+	$(call cmake_configure,,-xc++,-xnone) -S . -B build \
 		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-		-DNSYNC_ENABLE_TESTS=OFF \
-		-DBUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" && \
+		-DNSYNC_ENABLE_TESTS=OFF && \
 	$(CMAKE) --build build "$(CMAKEPAROPT)" --target nsync_cpp && \
 	$(CMAKE) --install build && \
 	test -f $(DEPS_PREFIX)/include/nsync.h && test -f $(DEPS_PREFIX)/lib/libnsync_cpp$(if $(STATICBUILD),.*a,$(DLLEXT))
@@ -736,21 +645,9 @@ $(DEPS_PREFIX)/brotli-$(BROTLI_VERSION).built: $(DEPS_CACHE)/brotli-$(BROTLI_VER
 	$(MKDIR_P) $(DEPS_PREFIX)/brotli/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/brotli-$(BROTLI_VERSION).tar.gz -C $(DEPS_PREFIX)/brotli --strip-components=1 && \
 	cd $(DEPS_PREFIX)/brotli && \
-	PKG_CONFIG="$(PKG_CONFIG)" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_C_FLAGS="$(CFLAGS)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_CXX_FLAGS="$(CXXFLAGS)" \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
+	$(cmake_configure) -S . -B build \
 		-D BROTLI_BUILD_TOOLS=OFF \
-		-D BROTLI_DISABLE_TESTS=ON \
-		-D BUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" && \
+		-D BROTLI_DISABLE_TESTS=ON && \
 	$(CMAKE) --build build $(CMAKEPAROPT) && \
 	$(CMAKE) --install build
 	$(PKG_CONFIG) --exists --print-errors libbrotlidec libbrotlicommon
@@ -771,18 +668,7 @@ $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built: $(DEPS_PREFIX)/brotli-$(BROT
 	$(TAR) xf $(DEPS_CACHE)/freetype-$(FREETYPE2_VERSION).tar.gz -C $(DEPS_PREFIX)/freetype --strip-components=1 && \
 	cd $(DEPS_PREFIX)/freetype && \
 	patch -Np1<$(BUILD_MISCDIR)/freetype-sfnt-only.patch && \
-	PKG_CONFIG="$(PKG_CONFIG)" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_C_FLAGS="$(CFLAGS)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_CXX_FLAGS="$(CXXFLAGS)" \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
+	$(cmake_configure) -S . -B build \
 		-D FT_DISABLE_HARFBUZZ=ON \
 		-D FT_REQUIRE_ZLIB=ON \
 		-D FT_REQUIRE_PNG=ON \
@@ -850,22 +736,7 @@ $(DEPS_PREFIX)/simdutf-$(SIMDUTF_VERSION).built: $(DEPS_CACHE)/simdutf-$(SIMDUTF
 	$(MKDIR_P) $(DEPS_PREFIX)/simdutf/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/simdutf-$(SIMDUTF_VERSION).tar.gz -C $(DEPS_PREFIX)/simdutf --strip-components=1 && \
 	cd $(DEPS_PREFIX)/simdutf && \
-	PKG_CONFIG="$(PKG_CONFIG)" CC="$(CC)" CXX="$(CXX)" LDFLAGS="$(LDFLAGS) $(SIMDUTF_EXTRA_BUILDFLAGS)" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS)" \
-		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS)" \
-		-D CMAKE_CXX_FLAGS_RELEASE="$(CXXFLAGS) $(SIMDUTF_EXTRA_BUILDFLAGS)" \
-		-D CMAKE_CXX_FLAGS_DEBUG="$(CXXFLAGS) $(SIMDUTF_EXTRA_BUILDFLAGS)" \
-		$(CMAKERCOPT) $(CMAKEIDOPT) \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
-		-D BUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" \
+	$(call cmake_configure,,$(SIMDUTF_EXTRA_BUILDFLAGS),$(SIMDUTF_EXTRA_BUILDFLAGS)) -S . -B build \
 		-D SIMDUTF_TESTS=OFF \
 		-D SIMDUTF_ATOMIC_BASE64_TESTS=OFF \
 		-D SIMDUTF_BENCHMARKS=OFF \
@@ -890,19 +761,7 @@ $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built: $(DEPS_CACHE)/liblzma-$(LZMA_VERSI
 	$(MKDIR_P) $(DEPS_PREFIX)/liblzma/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/liblzma-$(LZMA_VERSION).tar.gz -C $(DEPS_PREFIX)/liblzma --strip-components=1 && \
 	cd $(DEPS_PREFIX)/liblzma && \
-	PKG_CONFIG="$(PKG_CONFIG)" LDFLAGS="$(LDFLAGS)" CC="$(CC)" CXX="$(CXX)" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_C_COMPILER="$(CC)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_C_FLAGS_RELEASE="$(CFLAGS)" \
-		-D CMAKE_C_FLAGS_DEBUG="$(CFLAGS)" \
-		-D CMAKE_CXX_FLAGS_RELEASE="$(CXXFLAGS)" \
-		-D CMAKE_CXX_FLAGS_DEBUG="$(CXXFLAGS)" \
-		-D CMAKE_FIND_ROOT_PATH="$(DEPS_PREFIX)" \
+	$(cmake_configure) -S . -B build \
 		-D BUILD_TESTING=OFF \
 		-D XZ_TOOL_LZMADEC=OFF \
 		-D XZ_TOOL_LZMAINFO=OFF \
@@ -913,10 +772,7 @@ $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built: $(DEPS_CACHE)/liblzma-$(LZMA_VERSI
 		-D XZ_TOOL_XZDEC=OFF \
 		-D XZ_NLS=OFF \
 		-D XZ_SANDBOX=no \
-		-D XZ_THREADS=yes \
-		$(CMAKERCOPT) $(CMAKEIDOPT) \
-		$(CMAKE_AR_RANLIB_FLAGS) \
-		-D BUILD_SHARED_LIBS="$(if $(STATICBUILD),OFF,ON)" && \
+		-D XZ_THREADS=yes && \
 	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
 	$(CMAKE) --install build
 	$(PKG_CONFIG) --exists --print-errors liblzma
@@ -931,15 +787,7 @@ $(DEPS_PREFIX)/ctre-$(CTRE_VERSION).built: $(DEPS_CACHE)/ctre-$(CTRE_VERSION).ta
 	$(MKDIR_P) $(DEPS_PREFIX)/ctre/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/ctre-$(CTRE_VERSION).tar.gz -C $(DEPS_PREFIX)/ctre --strip-components=1 && \
 	cd $(DEPS_PREFIX)/ctre && \
-	PKG_CONFIG="$(PKG_CONFIG)" LDFLAGS="$(LDFLAGS)" CC="$(CC)" CXX="$(CXX)" \
-	$(CMAKE_CONF_PFX) $(CMAKE) -S . -B build -G "$(CMAKE_GEN)" \
-		-D CMAKE_BUILD_TYPE="$(if $(ENABLE_DEBUG),Debug,Release)" \
-		-D CMAKE_INSTALL_PREFIX="$(DEPS_PREFIX)" \
-		-D CMAKE_SYSTEM_NAME="$(CMAKE_SYSTEM_NAME)" \
-		-D CMAKE_SYSTEM_PROCESSOR="$(host_cpu)" \
-		-D CMAKE_CXX_COMPILER="$(CXX)" \
-		-D CMAKE_CXX_FLAGS_RELEASE="$(CXXFLAGS)" \
-		-D CMAKE_CXX_FLAGS_DEBUG="$(CXXFLAGS)" \
+	$(cmake_configure) -S . -B build \
 		-D CTRE_BUILD_TESTS=OFF \
 		-D CTRE_BUILD_PACKAGE=ON \
 		-D CTRE_BUILD_PACKAGE_DEB=OFF \
@@ -971,7 +819,7 @@ $(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built: $(DEPS_CACHE)/libiconv-$(LIBI
 			CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" LDFLAGS="$(LDFLAGS)" WINDRES="$(WINDRES)" && \
 	$(MAKE_PFX) $(MAKE) && \
 	$(MAKE_PFX) $(MAKE) install
-	test -f $(DEPS_PREFIX)/lib/*iconv$(if $(STATICBUILD),.a,$(DLLEXT))*
+	ls $(DEPS_PREFIX)/lib/*iconv$(if $(STATICBUILD),.a,$(DLLEXT))* >/dev/null
 	touch $@
 INSTALL_LIB_DEPS += $(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built
 endif # BUILD_LIBICONV
@@ -997,7 +845,7 @@ $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-
 	$(TAR) xf $(DEPS_CACHE)/libarchive-$(LIBARCHIVE_VERSION).tar.gz -C $(DEPS_PREFIX)/libarchive --strip-components=1 && \
 	cd $(DEPS_PREFIX)/libarchive && \
 	$(SED) -i -e 's|time_t ctime_sec, mtime_sec;|int64_t ctime_sec, mtime_sec;|' libarchive/archive_match.c && \
-	$(SED) -i -e 's|LIBS="$${LIBS} $${LIBICONV}"|LIBS="$${LIBS} $${LTLIBICONV}"|' configure && \
+	$(if $(STATICBUILD),$(SED) -i -e 's|LIBS="$${LIBS} $${LIBICONV}"|LIBS="$${LIBS} $${LTLIBICONV}"|' configure,true) && \
 	cd build && \
 	PKG_CONFIG="$(PKG_CONFIG)" \
 	$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
