@@ -6,6 +6,8 @@
 # first: boot consumed the machine-local persisted value already, and (0+1) avoids the
 # build-dependent tips-array length). the osudirect cards themselves are online-gated = manual
 # smoke.
+# a right click goes back: from the first tip to the last shown one (the online tips at the end are skipped while
+# offline), from where a left click is back at the first.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1
@@ -24,4 +26,21 @@ mouse_up
 @wait 5
 ui_assert hovered mainmenu_tip 1
 ui_assert convar main_menu_last_tip_index 1
+mouse_down right
+@wait 3
+mouse_up right
+@wait 5
+ui_assert convar main_menu_last_tip_index 0
+mouse_down right
+@wait 3
+mouse_up right
+@wait 5
+mouse_down
+@wait 3
+mouse_up
+@wait 5
+ui_assert convar main_menu_last_tip_index 0
+mouse_to 200 682
+@wait 5
+ui_assert hovered mainmenu_tip 0
 exit

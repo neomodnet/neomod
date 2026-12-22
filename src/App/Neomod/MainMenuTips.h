@@ -1,6 +1,7 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #pragma once
 
+#include "AnimationHandler.h"
 #include "Color.h"
 #include "CBaseUIContainer.h"
 #include "MouseListener.h"
@@ -22,10 +23,15 @@ class WrappedText final : public CBaseUIContainer {
     ~WrappedText() override = default;
 
     WrappedText *setFont(McFont *font);
-    WrappedText *setText(const std::string &text);
+    // wraps the text at wrapWidth and sizes itself to the lines
+    WrappedText *setText(const std::string &text, float wrapWidth);
     WrappedText *setTextColor(Color color);
     WrappedText *setOnMouseUpInsideCallback(std::function<void(MouseButtonFlags)> cb);
 
+    void draw() override;
+
+    void onMouseInside() override;
+    void onMouseOutside() override;
     void onMouseUpInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
 
     void setVisibleCallback(float visible) { (void)this->setVisible(!!static_cast<int>(visible)); }
@@ -35,6 +41,7 @@ class WrappedText final : public CBaseUIContainer {
     Color textColor{rgb(200, 200, 200)};
     std::string lastText;
     float lastWrapWidth{0.f};
+    AnimFloat hoverAnim;  // glows while it can be clicked
     std::function<void(MouseButtonFlags)> onMouseUpCB{nullptr};
 };
 

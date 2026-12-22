@@ -389,6 +389,10 @@ void AboutScreen::buildChangelog() {
     v45_05.title = "45.05 (" CHANGELOG_TIMESTAMP ")";
     v45_05.changes = {
         R"(- The audio engine (neoloud/BASS) can now be switched without restarting the game)",
+        R"(- Added more main menu tips)",
+        R"(- Added the instant replay key to the fail screen)",
+        R"(- Fixed instant replays (and any play after them) freezing when started from the fail screen)",
+        R"(- Fixed a crash when right-clicking the first main menu tip)",
         R"(- Fixed skin elements being drawn slightly offset with mipmaps enabled on OpenGL (NVIDIA))",
         R"(- Sped up recalculating star ratings of the song database)",
         R"(- Fixed clicking "Select skin" with no skins installed scrolling to the top of the options menu)",

@@ -1961,22 +1961,16 @@ msgid "Press Alt + Enter to toggle Fullscreen."
 msgstr "Pulsa Alt + Enter para alternar la pantalla completa."
 
 #: src/App/Neomod/MainMenuTips.cpp
+msgid "Press Ctrl + O to open the options menu from anywhere."
+msgstr "Pulsa Ctrl + O para abrir el menú de opciones desde cualquier lugar."
+
+#: src/App/Neomod/MainMenuTips.cpp
 msgid "Press Shift + F1 to open the in-game console."
 msgstr "Pulsa Shift + F1 para abrir la consola del juego."
 
 #: src/App/Neomod/MainMenuTips.cpp
-msgid "Shift + Click on a skin in the dropdown list to change the source for base skin elements."
-msgstr "Shift + clic en una skin de la lista desplegable para cambiar el origen de los elementos base de la skin."
-
-#: src/App/Neomod/MainMenuTips.cpp
-#, c++-format
-msgid "Press {:s} during gameplay to change mods in realtime."
-msgstr "Pulsa {:s} durante el juego para cambiar los mods en tiempo real."
-
-#: src/App/Neomod/MainMenuTips.cpp
-#, c++-format
-msgid "Press {:s} or {:s} anywhere to open chat."
-msgstr "Pulsa {:s} o {:s} en cualquier lugar para abrir el chat."
+msgid "Type \"find\" and a word in the console to search all settings."
+msgstr "Escribe \"find\" y una palabra en la consola para buscar entre todos los ajustes."
 
 #: src/App/Neomod/MainMenuTips.cpp
 msgid "BASS (ASIO/Exclusive mode) can be picked as the audio engine in the options."
@@ -1991,8 +1985,96 @@ msgid "The renderer can be changed in the options, under Graphics."
 msgstr "El renderizador se puede cambiar en las opciones, en Gráficos."
 
 #: src/App/Neomod/MainMenuTips.cpp
-msgid "Press Ctrl + O to open the options menu from anywhere."
-msgstr "Pulsa Ctrl + O para abrir el menú de opciones desde cualquier lugar."
+#, c++-format
+msgid "Press {:s} during gameplay to change mods in realtime."
+msgstr "Pulsa {:s} durante el juego para cambiar los mods en tiempo real."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Hold {:s} and scroll to change the speed while playing or watching a replay."
+msgstr "Mantén {:s} y usa la rueda para cambiar la velocidad mientras juegas o ves una repetición."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Hold {:s} and drag across the screen to seek through the map."
+msgstr "Mantén {:s} y arrastra por la pantalla para desplazarte por el mapa."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} to save your position in a map and {:s} to jump back to it."
+msgstr "Pulsa {:s} para guardar tu posición en un mapa y {:s} para volver a ella."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} to toggle the scoreboard, or Shift + {:s} to toggle the whole HUD."
+msgstr "Pulsa {:s} para mostrar u ocultar el marcador, o Shift + {:s} para todo el HUD."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} or {:s} while playing to adjust the offset of the current map. Hold Alt for 1 ms steps."
+msgstr "Pulsa {:s} o {:s} mientras juegas para ajustar el offset del mapa actual. Mantén Alt para pasos de 1 ms."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Hover over the bottom of the screen while paused to change the dim, offset and skin settings of a single map."
+msgstr "En pausa, mueve el cursor a la parte inferior de la pantalla para cambiar el oscurecimiento, el offset y la skin de un solo mapa."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Hold Alt and scroll to change the volume, even while playing."
+msgstr "Mantén Alt y usa la rueda para cambiar el volumen, incluso mientras juegas."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "You can bind a key for cursor smoke in the options."
+msgstr "Puedes asignar una tecla para el humo del cursor en las opciones."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Search for maps by their stats, e.g. stars>6, bpm>=180, length<120 (in seconds) or sliders>50%."
+msgstr "Busca mapas por sus estadísticas, p. ej. stars>6, bpm>=180, length<120 (en segundos) o sliders>50%."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Press Shift + F2 to go back to the previous random map."
+msgstr "Pulsa Shift + F2 para volver al mapa aleatorio anterior."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Hold Ctrl while starting a map to watch Auto play it."
+msgstr "Mantén Ctrl al empezar un mapa para ver a Auto jugarlo."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Right-click a map to edit, export or delete it."
+msgstr "Haz clic derecho en un mapa para editarlo, exportarlo o eliminarlo."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Move the cursor to the left edge of the mod selection screen for experimental mods."
+msgstr "Mueve el cursor al borde izquierdo de la pantalla de selección de mods para ver los mods experimentales."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Shift + Click on a skin in the dropdown list to change the source for base skin elements."
+msgstr "Shift + clic en una skin de la lista desplegable para cambiar el origen de los elementos base de la skin."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Drop an image or sound file onto the window to add it to your current skin."
+msgstr "Arrastra una imagen o un archivo de sonido a la ventana para añadirlo a tu skin actual."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Drop .osz, .osk or .osr files onto the window to import them. osu!lazer replays work too."
+msgstr "Arrastra archivos .osz, .osk u .osr a la ventana para importarlos. Las repeticiones de osu!lazer también funcionan."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Beatmap skins are off by default, you can enable them in the skin options."
+msgstr "Las skins de beatmaps están desactivadas por defecto, puedes activarlas en las opciones de skin."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} or {:s} anywhere to open chat."
+msgstr "Pulsa {:s} o {:s} en cualquier lugar para abrir el chat."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press Shift + {:s} to upload a screenshot and copy its link."
+msgstr "Pulsa Shift + {:s} para subir una captura de pantalla y copiar su enlace."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Type /np in chat to share the map you're playing."
+msgstr "Escribe /np en el chat para compartir el mapa que estás jugando."
 
 #: src/App/Neomod/MainMenuTips.cpp
 #, c++-format
@@ -3630,7 +3712,7 @@ msgstr "Guardado rápido"
 msgid "Quick load"
 msgstr "Carga rápida"
 
-#: src/App/Neomod/OptionsOverlay.cpp
+#: src/App/Neomod/OptionsOverlay.cpp src/App/Neomod/PauseOverlay.cpp
 msgid "Instant replay"
 msgstr "Repetición instantánea"
 

@@ -152,6 +152,8 @@ void MapSettingsOverlay::onPlayStart() {
     this->accent = 1.f;
 }
 
+f32 MapSettingsOverlay::getStripHeight() { return std::round(HEADER_HEIGHT * Osu::getUIScale()); }
+
 f32 MapSettingsOverlay::getFullHeight() const {
     return std::round((HEADER_HEIGHT + PAD * 2.f + ROW_HEIGHT * ROWS) * Osu::getUIScale());
 }
@@ -212,7 +214,7 @@ void MapSettingsOverlay::tick() {
 
     const f32 target = !available                ? 0.f
                        : this->bPeeking || inUse ? this->getFullHeight()
-                       : strip                   ? std::round(HEADER_HEIGHT * scale)
+                       : strip                   ? getStripHeight()
                                                  : 0.f;
     // (going away, it stays as it was: run out after a play's wait for it, full otherwise)
     if(!this->bPeeking && target > 0.f) this->accent = 1.f;
@@ -297,8 +299,7 @@ void MapSettingsOverlay::updateInput(CBaseUIEventCtx &c) {
     // above it has the cursor or a continue waits for its click
     const vec2 cursor = mouse->getPos();
     const bool onPanel = this->getRect().contains(cursor) ||
-                         (this->bAvailable &&
-                          cursor.y >= (f32)osu->getVirtScreenHeight() - std::round(HEADER_HEIGHT * Osu::getUIScale()));
+                         (this->bAvailable && cursor.y >= (f32)osu->getVirtScreenHeight() - getStripHeight());
     const bool covered = Mc::ranges::any_of(Mc::span(c.hitCandidates).first(firstCandidate),
                                             [](const auto &cand) { return !cand.clipped && !cand.wheelOnly; });
     if(!onPanel || covered || osu->getMapInterface()->isCursorOnContinuePoint()) {
@@ -369,7 +370,7 @@ void MapSettingsOverlay::draw() {
 
     const f32 scale = Osu::getUIScale();
     const McRect &rect = this->getRect();
-    const f32 headerHeight = std::round(HEADER_HEIGHT * scale);
+    const f32 headerHeight = getStripHeight();
 
     // (it unrolls from its top edge: what isn't out yet stays behind whatever it rests on)
     g->pushClipRect(rect);

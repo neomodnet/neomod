@@ -1203,8 +1203,7 @@ void MainMenu::updateLayout() {
                                         screenSize.y - this->updateAvailableButton->getSize().y - 10 * dpiScale);
 
     {
-        this->tipLabel->setSizeX(screenSize.x * (3.f / 4.f));
-        this->tipLabel->setText(mainmenu::getCurrentTip());
+        this->tipLabel->setText(mainmenu::getCurrentTip(), screenSize.x * (3.f / 4.f));
 
         const bool updateButtonVis = this->updateAvailableButton->isVisible();
         const f32 tipLabelStartY = updateButtonVis ? this->updateAvailableButton->getPos().y : screenSize.y;
@@ -1214,9 +1213,9 @@ void MainMenu::updateLayout() {
     }
 
     if(this->noThreadsWarning) {
-        this->noThreadsWarning->setSizeX(screenSize.x * 0.45f);
         this->noThreadsWarning->setText(
-            _("Your browser doesn't support multithreaded WebAssembly, so performance will be worse than usual."));
+            _("Your browser doesn't support multithreaded WebAssembly, so performance will be worse than usual."),
+            screenSize.x * 0.45f);
         this->noThreadsWarning->setRelPos(12 * dpiScale, 12 * dpiScale);
     }
 

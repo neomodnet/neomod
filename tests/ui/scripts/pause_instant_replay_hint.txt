@@ -1,0 +1,40 @@
+# the fail screen names the instant replay key, which starts the replay from there. pausing doesn't show it, and neither
+# does the fail screen while the key is unbound
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mod_suddendeath 1
+mouse_to 10 10
+@wait 30
+osu_folder uitest_osu_folder_play
+set_active_ui_screen songbrowser
+@wait 300
+ui_wait map file play.osu
+sendkey Return
+ui_wait play state playing
+ui_wait visible pauseoverlay 1
+@wait 2
+ui_assert visible pause_instant_replay 1
+ui_assert text pause_instant_replay (F2) - Instant replay
+sendkey F2
+ui_wait visible pauseoverlay 0
+ui_wait play state playing
+sendkey Escape
+ui_wait visible pauseoverlay 1
+@wait 60
+ui_assert visible pause_instant_replay 0
+mouse_to 640 505
+@wait 5
+mouse_down
+@wait 2
+mouse_up
+ui_wait visible songbrowser 1
+mouse_to 10 10
+key_instant_replay 0
+sendkey Return
+ui_wait play state playing
+ui_wait visible pauseoverlay 1
+@wait 2
+ui_assert visible pause_instant_replay 0
+exit

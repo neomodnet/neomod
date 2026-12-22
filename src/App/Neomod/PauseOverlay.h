@@ -5,6 +5,7 @@
 
 class SongBrowser;
 class CBaseUIContainer;
+class CBaseUILabel;
 class UIPauseMenuButton;
 
 class PauseOverlay final : public UIScreen {
@@ -39,6 +40,7 @@ class PauseOverlay final : public UIScreen {
 
     std::vector<UIPauseMenuButton *> buttons;
     UIPauseMenuButton *selectedButton{nullptr};
+    CBaseUILabel *instantReplayHint;
     double fButtonsActiveTime{0.0};
     AnimFloat fButtonBrightnessAnim{1.f};
     AnimFloat fDimAnim;

@@ -9,14 +9,17 @@
 #include "Bancho.h"
 #include "BeatmapInterface.h"
 #include "CBaseUIContainer.h"
+#include "CBaseUILabel.h"
 #include "Chat.h"
 #include "OsuConVars.h"
 #include "MakeDelegateWrapper.h"
 #include "Engine.h"
+#include "Environment.h"
 #include "HUD.h"
 #include "i18n.h"
 #include "KeyBindings.h"
 #include "Keyboard.h"
+#include "MapSettingsOverlay.h"
 #include "OsuKeyBinds.h"
 #include "OptionsOverlay.h"
 #include "Osu.h"
@@ -27,6 +30,8 @@
 #include "Graphics.h"
 #include "UI.h"
 #include "UIPauseMenuButton.h"
+
+#include "fmt/format.h"
 
 PauseOverlay::PauseOverlay() : UIScreen() {
     // modal + closeOnScreenSwitch are declared in UI.h's screen registry. while visible, input
@@ -52,6 +57,10 @@ PauseOverlay::PauseOverlay() : UIScreen() {
         ->setClickCallback(SA::MakeDelegate<&PauseOverlay::onBackClicked>(this));
 
 #undef MKIMGGETR
+
+    this->instantReplayHint = new CBaseUILabel(0, 0, 0, 0, "pause_instant_replay");
+    this->instantReplayHint->setDrawBackground(false)->setDrawFrame(false)->setDrawTextShadow(true);
+    this->addBaseUIElement(this->instantReplayHint);
 
     this->updateLayout();
 }
@@ -92,10 +101,12 @@ void PauseOverlay::draw() {
     }
 
     // draw buttons
+    const float alpha = 1.0f - (1.0f - this->fDimAnim) * (1.0f - this->fDimAnim) * (1.0f - this->fDimAnim);
     for(auto &button : this->buttons) {
-        button->setAlpha(1.0f - (1.0f - this->fDimAnim) * (1.0f - this->fDimAnim) * (1.0f - this->fDimAnim));
+        button->setAlpha(alpha);
         button->setBrightness(this->fButtonBrightnessAnim);
     }
+    this->instantReplayHint->setTextColor(argb(alpha, 1.0f, 1.0f, 1.0f))->setShadowColor(argb(alpha, 0.0f, 0.0f, 0.0f));
     UIScreen::draw();
 
     // draw selection arrows
@@ -291,6 +302,21 @@ void PauseOverlay::updateLayout() {
 
         this->buttons[i]->setPos(newPos);
         this->buttons[i]->setSize(maxWidth, maxHeight);
+    }
+
+    // see Osu::onKeyDown()
+    const bool showReplayHint = !this->bContinueEnabled && binds::INSTANT_REPLAY.get() != 0 &&
+                                osu->getMapInterface()->getKind() == BeatmapInterface::PlayKind::PLAY;
+    this->instantReplayHint->setVisible(showReplayHint);
+    if(showReplayHint) {
+        this->instantReplayHint
+            ->setText(
+                fmt::format("({:s}) - {:s}", env->scanCodeToString(binds::INSTANT_REPLAY.get()), _("Instant replay")))
+            ->setSizeToContent();
+        const vec2 size = this->instantReplayHint->getSize();
+        const float bottom = (float)osu->getVirtScreenHeight() - MapSettingsOverlay::getStripHeight();
+        this->instantReplayHint->setPos(std::round((osu->getVirtScreenWidth() - size.x) / 2.0f),
+                                        std::round(bottom - size.y - 12.0f * Osu::getUIScale()));
     }
 
     this->onSelectionChange();

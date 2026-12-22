@@ -623,6 +623,9 @@ bool BeatmapInterface::start() {
     // live pp/stars
     this->resetLiveStarsTasks();
 
+    // an instant replay from the fail screen starts with the music still slowed down
+    if(this->music.isSlowedDown()) this->music.endSlowdown();
+
     // load music
     if(cv::restart_sound_engine_before_playing.getBool()) {
         // HACKHACK: Reload sound engine before starting the song, as it starts lagging after a while

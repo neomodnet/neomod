@@ -1961,22 +1961,16 @@ msgid "Press Alt + Enter to toggle Fullscreen."
 msgstr "按 Alt + Enter 切换全屏。"
 
 #: src/App/Neomod/MainMenuTips.cpp
+msgid "Press Ctrl + O to open the options menu from anywhere."
+msgstr "在任意位置按 Ctrl + O 打开选项菜单。"
+
+#: src/App/Neomod/MainMenuTips.cpp
 msgid "Press Shift + F1 to open the in-game console."
 msgstr "按 Shift + F1 打开游戏内控制台。"
 
 #: src/App/Neomod/MainMenuTips.cpp
-msgid "Shift + Click on a skin in the dropdown list to change the source for base skin elements."
-msgstr "在下拉列表中 Shift + 点击皮肤，可以更改基础皮肤元素的来源。"
-
-#: src/App/Neomod/MainMenuTips.cpp
-#, c++-format
-msgid "Press {:s} during gameplay to change mods in realtime."
-msgstr "游戏中按 {:s} 可实时更改模组。"
-
-#: src/App/Neomod/MainMenuTips.cpp
-#, c++-format
-msgid "Press {:s} or {:s} anywhere to open chat."
-msgstr "在任意位置按 {:s} 或 {:s} 打开聊天。"
+msgid "Type \"find\" and a word in the console to search all settings."
+msgstr "在控制台输入 \"find\" 加一个单词，可以搜索所有设置。"
 
 #: src/App/Neomod/MainMenuTips.cpp
 msgid "BASS (ASIO/Exclusive mode) can be picked as the audio engine in the options."
@@ -1991,8 +1985,96 @@ msgid "The renderer can be changed in the options, under Graphics."
 msgstr "可以在选项的图形部分更改渲染器。"
 
 #: src/App/Neomod/MainMenuTips.cpp
-msgid "Press Ctrl + O to open the options menu from anywhere."
-msgstr "在任意位置按 Ctrl + O 打开选项菜单。"
+#, c++-format
+msgid "Press {:s} during gameplay to change mods in realtime."
+msgstr "游戏中按 {:s} 可实时更改模组。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Hold {:s} and scroll to change the speed while playing or watching a replay."
+msgstr "游戏中或观看回放时，按住 {:s} 并滚动滚轮可以改变速度。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Hold {:s} and drag across the screen to seek through the map."
+msgstr "按住 {:s} 并在屏幕上拖动，可以调整谱面进度。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} to save your position in a map and {:s} to jump back to it."
+msgstr "按 {:s} 保存当前谱面位置，按 {:s} 跳回该位置。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} to toggle the scoreboard, or Shift + {:s} to toggle the whole HUD."
+msgstr "按 {:s} 切换计分板，按 Shift + {:s} 切换整个 HUD。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} or {:s} while playing to adjust the offset of the current map. Hold Alt for 1 ms steps."
+msgstr "游戏中按 {:s} 或 {:s} 可调整当前谱面的偏移，按住 Alt 则以 1 ms 为单位。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Hover over the bottom of the screen while paused to change the dim, offset and skin settings of a single map."
+msgstr "暂停时将光标移到屏幕底部，可以单独更改该谱面的暗化、偏移和皮肤设置。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Hold Alt and scroll to change the volume, even while playing."
+msgstr "按住 Alt 并滚动滚轮可以调整音量，游戏中也可以。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "You can bind a key for cursor smoke in the options."
+msgstr "可以在选项中为光标烟雾绑定按键。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Search for maps by their stats, e.g. stars>6, bpm>=180, length<120 (in seconds) or sliders>50%."
+msgstr "可以按数据搜索谱面，例如 stars>6, bpm>=180, length<120（秒）或 sliders>50%。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Press Shift + F2 to go back to the previous random map."
+msgstr "按 Shift + F2 返回上一张随机谱面。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Hold Ctrl while starting a map to watch Auto play it."
+msgstr "开始谱面时按住 Ctrl，可以观看 Auto 演示。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Right-click a map to edit, export or delete it."
+msgstr "右键点击谱面可以编辑、导出或删除。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Move the cursor to the left edge of the mod selection screen for experimental mods."
+msgstr "在模组选择界面将光标移到左边缘，可以显示实验性模组。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Shift + Click on a skin in the dropdown list to change the source for base skin elements."
+msgstr "在下拉列表中 Shift + 点击皮肤，可以更改基础皮肤元素的来源。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Drop an image or sound file onto the window to add it to your current skin."
+msgstr "将图片或音频文件拖到窗口上，即可添加到当前皮肤。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Drop .osz, .osk or .osr files onto the window to import them. osu!lazer replays work too."
+msgstr "将 .osz、.osk 或 .osr 文件拖到窗口上即可导入，也支持 osu!lazer 的回放。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Beatmap skins are off by default, you can enable them in the skin options."
+msgstr "谱面皮肤默认关闭，可以在皮肤选项中启用。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} or {:s} anywhere to open chat."
+msgstr "在任意位置按 {:s} 或 {:s} 打开聊天。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press Shift + {:s} to upload a screenshot and copy its link."
+msgstr "按 Shift + {:s} 上传截图并复制链接。"
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Type /np in chat to share the map you're playing."
+msgstr "在聊天中输入 /np，分享你正在玩的谱面。"
 
 #: src/App/Neomod/MainMenuTips.cpp
 #, c++-format
@@ -3630,7 +3712,7 @@ msgstr "快速保存"
 msgid "Quick load"
 msgstr "快速读取"
 
-#: src/App/Neomod/OptionsOverlay.cpp
+#: src/App/Neomod/OptionsOverlay.cpp src/App/Neomod/PauseOverlay.cpp
 msgid "Instant replay"
 msgstr "即时回放"
 

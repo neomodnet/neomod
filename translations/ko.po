@@ -1961,22 +1961,16 @@ msgid "Press Alt + Enter to toggle Fullscreen."
 msgstr "Alt + Enter를 눌러 전체 화면을 전환하세요."
 
 #: src/App/Neomod/MainMenuTips.cpp
+msgid "Press Ctrl + O to open the options menu from anywhere."
+msgstr "Ctrl + O를 누르면 어디서나 설정 메뉴를 열 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
 msgid "Press Shift + F1 to open the in-game console."
 msgstr "Shift + F1을 눌러 게임 내 콘솔을 여세요."
 
 #: src/App/Neomod/MainMenuTips.cpp
-msgid "Shift + Click on a skin in the dropdown list to change the source for base skin elements."
-msgstr "드롭다운 목록에서 스킨을 Shift + 클릭하면 기본 스킨 요소의 출처를 바꿀 수 있습니다."
-
-#: src/App/Neomod/MainMenuTips.cpp
-#, c++-format
-msgid "Press {:s} during gameplay to change mods in realtime."
-msgstr "플레이 중에 {:s}을(를) 누르면 실시간으로 모드를 바꿀 수 있습니다."
-
-#: src/App/Neomod/MainMenuTips.cpp
-#, c++-format
-msgid "Press {:s} or {:s} anywhere to open chat."
-msgstr "어디서나 {:s} 또는 {:s}을(를) 눌러 채팅을 여세요."
+msgid "Type \"find\" and a word in the console to search all settings."
+msgstr "콘솔에 \"find\"와 단어를 입력하면 모든 설정을 검색할 수 있습니다."
 
 #: src/App/Neomod/MainMenuTips.cpp
 msgid "BASS (ASIO/Exclusive mode) can be picked as the audio engine in the options."
@@ -1991,8 +1985,96 @@ msgid "The renderer can be changed in the options, under Graphics."
 msgstr "렌더러는 설정의 그래픽에서 바꿀 수 있습니다."
 
 #: src/App/Neomod/MainMenuTips.cpp
-msgid "Press Ctrl + O to open the options menu from anywhere."
-msgstr "Ctrl + O를 누르면 어디서나 설정 메뉴를 열 수 있습니다."
+#, c++-format
+msgid "Press {:s} during gameplay to change mods in realtime."
+msgstr "플레이 중에 {:s}을(를) 누르면 실시간으로 모드를 바꿀 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Hold {:s} and scroll to change the speed while playing or watching a replay."
+msgstr "플레이 중이나 리플레이를 볼 때 {:s}을(를) 누른 채 스크롤하면 속도를 바꿀 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Hold {:s} and drag across the screen to seek through the map."
+msgstr "{:s}을(를) 누른 채 화면을 드래그하면 비트맵의 원하는 위치로 이동할 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} to save your position in a map and {:s} to jump back to it."
+msgstr "{:s}을(를) 누르면 비트맵의 현재 위치를 저장하고, {:s}을(를) 누르면 그 위치로 돌아갑니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} to toggle the scoreboard, or Shift + {:s} to toggle the whole HUD."
+msgstr "{:s}을(를) 누르면 스코어보드를, Shift + {:s}을(를) 누르면 HUD 전체를 표시하거나 숨깁니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} or {:s} while playing to adjust the offset of the current map. Hold Alt for 1 ms steps."
+msgstr "플레이 중에 {:s} 또는 {:s}을(를) 누르면 현재 비트맵의 오프셋을 조절할 수 있습니다. Alt를 누르고 있으면 1 ms 단위로 바뀝니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Hover over the bottom of the screen while paused to change the dim, offset and skin settings of a single map."
+msgstr "일시정지 중에 화면 아래쪽에 커서를 올리면 해당 비트맵에만 적용되는 배경 어둡기, 오프셋, 스킨 설정을 바꿀 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Hold Alt and scroll to change the volume, even while playing."
+msgstr "Alt를 누른 채 스크롤하면 플레이 중에도 음량을 바꿀 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "You can bind a key for cursor smoke in the options."
+msgstr "설정에서 커서 연기에 키를 지정할 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Search for maps by their stats, e.g. stars>6, bpm>=180, length<120 (in seconds) or sliders>50%."
+msgstr "stars>6, bpm>=180, length<120(초), sliders>50%처럼 수치로 비트맵을 검색할 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Press Shift + F2 to go back to the previous random map."
+msgstr "Shift + F2를 누르면 이전 무작위 비트맵으로 돌아갑니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Hold Ctrl while starting a map to watch Auto play it."
+msgstr "Ctrl을 누른 채 비트맵을 시작하면 Auto의 플레이를 볼 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Right-click a map to edit, export or delete it."
+msgstr "비트맵을 우클릭하면 편집하거나 내보내거나 삭제할 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Move the cursor to the left edge of the mod selection screen for experimental mods."
+msgstr "모드 선택 화면의 왼쪽 가장자리로 커서를 옮기면 실험적 모드가 나타납니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Shift + Click on a skin in the dropdown list to change the source for base skin elements."
+msgstr "드롭다운 목록에서 스킨을 Shift + 클릭하면 기본 스킨 요소의 출처를 바꿀 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Drop an image or sound file onto the window to add it to your current skin."
+msgstr "이미지나 사운드 파일을 창에 끌어다 놓으면 현재 스킨에 추가됩니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Drop .osz, .osk or .osr files onto the window to import them. osu!lazer replays work too."
+msgstr ".osz, .osk, .osr 파일을 창에 끌어다 놓으면 가져올 수 있습니다. osu!lazer 리플레이도 지원합니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Beatmap skins are off by default, you can enable them in the skin options."
+msgstr "비트맵 스킨은 기본적으로 꺼져 있으며, 스킨 설정에서 켤 수 있습니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press {:s} or {:s} anywhere to open chat."
+msgstr "어디서나 {:s} 또는 {:s}을(를) 눌러 채팅을 여세요."
+
+#: src/App/Neomod/MainMenuTips.cpp
+#, c++-format
+msgid "Press Shift + {:s} to upload a screenshot and copy its link."
+msgstr "Shift + {:s}을(를) 누르면 스크린샷을 업로드하고 링크를 복사합니다."
+
+#: src/App/Neomod/MainMenuTips.cpp
+msgid "Type /np in chat to share the map you're playing."
+msgstr "채팅에 /np를 입력하면 플레이 중인 비트맵을 공유할 수 있습니다."
 
 #: src/App/Neomod/MainMenuTips.cpp
 #, c++-format
@@ -3630,7 +3712,7 @@ msgstr "빠른 저장"
 msgid "Quick load"
 msgstr "빠른 불러오기"
 
-#: src/App/Neomod/OptionsOverlay.cpp
+#: src/App/Neomod/OptionsOverlay.cpp src/App/Neomod/PauseOverlay.cpp
 msgid "Instant replay"
 msgstr "즉시 리플레이"
 

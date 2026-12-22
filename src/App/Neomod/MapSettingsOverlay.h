@@ -33,6 +33,8 @@ class MapSettingsOverlay final : public UIScreen {
     void onPlayStart();
     // whether the play has to wait for the panel before it starts
     [[nodiscard]] bool isHoldingStart() const { return this->bPeeking; }
+    // how much of the bottom edge the panel takes while it's collapsed
+    [[nodiscard]] static f32 getStripHeight();
 
    private:
     // a checkbox for a bool convar, checked while it's on (or off, if inverted)
