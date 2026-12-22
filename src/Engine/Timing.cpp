@@ -16,6 +16,7 @@
 #include "dynutils.h"
 
 #include "ConVar.h"
+#include "RuntimePlatform.h"
 
 #include <cassert>
 #elif defined(MCENGINE_PLATFORM_MACOS)
@@ -120,9 +121,11 @@ void sleep_ns_internal(u64 ns) noexcept {
         init_sleeper();
     }
 
-    if(s_force_use_sdl_sleep || !s_use_ntdelayexec) {
-        SDL_DelayNS(ns);
-        return;
+    if(!(RuntimePlatform::current() & RuntimePlatform::WIN_WINE)) {
+        if(s_force_use_sdl_sleep || !s_use_ntdelayexec) {
+            SDL_DelayNS(ns);
+            return;
+        }
     }
 
     // for imprecise sleeps, just do a full NtDelayExecution (best effort) and full yields
@@ -143,9 +146,11 @@ void sleep_ns_precise_internal(u64 ns) noexcept {
         init_sleeper();
     }
 
-    if(s_force_use_sdl_sleep || !s_use_ntdelayexec) {
-        SDL_DelayPrecise(ns);
-        return;
+    if(!(RuntimePlatform::current() & RuntimePlatform::WIN_WINE)) {
+        if(s_force_use_sdl_sleep || !s_use_ntdelayexec) {
+            SDL_DelayPrecise(ns);
+            return;
+        }
     }
 
     // use NtDelayExecution for bulk delay, busy-wait for remainder
