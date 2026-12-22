@@ -2,8 +2,7 @@
 #pragma once
 #include "App.h"
 #include "SyncStoptoken.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 class CBaseUIBox;
 class CBaseUICheckbox;
@@ -28,7 +27,7 @@ class CrashReporter final : public App {
    private:
     void sendReportThen(void (*leave)());
 
-    std::unique_ptr<CBaseUIBox> root;
+    Mc::unique_ptr<CBaseUIBox> root;
     CBaseUICheckbox *sendCheckbox;
     CBaseUIStyledTextbox *comment;
     CBaseUIStyledLabel *status;

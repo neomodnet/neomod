@@ -2,9 +2,9 @@
 #pragma once
 
 #include "noinclude.h"
+#include "UniquePtr.h"
 
 #include <functional>
-#include <memory>
 #include <string>
 
 // what the os and the driver tell about how frames reach the screen, past what the renderer sets: whether they're
@@ -32,5 +32,5 @@ class PresentTestUtils {
 
    private:
     struct Impl;
-    std::unique_ptr<Impl> m_impl;
+    Mc::unique_ptr<Impl> m_impl;
 };

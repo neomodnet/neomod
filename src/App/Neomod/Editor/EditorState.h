@@ -8,10 +8,10 @@
 #include "Snapping.h"
 #include "noinclude.h"
 #include "types.h"
+#include "UniquePtr.h"
 
 #include <cassert>
 #include <functional>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -38,7 +38,7 @@ struct EditorState {
     // while that copy isn't there, which this asks for, and `then` runs again once it is (see afterCopy)
     bool copyFirst(std::function<void()> then);
     // `document` belongs to the map from now on, its objects made
-    void open(std::unique_ptr<Document> document);
+    void open(Mc::unique_ptr<Document> document);
     // the map document goes, with its objects, what compose kept from it and the writes waiting for the set copy (once
     // it isn't shown)
     void close();
@@ -84,8 +84,8 @@ struct EditorState {
     // a changed timing point takes the objects in its section along (see Retiming::apply())
     [[nodiscard]] bool carriesObjects() const;
 
-    std::unique_ptr<Document> document;   // the map shown
-    std::unique_ptr<MapObjects> objects;  // made from the document as it is now (see refreshObjects())
+    Mc::unique_ptr<Document> document;   // the map shown
+    Mc::unique_ptr<MapObjects> objects;  // made from the document as it is now (see refreshObjects())
     Clock clock;
     Playback playback;
     Compose compose{*this};

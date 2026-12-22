@@ -1,6 +1,7 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "AudioTester.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #if (defined(MCENGINE_FEATURE_SOLOUD) && defined(MCENGINE_FEATURE_BASS))
 
@@ -71,12 +72,12 @@ class AudioTesterImpl {
     bool m_compDone{false};
 
     // the library that isn't running, alongside the one that is (outlives the sounds)
-    std::unique_ptr<SoundEngine> m_otherEngine;
+    Mc::unique_ptr<SoundEngine> m_otherEngine;
     SoundEngine *m_soloud{nullptr};
     SoundEngine *m_bass{nullptr};
 
-    std::unique_ptr<Sound> m_bassSnd{nullptr};
-    std::unique_ptr<Sound> m_soloudSnd{nullptr};
+    Mc::unique_ptr<Sound> m_bassSnd{nullptr};
+    Mc::unique_ptr<Sound> m_soloudSnd{nullptr};
     std::string m_wavPath;
 };
 
@@ -92,7 +93,7 @@ AudioTesterImpl::AudioTesterImpl() {
     assert(soundEngine);
 
     const bool bassRuns = soundEngine->getType() == SoundEngine::Type::BASS;
-    m_otherEngine = std::make_unique<SoundEngine>(bassRuns ? SoundEngine::Type::SOLOUD : SoundEngine::Type::BASS);
+    m_otherEngine = Mc::make_unique<SoundEngine>(bassRuns ? SoundEngine::Type::SOLOUD : SoundEngine::Type::BASS);
     if(!m_otherEngine->succeeded()) {
         debugLog("{} failed to initialize", bassRuns ? "SoLoud" : "BASS");
         m_otherEngine.reset();
@@ -397,7 +398,7 @@ void AudioTesterImpl::onKeyDown(KeyboardEvent &e) {
 }
 
 // passthroughs to impl
-AudioTester::AudioTester() : App(), MouseListener(), m_impl(std::make_unique<AudioTesterImpl>()) {
+AudioTester::AudioTester() : App(), MouseListener(), m_impl(Mc::make_unique<AudioTesterImpl>()) {
     // we dont actually use mouse events here right now but just doing this for consistency
     // (TODO: shouldn't need to manually register Apps as mouse listeners?)
     mouse->addListener(this);

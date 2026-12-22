@@ -54,7 +54,6 @@ endif
 
 if BUILD_TESTS
 TEST_SOURCES := \
-	src/App/Tests/AlgorithmsTest.cpp \
 	src/App/Tests/AsyncPoolTest.cpp \
 	src/App/Tests/AudioTester/AudioTester.cpp \
 	src/App/Tests/BaseFrameworkTest/BaseFrameworkTest.cpp \
@@ -72,6 +71,7 @@ TEST_SOURCES := \
 	src/App/Tests/Neomod/SliderRenderTest.cpp \
 	src/App/Tests/Neomod/StoryboardTest.cpp \
 	src/App/Tests/NetworkTest.cpp \
+	src/App/Tests/StdTest.cpp \
 	src/App/Tests/TestMacros.cpp \
 	src/App/Tests/ToolUITest.cpp \
 	$(NULL)

@@ -4,13 +4,13 @@
 
 #include "noinclude.h"
 #include "types.h"
+#include "UniquePtr.h"
 
 #include <cassert>
 #include <cstring>
 #include <string>
 #include <string_view>
 #include <iosfwd>
-#include <memory>
 #include <span>
 
 #ifndef UTIL_MD5HASH_H
@@ -229,7 +229,7 @@ class Reader {
     void set_error(const std::string &error_msg) noexcept;
     void set_oversized_error(uSz attempted) noexcept;
 
-    std::unique_ptr<u8[]> buffer;
+    Mc::unique_ptr<u8[]> buffer;
     detail::FastIFStream file;
     std::string read_path;
 
@@ -273,10 +273,10 @@ class Writer {
    private:
     void set_error(const std::string &error_msg) noexcept;
 
-    std::unique_ptr<u8[]> buffer;
+    Mc::unique_ptr<u8[]> buffer;
 
     std::string write_path;
-    std::unique_ptr<std::ofstream> file;
+    Mc::unique_ptr<std::ofstream> file;
 
     uSz pos{0};
     bool error_flag{false};

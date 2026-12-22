@@ -38,8 +38,8 @@ ConVar pft_time("pft_time", 0.0f, cv::CLIENT | cv::HIDDEN | cv::NOLOAD | cv::NOS
 constexpr int CORPUS_POSES = 8;
 }  // namespace
 
-PlayfieldTest::PlayfieldTest() : m_objects(std::make_unique<HitObjects>()) {
-    m_skin = std::make_unique<Skin>("default", Mc::Paths::materials() + "/default/");
+PlayfieldTest::PlayfieldTest() : m_objects(Mc::make_unique<HitObjects>()) {
+    m_skin = Mc::make_unique<Skin>("default", Mc::Paths::materials() + "/default/");
     m_view.skin = m_skin.get();
     m_sliderRT = resourceManager->createRenderTarget(0, 0, engine->getScreenWidth(), engine->getScreenHeight());
     this->fitView();

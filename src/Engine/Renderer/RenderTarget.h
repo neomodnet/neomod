@@ -5,8 +5,7 @@
 
 #include "Color.h"
 #include "Vectors.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 class ConVar;
 
@@ -60,8 +59,8 @@ class RenderTarget : public Resource {
     void initAsync() override { this->setAsyncReady(true); }
     void destroy() override = 0;
 
-    std::unique_ptr<VertexArrayObject> vao1;
-    std::unique_ptr<VertexArrayObject> vao2;
+    Mc::unique_ptr<VertexArrayObject> vao1;
+    Mc::unique_ptr<VertexArrayObject> vao2;
 
     vec2 vPos{0.f};
     vec2 vSize{0.f};

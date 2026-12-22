@@ -9,7 +9,7 @@
 #include "UIBackButton.h"
 #include "MakeDelegateWrapper.h"
 
-ScreenBackable::ScreenBackable() : UIScreen(), backButton(std::make_unique<UIBackButton>(-1.f, 0.f, 0.f, 0.f, "")) {
+ScreenBackable::ScreenBackable() : UIScreen(), backButton(Mc::make_unique<UIBackButton>(-1.f, 0.f, 0.f, 0.f, "")) {
     this->backButton->setClickCallback(SA::MakeDelegate<&ScreenBackable::onBack>(this));
     this->updateLayout();
 

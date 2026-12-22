@@ -1,8 +1,7 @@
 // Copyright (c) 2026, kiwec, All rights reserved.
 #pragma once
 #include "App.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 namespace Mc::Tests {
 
@@ -28,7 +27,7 @@ class JudgeTest : public App {
 
    private:
     struct Drawn;
-    std::unique_ptr<Drawn> m_drawn;
+    Mc::unique_ptr<Drawn> m_drawn;
     bool m_ran{false};
 };
 

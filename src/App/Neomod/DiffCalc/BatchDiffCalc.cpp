@@ -23,9 +23,9 @@
 #include "SyncStoptoken.h"
 #include "ContainerRanges.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <atomic>
-#include <memory>
 #include <span>
 #include <variant>
 
@@ -618,7 +618,7 @@ void apply_results(std::span<const MapResult> results) {
             // no star ratings calculated: what's there stays, like the values above
             if(res.star_ratings[StarPrecalc::NOMOD_1X_INDEX] <= 0.f) continue;
             auto& ptr = db->star_ratings[res.map->getMD5()];
-            if(!ptr) ptr = std::make_unique<StarPrecalc::SRArray>();
+            if(!ptr) ptr = Mc::make_unique<StarPrecalc::SRArray>();
             *ptr = res.star_ratings;
             res.map->star_ratings = ptr.get();
         }

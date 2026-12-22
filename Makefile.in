@@ -509,7 +509,6 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/Engine/Sound/BASS/BassBackend.cpp \
 	src/Engine/Sound/BASS/BassManager.cpp \
 	src/Engine/Sound/BASS/BassSource.cpp \
-	src/App/Tests/AlgorithmsTest.cpp \
 	src/App/Tests/AsyncPoolTest.cpp \
 	src/App/Tests/AudioTester/AudioTester.cpp \
 	src/App/Tests/BaseFrameworkTest/BaseFrameworkTest.cpp \
@@ -525,8 +524,8 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/App/Tests/Neomod/SkinLoadTest.cpp \
 	src/App/Tests/Neomod/SliderRenderTest.cpp \
 	src/App/Tests/Neomod/StoryboardTest.cpp \
-	src/App/Tests/NetworkTest.cpp src/App/Tests/TestMacros.cpp \
-	src/App/Tests/ToolUITest.cpp \
+	src/App/Tests/NetworkTest.cpp src/App/Tests/StdTest.cpp \
+	src/App/Tests/TestMacros.cpp src/App/Tests/ToolUITest.cpp \
 	src/Engine/HotReload/HostStamp.cpp \
 	src/Engine/HotReload/ReloadableLibrary.cpp \
 	$(builddir)/gen/binary_embed.cpp \
@@ -595,8 +594,7 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 @USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassManager.$(OBJEXT) \
 @USE_BASS_TRUE@	src/Engine/Sound/BASS/neomod-BassSource.$(OBJEXT)
 am__objects_8 =
-@BUILD_TESTS_TRUE@am__objects_9 = src/App/Tests/neomod-AlgorithmsTest.$(OBJEXT) \
-@BUILD_TESTS_TRUE@	src/App/Tests/neomod-AsyncPoolTest.$(OBJEXT) \
+@BUILD_TESTS_TRUE@am__objects_9 = src/App/Tests/neomod-AsyncPoolTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/AudioTester/neomod-AudioTester.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/BaseFrameworkTest/neomod-BaseFrameworkTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-ConVarTest.$(OBJEXT) \
@@ -613,6 +611,7 @@ am__objects_8 =
 @BUILD_TESTS_TRUE@	src/App/Tests/Neomod/neomod-SliderRenderTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/Neomod/neomod-StoryboardTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-NetworkTest.$(OBJEXT) \
+@BUILD_TESTS_TRUE@	src/App/Tests/neomod-StdTest.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-TestMacros.$(OBJEXT) \
 @BUILD_TESTS_TRUE@	src/App/Tests/neomod-ToolUITest.$(OBJEXT)
 @HOT_RELOAD_TRUE@am__objects_10 = src/Engine/HotReload/neomod-HostStamp.$(OBJEXT) \
@@ -1133,13 +1132,13 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/App/Neomod/SongBrowser/$(DEPDIR)/neomod-VolNormalization.Po \
 	src/App/Neomod/Tools/$(DEPDIR)/neomod-DiffCalcSuite.Po \
 	src/App/Neomod/Tools/$(DEPDIR)/neomod-DiffCalcTool.Po \
-	src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Po \
 	src/App/Tests/$(DEPDIR)/neomod-AsyncPoolTest.Po \
 	src/App/Tests/$(DEPDIR)/neomod-ConVarTest.Po \
 	src/App/Tests/$(DEPDIR)/neomod-CryptoTest.Po \
 	src/App/Tests/$(DEPDIR)/neomod-DirectoryWatcherTest.Po \
 	src/App/Tests/$(DEPDIR)/neomod-FileTest.Po \
 	src/App/Tests/$(DEPDIR)/neomod-NetworkTest.Po \
+	src/App/Tests/$(DEPDIR)/neomod-StdTest.Po \
 	src/App/Tests/$(DEPDIR)/neomod-TestMacros.Po \
 	src/App/Tests/$(DEPDIR)/neomod-ToolUITest.Po \
 	src/App/Tests/AudioTester/$(DEPDIR)/neomod-AudioTester.Po \
@@ -1733,7 +1732,6 @@ PATH := $(DEPS_PREFIX):$(shell echo $$PATH)
 @WIN_PLATFORM_TRUE@	$(NULL)
 
 @BUILD_TESTS_TRUE@TEST_SOURCES := \
-@BUILD_TESTS_TRUE@	src/App/Tests/AlgorithmsTest.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/AsyncPoolTest.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/AudioTester/AudioTester.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/BaseFrameworkTest/BaseFrameworkTest.cpp \
@@ -1751,6 +1749,7 @@ PATH := $(DEPS_PREFIX):$(shell echo $$PATH)
 @BUILD_TESTS_TRUE@	src/App/Tests/Neomod/SliderRenderTest.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/Neomod/StoryboardTest.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/NetworkTest.cpp \
+@BUILD_TESTS_TRUE@	src/App/Tests/StdTest.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/TestMacros.cpp \
 @BUILD_TESTS_TRUE@	src/App/Tests/ToolUITest.cpp \
 @BUILD_TESTS_TRUE@	$(NULL)
@@ -3810,9 +3809,6 @@ src/App/Tests/$(am__dirstamp):
 src/App/Tests/$(DEPDIR)/$(am__dirstamp):
 	@$(MKDIR_P) src/App/Tests/$(DEPDIR)
 	@: >>src/App/Tests/$(DEPDIR)/$(am__dirstamp)
-src/App/Tests/neomod-AlgorithmsTest.$(OBJEXT):  \
-	src/App/Tests/$(am__dirstamp) \
-	src/App/Tests/$(DEPDIR)/$(am__dirstamp)
 src/App/Tests/neomod-AsyncPoolTest.$(OBJEXT):  \
 	src/App/Tests/$(am__dirstamp) \
 	src/App/Tests/$(DEPDIR)/$(am__dirstamp)
@@ -3887,6 +3883,8 @@ src/App/Tests/Neomod/neomod-StoryboardTest.$(OBJEXT):  \
 	src/App/Tests/Neomod/$(DEPDIR)/$(am__dirstamp)
 src/App/Tests/neomod-NetworkTest.$(OBJEXT):  \
 	src/App/Tests/$(am__dirstamp) \
+	src/App/Tests/$(DEPDIR)/$(am__dirstamp)
+src/App/Tests/neomod-StdTest.$(OBJEXT): src/App/Tests/$(am__dirstamp) \
 	src/App/Tests/$(DEPDIR)/$(am__dirstamp)
 src/App/Tests/neomod-TestMacros.$(OBJEXT):  \
 	src/App/Tests/$(am__dirstamp) \
@@ -4300,13 +4298,13 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/SongBrowser/$(DEPDIR)/neomod-VolNormalization.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Tools/$(DEPDIR)/neomod-DiffCalcSuite.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Tools/$(DEPDIR)/neomod-DiffCalcTool.Po@am__quote@ # am--include-marker
-@AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-AsyncPoolTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-ConVarTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-CryptoTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-DirectoryWatcherTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-FileTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-NetworkTest.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-StdTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-TestMacros.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/$(DEPDIR)/neomod-ToolUITest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Tests/AudioTester/$(DEPDIR)/neomod-AudioTester.Po@am__quote@ # am--include-marker
@@ -8672,20 +8670,6 @@ src/Engine/Sound/BASS/neomod-BassSource.obj: src/Engine/Sound/BASS/BassSource.cp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Engine/Sound/BASS/neomod-BassSource.obj `if test -f 'src/Engine/Sound/BASS/BassSource.cpp'; then $(CYGPATH_W) 'src/Engine/Sound/BASS/BassSource.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Engine/Sound/BASS/BassSource.cpp'; fi`
 
-src/App/Tests/neomod-AlgorithmsTest.o: src/App/Tests/AlgorithmsTest.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/neomod-AlgorithmsTest.o -MD -MP -MF src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Tpo -c -o src/App/Tests/neomod-AlgorithmsTest.o `test -f 'src/App/Tests/AlgorithmsTest.cpp' || echo '$(srcdir)/'`src/App/Tests/AlgorithmsTest.cpp
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Tpo src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Tests/AlgorithmsTest.cpp' object='src/App/Tests/neomod-AlgorithmsTest.o' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Tests/neomod-AlgorithmsTest.o `test -f 'src/App/Tests/AlgorithmsTest.cpp' || echo '$(srcdir)/'`src/App/Tests/AlgorithmsTest.cpp
-
-src/App/Tests/neomod-AlgorithmsTest.obj: src/App/Tests/AlgorithmsTest.cpp
-@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/neomod-AlgorithmsTest.obj -MD -MP -MF src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Tpo -c -o src/App/Tests/neomod-AlgorithmsTest.obj `if test -f 'src/App/Tests/AlgorithmsTest.cpp'; then $(CYGPATH_W) 'src/App/Tests/AlgorithmsTest.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Tests/AlgorithmsTest.cpp'; fi`
-@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Tpo src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Po
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Tests/AlgorithmsTest.cpp' object='src/App/Tests/neomod-AlgorithmsTest.obj' libtool=no @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Tests/neomod-AlgorithmsTest.obj `if test -f 'src/App/Tests/AlgorithmsTest.cpp'; then $(CYGPATH_W) 'src/App/Tests/AlgorithmsTest.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Tests/AlgorithmsTest.cpp'; fi`
-
 src/App/Tests/neomod-AsyncPoolTest.o: src/App/Tests/AsyncPoolTest.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/neomod-AsyncPoolTest.o -MD -MP -MF src/App/Tests/$(DEPDIR)/neomod-AsyncPoolTest.Tpo -c -o src/App/Tests/neomod-AsyncPoolTest.o `test -f 'src/App/Tests/AsyncPoolTest.cpp' || echo '$(srcdir)/'`src/App/Tests/AsyncPoolTest.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Tests/$(DEPDIR)/neomod-AsyncPoolTest.Tpo src/App/Tests/$(DEPDIR)/neomod-AsyncPoolTest.Po
@@ -8923,6 +8907,20 @@ src/App/Tests/neomod-NetworkTest.obj: src/App/Tests/NetworkTest.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Tests/NetworkTest.cpp' object='src/App/Tests/neomod-NetworkTest.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Tests/neomod-NetworkTest.obj `if test -f 'src/App/Tests/NetworkTest.cpp'; then $(CYGPATH_W) 'src/App/Tests/NetworkTest.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Tests/NetworkTest.cpp'; fi`
+
+src/App/Tests/neomod-StdTest.o: src/App/Tests/StdTest.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/neomod-StdTest.o -MD -MP -MF src/App/Tests/$(DEPDIR)/neomod-StdTest.Tpo -c -o src/App/Tests/neomod-StdTest.o `test -f 'src/App/Tests/StdTest.cpp' || echo '$(srcdir)/'`src/App/Tests/StdTest.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Tests/$(DEPDIR)/neomod-StdTest.Tpo src/App/Tests/$(DEPDIR)/neomod-StdTest.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Tests/StdTest.cpp' object='src/App/Tests/neomod-StdTest.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Tests/neomod-StdTest.o `test -f 'src/App/Tests/StdTest.cpp' || echo '$(srcdir)/'`src/App/Tests/StdTest.cpp
+
+src/App/Tests/neomod-StdTest.obj: src/App/Tests/StdTest.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/neomod-StdTest.obj -MD -MP -MF src/App/Tests/$(DEPDIR)/neomod-StdTest.Tpo -c -o src/App/Tests/neomod-StdTest.obj `if test -f 'src/App/Tests/StdTest.cpp'; then $(CYGPATH_W) 'src/App/Tests/StdTest.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Tests/StdTest.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Tests/$(DEPDIR)/neomod-StdTest.Tpo src/App/Tests/$(DEPDIR)/neomod-StdTest.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Tests/StdTest.cpp' object='src/App/Tests/neomod-StdTest.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Tests/neomod-StdTest.obj `if test -f 'src/App/Tests/StdTest.cpp'; then $(CYGPATH_W) 'src/App/Tests/StdTest.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Tests/StdTest.cpp'; fi`
 
 src/App/Tests/neomod-TestMacros.o: src/App/Tests/TestMacros.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Tests/neomod-TestMacros.o -MD -MP -MF src/App/Tests/$(DEPDIR)/neomod-TestMacros.Tpo -c -o src/App/Tests/neomod-TestMacros.o `test -f 'src/App/Tests/TestMacros.cpp' || echo '$(srcdir)/'`src/App/Tests/TestMacros.cpp
@@ -10213,13 +10211,13 @@ distclean: distclean-am
 	-rm -f src/App/Neomod/SongBrowser/$(DEPDIR)/neomod-VolNormalization.Po
 	-rm -f src/App/Neomod/Tools/$(DEPDIR)/neomod-DiffCalcSuite.Po
 	-rm -f src/App/Neomod/Tools/$(DEPDIR)/neomod-DiffCalcTool.Po
-	-rm -f src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-AsyncPoolTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-ConVarTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-CryptoTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-DirectoryWatcherTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-FileTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-NetworkTest.Po
+	-rm -f src/App/Tests/$(DEPDIR)/neomod-StdTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-TestMacros.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-ToolUITest.Po
 	-rm -f src/App/Tests/AudioTester/$(DEPDIR)/neomod-AudioTester.Po
@@ -10621,13 +10619,13 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/App/Neomod/SongBrowser/$(DEPDIR)/neomod-VolNormalization.Po
 	-rm -f src/App/Neomod/Tools/$(DEPDIR)/neomod-DiffCalcSuite.Po
 	-rm -f src/App/Neomod/Tools/$(DEPDIR)/neomod-DiffCalcTool.Po
-	-rm -f src/App/Tests/$(DEPDIR)/neomod-AlgorithmsTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-AsyncPoolTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-ConVarTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-CryptoTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-DirectoryWatcherTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-FileTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-NetworkTest.Po
+	-rm -f src/App/Tests/$(DEPDIR)/neomod-StdTest.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-TestMacros.Po
 	-rm -f src/App/Tests/$(DEPDIR)/neomod-ToolUITest.Po
 	-rm -f src/App/Tests/AudioTester/$(DEPDIR)/neomod-AudioTester.Po

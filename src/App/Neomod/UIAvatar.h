@@ -2,6 +2,7 @@
 // Copyright (c) 2024, kiwec, All rights reserved.
 
 #include "CBaseUIButton.h"
+#include "UniquePtr.h"
 
 struct ThumbIdentifier;
 
@@ -19,6 +20,6 @@ class UIAvatar final : public CBaseUIButton {
     void onAvatarClicked(CBaseUIButton *btn);
 
     CBaseUIElement *parent;
-    std::unique_ptr<ThumbIdentifier> thumb_id;
+    Mc::unique_ptr<ThumbIdentifier> thumb_id;
     bool load_requested;
 };

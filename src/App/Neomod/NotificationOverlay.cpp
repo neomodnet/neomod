@@ -384,7 +384,7 @@ void NotificationOverlay::addToastElement(std::string text, Color borderColor, T
         if(t->callbackId) std::erase_if(this->toastCallbacks, [&](const auto &c) { return c.id == t->callbackId; });
         t->dismiss();
     }
-    auto toast = std::make_unique<ToastElement>(std::move(text), borderColor, type);
+    auto toast = Mc::make_unique<ToastElement>(std::move(text), borderColor, type);
     toast->key = std::move(key);
     if(callbackId) {
         toast->callbackId = callbackId;

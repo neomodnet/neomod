@@ -2,6 +2,7 @@
 // Copyright (c) 2025, WH, All rights reserved.
 
 #include "Environment.h"
+#include "UniquePtr.h"
 
 #if !defined(SDL_h_) && !defined(SDL_main_h_)
 extern "C" {
@@ -87,7 +88,7 @@ class SDLMain final : public Environment {
     float m_fSyntheticWheelResidual{0.f};  // mouse_wheel's fraction of a notch, carried over like SDL does
 
     friend class GPUDriverConfigurator;
-    std::unique_ptr<GPUDriverConfigurator> m_gpuConfigurator;
+    Mc::unique_ptr<GPUDriverConfigurator> m_gpuConfigurator;
 
     // WASM: measure display Hz from rAF frame intervals
     uint64_t m_iHzMeasureStartNS{0};

@@ -4,8 +4,8 @@
 #include "CStrView.h"
 #include "noinclude.h"
 #include "types.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <optional>
 
 // measures the integrated loudness (EBU R128) of audio files, on the thread that asks. it keeps its decoder between
@@ -25,5 +25,5 @@ class LoudnessMeter {
 
    private:
     struct Impl;
-    std::unique_ptr<Impl> impl;
+    Mc::unique_ptr<Impl> impl;
 };

@@ -571,7 +571,7 @@ CBaseUIContainer *PresentTestScreen::setVisible(bool visible) {
         m_resumeMusic = music->isPlaying() || music->isLoading();
         music->pause();
 
-        m_stats = std::make_unique<Stats>();
+        m_stats = Mc::make_unique<Stats>();
         g_profCurrentProfile.start();
 
         // 1:1 patterns (64x64 each): 1px checkerboard, 2px checkerboard, 1px columns, 1px rows

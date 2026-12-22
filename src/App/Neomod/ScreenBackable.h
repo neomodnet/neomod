@@ -1,8 +1,7 @@
 #pragma once
 // Copyright (c) 2016, PG, All rights reserved.
 #include "UIScreen.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 class UIBackButton;
 
@@ -20,6 +19,6 @@ class ScreenBackable : public UIScreen {
     virtual void onBack() = 0;
     virtual void updateLayout();
 
-    std::unique_ptr<UIBackButton> backButton;
+    Mc::unique_ptr<UIBackButton> backButton;
     bool backable{true};
 };

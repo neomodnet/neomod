@@ -1,8 +1,8 @@
 #pragma once
 // Copyright (c) 2014, PG, All rights reserved.
 #include "SoundEngine.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -39,7 +39,7 @@ class SoundBackend {
 
     // what plays `snd`, made from its file, or null if that can't be loaded. runs on resource loader threads (never
     // while the output changes) and gives up early once the sound's load is interrupted
-    virtual std::unique_ptr<SoundSource> load(Sound &snd) = 0;
+    virtual Mc::unique_ptr<SoundSource> load(Sound &snd) = 0;
 
     // fills the device list
     virtual void enumerateDevices() = 0;

@@ -4,8 +4,7 @@
 
 #include "CBaseUIElement.h"
 #include "Color.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 class ConVar;
 class ProfilerNode;
@@ -116,7 +115,7 @@ class VisualProfiler : public CBaseUIElement {
     std::vector<std::string> engineTextLines;
     std::vector<std::string> appTextLines;
 
-    std::unique_ptr<VProfGatherer> infoGatherer;
+    Mc::unique_ptr<VProfGatherer> infoGatherer;
 };
 
 extern VisualProfiler *vprof;

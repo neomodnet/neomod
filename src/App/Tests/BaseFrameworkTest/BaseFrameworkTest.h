@@ -6,8 +6,7 @@
 
 #include "App.h"
 #include "MouseListener.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 struct CBaseUIEventCtx;
 
@@ -53,7 +52,7 @@ class BaseFrameworkTest : public App, public MouseListener {
     void onWheelHorizontal(WheelDelta wheel) override;
 
     // UI
-    std::unique_ptr<FrameworkTestButton> m_testButton;
+    Mc::unique_ptr<FrameworkTestButton> m_testButton;
 };
 }  // namespace Mc::Tests
 

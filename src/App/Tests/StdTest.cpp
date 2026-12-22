@@ -1,18 +1,21 @@
-// Copyright (c) 2026, kiwec, All rights reserved.
-#include "AlgorithmsTest.h"
+// Copyright (c) 2026, kiwec & WH, All rights reserved.
+#include "StdTest.h"
 
 #include "Algorithms.h"
 #include "ContainerRanges.h"
 #include "TestMacros.h"
 #include "Engine.h"
+#include "UniquePtr.h"
 
-#include <algorithm>  // the reference for the checks against std
+#include <algorithm>  // the std headers that the replacements are checked against
+#include <memory>
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <string>
 #include <iterator>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -88,14 +91,89 @@ struct Adversary {
     }
 };
 
+struct Base {
+    virtual ~Base() = default;
+};
+struct Derived final : Base {
+    NOCOPY_NOMOVE(Derived)
+   public:
+    int *deleted;
+    explicit Derived(int *deleted) : deleted(deleted) {}
+    ~Derived() override { ++*this->deleted; }
+};
+struct Unrelated {};
+struct Incomplete;
+
+// what a unique_ptr can be made from has to be the same for both, implicitly and explicitly
+template <typename To, typename From>
+constexpr bool same_conversions = std::is_convertible_v<std::unique_ptr<From>, std::unique_ptr<To>> ==
+                                      std::is_convertible_v<Mc::unique_ptr<From>, Mc::unique_ptr<To>> &&
+                                  std::is_assignable_v<std::unique_ptr<To> &, std::unique_ptr<From>> ==
+                                      std::is_assignable_v<Mc::unique_ptr<To> &, Mc::unique_ptr<From>> &&
+                                  std::is_constructible_v<std::unique_ptr<To>, std::remove_extent_t<From> *> ==
+                                      std::is_constructible_v<Mc::unique_ptr<To>, std::remove_extent_t<From> *> &&
+                                  std::is_convertible_v<std::remove_extent_t<From> *, std::unique_ptr<To>> ==
+                                      std::is_convertible_v<std::remove_extent_t<From> *, Mc::unique_ptr<To>>;
+
+template <typename To, typename... From>
+constexpr bool same_conversions_from = (same_conversions<To, From> && ...);
+template <typename... To>
+constexpr bool same_conversions_all = (same_conversions_from<To, Base, const Base, Derived, const Derived, Unrelated,
+                                                             Base[], const Base[], Derived[], const Derived[]> &&
+                                       ...);
+static_assert(same_conversions_all<Base, const Base, Derived, const Derived, Unrelated, Base[], const Base[], Derived[],
+                                   const Derived[]>);
+
+struct EmptyDeleter {
+    void operator()(int *p) const { delete p; }
+};
+struct CountingDeleter {
+    int *deleted;
+    void operator()(int *p) const {
+        ++*this->deleted;
+        delete p;
+    }
+};
+using Function = void (*)(int *);
+using VoidFunction = void (*)(void *);
+
+static_assert(sizeof(Mc::unique_ptr<int>) == sizeof(int *) && sizeof(Mc::unique_ptr<int[]>) == sizeof(int *));
+static_assert(sizeof(Mc::unique_ptr<int, EmptyDeleter>) == sizeof(int *));
+static_assert(std::is_nothrow_move_constructible_v<Mc::unique_ptr<int>>);  // moved, not copied, by a growing vector
+static_assert(!std::is_copy_constructible_v<Mc::unique_ptr<int>> && !std::is_copy_assignable_v<Mc::unique_ptr<int>>);
+static_assert(!std::is_default_constructible_v<Mc::unique_ptr<int, Function>> &&
+              !std::is_constructible_v<Mc::unique_ptr<int, Function>, int *>);
+
+// only its owner has to know the type
+struct Owner {
+    Owner();
+    ~Owner();
+    NOCOPY_NOMOVE(Owner)
+   public:
+    Mc::unique_ptr<Incomplete> held;
+};
+struct Incomplete {
+    int value{7};
+};
+Owner::Owner() : held(Mc::make_unique<Incomplete>()) {}
+Owner::~Owner() = default;
+
 }  // namespace
 
-AlgorithmsTest::AlgorithmsTest() { logRaw("AlgorithmsTest created"); }
+StdTest::StdTest() { logRaw("StdTest created"); }
 
-void AlgorithmsTest::update() {
+void StdTest::update() {
     if(m_done) return;
     m_done = true;
 
+    this->testAlgorithms();
+    this->testUniquePtr();
+
+    TEST_PRINT_RESULTS("StdTest");
+    engine->shutdown();
+}
+
+void StdTest::testAlgorithms() {
     const auto inputs = make_inputs();
     const auto greater = [](int a, int b) { return a > b; };
 
@@ -702,9 +780,88 @@ void AlgorithmsTest::update() {
         check(&targets[1], &targets[0]);
         TEST_ASSERT(ok, "the blocked loops match std at every position");
     }
+}
 
-    TEST_PRINT_RESULTS("AlgorithmsTest");
-    engine->shutdown();
+void StdTest::testUniquePtr() {
+    TEST_SECTION("unique_ptr ownership");
+    {
+        int deleted = 0;
+        {
+            Mc::unique_ptr<Derived> p = Mc::make_unique<Derived>(&deleted);
+            Mc::unique_ptr<Derived> q = std::move(p);
+            TEST_ASSERT(!p && p == nullptr && q && q != nullptr, "moving leaves the source empty");
+            TEST_ASSERT_EQ(deleted, 0, "moving deletes nothing");
+            Mc::unique_ptr<Base> base = std::move(q);
+            TEST_ASSERT(!q && base, "a derived type moves into a pointer to its base");
+        }
+        TEST_ASSERT_EQ(deleted, 1, "going out of scope deletes once, through the base");
+
+        auto p = Mc::make_unique<Derived>(&deleted);
+        p = Mc::make_unique<Derived>(&deleted);
+        TEST_ASSERT_EQ(deleted, 2, "assigning deletes the old object");
+        p.reset(new Derived(&deleted));
+        TEST_ASSERT_EQ(deleted, 3, "reset deletes the old object");
+        Derived *raw = p.release();
+        TEST_ASSERT(!p && deleted == 3, "release gives the object away");
+        p.reset(raw);
+        p = nullptr;
+        TEST_ASSERT(!p && deleted == 4, "assigning null deletes");
+        p.reset();
+        TEST_ASSERT_EQ(deleted, 4, "resetting an empty one does nothing");
+
+        std::vector<Mc::unique_ptr<Derived>> many;
+        for(int i = 0; i < 100; i++) many.push_back(Mc::make_unique<Derived>(&deleted));
+        TEST_ASSERT_EQ(deleted, 4, "a growing vector moves its elements");
+        many.clear();
+        TEST_ASSERT_EQ(deleted, 104, "clearing the vector deletes them all");
+
+        auto a = Mc::make_unique<int>(1), b = Mc::make_unique<int>(2);
+        const int *const first = a.get();
+        swap(a, b);
+        TEST_ASSERT(*a == 2 && *b == 1 && b.get() == first, "swap exchanges the objects");
+        TEST_ASSERT(a == a && a != b && ((a < b) == (a.get() < b.get())), "comparing compares the addresses");
+        TEST_ASSERT_EQ(Owner{}.held->value, 7, "a type that is incomplete where the member is declared");
+    }
+
+    TEST_SECTION("unique_ptr reset order");
+    {
+        struct Watcher {
+            Mc::unique_ptr<Watcher> *owner;
+            bool *sawItself;
+            ~Watcher() { *this->sawItself |= this->owner->get() == this; }
+        };
+        bool sawItself = false;
+        Mc::unique_ptr<Watcher> p;
+        p.reset(new Watcher{&p, &sawItself});
+        p.reset(new Watcher{&p, &sawItself});
+        p.reset();
+        TEST_ASSERT(!sawItself, "reset replaces the pointer before deleting");
+    }
+
+    TEST_SECTION("unique_ptr arrays and deleters");
+    {
+        auto zeroed = Mc::make_unique<int[]>(64);
+        int sum = 0;
+        for(int i = 0; i < 64; i++) sum += zeroed[i];
+        TEST_ASSERT_EQ(sum, 0, "make_unique zeroes an array");
+        auto raw = Mc::make_unique_for_overwrite<int[]>(4);
+        raw[3] = 5;
+        TEST_ASSERT_EQ(raw[3], 5, "make_unique_for_overwrite makes an array");
+
+        int deleted = 0;
+        {
+            const CountingDeleter counting{&deleted};
+            Mc::unique_ptr<int, CountingDeleter> p{new int{3}, counting};
+            Mc::unique_ptr<int, CountingDeleter> q = std::move(p);
+            TEST_ASSERT(q.get_deleter().deleted == &deleted && deleted == 0, "the deleter moves along");
+            const Mc::unique_ptr<int, CountingDeleter> none{nullptr, counting};
+        }
+        TEST_ASSERT_EQ(deleted, 1, "the deleter runs once, and not for null");
+        const Mc::unique_ptr<int, Function> withFunction{new int{4}, [](int *p) { delete p; }};
+        TEST_ASSERT_EQ(*withFunction, 4, "a function as the deleter");
+        const Mc::unique_ptr<void, VoidFunction> opaque{new int{6}, [](void *p) { delete static_cast<int *>(p); }};
+        TEST_ASSERT_EQ(*static_cast<int *>(opaque.get()), 6, "a pointer to void");
+    }
 }
 
 }  // namespace Mc::Tests

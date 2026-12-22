@@ -5,6 +5,7 @@
 // $NoKeywords: $sdlgpuimg
 //===============================================================================//
 #include "config.h"
+#include "UniquePtr.h"
 
 #ifdef MCENGINE_FEATURE_SDLGPU
 
@@ -49,14 +50,14 @@ SDLGPUImage::SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, std::strin
     : Image(std::move(filepath), mipmapped, keepInSystemMemory),
       m_gpu(gpu),
       m_device(device),
-      m_lastSamplerCreateInfo(std::make_unique<SDL_GPUSamplerCreateInfo>()) {}
+      m_lastSamplerCreateInfo(Mc::make_unique<SDL_GPUSamplerCreateInfo>()) {}
 
 SDLGPUImage::SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, int width, int height, bool mipmapped,
                          bool keepInSystemMemory)
     : Image(width, height, mipmapped, keepInSystemMemory),
       m_gpu(gpu),
       m_device(device),
-      m_lastSamplerCreateInfo(std::make_unique<SDL_GPUSamplerCreateInfo>()) {}
+      m_lastSamplerCreateInfo(Mc::make_unique<SDL_GPUSamplerCreateInfo>()) {}
 
 SDLGPUImage::~SDLGPUImage() {
     if(!m_gpu || !m_device) return;

@@ -7,9 +7,9 @@
 #include "Engine.h"
 #include "Timing.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <atomic>
-#include <memory>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -229,13 +229,13 @@ void AsyncPoolTest::runSyncTests() {
 
     TEST_SECTION("move-only capture");
     {
-        auto future = Async::submit([p = std::make_unique<int>(7)] { return *p; });
+        auto future = Async::submit([p = Mc::make_unique<int>(7)] { return *p; });
         TEST_ASSERT_EQ(future.get(), 7, "task with a move-only capture runs");
     }
 
     TEST_SECTION("move-only result");
     {
-        auto future = Async::submit([] { return std::make_unique<int>(11); });
+        auto future = Async::submit([] { return Mc::make_unique<int>(11); });
         auto p = future.get();
         TEST_ASSERT(p && *p == 11, "move-only result is handed out");
     }
@@ -427,9 +427,9 @@ void AsyncPoolTest::runSyncTests() {
 
     TEST_SECTION("channel move-only types");
     {
-        Async::Channel<std::unique_ptr<int>> ch;
-        ch.push(std::make_unique<int>(7));
-        ch.push(std::make_unique<int>(13));
+        Async::Channel<Mc::unique_ptr<int>> ch;
+        ch.push(Mc::make_unique<int>(7));
+        ch.push(Mc::make_unique<int>(13));
         auto items = ch.drain();
         TEST_ASSERT_EQ((int)items.size(), 2, "drain returns 2 move-only items");
         TEST_ASSERT_EQ(*items[0], 7, "first unique_ptr value correct");
@@ -487,7 +487,7 @@ void AsyncPoolTest::runSyncTests() {
 
     TEST_SECTION("then with a move-only capture");
     {
-        auto future = Async::submit([] { return 3; }).then([p = std::make_unique<int>(4)](int x) { return x * *p; });
+        auto future = Async::submit([] { return 3; }).then([p = Mc::make_unique<int>(4)](int x) { return x * *p; });
         TEST_ASSERT_EQ(future.get(), 12, "continuation with a move-only capture runs");
     }
 
@@ -523,9 +523,9 @@ void AsyncPoolTest::runSyncTests() {
 
     TEST_SECTION("when_all vector move-only");
     {
-        std::vector<Async::Future<std::unique_ptr<int>>> futures(3);
+        std::vector<Async::Future<Mc::unique_ptr<int>>> futures(3);
         for(int i = 0; i < 3; i++) {
-            futures[i] = Async::submit([i] { return std::make_unique<int>(i); });
+            futures[i] = Async::submit([i] { return Mc::make_unique<int>(i); });
         }
         auto results = Async::when_all(std::move(futures)).get();
         TEST_ASSERT(results.size() == 3 && *results[0] == 0 && *results[1] == 1 && *results[2] == 2,

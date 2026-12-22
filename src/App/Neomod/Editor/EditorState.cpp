@@ -43,7 +43,7 @@ void EditorState::explainRefusal() const {
 
 bool EditorState::carriesObjects() const { return !this->carryObjects || this->carryObjects->getBool(); }
 
-void EditorState::open(std::unique_ptr<Document> document) {
+void EditorState::open(Mc::unique_ptr<Document> document) {
     assert(!this->document && "a map opened over another");
     this->document = std::move(document);
     this->refreshObjects();
@@ -86,7 +86,7 @@ void EditorState::refreshObjects() {
     // every change, undo and redo makes a revision
     if(this->objects && this->objects->revision == this->document->getRevision()) return;
     if(!this->objects || !this->objects->update(*this->document)) {
-        this->objects = std::make_unique<MapObjects>(*this->document);
+        this->objects = Mc::make_unique<MapObjects>(*this->document);
     }
     this->compose.onObjectsRebuilt();
 }

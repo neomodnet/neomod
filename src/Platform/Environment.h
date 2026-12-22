@@ -15,8 +15,8 @@
 #include "Vectors.h"
 
 #include "CStrView.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <optional>
 #include <unordered_map>
 #include <vector>
@@ -338,7 +338,7 @@ class Environment {
     // arg map + monitor map live behind a pimpl so including TUs don't pay to instantiate the unordered_maps
     struct EnvironmentImpl;
     StaticPImpl<EnvironmentImpl, sizeof(void *) == 8 ? 128 : 64> m_impl;
-    std::unique_ptr<Engine> m_engine;
+    Mc::unique_ptr<Engine> m_engine;
 
     SDL_Window *m_window;
     SDL_WindowID m_windowID;

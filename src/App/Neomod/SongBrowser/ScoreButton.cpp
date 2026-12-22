@@ -591,8 +591,8 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
 
     this->avatar.reset();
     if(sc.player_id != 0) {
-        this->avatar = std::make_unique<UIAvatar>(this, sc.player_id, this->getPos().x, this->getPos().y,
-                                                  this->getSize().y, this->getSize().y);
+        this->avatar = Mc::make_unique<UIAvatar>(this, sc.player_id, this->getPos().x, this->getPos().y,
+                                                 this->getSize().y, this->getSize().y);
 
         const UserInfo *user = BANCHO::User::try_get_user_info(sc.player_id);
         this->is_friend = user && user->is_friend();

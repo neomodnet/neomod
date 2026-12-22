@@ -3,8 +3,7 @@
 
 #include "AnimationHandler.h"
 #include "CBaseUIButton.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 class UIAvatar;
 struct UserInfo;
@@ -22,7 +21,7 @@ class UserCard2 final : public CBaseUIButton {
     void onMouseOutside() override;
 
     UserInfo *info{nullptr};
-    std::unique_ptr<UIAvatar> avatar{nullptr};
+    Mc::unique_ptr<UIAvatar> avatar{nullptr};
 
    private:
     AnimFloat hover_anim{0.f};

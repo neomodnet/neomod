@@ -15,6 +15,7 @@
 #include "binary_embed.h"
 
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <iterator>
 #include <utility>
@@ -62,7 +63,7 @@ void ConVarHandler::add(ConVar &cvar) {
         return;
     }
     if(auto parsed = cvar.makeValue(value.fromConfig ? Console::configValue(cvar, *value.text) : *value.text); parsed) {
-        cvar.clientValue = std::make_unique<ConVar::Value>(std::move(*parsed));
+        cvar.clientValue = Mc::make_unique<ConVar::Value>(std::move(*parsed));
     }
 }
 

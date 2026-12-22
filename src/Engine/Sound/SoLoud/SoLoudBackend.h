@@ -6,6 +6,7 @@
 #include "config.h"
 #ifdef MCENGINE_FEATURE_SOLOUD
 #include "SoundBackend.h"
+#include "UniquePtr.h"
 
 #include <map>
 #include <optional>
@@ -28,7 +29,7 @@ class SoLoudBackend final : public SoundBackend {
     }
     [[nodiscard]] std::span<ConVar *const> getRestartConVars() const override;
 
-    std::unique_ptr<SoundSource> load(Sound &snd) override;
+    Mc::unique_ptr<SoundSource> load(Sound &snd) override;
 
     // for the MiniAudio or SDL3 backend snd_engine names
     void enumerateDevices() override;

@@ -111,5 +111,5 @@ std::optional<f32> LoudnessMeter::measure(Mc::cstr_view path) {
 }
 #endif
 
-LoudnessMeter::LoudnessMeter() : impl(std::make_unique<Impl>()) {}
+LoudnessMeter::LoudnessMeter() : impl(Mc::make_unique<Impl>()) {}
 LoudnessMeter::~LoudnessMeter() = default;

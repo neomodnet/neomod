@@ -14,6 +14,7 @@
 
 #include "CBaseUIButton.h"
 #include "CBaseUIDispatch.h"
+#include "UniquePtr.h"
 
 namespace Mc::Tests {
 class FrameworkTestButton : public CBaseUIButton {
@@ -46,7 +47,7 @@ class FrameworkTestButton : public CBaseUIButton {
 BaseFrameworkTest::BaseFrameworkTest() {
     debugLog("");
 
-    m_testButton = std::make_unique<FrameworkTestButton>(300.f, 600.f, 200.f, 25.f, "TestButton", "TestButton");
+    m_testButton = Mc::make_unique<FrameworkTestButton>(300.f, 600.f, 200.f, 25.f, "TestButton", "TestButton");
 
     // load resource (NOTE: if it's already loaded it won't load again, and it's automatically destroyed on engine shutdown)
     resourceManager->loadImage("ic_music_48dp.png", "TESTIMAGE");

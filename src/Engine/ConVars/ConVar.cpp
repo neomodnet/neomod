@@ -205,7 +205,7 @@ bool ConVar::setInSession(bool inSession) {
         this->bInSession = inSession;
 
         // (the stand-in starts out as what the client's value is: a session that begins changes nothing)
-        if(inSession && this->clientValue) this->sessionValue = std::make_unique<Value>(*this->clientValue);
+        if(inSession && this->clientValue) this->sessionValue = Mc::make_unique<Value>(*this->clientValue);
         if(!inSession) this->sessionValue.reset();
     });
     return true;
@@ -308,7 +308,7 @@ void ConVar::store(CvarEditor editor, Value value) {
     if(auto &layer = this->layer(editor); layer) {
         *layer = std::move(value);
     } else {
-        layer = std::make_unique<Value>(std::move(value));
+        layer = Mc::make_unique<Value>(std::move(value));
     }
 }
 

@@ -64,7 +64,7 @@ DatabaseBeatmap::DatabaseBeatmap(std::string filePath, std::string folder, Beatm
     this->iVersion = cv::beatmap_version.getInt();
 }
 
-DatabaseBeatmap::DatabaseBeatmap(std::unique_ptr<DiffContainer> &&difficulties, BeatmapType type)
+DatabaseBeatmap::DatabaseBeatmap(Mc::unique_ptr<DiffContainer> &&difficulties, BeatmapType type)
     : DatabaseBeatmap("", "", type) {
     this->difficulties = std::move(difficulties);
 

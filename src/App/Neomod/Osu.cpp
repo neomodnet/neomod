@@ -177,9 +177,9 @@ Osu::Osu()
     : App(),
       MouseListener(),
       global_osu_(this),
-      musicTrack(std::make_unique<MusicTrack>()),
-      map_iface(std::make_unique<BeatmapInterface>(*this->musicTrack)),
-      score(std::make_unique<LiveScore>(false)) {
+      musicTrack(Mc::make_unique<MusicTrack>()),
+      map_iface(Mc::make_unique<BeatmapInterface>(*this->musicTrack)),
+      score(Mc::make_unique<LiveScore>(false)) {
     neomod::setup_system_integrations();
 
     // global cvar callbacks will be removed in destructor
@@ -259,16 +259,16 @@ Osu::Osu()
     this->frameBuffer2 = resourceManager->createRenderTarget(0, 0, 64, 64);
 
     // load a few select subsystems very early
-    this->db_memb = std::make_unique<Database>();  // global database instance (sets global "db" pointer in ctor)
+    this->db_memb = Mc::make_unique<Database>();  // global database instance (sets global "db" pointer in ctor)
     // (before the ui, whose volume overlay passes music volume changes on to it)
-    this->previewTrackManager = std::make_unique<PreviewTrackManager>();
-    this->mapExports = std::make_unique<MapExporter::Queue>();
-    this->ui_memb = std::make_unique<UI>();  // sets global "ui" pointer in ctor
-    this->updateHandler = std::make_unique<UpdateHandler>();
-    this->thumbnailManager = std::make_unique<ThumbnailManager>();
-    this->beatmapInstaller = std::make_unique<BeatmapInstaller>();
-    this->backgroundImageHandler = std::make_unique<BGImageHandler>();
-    this->fposu = std::make_unique<ModFPoSu>();
+    this->previewTrackManager = Mc::make_unique<PreviewTrackManager>();
+    this->mapExports = Mc::make_unique<MapExporter::Queue>();
+    this->ui_memb = Mc::make_unique<UI>();  // sets global "ui" pointer in ctor
+    this->updateHandler = Mc::make_unique<UpdateHandler>();
+    this->thumbnailManager = Mc::make_unique<ThumbnailManager>();
+    this->beatmapInstaller = Mc::make_unique<BeatmapInstaller>();
+    this->backgroundImageHandler = Mc::make_unique<BGImageHandler>();
+    this->fposu = Mc::make_unique<ModFPoSu>();
 
     // load main menu icon before skin
     resourceManager->requestNextLoadAsync();
@@ -410,7 +410,7 @@ Osu::Osu()
     }
 
     // (finish) loading ui
-    this->userButton = std::make_unique<UserCard>(BanchoState::get_uid());
+    this->userButton = Mc::make_unique<UserCard>(BanchoState::get_uid());
     // the songbrowser bottom bar draws this over the full-height carousel, so it must win clicks there
     this->userButton->setDrawsOnTop(true);
     this->bUILoaded = ui->init();
@@ -1323,17 +1323,17 @@ void Osu::showNotification(const NotificationInfo &info) {
     return;
 }
 
-void Osu::reloadMapInterface() { this->map_iface = std::make_unique<BeatmapInterface>(*this->musicTrack); }
+void Osu::reloadMapInterface() { this->map_iface = Mc::make_unique<BeatmapInterface>(*this->musicTrack); }
 
 void Osu::openScoreScreenWhenReady(const FinishedScore &score) {
-    this->pendingScoreOpen = std::make_unique<FinishedScore>(score);
+    this->pendingScoreOpen = Mc::make_unique<FinishedScore>(score);
 }
 
 void Osu::openEditorLink(const MD5Hash &md5, std::string timestamp) {
     if(!canOpenEditorLink()) return;
     EditorScreen *editor = ui->getEditorScreen();
     if(!md5.empty()) {
-        this->pendingEditorLink = std::make_unique<PendingEditorLink>();
+        this->pendingEditorLink = Mc::make_unique<PendingEditorLink>();
         this->pendingEditorLink->fetcher.target_map(0, md5);
         this->pendingEditorLink->timestamp = std::move(timestamp);
         if(!db->isFinished() || db->isCancelled()) ui->getSongBrowser()->refreshBeatmaps(ui->getActiveScreen());

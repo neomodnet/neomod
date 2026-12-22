@@ -868,7 +868,7 @@ struct PresentTestUtils::Impl {
 
 #endif
 
-PresentTestUtils::PresentTestUtils() : m_impl(std::make_unique<Impl>()) {}
+PresentTestUtils::PresentTestUtils() : m_impl(Mc::make_unique<Impl>()) {}
 PresentTestUtils::~PresentTestUtils() = default;
 
 void PresentTestUtils::onFrame() { m_impl->onFrame(); }

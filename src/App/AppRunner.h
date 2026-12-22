@@ -10,8 +10,7 @@
 
 #include "App.h"
 #include "MouseListener.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 namespace Mc {
 struct AppDescriptor;
@@ -53,7 +52,7 @@ class AppRunner final : public App, public MouseListener {
     void launchApp(const Mc::AppDescriptor &appDesc);
     void returnToMenu();
 
-    std::unique_ptr<App> m_activeApp;
+    Mc::unique_ptr<App> m_activeApp;
     // the style's scale and the default font's DPI before any app set its own UI scale, given back when one goes away
     float m_engineStyleScale;
     int m_engineFontDPI;

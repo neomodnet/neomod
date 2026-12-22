@@ -27,11 +27,11 @@
 #include "RenderTarget.h"
 #include "Rect.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <array>
 #include <cmath>
 #include <list>
-#include <memory>
 
 namespace {
 class ModFPoSu3DModel {
@@ -77,7 +77,7 @@ struct ModFPoSu::FPoSuImpl {
     VertexArrayObject *vao{nullptr};
     VertexArrayObject *vaoCube{nullptr};
 
-    std::unique_ptr<ModFPoSu3DModel> skyboxModel{nullptr};  // lazy loaded
+    Mc::unique_ptr<ModFPoSu3DModel> skyboxModel{nullptr};  // lazy loaded
 
     std::list<VertexPair> meshList;
 
@@ -191,7 +191,7 @@ void ModFPoSu::draw() {
                 const Skin *skin = osu->getSkin();
                 if(cv::fposu_skybox.getBool() &&
                    (m_impl->skyboxModel ||  // lazy load 3d model
-                    (m_impl->skyboxModel = std::make_unique<ModFPoSu3DModel>(skyboxObj)))) {
+                    (m_impl->skyboxModel = Mc::make_unique<ModFPoSu3DModel>(skyboxObj)))) {
                     if(const BasicSkinImage &skybox = skin->request(skin->i_skybox); skybox->isGPUReady()) {
                         g->pushTransform();
                         {

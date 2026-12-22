@@ -12,7 +12,6 @@
 
 #include <cerrno>
 #include <fstream>
-#include <memory>
 #include <system_error>
 #include <cassert>
 #include <array>
@@ -126,7 +125,7 @@ uSz FastIFStream::read_at(uSz offset, u8 *out, uSz n) noexcept {
 using namespace detail;
 
 Reader::Reader(std::string_view readPath_param) noexcept
-    : buffer(std::make_unique_for_overwrite<u8[]>(READ_BUFFER_SIZE)), read_path(readPath_param) {
+    : buffer(Mc::make_unique_for_overwrite<u8[]>(READ_BUFFER_SIZE)), read_path(readPath_param) {
     file_locks[path_to_lock_index(this->read_path)].lock_shared();
     auto [size, err] = this->file.open_file(this->read_path);
     if(size == 0 && !err.empty()) {
@@ -336,7 +335,7 @@ void Reader::skip_string() noexcept {
 }
 
 Writer::Writer(std::string_view writePath_param)
-    : buffer(std::make_unique_for_overwrite<u8[]>(WRITE_BUFFER_SIZE)), write_path(writePath_param) {
+    : buffer(Mc::make_unique_for_overwrite<u8[]>(WRITE_BUFFER_SIZE)), write_path(writePath_param) {
     file_locks[path_to_lock_index(this->write_path)].lock();
 
     if(auto parent = Mc::getFsPath(this->write_path).parent_path(); !parent.empty()) {
@@ -344,7 +343,7 @@ Writer::Writer(std::string_view writePath_param)
         fs::create_directories(parent, ec);
     }
 
-    this->file = std::make_unique<std::ofstream>(Mc::getFsPath(File::tmpPathFor(this->write_path)), std::ios::binary);
+    this->file = Mc::make_unique<std::ofstream>(Mc::getFsPath(File::tmpPathFor(this->write_path)), std::ios::binary);
     if(!this->file->is_open()) {
         this->set_error(fmt::format("Failed to open file for writing: {:s}", std::generic_category().message(errno)));
         return;

@@ -3,8 +3,8 @@
 #include "App.h"
 #include "Color.h"
 #include "PlayfieldView.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -48,11 +48,11 @@ class PlayfieldTest : public App {
     void drawAt(i32 timeMS);
     void drawCorpusFrame();
 
-    std::unique_ptr<Skin> m_skin;
+    Mc::unique_ptr<Skin> m_skin;
     RenderTarget *m_sliderRT{nullptr};
     PlainPlayfieldView m_view{nullptr, vec2{0.f}, 1.f, 0.f};
 
-    std::unique_ptr<neomod::HitObjects> m_objects;
+    Mc::unique_ptr<neomod::HitObjects> m_objects;
     std::vector<Entry> m_byEndTime;  // the draw order
     std::vector<u32> m_shown;        // posed for the frame being drawn, latest-ending first
     i32 m_firstTimeMS{0};

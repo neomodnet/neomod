@@ -4,7 +4,6 @@
 
 #include <cmath>
 #include <initializer_list>
-#include <memory>
 #include <utility>
 
 #include "Logging.h"
@@ -707,7 +706,7 @@ class RoomScreen::ActivityOverlay final : public LoadingScreen {
 void RoomScreen::showActivityOverlay() {
     if(this->activity_overlay) return;
 
-    auto overlay = std::make_unique<ActivityOverlay>(this);
+    auto overlay = Mc::make_unique<ActivityOverlay>(this);
     this->activity_overlay = overlay.get();
     ui->pushOverlay(std::move(overlay));
 }

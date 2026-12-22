@@ -8,11 +8,11 @@
 #include "noinclude.h"
 #include "Registration.h"
 #include "Thread.h"
+#include "UniquePtr.h"
 
 #include <atomic>
 #include <cassert>
 #include <limits>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -462,7 +462,7 @@ class ConVar {
     [[nodiscard]] CvarSetResult checkWrite(CvarEditor editor) const;
 
     // where an editor's value goes (null while it hasn't set one). during a session, the client's goes to the stand-in
-    [[nodiscard]] inline std::unique_ptr<Value> &layer(CvarEditor editor) {
+    [[nodiscard]] inline Mc::unique_ptr<Value> &layer(CvarEditor editor) {
         if(editor == CvarEditor::SKIN) return this->skinValue;
         if(editor == CvarEditor::SERVER) return this->serverValue;
         if(editor == CvarEditor::CONTEXT) return this->contextValue;
@@ -510,11 +510,11 @@ class ConVar {
     cv::Range range{.min = -std::numeric_limits<double>::infinity(), .max = std::numeric_limits<double>::infinity()};
 
     Value defaultValue{};
-    std::unique_ptr<Value> clientValue{nullptr};   // null while the client hasn't set this convar
-    std::unique_ptr<Value> sessionValue{nullptr};  // what the client sets during a session, instead of clientValue
-    std::unique_ptr<Value> skinValue{nullptr};     // null if the skin doesn't set this convar
-    std::unique_ptr<Value> contextValue{nullptr};  // ditto for the context
-    std::unique_ptr<Value> serverValue{nullptr};   // ditto for the server
+    Mc::unique_ptr<Value> clientValue{nullptr};   // null while the client hasn't set this convar
+    Mc::unique_ptr<Value> sessionValue{nullptr};  // what the client sets during a session, instead of clientValue
+    Mc::unique_ptr<Value> skinValue{nullptr};     // null if the skin doesn't set this convar
+    Mc::unique_ptr<Value> contextValue{nullptr};  // ditto for the context
+    Mc::unique_ptr<Value> serverValue{nullptr};   // ditto for the server
 
     // callback storage (allow having 1 "change" callback and 1 single value (or void) callback)
     CallbackSlot callback;

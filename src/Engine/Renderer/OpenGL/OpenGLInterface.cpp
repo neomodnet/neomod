@@ -1,6 +1,8 @@
 // Copyright (c) 2016, PG, All rights reserved.
 #include "OpenGLInterface.h"
 
+#include "UniquePtr.h"
+
 #if defined(MCENGINE_FEATURE_OPENGL) || defined(MCENGINE_FEATURE_GLES32)
 
 #include "Camera.h"
@@ -272,7 +274,7 @@ OpenGLInterface::~OpenGLInterface() {
 bool OpenGLInterface::init() {
     if(!load()) return false;
 
-    this->syncobj = std::make_unique<OpenGLSync>();
+    this->syncobj = Mc::make_unique<OpenGLSync>();
 
     // entirely transparent images are never uploaded, binding them samples this instead of whatever was bound before
     const Color noColor{};

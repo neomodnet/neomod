@@ -5,9 +5,9 @@
 #include "UIScreen.h"
 #include "StrainGraph.h"
 #include "types.h"
+#include "UniquePtr.h"
 
 #include <array>
-#include <memory>
 #include <cassert>
 #include <limits>
 #include <optional>
@@ -127,7 +127,7 @@ class HUD final : public UIScreen {
 
    private:
     // in rank order
-    std::vector<std::unique_ptr<ScoreboardSlot>> slots;
+    std::vector<Mc::unique_ptr<ScoreboardSlot>> slots;
     ScoreboardSlot *player_slot{nullptr};  // pointer to an entry inside "slots"
 
     // for drawDummy
@@ -312,8 +312,8 @@ class HUD final : public UIScreen {
     CursorTrail cursorTrail;
     CursorTrail cursorTrail2;
     Shader *cursorTrailShader;
-    std::unique_ptr<VertexArrayObject> cursorTrailVAO;
-    std::unique_ptr<VertexArrayObject> inputOverlayTrailVAO;
+    Mc::unique_ptr<VertexArrayObject> cursorTrailVAO;
+    Mc::unique_ptr<VertexArrayObject> inputOverlayTrailVAO;
     std::vector<CursorRippleElement> cursorRipples;
 
     // target heatmap

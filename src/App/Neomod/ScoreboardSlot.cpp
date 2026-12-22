@@ -16,7 +16,7 @@
 
 ScoreboardSlot::ScoreboardSlot(const SCORE_ENTRY &score, int index, bool use_dummy_avatar, int override_is_friend) {
     if(!use_dummy_avatar) {
-        this->avatar = std::make_unique<UIAvatar>(nullptr, score.player_id, 0.f, 0.f, 0.f, 0.f);
+        this->avatar = Mc::make_unique<UIAvatar>(nullptr, score.player_id, 0.f, 0.f, 0.f, 0.f);
     }
     this->score = score;
     this->index = index;

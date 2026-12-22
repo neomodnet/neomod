@@ -15,6 +15,7 @@
 #include "Graphics.h"
 #include "Vectors.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <png.h>
 #include <zlib.h>
@@ -28,7 +29,6 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
-#include <memory>
 #include <utility>
 #include <vector>
 
@@ -194,7 +194,7 @@ ImageDecodeResult Image::decodePNGFromMemory(const u8 *inData, u64 size) {
     // allocate memory for the image
     this->rawImage = SizedRGBABytes{outWidth, outHeight};
 
-    auto row_pointers = std::make_unique_for_overwrite<png_bytep[]>(outHeight);
+    auto row_pointers = Mc::make_unique_for_overwrite<png_bytep[]>(outHeight);
     for(sSz y = 0; y < outHeight; y++) {
         row_pointers[y] = &this->rawImage.get()[y * outWidth * Image::NUM_CHANNELS];
     }
@@ -331,7 +331,7 @@ ImageDecodeResult Image::decodeWuffsFromMemory(const u8 *inData, u64 size) {
         this->rawImage = SizedRGBABytes{static_cast<i32>(outWidth), static_cast<i32>(outHeight), true};
 
         const u64 workSize = decoder->workbuf_len().max_incl;
-        const std::unique_ptr<u8[], CFree> work{static_cast<u8 *>(malloc(Mc::max<u64>(workSize, 1)))};
+        const Mc::unique_ptr<u8[], CFree> work{static_cast<u8 *>(malloc(Mc::max<u64>(workSize, 1)))};
         if(!this->rawImage.get() || !work) {
             debugLog("Image Error: Out of memory ({} x {})", outWidth, outHeight);
             return FAIL;
@@ -635,7 +635,7 @@ bool Image::loadRawImage() {
             return exit();
 
         // load entire file
-        std::unique_ptr<u8[]> fileBuffer;
+        Mc::unique_ptr<u8[]> fileBuffer;
         size_t fileSize{0};
         {
             File file(this->sFilePath);

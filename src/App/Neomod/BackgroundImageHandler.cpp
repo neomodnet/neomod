@@ -21,6 +21,7 @@
 
 #include "demoji.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <span>
 #include <vector>
@@ -55,7 +56,7 @@ bool checkMojibake(std::string_view file_path, std::string &parsed_bg_filename) 
     logIf(debug, "{:s} doesn't exist, trying to re-mojibake...", full_image_path);
     const size_t out_size = parsed_bg_filename.size() * 4;
 
-    auto converted_output = std::make_unique_for_overwrite<char[]>(parsed_bg_filename.size() * 4);
+    auto converted_output = Mc::make_unique_for_overwrite<char[]>(parsed_bg_filename.size() * 4);
     const auto conv_result_len =
         demoji_bwd(parsed_bg_filename.data(), parsed_bg_filename.size(), converted_output.get(), out_size);
 

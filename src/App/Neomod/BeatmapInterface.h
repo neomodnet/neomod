@@ -14,9 +14,9 @@
 
 #include "Storyboard.h"
 #include "MD5Hash.h"
+#include "UniquePtr.h"
 
 #include <limits>
-#include <memory>
 
 class RenderTarget;
 class MusicTrack;
@@ -352,11 +352,11 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     DBTimingInfo cur_timing_info{};
 
     // contains hitobjects, score, health
-    std::unique_ptr<GameplayJudge> judge;
+    Mc::unique_ptr<GameplayJudge> judge;
 
     const DatabaseBeatmap *storyboardMap{nullptr};  // to check if we can reused the current storyboard
-    Async::CancellableHandle<std::unique_ptr<Storyboard>> storyboardHandle;
-    std::unique_ptr<Storyboard> storyboard;
+    Async::CancellableHandle<Mc::unique_ptr<Storyboard>> storyboardHandle;
+    Mc::unique_ptr<Storyboard> storyboard;
 
     AnimFloat fFailAnim{1.0f};
     AnimFloat fBreakBackgroundFade{0.0f};

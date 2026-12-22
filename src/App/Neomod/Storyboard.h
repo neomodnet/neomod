@@ -7,6 +7,7 @@
 #include "Rect.h"
 #include "StaticPImpl.h"
 #include "Vectors_fwd.h"
+#include "UniquePtr.h"
 
 #include <memory>
 #include <optional>
@@ -51,7 +52,7 @@ class Storyboard {
     ~Storyboard();
 
     // reads and parses a storyboard off the main thread
-    [[nodiscard]] static Async::CancellableHandle<std::unique_ptr<Storyboard>> parseAsync(
+    [[nodiscard]] static Async::CancellableHandle<Mc::unique_ptr<Storyboard>> parseAsync(
         const DatabaseBeatmap &map, std::shared_ptr<const std::vector<u8>> osuFile, std::vector<std::string> skinDirs,
         Lane lane);
 

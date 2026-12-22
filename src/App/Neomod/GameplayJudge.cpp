@@ -61,7 +61,7 @@ Primitives::LoadError GameplayJudge::load(std::shared_ptr<const std::vector<u8>>
     this->updateHitobjectMetrics();
 
     // the play goes by what it reads from the file now (objects ask for the map's settings while they're made)
-    this->mapData = std::make_unique<PlayedMap>(this->beatmap->readPlayedMap(std::move(fileData)));
+    this->mapData = Mc::make_unique<PlayedMap>(this->beatmap->readPlayedMap(std::move(fileData)));
     DatabaseBeatmap::LOAD_GAMEPLAY_RESULT result =
         DatabaseBeatmap::loadGameplay(*this->mapData, this->hitobjects, this);
     if(result.error.errc) {

@@ -10,6 +10,7 @@
 
 #include "Hashing.h"
 #include "DiffCalc/StarPrecalc.h"
+#include "UniquePtr.h"
 
 #include <atomic>
 #include <optional>
@@ -42,7 +43,7 @@ class ConVar;
 class DatabaseBeatmap;
 using BeatmapDifficulty = DatabaseBeatmap;
 using BeatmapSet = DatabaseBeatmap;
-using DiffContainer = std::vector<std::unique_ptr<BeatmapDifficulty>>;
+using DiffContainer = std::vector<Mc::unique_ptr<BeatmapDifficulty>>;
 
 // what Database::reconcileFolder did to one set folder
 struct ReconcileResult {
@@ -158,7 +159,7 @@ class Database final {
     // limits: folder mtimes move on entry add/remove/rename but not on in-place rewrites (PerFile catches those),
     // and without preparsed a rewrite within the same second as the recorded mtime is missed (same as stable)
     ReconcileResult reconcileFolder(MapRoot root, std::string_view rel_folder, ReconcileMode mode, i32 set_id_override,
-                                    std::unique_ptr<DiffContainer> preparsed, i64 dir_mtime = 0);
+                                    Mc::unique_ptr<DiffContainer> preparsed, i64 dir_mtime = 0);
 
     // returns true if adding succeeded
     bool addScore(const FinishedScore &score);
@@ -202,7 +203,7 @@ class Database final {
     // stamps a (newly learned) online set id onto a map's set (or the set itself) and all of its difficulties,
     // keeping the id index in sync
     void updateSetID(DatabaseBeatmap *map, i32 new_id);
-    [[nodiscard]] inline const std::vector<std::unique_ptr<BeatmapSet>> &getBeatmapSets() const {
+    [[nodiscard]] inline const std::vector<Mc::unique_ptr<BeatmapSet>> &getBeatmapSets() const {
         return this->beatmapsets;
     }
 
@@ -217,10 +218,10 @@ class Database final {
     static i32 setIdFromName(std::string_view name);
 
     // only used for raw loading without db
-    static std::unique_ptr<BeatmapSet> loadRawBeatmap(std::string_view beatmapPath, bool is_peppy = false);
+    static Mc::unique_ptr<BeatmapSet> loadRawBeatmap(std::string_view beatmapPath, bool is_peppy = false);
     // parses every .osu directly inside a set folder (what loadRawBeatmap, the maps/ rescan and the installer's
     // extraction worker build sets from); safe on any thread
-    static std::unique_ptr<DiffContainer> parseFolderDiffs(std::string_view folder_path, bool is_peppy);
+    static Mc::unique_ptr<DiffContainer> parseFolderDiffs(std::string_view folder_path, bool is_peppy);
 
     void addPathToImport(std::string_view dbPath);
 
@@ -240,7 +241,7 @@ class Database final {
     bool batch_diffcalc_pending{false};
 
     mutable Sync::shared_mutex star_ratings_mtx;
-    Hash::flat::map<MD5Hash, std::unique_ptr<StarPrecalc::SRArray>> star_ratings;
+    Hash::flat::map<MD5Hash, Mc::unique_ptr<StarPrecalc::SRArray>> star_ratings;
     [[nodiscard]] f32 get_star_rating(const MD5Hash &hash, ModFlags flags, f32 speed) const;
 
     // this copies neosu_maps.db and neosu_scores.db to
@@ -334,7 +335,7 @@ class Database final {
 
     std::atomic<bool> load_interrupted{false};
     // this vector owns all loaded beatmapsets, raw beatmapset pointers are assumed not ownable
-    std::vector<std::unique_ptr<BeatmapSet>> beatmapsets;
+    std::vector<Mc::unique_ptr<BeatmapSet>> beatmapsets;
 
     // guards beatmap_difficulties, neomod_folders, sets_by_id and the destruction of beatmapsets/graveyard elements
     mutable Sync::shared_mutex beatmap_difficulties_mtx;
@@ -357,7 +358,7 @@ class Database final {
     Hash::flat::map<i32, std::vector<BeatmapSet *>> sets_by_id;
     // sets replaced/removed at runtime: kept alive so raw pointers held by calc queues/scores/screens stay valid,
     // freed by the next startLoader()
-    std::vector<std::unique_ptr<BeatmapSet>> graveyard;
+    std::vector<Mc::unique_ptr<BeatmapSet>> graveyard;
 
     // sets_by_id registration, caller holds the beatmap_difficulties_mtx unique lock.
     // unindexSet returns whether the set was indexed

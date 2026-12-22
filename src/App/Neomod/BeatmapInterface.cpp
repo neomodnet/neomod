@@ -345,7 +345,7 @@ void BeatmapInterface::selectBeatmap(DatabaseBeatmap *map) {
 
         // (the judge plays with the score's mods, so it also answers for the map outside of a play)
         if(!this->judge || this->judge->getBeatmap() != map)
-            this->judge = std::make_unique<GameplayJudge>(map, *osu->getScore(), this, this);
+            this->judge = Mc::make_unique<GameplayJudge>(map, *osu->getScore(), this, this);
     }
 
     if(cv::beatmap_preview_mods_live.getBool()) {

@@ -8,6 +8,7 @@
 
 #include "App.h"
 #include "MouseListener.h"
+#include "UniquePtr.h"
 
 #if (defined(MCENGINE_FEATURE_SOLOUD) && defined(MCENGINE_FEATURE_BASS))
 
@@ -57,7 +58,7 @@ class AudioTester : public App, public MouseListener {
 
    private:
     friend AudioTesterImpl;
-    std::unique_ptr<AudioTesterImpl> m_impl;
+    Mc::unique_ptr<AudioTesterImpl> m_impl;
 };
 }  // namespace Mc::Tests
 

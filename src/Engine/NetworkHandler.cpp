@@ -1,5 +1,6 @@
 // Copyright (c) 2015, PG & 2025, WH & 2025, kiwec, All rights reserved.
 #include "config.h"
+#include "UniquePtr.h"
 
 #if defined(MCENGINE_FEATURE_NETWORKING) && !defined(MCENGINE_PLATFORM_WASM)
 
@@ -82,7 +83,7 @@ struct CurlEasyDeleter {
     }
 };
 
-struct CurlEasy : public std::unique_ptr<CURL, CurlEasyDeleter> {
+struct CurlEasy : public Mc::unique_ptr<CURL, CurlEasyDeleter> {
     [[nodiscard]] operator CURL*() const { return this->get(); }
 };
 
@@ -92,7 +93,7 @@ struct CurlMimeDeleter {
     }
 };
 
-struct CurlMime : public std::unique_ptr<curl_mime, CurlMimeDeleter> {
+struct CurlMime : public Mc::unique_ptr<curl_mime, CurlMimeDeleter> {
     [[nodiscard]] operator curl_mime*() const { return this->get(); }
 };
 
@@ -243,10 +244,10 @@ struct NetworkImpl {
 
     // request queuing
     Sync::mutex request_queue_mutex;
-    std::queue<std::unique_ptr<Request>> pending_requests;
+    std::queue<Mc::unique_ptr<Request>> pending_requests;
 
     // active requests tracking (only accessed from the network thread)
-    std::unordered_map<CURL*, std::unique_ptr<Request>> active_requests;
+    std::unordered_map<CURL*, Mc::unique_ptr<Request>> active_requests;
 
     // completed requests (callback + response only)
     Sync::mutex completed_requests_mutex;
@@ -730,7 +731,7 @@ void NetworkImpl::httpRequestAsync(std::string_view url, RequestOptions options,
     std::string urlWithScheme =
         schemePrepended ? std::string{url} : fmt::format("{}{}", cv::use_https.getBool() ? "https://" : "http://", url);
 
-    auto request = std::make_unique<Request>(std::move(urlWithScheme), std::move(options), std::move(callback));
+    auto request = Mc::make_unique<Request>(std::move(urlWithScheme), std::move(options), std::move(callback));
 
     {
         const Sync::scoped_lock lock{this->request_queue_mutex};
@@ -754,7 +755,7 @@ std::shared_ptr<WSInstance> NetworkImpl::initWebsocket(std::string_view url, con
                                .connect_timeout = options.connect_timeout,
                                .flags = RequestOptions::WEBSOCKET};
 
-    auto request = std::make_unique<Request>(std::move(urlWithScheme), std::move(httpOptions));
+    auto request = Mc::make_unique<Request>(std::move(urlWithScheme), std::move(httpOptions));
     request->websocket = websocket;
 
     {
@@ -778,7 +779,7 @@ Response NetworkImpl::httpRequestSynchronous(std::string_view url, RequestOption
     SyncWaiter waiter;
 
     // create sync request
-    auto request = std::make_unique<Request>(std::move(urlWithScheme), std::move(options));
+    auto request = Mc::make_unique<Request>(std::move(urlWithScheme), std::move(options));
     request->sync_waiter = &waiter;
 
     // submit request

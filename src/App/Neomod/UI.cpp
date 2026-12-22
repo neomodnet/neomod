@@ -118,7 +118,7 @@ bool UI::init() {
     this->active_screen = Osu::isKioskMode() ? static_cast<UIScreen *>(this->dummy) : this->mainmenu;
 
     // debug
-    this->debuglayer = std::make_unique<UIDebug>(this);
+    this->debuglayer = Mc::make_unique<UIDebug>(this);
 
     return true;
 }
@@ -452,7 +452,7 @@ void UI::setScreen(UIScreen *screen) {
     this->show();
 }
 
-void UI::pushOverlay(std::unique_ptr<UIOverlay> overlay) {
+void UI::pushOverlay(Mc::unique_ptr<UIOverlay> overlay) {
     assert(overlay);
 
     UIOverlay *raw = overlay.release();
@@ -467,10 +467,10 @@ void UI::pushOverlay(std::unique_ptr<UIOverlay> overlay) {
 
 bool UI::peekOverlay(UIOverlay *overlay) const { return Mc::ranges::contains(this->extra_overlays, overlay); }
 
-std::unique_ptr<UIOverlay> UI::popOverlay(UIOverlay *overlay) {
+Mc::unique_ptr<UIOverlay> UI::popOverlay(UIOverlay *overlay) {
     const auto it = Mc::ranges::find(this->extra_overlays, overlay);
     assert(it != this->extra_overlays.end() && "UI::popOverlay: double-popped overlay");
-    std::unique_ptr<UIOverlay> overlay_out{*it};
+    Mc::unique_ptr<UIOverlay> overlay_out{*it};
     this->extra_overlays.erase(it);
     this->setScreen(overlay->getParent());
     return overlay_out;

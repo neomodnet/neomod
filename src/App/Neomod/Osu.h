@@ -8,6 +8,7 @@
 #include "Touch.h"
 #include "Rect.h"
 #include "SyncStoptoken.h"
+#include "UniquePtr.h"
 
 #include <atomic>
 #include <vector>
@@ -298,11 +299,11 @@ class Osu final : public App, public MouseListener, public TouchListener {
     // NOTE: unique_ptrs are destroyed in reverse order of declaration in header
 
     // database instance
-    std::unique_ptr<Database> db_memb{nullptr};
+    Mc::unique_ptr<Database> db_memb{nullptr};
 
     // user interface
     friend struct UI;
-    std::unique_ptr<UI> ui_memb{nullptr};
+    Mc::unique_ptr<UI> ui_memb{nullptr};
 
     bool bUILoaded{false};
 
@@ -314,18 +315,18 @@ class Osu final : public App, public MouseListener, public TouchListener {
     int focusChangePending{-1};  // 0 == lose focus, 1 == gain focus
 
     // interfaces (other)
-    std::unique_ptr<Skin> skin{nullptr};
-    std::unique_ptr<MusicTrack> musicTrack{nullptr};  // (before the map interface, which plays on it)
-    std::unique_ptr<BeatmapInterface> map_iface{nullptr};
-    std::unique_ptr<UpdateHandler> updateHandler{nullptr};
-    std::unique_ptr<ThumbnailManager> thumbnailManager{nullptr};
-    std::unique_ptr<PreviewTrackManager> previewTrackManager{nullptr};
-    std::unique_ptr<MapExporter::Queue> mapExports{nullptr};
-    std::unique_ptr<BeatmapInstaller> beatmapInstaller{nullptr};
-    std::unique_ptr<UserCard> userButton{nullptr};
-    std::unique_ptr<BGImageHandler> backgroundImageHandler{nullptr};
-    std::unique_ptr<LiveScore> score{nullptr};
-    std::unique_ptr<ModFPoSu> fposu{nullptr};
+    Mc::unique_ptr<Skin> skin{nullptr};
+    Mc::unique_ptr<MusicTrack> musicTrack{nullptr};  // (before the map interface, which plays on it)
+    Mc::unique_ptr<BeatmapInterface> map_iface{nullptr};
+    Mc::unique_ptr<UpdateHandler> updateHandler{nullptr};
+    Mc::unique_ptr<ThumbnailManager> thumbnailManager{nullptr};
+    Mc::unique_ptr<PreviewTrackManager> previewTrackManager{nullptr};
+    Mc::unique_ptr<MapExporter::Queue> mapExports{nullptr};
+    Mc::unique_ptr<BeatmapInstaller> beatmapInstaller{nullptr};
+    Mc::unique_ptr<UserCard> userButton{nullptr};
+    Mc::unique_ptr<BGImageHandler> backgroundImageHandler{nullptr};
+    Mc::unique_ptr<LiveScore> score{nullptr};
+    Mc::unique_ptr<ModFPoSu> fposu{nullptr};
 
     // imports .osk files dropped into skins/
     Mc::Registration skinsWatch;
@@ -383,11 +384,11 @@ class Osu final : public App, public MouseListener, public TouchListener {
 
     // a score awaiting its beatmap to land in the db before its ranking screen is shown (see
     // openScoreScreenWhenReady + the poll in update()); null when nothing is pending
-    std::unique_ptr<FinishedScore> pendingScoreOpen{nullptr};
+    Mc::unique_ptr<FinishedScore> pendingScoreOpen{nullptr};
 
     // an editor link awaiting its map (see openEditorLink()); null when nothing is pending
     struct PendingEditorLink;
-    std::unique_ptr<PendingEditorLink> pendingEditorLink;
+    Mc::unique_ptr<PendingEditorLink> pendingEditorLink;
 
    public:
     std::string watched_user_name;

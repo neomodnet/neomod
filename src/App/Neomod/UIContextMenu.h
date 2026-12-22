@@ -6,8 +6,8 @@
 #include "UICheckbox.h"
 
 #include "Delegate.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -113,7 +113,7 @@ class UIContextMenu final : public CBaseUIScrollView {
     ButtonClickCallback removeCallback = {};
     CheckboxToggleCallback toggleCallback = {};
 
-    std::vector<std::unique_ptr<UIContextMenuButton>> searchButtons;
+    std::vector<Mc::unique_ptr<UIContextMenuButton>> searchButtons;
     UIContextMenuTextbox *searchTextbox = nullptr;
     CBaseUIScrollView *searchList = nullptr;
     UIContextMenuButton *highlighted = nullptr;

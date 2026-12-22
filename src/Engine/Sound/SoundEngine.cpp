@@ -27,13 +27,13 @@ namespace {
 #endif
 
 // null if the library isn't built in or can't be loaded
-std::unique_ptr<SoundBackend> makeBackend(SoundEngine::Type type) {
-    std::unique_ptr<SoundBackend> backend;
+Mc::unique_ptr<SoundBackend> makeBackend(SoundEngine::Type type) {
+    Mc::unique_ptr<SoundBackend> backend;
 #ifdef MCENGINE_FEATURE_BASS
-    if(type == SoundEngine::Type::BASS) backend = std::make_unique<BassBackend>();
+    if(type == SoundEngine::Type::BASS) backend = Mc::make_unique<BassBackend>();
 #endif
 #ifdef MCENGINE_FEATURE_SOLOUD
-    if(type == SoundEngine::Type::SOLOUD) backend = std::make_unique<SoLoudBackend>();
+    if(type == SoundEngine::Type::SOLOUD) backend = Mc::make_unique<SoLoudBackend>();
 #endif
     if(backend && !backend->succeeded()) backend.reset();
     return backend;

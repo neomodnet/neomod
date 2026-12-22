@@ -5,6 +5,7 @@
 // $NoKeywords: $dx11i
 //===============================================================================//
 #include "config.h"
+#include "UniquePtr.h"
 
 #ifdef MCENGINE_FEATURE_DIRECTX11
 #include "DirectX11Interface.h"
@@ -280,7 +281,7 @@ bool DirectX11Interface::init() {
     // disable dxgi interfering with mode changes and WndProc (again, handled by the engine internally)
     this->dxgiFactory->MakeWindowAssociation(this->hwnd, DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_WINDOW_CHANGES);
 
-    this->minimizeListener = std::make_unique<OcclusionListener>();
+    this->minimizeListener = Mc::make_unique<OcclusionListener>();
 
     // cache some gpu/driver info
     if(DXGI_ADAPTER_DESC desc; SUCCEEDED(this->dxgiAdapter->GetDesc(&desc))) {

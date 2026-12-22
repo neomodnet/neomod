@@ -4,8 +4,8 @@
 #include "noinclude.h"
 #include "types.h"
 #include "Registration.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <string>
 
 class DatabaseBeatmap;
@@ -127,7 +127,7 @@ class MusicTrack final {
     bool seekOnLoad{false};
     bool restartOnLoad{false};
     bool playOnLoad{false};
-    std::unique_ptr<GameplayInterpolator> smoothing;
+    Mc::unique_ptr<GameplayInterpolator> smoothing;
 
     bool loadFinished{true};
     u32 holds{0};

@@ -16,10 +16,10 @@
 #include "SyncMutex.h"
 
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <atomic>
 #include <ctime>
-#include <memory>
 #include <span>
 #include <utility>
 #include <vector>
@@ -343,7 +343,7 @@ bool unpack(std::string_view osk_path, std::string_view skins_dir) {
 
     auto skin_root = fmt::format("{}/{}/", skins_dir, skin_name);
 
-    std::unique_ptr<u8[]> fileBuffer;
+    Mc::unique_ptr<u8[]> fileBuffer;
     size_t fileSize{0};
     {
         File file(osk_path);

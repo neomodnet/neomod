@@ -8,6 +8,7 @@
 #include "MapLocation.h"
 #include "noinclude.h"
 #include "types.h"
+#include "UniquePtr.h"
 
 #include <cassert>
 #include <memory>
@@ -151,7 +152,7 @@ class Document {
     };
 
     struct ReadResult {
-        std::unique_ptr<Document> document;
+        Mc::unique_ptr<Document> document;
         neomod::Primitives::LoadError error;
     };
     // the file at `path` (on the main thread, as read by a play)
@@ -359,7 +360,7 @@ class Document {
 
     // from the lines (structure(), derive(), patch())
     mutable std::string bytes;
-    mutable std::unique_ptr<neomod::BeatmapFile> file;
+    mutable Mc::unique_ptr<neomod::BeatmapFile> file;
     mutable bool structureStale{true};
     neomod::Primitives::PRIMITIVE_CONTAINER primitives;
     // what changed since the lines were last read: lines rewritten or moved in place, or more (lines put in, taken out,
@@ -372,7 +373,7 @@ class Document {
     // what the lines the open step started from read as (for later drag updates, those the first update started from),
     // which fit() compares with
     struct Base;
-    std::unique_ptr<Base> base;
+    Mc::unique_ptr<Base> base;
     bool baseTaken{false};
     neomod::Primitives::LoadError error;
     std::vector<neomod::BeatmapFile::TimingPoint> timingPoints;

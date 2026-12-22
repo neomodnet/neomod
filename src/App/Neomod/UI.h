@@ -7,8 +7,8 @@
 
 #include "Vectors_fwd.h"
 #include "CBaseUIEventCtx.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <array>
 #include <bitset>
 #include <vector>
@@ -133,13 +133,13 @@ struct UI final {
 
     // queryable with peekOverlay or removable with popOverlay
     // when pushed, the pushed overlay is set visible (but the parent is not set invisible)
-    MC_UNREVOCABLE void pushOverlay(std::unique_ptr<UIOverlay> overlay);
+    MC_UNREVOCABLE void pushOverlay(Mc::unique_ptr<UIOverlay> overlay);
 
     // returns false if overlay has been destroyed
     [[nodiscard]] bool peekOverlay(UIOverlay* overlay) const;
 
     // when popped, the parent is set visible/active
-    std::unique_ptr<UIOverlay> popOverlay(UIOverlay* overlay);
+    Mc::unique_ptr<UIOverlay> popOverlay(UIOverlay* overlay);
 
     // getX() returns the concrete type; getXBase() returns UIScreen* and is defined out-of-line in
     // UI.cpp, where the concrete types are complete (the derived->base conversion needs them).
@@ -200,7 +200,7 @@ struct UI final {
     std::vector<UIOverlay*> extra_overlays;
 
     // debugging
-    std::unique_ptr<UIDebug> debuglayer{nullptr};
+    Mc::unique_ptr<UIDebug> debuglayer{nullptr};
 
     // update() context
     CBaseUIEventCtx update_ctx;

@@ -2,8 +2,7 @@
 // Copyright (c) 2018, PG, All rights reserved.
 #include "AnimationHandler.h"
 #include "CBaseUIButton.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 class UIAvatar;
 
@@ -20,7 +19,7 @@ class UserCard final : public CBaseUIButton {
     void setID(i32 new_id);
 
    private:
-    std::unique_ptr<UIAvatar> avatar{nullptr};
+    Mc::unique_ptr<UIAvatar> avatar{nullptr};
 
     i32 user_id = 0;
     float fPP{0.f};

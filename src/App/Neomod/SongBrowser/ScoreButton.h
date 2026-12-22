@@ -2,8 +2,8 @@
 // Copyright (c) 2018, PG, All rights reserved.
 #include "AnimationHandler.h"
 #include "CBaseUIButton.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -73,7 +73,7 @@ class ScoreButton final : public CBaseUIButton {
 
     bool isContextMenuVisible();
 
-    std::unique_ptr<UIAvatar> avatar{nullptr};
+    Mc::unique_ptr<UIAvatar> avatar{nullptr};
     UIContextMenu *contextMenu;
 
     // STYLE::SCORE_BROWSER
@@ -97,7 +97,7 @@ class ScoreButton final : public CBaseUIButton {
     std::string sScoreDateTime;
 
     // score data
-    std::unique_ptr<FinishedScore> storedScore;
+    Mc::unique_ptr<FinishedScore> storedScore;
     int iScoreIndexNumber{1};
     u64 iScoreUnixTimestamp{0};
 

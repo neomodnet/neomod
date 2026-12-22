@@ -12,7 +12,6 @@
 #include "HitSoundTest.h"
 #include "JudgeTest.h"
 #include "SkinLoadTest.h"
-#include "AlgorithmsTest.h"
 #include "AsyncPoolTest.h"
 #include "BeatmapFileTest.h"
 #include "ConVarTest.h"
@@ -24,6 +23,7 @@
 #include "PacketTest.h"
 #include "PlayfieldTest.h"
 #include "SliderRenderTest.h"
+#include "StdTest.h"
 #include "StoryboardTest.h"
 #include "ToolUITest.h"
 
@@ -38,7 +38,6 @@ static constexpr std::array sDescriptors{
     AppDescriptor{"HitSoundTest", [] -> App * { return new Mc::Tests::HitSoundTest(); }},
     AppDescriptor{"JudgeTest", [] -> App * { return new Mc::Tests::JudgeTest(); }},
     AppDescriptor{"SkinLoadTest", [] -> App * { return new Mc::Tests::SkinLoadTest(); }},
-    AppDescriptor{"AlgorithmsTest", [] -> App * { return new Mc::Tests::AlgorithmsTest(); }},
     AppDescriptor{"AsyncPoolTest", [] -> App * { return new Mc::Tests::AsyncPoolTest(); }},
     AppDescriptor{"BeatmapFileTest", [] -> App * { return new Mc::Tests::BeatmapFileTest(); }},
     AppDescriptor{"ConVarTest", [] -> App * { return new Mc::Tests::ConVarTest(); }},
@@ -50,6 +49,7 @@ static constexpr std::array sDescriptors{
     AppDescriptor{"PacketTest", [] -> App * { return new Mc::Tests::PacketTest(); }},
     AppDescriptor{"PlayfieldTest", [] -> App * { return new Mc::Tests::PlayfieldTest(); }},
     AppDescriptor{"SliderRenderTest", [] -> App * { return new Mc::Tests::SliderRenderTest(); }},
+    AppDescriptor{"StdTest", [] -> App * { return new Mc::Tests::StdTest(); }},
     AppDescriptor{"StoryboardTest", [] -> App * { return new Mc::Tests::StoryboardTest(); }},
     AppDescriptor{"ToolUITest", [] -> App * { return new Mc::Tests::ToolUITest(); }},
 };

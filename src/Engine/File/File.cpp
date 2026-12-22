@@ -17,6 +17,7 @@
 #include "SyncOnce.h"
 #include "Timing.h"
 #include "UniString.h"
+#include "UniquePtr.h"
 
 #include <cassert>
 #include <cerrno>
@@ -1237,7 +1238,7 @@ bool File::openForReading() {
     }
 
     // create and open input file stream
-    this->ifstream = std::make_unique<std::ifstream>();
+    this->ifstream = Mc::make_unique<std::ifstream>();
     assert(this->ifstream);
     this->ifstream->open(fsPath, std::ios::in | std::ios::binary);
 
@@ -1265,7 +1266,7 @@ bool File::openForWriting() {
     }
 
     // create and open output file stream
-    this->ofstream = std::make_unique<std::ofstream>();
+    this->ofstream = Mc::make_unique<std::ofstream>();
     assert(this->ofstream);
     const fs::path tmpPath = Mc::getFsPath(tmpPathFor(this->sFilePath));
     this->ofstream->open(tmpPath, std::ios::out | std::ios::trunc | std::ios::binary);
@@ -1329,7 +1330,7 @@ std::string File::readToString() {
     return "";
 }
 
-uSz File::readBytes(uSz start, uSz amount, std::unique_ptr<u8[]> &out) {
+uSz File::readBytes(uSz start, uSz amount, Mc::unique_ptr<u8[]> &out) {
     if(!canRead()) return 0;
     assert(out.get() != this->vFullBuffer.get() && "can't overwrite own buffer");
 
@@ -1358,7 +1359,7 @@ uSz File::readBytes(uSz start, uSz amount, std::unique_ptr<u8[]> &out) {
     return this->ifstream->gcount();
 }
 
-const std::unique_ptr<u8[]> &File::readFile() {
+const Mc::unique_ptr<u8[]> &File::readFile() {
     logIfCV(debug_file, "{:s} (canRead: {})", this->sFilePath, this->bReady && canRead());
 
     // return cached buffer if already read
@@ -1370,7 +1371,7 @@ const std::unique_ptr<u8[]> &File::readFile() {
     }
 
     // allocate buffer for file contents
-    this->vFullBuffer = std::make_unique_for_overwrite<u8[]>(this->getFileSize());
+    this->vFullBuffer = Mc::make_unique_for_overwrite<u8[]>(this->getFileSize());
 
     // read entire file
     this->ifstream->seekg(0, std::ios::beg);
@@ -1384,7 +1385,7 @@ const std::unique_ptr<u8[]> &File::readFile() {
     return this->vFullBuffer;
 }
 
-std::unique_ptr<u8[]> &&File::takeFileBuffer() {
+Mc::unique_ptr<u8[]> &&File::takeFileBuffer() {
     this->readFile();
     return std::move(this->vFullBuffer);
 }

@@ -18,10 +18,10 @@
 #include "Vectors_fwd.h"
 #include "Resource.h"
 #include "Color.h"
+#include "UniquePtr.h"
 
 #include <cstring>
 #include <vector>
-#include <memory>
 
 enum class TextureFilterMode : u8;
 enum class TextureWrapMode : u8;
@@ -89,7 +89,7 @@ class Image : public Resource {
     struct CFree {
         void operator()(void *p) const noexcept { free(p); }
     };
-    struct SizedRGBABytes final : public std::unique_ptr<u8[], CFree> {
+    struct SizedRGBABytes final : public Mc::unique_ptr<u8[], CFree> {
         using unique_ptr::unique_ptr;
 
         explicit SizedRGBABytes(i32 width, i32 height) noexcept

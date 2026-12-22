@@ -90,7 +90,7 @@ CrashReporter::CrashReporter() {
         ->add(new CBaseUIStyledLabel(fmt::format(" {}", _("(may contain your username, file paths, chat messages)"))),
               BoxItem::fit());
 
-    this->root = std::make_unique<CBaseUIBox>(CBaseUIBox::Axis::COLUMN);
+    this->root = Mc::make_unique<CBaseUIBox>(CBaseUIBox::Axis::COLUMN);
     this->root->setPadding(style.metrics.padding * 2.f)->setGap(style.metrics.gap);
     this->root->add(new CBaseUIStyledLabel(_("neomod crashed (Sorry!).")), BoxItem::fit())
         ->add(new CBaseUIStyledLabel(), BoxItem::fixed(style.metrics.padding))

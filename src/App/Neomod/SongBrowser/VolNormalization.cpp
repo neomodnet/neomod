@@ -16,12 +16,12 @@
 #include "ContainerRanges.h"
 #include "Hashing.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <atomic>
 #include <deque>
 #include <vector>
 #include <unordered_map>
-#include <memory>
 #include <utility>
 
 namespace VolNormalization {
@@ -166,8 +166,8 @@ struct PriorityWorker {
     }
 };
 
-std::vector<std::unique_ptr<LoudnessCalcThread>> s_threads;
-std::unique_ptr<PriorityWorker> s_prio{nullptr};
+std::vector<Mc::unique_ptr<LoudnessCalcThread>> s_threads;
+Mc::unique_ptr<PriorityWorker> s_prio{nullptr};
 
 }  // namespace
 
@@ -240,7 +240,7 @@ void start_calc(std::span<DatabaseBeatmap *const> maps_to_calc) {
         }
         it += cur_chunk_size;
 
-        s_threads.emplace_back(std::make_unique<LoudnessCalcThread>(std::move(chunk)));
+        s_threads.emplace_back(Mc::make_unique<LoudnessCalcThread>(std::move(chunk)));
     }
 }
 
@@ -255,7 +255,7 @@ void request_priority(DatabaseBeatmap *map) {
     if(!map) return;
     if(!cv::normalize_loudness.getBool()) return;
     if(!s_prio) {
-        s_prio = std::make_unique<PriorityWorker>();
+        s_prio = Mc::make_unique<PriorityWorker>();
     }
     s_prio->enqueue(map);
 }

@@ -11,9 +11,9 @@
 #include "Vectors.h"
 
 #include "CStrView.h"
+#include "UniquePtr.h"
 
 #include <vector>
-#include <memory>
 #include <string_view>
 
 #ifndef APP_H
@@ -148,7 +148,7 @@ class Engine final : public KeyboardListener {
 
     // engine gui, mostly for debugging
     CBaseUIContainer *guiContainer;
-    std::unique_ptr<CBaseUIEventCtx> guiEventCtx{nullptr};  // kept across frames for its buffers
+    Mc::unique_ptr<CBaseUIEventCtx> guiEventCtx{nullptr};  // kept across frames for its buffers
     VisualProfiler *visualProfiler;
 
     // both console styles exist side by side, cv::console_style picks the one that opens
@@ -160,7 +160,7 @@ class Engine final : public KeyboardListener {
     void onConsoleStyleChanged(float newVal);
 
     // UI mouse routing sink
-    std::unique_ptr<CBaseUIDispatch::MouseSink> uiMouseSink{nullptr};
+    Mc::unique_ptr<CBaseUIDispatch::MouseSink> uiMouseSink{nullptr};
 
     McFont *consoleFont{nullptr};
     McFont *defaultFont{nullptr};
@@ -171,7 +171,7 @@ class Engine final : public KeyboardListener {
 
     // stdin input for headless/console mode
     // (might stay null if we don't want console input)
-    std::unique_ptr<Mc::ConsoleReader> consoleReader{nullptr};
+    Mc::unique_ptr<Mc::ConsoleReader> consoleReader{nullptr};
 };
 
 // engine-owned subsystems, exposed as globals for less annoying access

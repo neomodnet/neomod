@@ -564,7 +564,7 @@ struct Storyboard::Impl {
     std::vector<Frame> frames;
     std::vector<Image *> images;
     std::vector<Sound *> sounds;
-    std::unique_ptr<VertexArrayObject> quads;  // the sprites drawn since the last image or blend mode change
+    Mc::unique_ptr<VertexArrayObject> quads;  // the sprites drawn since the last image or blend mode change
     std::optional<Async::Future<MD5Hash>> hashing;
     std::optional<MD5Hash> hash;
 
@@ -1202,7 +1202,7 @@ Storyboard::~Storyboard() {
     }
 }
 
-Async::CancellableHandle<std::unique_ptr<Storyboard>> Storyboard::parseAsync(
+Async::CancellableHandle<Mc::unique_ptr<Storyboard>> Storyboard::parseAsync(
     const DatabaseBeatmap &map, std::shared_ptr<const std::vector<u8>> osuFile, std::vector<std::string> skinDirs,
     Lane lane) {
     return Async::submit_cancellable(
@@ -1210,7 +1210,7 @@ Async::CancellableHandle<std::unique_ptr<Storyboard>> Storyboard::parseAsync(
          artist = std::string{map.getArtistLatin()}, title = std::string{map.getTitleLatin()},
          creator = std::string{map.getCreator()}, background = std::string{map.getBackgroundImageFileName()},
          osuFile = std::move(osuFile),
-         skinDirs = std::move(skinDirs)](const Sync::stop_token &tok) -> std::unique_ptr<Storyboard> {
+         skinDirs = std::move(skinDirs)](const Sync::stop_token &tok) -> Mc::unique_ptr<Storyboard> {
             std::string osuRead;
             if(!osuFile) {
                 File file(osuPath);
@@ -1228,7 +1228,7 @@ Async::CancellableHandle<std::unique_ptr<Storyboard>> Storyboard::parseAsync(
             }
             if(tok.stop_requested()) return nullptr;
 
-            auto storyboard = std::make_unique<Storyboard>(folder, osu, osb, background, skinDirs);
+            auto storyboard = Mc::make_unique<Storyboard>(folder, osu, osb, background, skinDirs);
             if(storyboard->isEmpty()) return nullptr;
             return storyboard;
         },

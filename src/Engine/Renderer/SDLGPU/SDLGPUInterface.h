@@ -18,13 +18,13 @@
 #include "SyncMutex.h"
 #include "Algorithms.h"
 #include "Color.h"
+#include "UniquePtr.h"
 
 #include <vector>
 #include <array>
 #include <atomic>
 #include <bit>
 #include <cassert>
-#include <memory>
 #include <span>
 #include <utility>
 
@@ -233,7 +233,7 @@ class SDLGPUInterface final : public Graphics {
 
     // the default shaders, by whether the draw is textured. separate pipelines, since untextured draws would pay for
     // the texture read of a shared one even behind a branch
-    std::array<std::unique_ptr<SDLGPUShader>, 2> m_defaultShaders;
+    std::array<Mc::unique_ptr<SDLGPUShader>, 2> m_defaultShaders;
 
     // pipeline cache (keyed by state)
     struct PipelineKey {
@@ -323,7 +323,7 @@ class SDLGPUInterface final : public Graphics {
         u32 count;
         u32 next;  // into m_indexChunks
     };
-    std::unique_ptr<u32[]> m_indices;
+    Mc::unique_ptr<u32[]> m_indices;
     u32 m_indexCount{0};
     std::vector<IndexChunk> m_indexChunks;
 

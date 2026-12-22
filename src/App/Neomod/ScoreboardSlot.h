@@ -4,6 +4,7 @@
 #include "AnimationHandler.h"
 #include "HUD.h"
 #include "Color.h"
+#include "UniquePtr.h"
 
 #include <array>
 
@@ -71,7 +72,7 @@ class ScoreboardSlot final {
 
     void drawAvatar(vec2 pos, vec2 size, float alpha) const;
 
-    std::unique_ptr<UIAvatar> avatar{nullptr};
+    Mc::unique_ptr<UIAvatar> avatar{nullptr};
 
     int index;
     AnimFloat y;

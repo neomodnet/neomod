@@ -4,9 +4,9 @@
 #include "AnimationHandler.h"
 #include "CBaseUIElement.h"
 #include "types.h"
+#include "UniquePtr.h"
 
 #include <array>
-#include <memory>
 
 class McFont;
 class ConsoleTextbox;
@@ -45,8 +45,8 @@ class ConsoleBox : public CBaseUIElement {
 
     float getDPIScale();
 
-    std::unique_ptr<ConsoleTextbox> textbox{nullptr};
-    std::unique_ptr<ConsoleSuggestionList> suggestion{nullptr};
+    Mc::unique_ptr<ConsoleTextbox> textbox{nullptr};
+    Mc::unique_ptr<ConsoleSuggestionList> suggestion{nullptr};
     std::array<CBaseUIElement *, 2> children{};  // for tree walkers
 
     AnimFloat fConsoleAnimation;

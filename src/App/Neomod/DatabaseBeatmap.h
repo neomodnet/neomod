@@ -14,6 +14,7 @@
 #include "Overrides.h"
 #include "MD5Hash.h"
 #include "Color.h"
+#include "UniquePtr.h"
 
 #include <atomic>
 #include <string_view>
@@ -47,7 +48,7 @@ class BGImageHandler;
 class DatabaseBeatmap;
 using BeatmapDifficulty = DatabaseBeatmap;
 using BeatmapSet = DatabaseBeatmap;
-using DiffContainer = std::vector<std::unique_ptr<BeatmapDifficulty>>;
+using DiffContainer = std::vector<Mc::unique_ptr<BeatmapDifficulty>>;
 
 // the .osu file parsed when gameplay starts. DatabaseBeatmap::readPlayedMap() makes one.
 // gameplay uses this instead of the database record, which can be outdated if the file changed on disk.
@@ -89,7 +90,7 @@ class DatabaseBeatmap final {
 
     DatabaseBeatmap(std::string filePath, std::string folder,
                     BeatmapType type);  // beatmap difficulty
-    DatabaseBeatmap(std::unique_ptr<DiffContainer> &&difficulties,
+    DatabaseBeatmap(Mc::unique_ptr<DiffContainer> &&difficulties,
                     BeatmapType type);  // beatmapset
 
     // for difficulties, compares MD5 hash for equality
@@ -252,7 +253,7 @@ class DatabaseBeatmap final {
     // if this is NULL: we are a BeatmapDifficulty, not a BeatmapSet
     // if this is non-NULL: it MUST contain at least 1 entry (a BeatmapSet cannot have 0 difficulties)
     // NOTE: this class has ownership of the individual beatmap difficulties, Database owns the top-level beatmapsets
-    std::unique_ptr<DiffContainer> difficulties;
+    Mc::unique_ptr<DiffContainer> difficulties;
 
     MapSettings settings;
 

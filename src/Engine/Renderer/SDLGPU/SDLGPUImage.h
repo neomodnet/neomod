@@ -12,6 +12,7 @@
 
 #ifdef MCENGINE_FEATURE_SDLGPU
 #include "Image.h"
+#include "UniquePtr.h"
 
 typedef struct SDL_Window SDL_Window;
 typedef struct SDL_GPUDevice SDL_GPUDevice;
@@ -62,7 +63,7 @@ class SDLGPUImage final : public Image {
     mutable SDL_GPUSampler *m_prevSampler{nullptr};
     mutable unsigned int m_boundUnit{0};
 
-    std::unique_ptr<SDL_GPUSamplerCreateInfo> m_lastSamplerCreateInfo{nullptr};
+    Mc::unique_ptr<SDL_GPUSamplerCreateInfo> m_lastSamplerCreateInfo{nullptr};
 };
 
 #endif

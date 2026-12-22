@@ -168,14 +168,14 @@ Document::~Document() = default;
 Document::ReadResult Document::read(MapLocation location, std::string_view path) {
     auto bytes = readFile(path);
     if(bytes->empty()) return {.document = nullptr, .error = {Primitives::LoadError::FILE_LOAD}};
-    std::unique_ptr<Document> document{new Document(std::move(location), bytes)};
+    Mc::unique_ptr<Document> document{new Document(std::move(location), bytes)};
     document->lines = document->split(textOf(*bytes), bytes);
     if(!document->derive()) return {.document = nullptr, .error = document->error};
     return {.document = std::move(document), .error = {}};
 }
 
 Document::ReadResult Document::read(MapLocation location, std::string_view path, std::span<const u8> draft) {
-    std::unique_ptr<Document> document{new Document(std::move(location), readFile(path))};
+    Mc::unique_ptr<Document> document{new Document(std::move(location), readFile(path))};
     auto bytes = std::make_shared<const std::vector<u8>>(draft.begin(), draft.end());
     document->lines = document->split(textOf(*bytes), bytes);
     if(!document->derive()) return {.document = nullptr, .error = document->error};
@@ -762,7 +762,7 @@ const BeatmapFile &Document::structure() const {
     if(this->structureStale || !this->file) {
         this->bytes.clear();
         for(const Line &line : this->lines) this->bytes.append(line.text);
-        this->file = std::make_unique<BeatmapFile>(std::string_view{this->bytes});
+        this->file = Mc::make_unique<BeatmapFile>(std::string_view{this->bytes});
         this->structureStale = false;
     }
     return *this->file;

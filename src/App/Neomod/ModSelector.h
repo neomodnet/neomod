@@ -4,9 +4,9 @@
 #include "noinclude.h"
 #include "ModFlags.h"
 #include "UIScreen.h"
+#include "UniquePtr.h"
 
 #include <array>
-#include <memory>
 
 class SongBrowser;
 
@@ -104,8 +104,8 @@ class ModSelector final : public UIScreen {
     AnimFloat fExperimentalAnimation;
     bool bScheduledHide{false};
     bool bExperimentalVisible{false};
-    std::unique_ptr<CBaseUIContainer> overrideSliderContainer;
-    std::unique_ptr<CBaseUIScrollView> experimentalContainer;
+    Mc::unique_ptr<CBaseUIContainer> overrideSliderContainer;
+    Mc::unique_ptr<CBaseUIScrollView> experimentalContainer;
     // vElements + the two manual containers above; rebuilt on each getAllChildren() call (not for per-frame use)
     mutable std::vector<CBaseUIElement *> allChildren;
 

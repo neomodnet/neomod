@@ -5,6 +5,7 @@
 // $NoKeywords: $sdlgpui
 //===============================================================================//
 #include "config.h"
+#include "UniquePtr.h"
 
 #ifdef MCENGINE_FEATURE_SDLGPU
 
@@ -267,7 +268,7 @@ bool SDLGPUInterface::init() {
         debugLog("SDLGPUInterface: Failed to create transfer buffer: {}", SDL_GetError());
         return false;
     }
-    m_indices = std::make_unique_for_overwrite<u32[]>(MAX_STAGING_INDICES);
+    m_indices = Mc::make_unique_for_overwrite<u32[]>(MAX_STAGING_INDICES);
 
     // create the 1x1 transparent black texture (SDL_gpu requires all sampler bindings to be satisfied even when unused)
     {

@@ -8,9 +8,9 @@
 #if defined(MCENGINE_FEATURE_OPENGL) || defined(MCENGINE_FEATURE_GLES32)
 
 #include "Graphics.h"
+#include "UniquePtr.h"
 
 #include <array>
-#include <memory>
 #include <optional>
 #include <span>
 #include <vector>
@@ -141,7 +141,7 @@ class OpenGLInterface final : public Graphics {
 
     // the default shaders, by whether the draw is textured. separate programs, since untextured draws would pay for
     // the texture read of a shared one even behind a branch
-    std::array<std::unique_ptr<OpenGLShader>, 2> defaultShaders;
+    std::array<Mc::unique_ptr<OpenGLShader>, 2> defaultShaders;
 
     // tracked by name: a deleted program keeps it while bound, so no new program can get it behind this
     GLuint boundProgram{0};
@@ -178,7 +178,7 @@ class OpenGLInterface final : public Graphics {
     std::vector<BlockIndexBuffer> blockIndexBuffers;
 
     // frame queue management
-    std::unique_ptr<OpenGLSync> syncobj;
+    Mc::unique_ptr<OpenGLSync> syncobj;
 };
 
 #endif

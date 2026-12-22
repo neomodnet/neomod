@@ -44,7 +44,7 @@ struct Skin::BeatmapOverride {
 
     // the replaced elements, with what the skin had before (in the order they were replaced, which can be more than once)
     std::vector<std::pair<BasicSkinImage *, BasicSkinImage>> basic_images;
-    std::vector<std::pair<SkinImage *, std::unique_ptr<SkinImage>>> skin_images;  // (holding the skin's own)
+    std::vector<std::pair<SkinImage *, Mc::unique_ptr<SkinImage>>> skin_images;  // (holding the skin's own)
     std::vector<std::pair<Sound **, Sound *>> sounds_replaced;
     Color slider_border;
     Color slider_track_override;
@@ -806,7 +806,7 @@ void Skin::loadBeatmapOverride(std::string_view folder, std::span<const std::str
     this->unloadBeatmapOverride();
     if(!images && !sounds) return;
 
-    auto o = std::make_unique<BeatmapOverride>();
+    auto o = Mc::make_unique<BeatmapOverride>();
     o->dir = folder;
     if(!o->dir.ends_with('/')) o->dir.push_back('/');
     for(auto &file : Environment::getFilesInFolder(o->dir)) {
@@ -1252,7 +1252,7 @@ void Skin::createSkinImage(SkinImage &ref, const std::string &skinElementName, v
                            bool ignoreDefaultSkin, const std::string &animationSeparator) {
     if(auto *o = this->beatmap_override.get()) {
         if(!o->images) return;
-        std::unique_ptr<SkinImage> img{new SkinImage()};
+        Mc::unique_ptr<SkinImage> img{new SkinImage()};
         img->init(this, skinElementName, baseSizeForScaling2x, osuSize, animationSeparator, true);
         if(img->isMissingTexture()) return;
         ref.swap(*img);

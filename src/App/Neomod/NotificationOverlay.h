@@ -7,9 +7,9 @@
 #include "UIScreen.h"
 #include "Algorithms.h"
 #include "Color.h"
+#include "UniquePtr.h"
 
 #include <functional>
-#include <memory>
 #include <string_view>
 
 namespace ToastClr {
@@ -106,8 +106,8 @@ class NotificationOverlay final : public UIScreen {
     void drawNotificationBackground(const NOTIFICATION &n);
 
     struct Mutex;
-    std::unique_ptr<Mutex> notifMtx;
-    std::vector<std::unique_ptr<ToastElement>> toasts;
+    Mc::unique_ptr<Mutex> notifMtx;
+    std::vector<Mc::unique_ptr<ToastElement>> toasts;
     // the toasts' click callbacks, here rather than in the toasts so that a click runs a copy (it may end its own
     // Registration) and a reset takes effect even for a toast that's being clicked
     struct ToastCallback {

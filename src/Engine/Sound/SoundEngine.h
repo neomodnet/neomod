@@ -5,9 +5,9 @@
 
 #include "Delegate.h"
 #include "Registration.h"
+#include "UniquePtr.h"
 
 #include <array>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -143,7 +143,7 @@ class SoundEngine {
 
     // every library that ran so far, by Type: they stay (closed) until the engine goes, since the libraries expect to be
     // loaded once (neoloud unloads its FFmpeg decoders along with its instance, decoders outside the output use them too)
-    std::array<std::unique_ptr<SoundBackend>, 2> backends;
+    std::array<Mc::unique_ptr<SoundBackend>, 2> backends;
     SoundBackend *backend{nullptr};  // the one that runs
 
     std::vector<Sound *> sounds;  // every Sound this made that still exists

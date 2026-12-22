@@ -263,6 +263,6 @@ void UserCard::setID(i32 new_id) {
     this->user_id = new_id;
 
     if(BANCHO::User::is_online_id(this->user_id)) {
-        this->avatar = std::make_unique<UIAvatar>(this, this->user_id, 0.f, 0.f, 0.f, 0.f);
+        this->avatar = Mc::make_unique<UIAvatar>(this, this->user_id, 0.f, 0.f, 0.f, 0.f);
     }
 }

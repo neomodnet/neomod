@@ -1,8 +1,7 @@
 #pragma once
 #include "AnimationHandler.h"
 #include "UIScreen.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 class CBaseUIContainer;
 class UIVolumeSlider;
@@ -45,11 +44,11 @@ class VolumeOverlay final : public UIScreen {
     bool bVolumeInactiveToActiveScheduled = false;
     AnimFloat fVolumeInactiveToActiveAnim;
 
-    std::unique_ptr<CBaseUIContainer> volumeSliderOverlayContainer{nullptr};
+    Mc::unique_ptr<CBaseUIContainer> volumeSliderOverlayContainer{nullptr};
     UIVolumeSlider* volumeMaster = nullptr;
     UIVolumeSlider* volumeEffects = nullptr;
     UIVolumeSlider* volumeMusic = nullptr;
 
-    std::unique_ptr<UIVolumeSlider> speedSlider{nullptr};
+    Mc::unique_ptr<UIVolumeSlider> speedSlider{nullptr};
     bool bShowSpeed{false};
 };

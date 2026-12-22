@@ -10,9 +10,9 @@
 #include "Registration.h"
 #include "noinclude.h"
 #include "types.h"
+#include "UniquePtr.h"
 
 #include <functional>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -142,16 +142,16 @@ class Editor final : public CBaseUIContainer {
     void bookmark(bool add);
 
     // before the state, which points at them
-    std::unique_ptr<ConVar> hitAnimations;
-    std::unique_ptr<ConVar> gridSnap;
-    std::unique_ptr<ConVar> distanceSnap;
-    std::unique_ptr<ConVar> metronome;
-    std::unique_ptr<ConVar> carryObjects;
-    std::unique_ptr<ConVar> backgroundDim;
-    std::unique_ptr<ConVar> mapSkin;
-    std::unique_ptr<ConVar> mapHitsounds;
-    std::unique_ptr<ConVar> soundLabels;
-    std::unique_ptr<ConVar> grid;
+    Mc::unique_ptr<ConVar> hitAnimations;
+    Mc::unique_ptr<ConVar> gridSnap;
+    Mc::unique_ptr<ConVar> distanceSnap;
+    Mc::unique_ptr<ConVar> metronome;
+    Mc::unique_ptr<ConVar> carryObjects;
+    Mc::unique_ptr<ConVar> backgroundDim;
+    Mc::unique_ptr<ConVar> mapSkin;
+    Mc::unique_ptr<ConVar> mapHitsounds;
+    Mc::unique_ptr<ConVar> soundLabels;
+    Mc::unique_ptr<ConVar> grid;
     EditorState state;
     EditorSession session;
     Mc::Registration gameMusic;       // holds the game music track while the editor is shown

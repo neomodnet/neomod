@@ -29,6 +29,7 @@
 #include "Thread.h"
 #include "UniString.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <array>
 #include <cstddef>
@@ -37,7 +38,6 @@
 #include <system_error>
 #include <utility>
 #include <cassert>
-#include <memory>
 #include <vector>
 
 #include <freetype/freetype.h>
@@ -225,9 +225,9 @@ struct McFontImpl final {
     std::string m_sActualFilePath;
 
     std::vector<char32_t> m_vInitialGlyphs;
-    Hash::flat::map<char32_t, std::unique_ptr<GLYPH_METRICS>> m_mGlyphMetrics;
+    Hash::flat::map<char32_t, Mc::unique_ptr<GLYPH_METRICS>> m_mGlyphMetrics;
 
-    std::unique_ptr<TextureAtlas> m_textureAtlas{nullptr};
+    Mc::unique_ptr<TextureAtlas> m_textureAtlas{nullptr};
 
     // geometry of the string being drawn (color glyphs separately, they're drawn untinted)
     TextVAO m_vao{s_glyphPrimitive, DrawUsageType::DYNAMIC};
@@ -341,7 +341,7 @@ struct McFontImpl final {
     void buildStringGeometry(std::string_view text, float expandLeft = 0.f, float expandRight = 0.f,
                              float expandUp = 0.f, float expandDown = 0.f);
 
-    static std::unique_ptr<Channel[]> unpackMonoBitmap(const FT_Bitmap &bitmap);
+    static Mc::unique_ptr<Channel[]> unpackMonoBitmap(const FT_Bitmap &bitmap);
 
     // helper to set font size on any face for this font instance
     void setFaceSize(FT_Face face);
@@ -800,7 +800,7 @@ const McFontImpl::GLYPH_METRICS &McFontImpl::getGlyphMetrics(char32_t ch) const 
             // fallback to unknown character glyph
             if(const auto &it = m_mGlyphMetrics.find(UNKNOWN_CHAR); it != m_mGlyphMetrics.end()) {
                 // update metrics to just always point to UNKNOWN_CHAR
-                auto &missing = metrics[ch] = std::make_unique<GLYPH_METRICS>(*it->second);
+                auto &missing = metrics[ch] = Mc::make_unique<GLYPH_METRICS>(*it->second);
                 missing->missing = true;
                 return *missing;
             }
@@ -996,7 +996,7 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
     }
 
     // convert bitmap to RGBA, maybe downscaling if we need to (the font has only fixed sizes)
-    auto expandedData = std::make_unique_for_overwrite<u8[]>(static_cast<size_t>(outW) * outH * 4);
+    auto expandedData = Mc::make_unique_for_overwrite<u8[]>(static_cast<size_t>(outW) * outH * 4);
 
     if(bitmap.pixel_mode == FT_PIXEL_MODE_BGRA && needsDownscale) {
         //  BGRA->RGBA + area-averaging downscale
@@ -1045,7 +1045,7 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
         }
     } else {
         // grayscale or mono bitmap: white + alpha
-        std::unique_ptr<Channel[]> monoBitmapUnpacked{nullptr};
+        Mc::unique_ptr<Channel[]> monoBitmapUnpacked{nullptr};
         if(!m_bAntialiasing) monoBitmapUnpacked = unpackMonoBitmap(bitmap);
 
         for(u32 j = 0; j < bitmap.rows; j++) {
@@ -1082,7 +1082,7 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
 
     // if clipping is needed, create clipped data
     if(renderWidth < outW || renderHeight < outH) {
-        auto clippedData = std::make_unique_for_overwrite<u8[]>(static_cast<size_t>(renderWidth) * renderHeight * 4);
+        auto clippedData = Mc::make_unique_for_overwrite<u8[]>(static_cast<size_t>(renderWidth) * renderHeight * 4);
         const sSz outStride = outW * 4;
         const sSz clipStride = static_cast<sSz>(renderWidth) * 4;
         for(i32 row = 0; row < renderHeight; row++) {
@@ -1119,7 +1119,7 @@ bool McFontImpl::initializeAtlas() {
         if(!metricsP) {
             // this is convoluted/spaghetti but we might have skipped creating some glyphs
             // for characters like DEL, just allocate the memory for it and mark it as in atlas
-            metricsP = std::make_unique<GLYPH_METRICS>();
+            metricsP = Mc::make_unique<GLYPH_METRICS>();
             metricsP->inAtlas = true;
             continue;
         }
@@ -1251,7 +1251,7 @@ FT_BitmapGlyph McFontImpl::loadBitmapGlyph(char32_t ch, FT_Face face, bool store
     if(storeMetrics) {
         auto &metricsPtr = m_mGlyphMetrics[ch];
         assert(!metricsPtr);
-        metricsPtr = std::make_unique<GLYPH_METRICS>();
+        metricsPtr = Mc::make_unique<GLYPH_METRICS>();
         auto &metrics = *metricsPtr;
 
         metrics.isColor = isColorFace;
@@ -1367,8 +1367,8 @@ void McFontImpl::buildStringGeometry(std::string_view text, float expandLeft, fl
     }
 }
 
-std::unique_ptr<Channel[]> McFontImpl::unpackMonoBitmap(const FT_Bitmap &bitmap) {
-    auto result = std::make_unique_for_overwrite<Channel[]>(static_cast<size_t>(bitmap.rows) * bitmap.width);
+Mc::unique_ptr<Channel[]> McFontImpl::unpackMonoBitmap(const FT_Bitmap &bitmap) {
+    auto result = Mc::make_unique_for_overwrite<Channel[]>(static_cast<size_t>(bitmap.rows) * bitmap.width);
 
     for(u32 y = 0; y < bitmap.rows; y++) {
         for(i32 byteIdx = 0; byteIdx < bitmap.pitch; byteIdx++) {

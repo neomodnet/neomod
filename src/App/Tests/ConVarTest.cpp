@@ -12,11 +12,11 @@
 #include "SyncJthread.h"
 #include "types.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <array>
 #include <atomic>
 #include <initializer_list>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -1366,8 +1366,8 @@ void ConVarTest::testLifetime() {
     TEST_SECTION("convars that come and go");
 
     const size_t numConVars = cvars().getNumConVars();
-    auto owned = std::make_unique<ConVar>("cvtest_owned", 1.0f, cv::CLIENT | cv::HIDDEN, "",
-                                          [](float) -> void { s_ownedCalls++; });
+    auto owned = Mc::make_unique<ConVar>("cvtest_owned", 1.0f, cv::CLIENT | cv::HIDDEN, "",
+                                         [](float) -> void { s_ownedCalls++; });
     TEST_ASSERT(cvars().getConVarByName("cvtest_owned") == owned.get() && cvars().getNumConVars() == numConVars + 1,
                 "a convar that isn't a static registers like one");
     owned->setValue(2.5f);
@@ -1379,8 +1379,8 @@ void ConVarTest::testLifetime() {
                 "a destroyed convar is gone from the registry");
     TEST_ASSERT(keptValue("cvtest_owned") == "2.5", "...which keeps its client value");
 
-    owned = std::make_unique<ConVar>("cvtest_owned", 1.0f, cv::CLIENT | cv::HIDDEN, "",
-                                     [](float) -> void { s_ownedCalls++; });
+    owned = Mc::make_unique<ConVar>("cvtest_owned", 1.0f, cv::CLIENT | cv::HIDDEN, "",
+                                    [](float) -> void { s_ownedCalls++; });
     TEST_ASSERT(owned->getFloat() == 2.5f && owned->getMaster() == CvarEditor::CLIENT && !owned->isClientDefault(),
                 "a convar registering under its name takes the kept value as its client value");
     TEST_ASSERT_EQ(s_ownedCalls, 1, "...without callbacks (its owner is still being constructed)");
@@ -1469,7 +1469,7 @@ void ConVarTest::testLifetime() {
         reset.setValue(4);
         reset.clearValue(CvarEditor::CLIENT);
     }
-    auto saved = std::make_unique<ConVar>("cvtest_saved", 0, cv::CLIENT | cv::HIDDEN);
+    auto saved = Mc::make_unique<ConVar>("cvtest_saved", 0, cv::CLIENT | cv::HIDDEN);
     saved->setValue(3);
     const std::string config = Console::makeConfig(
         "# a comment\ncvtest_kept 0\ncvtest_cmd an argument\ncvtest_saved 2\ncvtest_kept_nosave 8\ncvtest_reset "

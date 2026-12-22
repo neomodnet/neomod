@@ -27,6 +27,7 @@
 
 #include "AppDescriptor.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #if defined(MCENGINE_FEATURE_DIRECTX11)
 #include "DirectX11Interface.h"
@@ -507,7 +508,7 @@ const std::string &Environment::getUserDataPath() const noexcept {
     m_sAppDataPath =
         Mc::Paths::data() + "/";  // set it to non-empty to avoid endlessly failing if SDL_GetPrefPath fails once
 
-    if(std::unique_ptr<char[], decltype(&SDL_free)> path{SDL_GetPrefPath("", ""), &SDL_free}) {
+    if(Mc::unique_ptr<char[], decltype(&SDL_free)> path{SDL_GetPrefPath("", ""), &SDL_free}) {
         m_sAppDataPath = path.get();
 
         // since this is kind of an abuse of SDL_GetPrefPath, we remove the extra slashes at the end
@@ -836,7 +837,7 @@ std::string encodeStringToURI(std::string_view unencodedString) {
 
 std::string_view Environment::getClipBoardText() {
     if(m_bHeadless) return m_sCurrClipboardText;
-    if(std::unique_ptr<char[], decltype(&SDL_free)> newClip{SDL_GetClipboardText(), &SDL_free};
+    if(Mc::unique_ptr<char[], decltype(&SDL_free)> newClip{SDL_GetClipboardText(), &SDL_free};
        newClip && newClip[0] != '\0') {
         m_sCurrClipboardText = newClip.get();
     }
@@ -849,7 +850,7 @@ void Environment::setClipBoardText(std::string text) {
 }
 
 std::string Environment::getPrimarySelectionText() {
-    const std::unique_ptr<char[], decltype(&SDL_free)> text{SDL_GetPrimarySelectionText(), &SDL_free};
+    const Mc::unique_ptr<char[], decltype(&SDL_free)> text{SDL_GetPrimarySelectionText(), &SDL_free};
     return text ? std::string{text.get()} : std::string{};
 }
 
@@ -1955,7 +1956,7 @@ void Environment::initMonitors(bool force) const {
                                     // iterating through actual monitor rects)
 
     int count = -1;
-    std::unique_ptr<SDL_DisplayID[], decltype(&SDL_free)> displays{SDL_GetDisplays(&count), &SDL_free};
+    Mc::unique_ptr<SDL_DisplayID[], decltype(&SDL_free)> displays{SDL_GetDisplays(&count), &SDL_free};
 
     for(int i = 0; i < count; i++) {
         const SDL_DisplayID di = displays[i];

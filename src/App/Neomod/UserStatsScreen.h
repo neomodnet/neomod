@@ -1,8 +1,7 @@
 #pragma once
 // Copyright (c) 2019, PG, All rights reserved.
 #include "ScreenBackable.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 class CBaseUIContainer;
 class CBaseUIScrollView;
@@ -28,7 +27,7 @@ class UserStatsScreen final : public ScreenBackable {
     void updateLayout() override;
 
     UserCard *m_userCard = nullptr;
-    std::unique_ptr<UIContextMenu> m_contextMenu{nullptr};
+    Mc::unique_ptr<UIContextMenu> m_contextMenu{nullptr};
 
     CBaseUIScrollView *m_scores = nullptr;
     std::vector<ScoreButton *> m_scoreButtons;

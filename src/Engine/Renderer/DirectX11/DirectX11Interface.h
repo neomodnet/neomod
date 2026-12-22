@@ -16,9 +16,9 @@
 #include "Graphics.h"
 #include "Color.h"
 #include "types.h"
+#include "UniquePtr.h"
 
 #include <array>
-#include <memory>
 #include <optional>
 #include <span>
 #include <vector>
@@ -275,7 +275,7 @@ class DirectX11Interface final : public Graphics {
 
     // the default shaders, by whether the draw is textured. separate shaders, since untextured draws would pay for the
     // texture read of a shared one even behind a branch
-    std::array<std::unique_ptr<DirectX11Shader>, 2> defaultShaders;
+    std::array<Mc::unique_ptr<DirectX11Shader>, 2> defaultShaders;
 
     // the shader on the device context, and whether with its constant color input layout
     DirectX11Shader *boundShader{nullptr};
@@ -320,7 +320,7 @@ class DirectX11Interface final : public Graphics {
 
     struct OcclusionListener;
     friend struct OcclusionListener;
-    std::unique_ptr<OcclusionListener> minimizeListener;
+    Mc::unique_ptr<OcclusionListener> minimizeListener;
 };
 
 #endif

@@ -1210,7 +1210,7 @@ void HUD::resetScoreboard() {
 
     // index -1: not placed yet, so the first update places every slot
     const auto add_slot = [this](const SCORE_ENTRY &entry) {
-        return this->slots.emplace_back(std::make_unique<ScoreboardSlot>(entry, -1)).get();
+        return this->slots.emplace_back(Mc::make_unique<ScoreboardSlot>(entry, -1)).get();
     };
 
     if(BanchoState::is_in_a_multi_room()) {

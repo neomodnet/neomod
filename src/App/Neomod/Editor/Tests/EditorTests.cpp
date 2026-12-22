@@ -3,6 +3,7 @@
 
 #include "Logging.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #ifdef MCENGINE_TESTS
 #include "BeatSnap.h"
@@ -2380,7 +2381,7 @@ class EditorTests {
     }
 
     // a map of `text`, in memory
-    static std::unique_ptr<Document> mapOf(std::string_view text) {
+    static Mc::unique_ptr<Document> mapOf(std::string_view text) {
         return Document::read(location("editor-tests.osu"), "",
                               {reinterpret_cast<const u8 *>(text.data()), text.size()})
             .document;
@@ -3697,11 +3698,11 @@ class EditorTests {
             // then dragged in time past others: what's read of only the lines that changed (and made again of those
             // objects) is what reading the map whole gives
             {
-                auto objects = std::make_unique<MapObjects>(*doc);
+                auto objects = Mc::make_unique<MapObjects>(*doc);
                 const auto readAgain = [&] {
                     steps++;
                     if(doc->getPatched()) patchedSteps++;
-                    if(!objects->update(*doc)) objects = std::make_unique<MapObjects>(*doc);
+                    if(!objects->update(*doc)) objects = Mc::make_unique<MapObjects>(*doc);
                 };
                 const uSz count = objects->objects.size();
                 for(uSz i = 1; i < count; i += Mc::max<uSz>(count / 3, 1)) {

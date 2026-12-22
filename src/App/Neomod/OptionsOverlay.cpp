@@ -71,6 +71,7 @@
 #include "Startup.h"
 
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <atomic>
 #include <initializer_list>
@@ -286,7 +287,7 @@ struct OptionsOverlayImpl final {
     CategoryButton *fposuCategoryButton{nullptr};
     OptionsElement *statisticsGroup{nullptr};
     std::vector<CategoryButton *> categoryButtons;
-    std::vector<std::unique_ptr<OptionsElement>> elemContainers;
+    std::vector<Mc::unique_ptr<OptionsElement>> elemContainers;
     Hash::flat::map<CBaseUIElement *, OptionsElement *> uiToOptElemMap;
 
     CBaseUICheckbox *fullscreenCheckbox{nullptr};
@@ -472,12 +473,12 @@ struct OptionsElement {
     OptionsElement(ElementType type) : type(type) {}
 
     ConVar *cvar{nullptr};
-    std::vector<std::unique_ptr<CBaseUIElement>> baseElems{};
+    std::vector<Mc::unique_ptr<CBaseUIElement>> baseElems{};
 
     std::string searchTags;
 
     RenderCondition render_condition{RenderCondition::NONE};
-    std::unique_ptr<ResetButton> resetButton{nullptr};
+    Mc::unique_ptr<ResetButton> resetButton{nullptr};
 
     std::vector<CheckboxGroupItem> groupItems;  // CBX_GROUP
     std::vector<Mc::Startup::Choice> choices;   // CHOICE
@@ -3885,10 +3886,10 @@ void OptionsOverlayImpl::onResetEverythingClicked(CBaseUIButton * /*button*/) {
 
 OptionsElement *OptionsOverlayImpl::addElement(ElementType type, std::initializer_list<CBaseUIElement *> widgets,
                                                ConVar *cvar, bool withResetButton) {
-    auto &e = *this->elemContainers.emplace_back(std::make_unique<OptionsElement>(type));
+    auto &e = *this->elemContainers.emplace_back(Mc::make_unique<OptionsElement>(type));
     e.cvar = cvar;
     if(withResetButton) {
-        e.resetButton = std::make_unique<ResetButton>(&e, 0.f, 0.f, 35.f, 50.f, "", "");
+        e.resetButton = Mc::make_unique<ResetButton>(&e, 0.f, 0.f, 35.f, 50.f, "", "");
         e.resetButton->setClickCallback(SA::MakeDelegate<&OptionsOverlayImpl::onResetClicked>(this));
     }
     for(CBaseUIElement *widget : widgets) {

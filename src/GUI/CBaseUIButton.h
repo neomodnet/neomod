@@ -5,10 +5,10 @@
 #include "CBaseUIElement.h"
 #include "Color.h"
 #include "MakeDelegateWrapper.h"
+#include "UniquePtr.h"
 
 #include <functional>
 #include <utility>
-#include <memory>
 #include <optional>
 
 class McFont;
@@ -32,15 +32,15 @@ class CBaseUIButton : public CBaseUIElement {
         using CBType = std::decay_t<Callable>;
 
         if constexpr(std::is_invocable_v<CBType, CBaseUIButton *, MouseButtonFlags>) {
-            this->clickCallback = std::make_unique<CBaseUIButtonClickCB>(std::forward<Callable>(cb));
+            this->clickCallback = Mc::make_unique<CBaseUIButtonClickCB>(std::forward<Callable>(cb));
         } else if constexpr(std::is_invocable_v<CBType, MouseButtonFlags>) {
-            this->clickCallback = std::make_unique<CBaseUIButtonClickCB>(
+            this->clickCallback = Mc::make_unique<CBaseUIButtonClickCB>(
                 [cb = std::forward<Callable>(cb)](CBaseUIButton *, MouseButtonFlags buttons) { cb(buttons); });
         } else if constexpr(std::is_invocable_v<CBType, CBaseUIButton *>) {
-            this->clickCallback = std::make_unique<CBaseUIButtonClickCB>(
+            this->clickCallback = Mc::make_unique<CBaseUIButtonClickCB>(
                 [cb = std::forward<Callable>(cb)](CBaseUIButton *btn, MouseButtonFlags) { cb(btn); });
         } else if constexpr(std::is_invocable_v<CBType>) {
-            this->clickCallback = std::make_unique<CBaseUIButtonClickCB>(
+            this->clickCallback = Mc::make_unique<CBaseUIButtonClickCB>(
                 [cb = std::forward<Callable>(cb)](CBaseUIButton *, MouseButtonFlags) { cb(); });
         } else if constexpr(SA::is_delegate_v<CBType>) {
             using traits = SA::delegate_traits<CBType>;
@@ -50,12 +50,12 @@ class CBaseUIButton : public CBaseUIElement {
                 "Delegate first argument must be a pointer to CBaseUIButton or derived");
 
             if constexpr(traits::arity == 1) {
-                this->clickCallback = std::make_unique<CBaseUIButtonClickCB>(
+                this->clickCallback = Mc::make_unique<CBaseUIButtonClickCB>(
                     [cb = std::forward<Callable>(cb)](CBaseUIButton *btn, MouseButtonFlags) {
                         cb(static_cast<FirstArg>(btn));
                     });
             } else if constexpr(traits::arity == 2) {
-                this->clickCallback = std::make_unique<CBaseUIButtonClickCB>(
+                this->clickCallback = Mc::make_unique<CBaseUIButtonClickCB>(
                     [cb = std::forward<Callable>(cb)](CBaseUIButton *btn, MouseButtonFlags buttons) {
                         cb(static_cast<FirstArg>(btn), buttons);
                     });
@@ -112,7 +112,7 @@ class CBaseUIButton : public CBaseUIElement {
     std::string sText;
 
     // callbacks, either void, with ourself as the argument, or with the clicked buttons
-    std::unique_ptr<CBaseUIButtonClickCB> clickCallback{nullptr};
+    Mc::unique_ptr<CBaseUIButtonClickCB> clickCallback{nullptr};
 
     McFont *font;
 

@@ -7,8 +7,8 @@
 #include "Registration.h"
 #include "Replay.h"
 #include "UIScreen.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -53,7 +53,7 @@ class UIModList final : public CBaseUIContainer {
    private:
     Replay::Mods mods;
     struct ModImageList;
-    std::unique_ptr<ModImageList> mod_images;
+    Mc::unique_ptr<ModImageList> mod_images;
     std::vector<std::string> names;
     std::string names_text;
 };

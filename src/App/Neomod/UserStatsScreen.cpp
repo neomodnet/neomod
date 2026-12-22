@@ -28,7 +28,7 @@ UserStatsScreen::UserStatsScreen() : ScreenBackable() {
     m_userCard->setVisible(false);
     this->addBaseUIElement(m_userCard);
 
-    m_contextMenu = std::make_unique<UIContextMenu>();
+    m_contextMenu = Mc::make_unique<UIContextMenu>();
     m_contextMenu->setVisible(false);
     m_contextMenu->setVisible2(false);
 

@@ -4,8 +4,8 @@
 #include "UIScreen.h"
 #include "Vectors_fwd.h"
 #include "noinclude.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <vector>
 
 class ConVar;
@@ -46,7 +46,7 @@ class PresentTestScreen final : public UIScreen {
     void report();
     void onBack();
 
-    std::unique_ptr<Stats> m_stats;   // while shown
+    Mc::unique_ptr<Stats> m_stats;    // while shown
     CBaseUIElement *m_dock{nullptr};  // places the panel
     CBaseUIElement *m_panel{nullptr};
     CBaseUIElement *m_popups{nullptr};

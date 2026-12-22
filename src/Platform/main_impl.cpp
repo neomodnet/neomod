@@ -1,4 +1,6 @@
 // Copyright (c) 2025, WH, All rights reserved.
+#include "UniquePtr.h"
+
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_video.h>
@@ -276,7 +278,7 @@ void SDLMain::pen_up() { pushPenTouchEvent(false); }
 static constexpr const bool USE_LIVE_RESIZE_CALLBACK{Env::cfg(OS::WINDOWS | OS::MAC) && !Env::cfg(FEAT::MAINCB)};
 
 SDLMain::SDLMain(const Mc::AppDescriptor &appDesc)
-    : Environment(appDesc), m_gpuConfigurator(std::make_unique<GPUDriverConfigurator>()) {
+    : Environment(appDesc), m_gpuConfigurator(Mc::make_unique<GPUDriverConfigurator>()) {
     // the reason we set up GPUDriverConfigurator here is because some things it does might need to happen before the window itself is created
     // setup callbacks
     cv::fps_max.setCallback(SA::MakeDelegate<&SDLMain::fpsMaxCallback>(this));
@@ -398,7 +400,7 @@ SDL_AppResult SDLMain::initialize() {
             if(!m_engine) {
                 // disable (filter) some SDL events we don't care about
                 if(!windowless) configureEvents();
-                m_engine = std::make_unique<Engine>();
+                m_engine = Mc::make_unique<Engine>();
                 if(m_engine->isShuttingDown()) return SDL_APP_FAILURE;
             }
             if(startRenderer()) break;
@@ -990,7 +992,7 @@ bool SDLMain::createWindow() {
             debugLog("NOTICE: Couldn't get primary display: {}", SDL_GetError());
         }
         int dispCount = 0;
-        std::unique_ptr<SDL_DisplayID[], decltype(&SDL_free)> ids{SDL_GetDisplays(&dispCount), &SDL_free};
+        Mc::unique_ptr<SDL_DisplayID[], decltype(&SDL_free)> ids{SDL_GetDisplays(&dispCount), &SDL_free};
         float maxHz = 0;
         for(int i = 0; i < dispCount; i++) {
             if(const SDL_DisplayMode *currentDisplayMode = SDL_GetCurrentDisplayMode(ids[i]);

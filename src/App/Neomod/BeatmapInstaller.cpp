@@ -28,6 +28,7 @@
 #include "SString.h"
 #include "UI.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <filesystem>
 #include <optional>
@@ -43,7 +44,7 @@ namespace fs = std::filesystem;
 // against the db
 struct Extracted {
     std::string folder;
-    std::unique_ptr<DiffContainer> diffs{};
+    Mc::unique_ptr<DiffContainer> diffs{};
     std::vector<BatchDiffCalc::MapResult> calculated{};
 };
 
@@ -73,9 +74,9 @@ struct Entry {
     MD5Hash md5{};
     Downloader::DownloadHandle dl_handle;
     std::string osz_path;
-    std::string source;                    // for a copy: the osu!stable folder it copies (absolute)
-    std::string folder;                    // maps/ folder the archive was extracted into (relative)
-    std::unique_ptr<DiffContainer> diffs;  // its .osu files, parsed by the extraction worker, consumed by the import
+    std::string source;                   // for a copy: the osu!stable folder it copies (absolute)
+    std::string folder;                   // maps/ folder the archive was extracted into (relative)
+    Mc::unique_ptr<DiffContainer> diffs;  // its .osu files, parsed by the extraction worker, consumed by the import
     std::vector<BatchDiffCalc::MapResult> calculated;  // the worker's difficulty calculation for diffs
     Async::Future<Extracted> extract_handle;           // dropping the entry drops a still-queued extraction with it
     MapInstallStage stage{MapInstallStage::Queued};
@@ -413,7 +414,7 @@ std::string BeatmapInstaller::set_name(std::string_view folder_path) {
 }
 
 std::string BeatmapInstaller::read_and_extract_osz(std::string_view path) {
-    std::unique_ptr<u8[]> osz_data;
+    Mc::unique_ptr<u8[]> osz_data;
     uSz filesize = 0;
     {
         File osz(path);

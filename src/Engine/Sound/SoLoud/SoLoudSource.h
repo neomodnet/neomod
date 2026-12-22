@@ -6,8 +6,7 @@
 
 #ifdef MCENGINE_FEATURE_SOLOUD
 #include "SoundBackend.h"
-
-#include <memory>
+#include "UniquePtr.h"
 
 // fwd decls to avoid include external soloud headers here
 namespace SoLoud {
@@ -61,8 +60,8 @@ class SoLoudSource final : public SoundSource {
     bool bPreservePitch{true};
 
     // SoLoud-specific members
-    std::unique_ptr<SoLoud::AudioSource> audioSource{nullptr};  // base class pointer, could be either WavStream or Wav
-    SOUNDHANDLE handle{0};                                      // most recently played instance of this sound
+    Mc::unique_ptr<SoLoud::AudioSource> audioSource{nullptr};  // base class pointer, could be either WavStream or Wav
+    SOUNDHANDLE handle{0};                                     // most recently played instance of this sound
 
     // these are some caching workarounds for limitations of the main soloud instance running on the main thread
     // while its device audio callback being threaded (possibly, not necessarily, pulseaudio + miniaudio creates

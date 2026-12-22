@@ -20,8 +20,8 @@
 ConsoleBox::ConsoleBox() : CBaseUIElement(0, 0, 0, 0, "") {
     this->logFont = engine->getConsoleFont();
 
-    this->suggestion = std::make_unique<ConsoleSuggestionList>("consoleboxsuggestion");
-    this->textbox = std::make_unique<ConsoleTextbox>("consoleboxtextbox", this->suggestion.get());
+    this->suggestion = Mc::make_unique<ConsoleSuggestionList>("consoleboxsuggestion");
+    this->textbox = Mc::make_unique<ConsoleTextbox>("consoleboxtextbox", this->suggestion.get());
     this->textbox->setVisible(false);
     this->textbox->setBusy(true);
     this->onResolutionChange(engine->getScreenSize());

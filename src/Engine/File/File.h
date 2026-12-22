@@ -20,9 +20,9 @@
 #include "types.h"
 
 #include "CStrView.h"
+#include "UniquePtr.h"
 
 #include <iosfwd>
-#include <memory>
 #include <string>
 #include <vector>
 #include <span>
@@ -80,13 +80,13 @@ class File {
     std::string readToString();
 
     // returns actual amount read
-    uSz readBytes(uSz start, uSz amount, std::unique_ptr<u8[]> &out);
+    uSz readBytes(uSz start, uSz amount, Mc::unique_ptr<u8[]> &out);
 
     // WARNING: this is NOT a null-terminated string! DO NOT USE THIS with UString/std::string!
-    const std::unique_ptr<u8[]> &readFile();
+    const Mc::unique_ptr<u8[]> &readFile();
 
     // moves the file buffer out, allowing immediate destruction of the file object
-    [[nodiscard]] std::unique_ptr<u8[]> &&takeFileBuffer();
+    [[nodiscard]] Mc::unique_ptr<u8[]> &&takeFileBuffer();
 
     void readToVector(std::vector<u8> &out);
 
@@ -162,11 +162,11 @@ class File {
     std::string sFilePath;
 
     // file streams
-    std::unique_ptr<std::ifstream> ifstream;
-    std::unique_ptr<std::ofstream> ofstream;
+    Mc::unique_ptr<std::ifstream> ifstream;
+    Mc::unique_ptr<std::ofstream> ofstream;
 
     // buffer for full file reading
-    std::unique_ptr<u8[]> vFullBuffer;
+    Mc::unique_ptr<u8[]> vFullBuffer;
 
     struct stat64 fsstat{};
 

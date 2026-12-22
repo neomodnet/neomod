@@ -2,7 +2,6 @@
 #include "ModSelector.h"
 #include "Algorithms.h"
 
-#include <memory>
 #include <utility>
 
 #include "AnimationHandler.h"
@@ -191,7 +190,7 @@ ModSelector::ModSelector() : UIScreen() {
 
     this->setSize(osuScreen.x, osuScreen.y);
     this->overrideSliderContainer =
-        std::make_unique<CBaseUIContainer>(0.f, 0.f, osuScreen.x, osuScreen.y, "modsel_overrides");
+        Mc::make_unique<CBaseUIContainer>(0.f, 0.f, osuScreen.x, osuScreen.y, "modsel_overrides");
     this->experimentalContainer.reset(
         (new CBaseUIScrollView(-1.f, 0.f, osuScreen.x, osuScreen.y, "modsel_experimental"))
             ->setHorizontalScrolling(false)

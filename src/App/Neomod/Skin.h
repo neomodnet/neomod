@@ -5,9 +5,9 @@
 #include "Vectors.h"
 #include "Image.h"
 #include "SkinImage.h"
+#include "UniquePtr.h"
 
 #include <array>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -94,7 +94,7 @@ struct Skin final {
     void loadElements();
 
     struct BeatmapOverride;
-    std::unique_ptr<BeatmapOverride> beatmap_override;
+    Mc::unique_ptr<BeatmapOverride> beatmap_override;
 
     // where the elements loaded on demand come from
     struct OnDemandImage {

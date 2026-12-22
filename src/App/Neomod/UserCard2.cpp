@@ -27,7 +27,7 @@ void UserCard2::update_userid(i32 new_userid) {
     if(this->info == new_userinfo && this->avatar->thumb_id->id == new_userid) return;
 
     this->info = new_userinfo;
-    this->avatar = std::make_unique<UIAvatar>(this, new_userid, 0.f, 0.f, 0.f, 0.f);
+    this->avatar = Mc::make_unique<UIAvatar>(this, new_userid, 0.f, 0.f, 0.f, 0.f);
     this->setClickCallback([new_userid] { ui->getUIUserContextMenuScreen()->open(new_userid); });
 }
 

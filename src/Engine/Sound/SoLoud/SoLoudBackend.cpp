@@ -1,5 +1,6 @@
 // Copyright (c) 2025, WH, All rights reserved.
 #include "config.h"
+#include "UniquePtr.h"
 
 #ifdef MCENGINE_FEATURE_SOLOUD
 
@@ -37,8 +38,8 @@ constexpr std::array RESTART_CONVARS{&cv::snd_soloud_resampler, &cv::snd_soloud_
 
 std::span<ConVar *const> SoLoudBackend::getRestartConVars() const { return RESTART_CONVARS; }
 
-std::unique_ptr<SoundSource> SoLoudBackend::load(Sound &snd) {
-    auto source = std::make_unique<SoLoudSource>(snd);
+Mc::unique_ptr<SoundSource> SoLoudBackend::load(Sound &snd) {
+    auto source = Mc::make_unique<SoLoudSource>(snd);
     if(!source->load()) return nullptr;
     return source;
 }

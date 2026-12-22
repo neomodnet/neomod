@@ -2,6 +2,7 @@
 // WASM networking implementation using Emscripten Fetch API
 // (to avoid depending on curl, which doesn't really work for HTTP with Emscripten)
 #include "config.h"
+#include "UniquePtr.h"
 
 #if defined(MCENGINE_FEATURE_NETWORKING) && defined(MCENGINE_PLATFORM_WASM)
 
@@ -219,7 +220,7 @@ Hash::unstable_stringmap<std::string> NetworkImpl::extractHeaders(emscripten_fet
     if(s_headers > 0) {
         s_headers++;  // null terminator
 
-        auto raw_headers = std::make_unique<char[]>(s_headers);
+        auto raw_headers = Mc::make_unique<char[]>(s_headers);
         emscripten_fetch_get_response_headers(fetch, raw_headers.get(), s_headers);
 
         // returns {"key1", "value1", "key2", "value2", ..., 0}

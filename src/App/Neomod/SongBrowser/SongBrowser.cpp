@@ -81,6 +81,7 @@
 #include "Registration.h"
 #include "StrainGraph.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <array>
 #include <cassert>
@@ -342,13 +343,13 @@ struct SongBrowserImpl final {
     CBaseUIScrollView *scoreBrowser;
     CBaseUIElement *scoreBrowserScoresStillLoadingElement;
     CBaseUIElement *scoreBrowserNoRecordsSetElement;
-    std::unique_ptr<CBaseUIContainer> personalBestContainer{nullptr};
+    Mc::unique_ptr<CBaseUIContainer> personalBestContainer{nullptr};
     CBaseUILabel *personalBestLabel;
     ScoreButton *personalBestButton = nullptr;
-    std::unique_ptr<PendingScores> pendingScores;
+    Mc::unique_ptr<PendingScores> pendingScores;
 
     // song carousel
-    std::unique_ptr<BeatmapCarousel> carousel{nullptr};
+    Mc::unique_ptr<BeatmapCarousel> carousel{nullptr};
     // vElements + the manually-managed containers (topbars, score browser, carousel, ...);
     // rebuilt on each getAllChildren() call (not for per-frame use)
     mutable std::vector<CBaseUIElement *> allChildren;
@@ -838,7 +839,7 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
     this->lastDiffSortModIndex = StarPrecalc::active_idx;
 
     // build carousel first
-    this->carousel = std::make_unique<BeatmapCarousel>(0.f, 0.f, 0.f, 0.f, "Carousel");
+    this->carousel = Mc::make_unique<BeatmapCarousel>(0.f, 0.f, 0.f, 0.f, "Carousel");
 
     // convar callback
     cv::songbrowser_search_hardcoded_filter.setCallback(
@@ -940,7 +941,7 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
 
     // NOTE: we don't add personalBestContainer to the screen; we draw and update it manually so that
     //       it can be drawn under skins which overlay the scores list.
-    this->personalBestContainer = std::make_unique<CBaseUIContainer>(0.f, 0.f, 0.f, 0.f, "");
+    this->personalBestContainer = Mc::make_unique<CBaseUIContainer>(0.f, 0.f, 0.f, 0.f, "");
     this->personalBestContainer->setVisible(false);
     this->personalBestLabel = new CBaseUILabel(0, 0, 0, 0, "", _("Personal Best"));
     this->personalBestLabel->setDrawBackground(false);
@@ -2082,7 +2083,7 @@ void SongBrowserImpl::refreshBeatmaps(UIScreen *next_screen, bool full_rescan) {
     this->bSearchScheduled = false;
     this->fSearchShowTime = 0.0;
 
-    auto loading_screen = std::make_unique<BeatmapLoadingOverlay>(this, next_screen);
+    auto loading_screen = Mc::make_unique<BeatmapLoadingOverlay>(this, next_screen);
     this->loadingOverlay = loading_screen.get();
 
     // start loading (watching maps/ again once that's done)
@@ -2629,7 +2630,7 @@ void SongBrowserImpl::rebuildScoreButtons() {
     this->scoreBrowser->container.addBaseUIElement(this->scoreBrowserScoresStillLoadingElement);
     this->updateScoreBrowserLayout();
 
-    auto pending = std::make_unique<PendingScores>();
+    auto pending = Mc::make_unique<PendingScores>();
     pending->map = osu->getMapInterface()->getBeatmap();
     if(const auto *map = pending->map) {
         const MD5Hash &mapHash = map->getMD5();
@@ -2701,7 +2702,7 @@ void SongBrowserImpl::buildScoreButtons() {
         if(!all_known) return;
     }
 
-    const std::unique_ptr<PendingScores> pending = std::move(this->pendingScores);
+    const Mc::unique_ptr<PendingScores> pending = std::move(this->pendingScores);
     std::vector<FinishedScore> &scores = pending->lb.scores;
     const int numScores = (int)scores.size();
 

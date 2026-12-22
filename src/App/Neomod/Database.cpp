@@ -1103,7 +1103,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
     importTimer.start();
 
     // staging buffer, moved into Database::beatmapsets when async load finishes
-    std::vector<std::unique_ptr<BeatmapSet>> temp_loading_beatmapsets;
+    std::vector<Mc::unique_ptr<BeatmapSet>> temp_loading_beatmapsets;
 
     u32 nb_neomod_maps = 0;
     u32 nb_peppy_maps = 0;
@@ -1154,7 +1154,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                 //       (pre-20260829 files only: their folder is unknown, the startup rescan finds it on disk)
                 const bool skip_set = version < 20260829 && set_id == -1;
 
-                auto diffs = std::make_unique<DiffContainer>();
+                auto diffs = Mc::make_unique<DiffContainer>();
                 const std::string mapset_path = this->rootPath(root) + rel_folder + "/";
                 using enum DatabaseBeatmap::BeatmapType;
                 const auto diff_type = root == MapRoot::Peppy ? PEPPY_DIFFICULTY : NEOMOD_DIFFICULTY;
@@ -1302,7 +1302,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                         continue;
                     }
 
-                    auto diff = std::make_unique<BeatmapDifficulty>(mapset_path + osu_filename, mapset_path, diff_type);
+                    auto diff = Mc::make_unique<BeatmapDifficulty>(mapset_path + osu_filename, mapset_path, diff_type);
 
                     diff->iID = iID;
                     diff->iSetID = iSetID;
@@ -1361,7 +1361,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
 
                 BeatmapSet *set_ptr = nullptr;
                 if(diffs && !diffs->empty()) {
-                    auto set = std::make_unique<BeatmapSet>(std::move(diffs), set_type);
+                    auto set = Mc::make_unique<BeatmapSet>(std::move(diffs), set_type);
                     set_ptr = set.get();
                     temp_loading_beatmapsets.push_back(std::move(set));
                 }
@@ -1440,7 +1440,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                     for(u32 i = 0; i < nb_star_entries; i++) {
                         MD5Hash hash;
                         (void)neomod_maps.read_hash_digest(hash);
-                        auto ratings = std::make_unique<StarPrecalc::SRArray>();
+                        auto ratings = Mc::make_unique<StarPrecalc::SRArray>();
                         (void)neomod_maps.read_bytes(reinterpret_cast<u8 *>(ratings->data()),
                                                      sizeof(f32) * StarPrecalc::NUM_PRECALC_RATINGS);
                         this->star_ratings.emplace(hash, std::move(ratings));
@@ -1465,7 +1465,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
         debugLog("Database: osu!stable song folder = {:s}", peppy_songfolder);
 
         // diffs grouped by beatmapset ID, or by folder for maps with an invalid (-1) set ID
-        Hash::flat::map<std::variant<i32, std::string>, std::unique_ptr<DiffContainer>> sid_or_folder_to_diffcont;
+        Hash::flat::map<std::variant<i32, std::string>, Mc::unique_ptr<DiffContainer>> sid_or_folder_to_diffcont;
 
         ByteBufferedFile::Reader dbr(peppy_db_path);
         u32 osu_db_version = (dbr.good() && dbr.get_total_size() > 0) ? dbr.read<u32>() : 0;
@@ -1749,8 +1749,8 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                 BeatmapDifficulty *diffp = nullptr;
                 {
                     // fill diff with data
-                    auto map = std::make_unique<BeatmapDifficulty>(std::move(dotosu_fullpath), std::move(beatmap_dir),
-                                                                   DatabaseBeatmap::BeatmapType::PEPPY_DIFFICULTY);
+                    auto map = Mc::make_unique<BeatmapDifficulty>(std::move(dotosu_fullpath), std::move(beatmap_dir),
+                                                                  DatabaseBeatmap::BeatmapType::PEPPY_DIFFICULTY);
 
                     map->sTitle = std::move(song_title);
                     if(!SString::is_wspace_only(unicode_song_title)) {
@@ -1800,7 +1800,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                     // and add the diff to it if one with the same md5hash hasn't already been added there
                     auto &diffcont = (beatmapset_id != -1) ? sid_or_folder_to_diffcont[beatmapset_id]
                                                            : sid_or_folder_to_diffcont[std::move(beatmap_subfolder)];
-                    if(!diffcont) diffcont = std::make_unique<DiffContainer>();
+                    if(!diffcont) diffcont = Mc::make_unique<DiffContainer>();
 
                     if(!Mc::ranges::contains(*diffcont, md5hash, &DatabaseBeatmap::getMD5)) {
                         diffp = map.get();
@@ -2625,7 +2625,7 @@ std::string_view ReconcileResult::outcomeName() const {
     return "?";
 }
 
-std::unique_ptr<DiffContainer> Database::parseFolderDiffs(std::string_view folder_path, bool is_peppy) {
+Mc::unique_ptr<DiffContainer> Database::parseFolderDiffs(std::string_view folder_path, bool is_peppy) {
     // (lots of things expect the folder to end with a path separator, if it doesn't, things would blow up in weird ways)
     const std::string beatmapPath{folder_path.ends_with('/') ? folder_path : fmt::format("{:s}/", folder_path)};
     logIfCV(debug_db, "beatmap path: {:s}", beatmapPath);
@@ -2633,12 +2633,12 @@ std::unique_ptr<DiffContainer> Database::parseFolderDiffs(std::string_view folde
     using enum DatabaseBeatmap::BeatmapType;
     const auto difficultyType = is_peppy ? PEPPY_DIFFICULTY : NEOMOD_DIFFICULTY;
 
-    auto diffs = std::make_unique<DiffContainer>();
+    auto diffs = Mc::make_unique<DiffContainer>();
     Primitives::LoadError lastError;
     for(const auto &beatmapFile : env->getFilesInFolder(beatmapPath)) {
         if(!is_osu_file(beatmapFile)) continue;
 
-        auto map = std::make_unique<BeatmapDifficulty>(beatmapPath + beatmapFile, beatmapPath, difficultyType);
+        auto map = Mc::make_unique<BeatmapDifficulty>(beatmapPath + beatmapFile, beatmapPath, difficultyType);
         auto res = map->loadMetadata();
         if(!res.error.errc) {
             diffs->push_back(std::move(map));
@@ -2654,17 +2654,16 @@ std::unique_ptr<DiffContainer> Database::parseFolderDiffs(std::string_view folde
     return diffs;
 }
 
-std::unique_ptr<BeatmapSet> Database::loadRawBeatmap(std::string_view beatmapPath, bool is_peppy) {
+Mc::unique_ptr<BeatmapSet> Database::loadRawBeatmap(std::string_view beatmapPath, bool is_peppy) {
     auto diffs = parseFolderDiffs(beatmapPath, is_peppy);
     if(diffs->empty()) return nullptr;
 
     using enum DatabaseBeatmap::BeatmapType;
-    return std::make_unique<BeatmapSet>(std::move(diffs), is_peppy ? PEPPY_BEATMAPSET : NEOMOD_BEATMAPSET);
+    return Mc::make_unique<BeatmapSet>(std::move(diffs), is_peppy ? PEPPY_BEATMAPSET : NEOMOD_BEATMAPSET);
 }
 
 ReconcileResult Database::reconcileFolder(MapRoot root, std::string_view rel_folder, ReconcileMode mode,
-                                          i32 set_id_override, std::unique_ptr<DiffContainer> preparsed,
-                                          i64 dir_mtime) {
+                                          i32 set_id_override, Mc::unique_ptr<DiffContainer> preparsed, i64 dir_mtime) {
     using enum ReconcileResult::Outcome;
     using enum DatabaseBeatmap::BeatmapType;
     ReconcileResult res;
@@ -2731,7 +2730,7 @@ ReconcileResult Database::reconcileFolder(MapRoot root, std::string_view rel_fol
     struct Slot {
         std::string path;
         BeatmapDifficulty *kept{nullptr};
-        std::unique_ptr<BeatmapDifficulty> parsed{};
+        Mc::unique_ptr<BeatmapDifficulty> parsed{};
         BeatmapDifficulty *owner{nullptr};  // what the md5 index has under parsed's hash
         BeatmapDifficulty *was{nullptr};    // what parsed replaces
     };
@@ -2765,7 +2764,7 @@ ReconcileResult Database::reconcileFolder(MapRoot root, std::string_view rel_fol
         // 2. everything else is parsed
         for(auto &slot : slots) {
             if(slot.kept) continue;
-            slot.parsed = std::make_unique<BeatmapDifficulty>(
+            slot.parsed = Mc::make_unique<BeatmapDifficulty>(
                 slot.path, abs_folder, root == MapRoot::Peppy ? PEPPY_DIFFICULTY : NEOMOD_DIFFICULTY);
             res.parsed++;
             if(auto r = slot.parsed->loadMetadata(); r.error.errc) {
@@ -2887,7 +2886,7 @@ ReconcileResult Database::reconcileFolder(MapRoot root, std::string_view rel_fol
 
     // 4. the rebuilt set: survivors move over as-is (same address, so every raw pointer to them stays valid), the
     //    tombstone keeps only what was dropped (compacted: nothing may ever see a null diff in a set)
-    auto container = std::make_unique<DiffContainer>();
+    auto container = Mc::make_unique<DiffContainer>();
     std::vector<BeatmapDifficulty *> fresh;
     // osu!stable's maps that are this folder's now: stale osu!.db objects of maps that moved here, and those of the
     // songs folder this one stands for
@@ -2934,15 +2933,15 @@ ReconcileResult Database::reconcileFolder(MapRoot root, std::string_view rel_fol
     }
 
     // a set that lost none of its difficulties takes the new ones itself: its tombstone would be a set without any
-    std::unique_ptr<BeatmapSet> new_set;
+    Mc::unique_ptr<BeatmapSet> new_set;
     BeatmapSet *set = old;
     if(old && old->difficulties->empty()) {
         old->difficulties = std::move(container);
         for(const auto &diff : *old->difficulties) diff->parentSet = old;
         old->updateRepresentativeValues();
     } else {
-        new_set = std::make_unique<BeatmapSet>(std::move(container),
-                                               root == MapRoot::Peppy ? PEPPY_BEATMAPSET : NEOMOD_BEATMAPSET);
+        new_set = Mc::make_unique<BeatmapSet>(std::move(container),
+                                              root == MapRoot::Peppy ? PEPPY_BEATMAPSET : NEOMOD_BEATMAPSET);
         set = new_set.get();
     }
 
@@ -2982,7 +2981,7 @@ ReconcileResult Database::reconcileFolder(MapRoot root, std::string_view rel_fol
         // span folders; a raw-loaded folder's record goes with its set, so the folder is read again once it's its own)
         while(!moved.empty()) {
             BeatmapSet *stale = moved.back()->getParentSet();
-            auto rest = std::make_unique<DiffContainer>();
+            auto rest = Mc::make_unique<DiffContainer>();
             for(auto &diff : *stale->difficulties) {
                 if(!Mc::ranges::contains(moved, diff.get())) rest->push_back(std::move(diff));
             }
@@ -2991,7 +2990,7 @@ ReconcileResult Database::reconcileFolder(MapRoot root, std::string_view rel_fol
 
             BeatmapSet *remainder = nullptr;
             if(!rest->empty()) {
-                auto rebuilt = std::make_unique<BeatmapSet>(std::move(rest), PEPPY_BEATMAPSET);
+                auto rebuilt = Mc::make_unique<BeatmapSet>(std::move(rest), PEPPY_BEATMAPSET);
                 remainder = rebuilt.get();
                 this->indexSet(remainder);
                 this->beatmapsets.push_back(std::move(rebuilt));
@@ -3119,7 +3118,7 @@ u32 Database::reconcileRoot(MapRoot root, const Sync::stop_token &tok, bool per_
                 [path = root_path + e.name + "/", root] { return parseFolderDiffs(path, root == MapRoot::Peppy); },
                 Lane::Background);
         };
-        std::vector<Async::Future<std::unique_ptr<DiffContainer>>> window(window_size);
+        std::vector<Async::Future<Mc::unique_ptr<DiffContainer>>> window(window_size);
         for(uSz i = 0; i < window_size; i++) window[i] = submit_parse(*unknown[i]);
 
         for(uSz i = 0; i < unknown.size(); i++) {

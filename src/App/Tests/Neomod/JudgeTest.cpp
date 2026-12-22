@@ -316,9 +316,9 @@ std::vector<std::string> filesUnder(const std::string &dir, std::string_view ext
     return out;
 }
 
-std::unique_ptr<DatabaseBeatmap> openMap(const std::string &path) {
-    auto map = std::make_unique<DatabaseBeatmap>(path, std::filesystem::path(path).parent_path().string() + "/",
-                                                 DatabaseBeatmap::BeatmapType::NEOMOD_DIFFICULTY);
+Mc::unique_ptr<DatabaseBeatmap> openMap(const std::string &path) {
+    auto map = Mc::make_unique<DatabaseBeatmap>(path, std::filesystem::path(path).parent_path().string() + "/",
+                                                DatabaseBeatmap::BeatmapType::NEOMOD_DIFFICULTY);
     map->loadMetadata(false);
     return map;
 }
@@ -382,11 +382,11 @@ class DrawView final : public PlayfieldView {
 }  // namespace
 
 struct JudgeTest::Drawn {
-    std::unique_ptr<Skin> skin;
-    std::unique_ptr<DatabaseBeatmap> map;
+    Mc::unique_ptr<Skin> skin;
+    Mc::unique_ptr<DatabaseBeatmap> map;
     LiveScore score{true};
-    std::unique_ptr<GameplayJudge> judge;
-    std::unique_ptr<DrawView> view;
+    Mc::unique_ptr<GameplayJudge> judge;
+    Mc::unique_ptr<DrawView> view;
     RenderTarget *sliderRT{nullptr};
     std::vector<u32> objectsToDraw;
     f64 timeMS{0.0};
@@ -476,8 +476,8 @@ void JudgeTest::update() {
     m_ran = true;
 
     if(const auto path = getTestArg("draw")) {
-        auto d = std::make_unique<Drawn>();
-        d->skin = std::make_unique<Skin>("default", Mc::Paths::materials() + "/default/");
+        auto d = Mc::make_unique<Drawn>();
+        d->skin = Mc::make_unique<Skin>("default", Mc::Paths::materials() + "/default/");
         d->map = openMap(*path);
         ModFlags mods = ModFlags::Autoplay;
         const std::string modList = getTestArg("mods").value_or("");
@@ -489,8 +489,8 @@ void JudgeTest::update() {
         d->score.mods.flags = mods;
         if(modList.find("DT") != std::string::npos) d->score.mods.speed = 1.5f;
         if(modList.find("HT") != std::string::npos) d->score.mods.speed = 0.75f;
-        d->view = std::make_unique<DrawView>(d->skin.get(), mods);
-        d->judge = std::make_unique<GameplayJudge>(d->map.get(), d->score, d->view.get());
+        d->view = Mc::make_unique<DrawView>(d->skin.get(), mods);
+        d->judge = Mc::make_unique<GameplayJudge>(d->map.get(), d->score, d->view.get());
         d->view->judge = d->judge.get();
         if(const auto err = d->judge->load(); err || d->judge->getHitObjects().empty()) {
             logRaw("JudgeTest: can't draw {}", *path);

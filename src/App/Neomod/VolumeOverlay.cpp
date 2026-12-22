@@ -30,7 +30,7 @@ VolumeOverlay::VolumeOverlay() : UIScreen() {
 
     this->fVolumeChangeTime = 0.0f;
     this->fVolumeChangeFade = 1.0f;
-    this->volumeSliderOverlayContainer = std::make_unique<CBaseUIContainer>();
+    this->volumeSliderOverlayContainer = Mc::make_unique<CBaseUIContainer>();
 
     this->volumeMaster = new UIVolumeSlider(0, 0, 450, 75, "");
     this->volumeMaster->setType(UIVolumeSlider::TYPE::MASTER);
@@ -50,8 +50,8 @@ VolumeOverlay::VolumeOverlay() : UIScreen() {
         this->volumeSliderOverlayContainer->addBaseUIElement(*slider);
     }
 
-    this->speedSlider = std::make_unique<UIVolumeSlider>(0, 0, this->volumeMaster->getSize().x,
-                                                         this->volumeMaster->getSize().y / 1.5f, "");
+    this->speedSlider = Mc::make_unique<UIVolumeSlider>(0, 0, this->volumeMaster->getSize().x,
+                                                        this->volumeMaster->getSize().y / 1.5f, "");
     this->speedSlider->setType(UIVolumeSlider::TYPE::SPEED);
     this->speedSlider->setBounds(0.05f, 2.5f);
     this->speedSlider->setAllowMouseWheel(false);

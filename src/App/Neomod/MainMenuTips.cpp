@@ -12,9 +12,9 @@
 
 #include "fmt/format.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <array>
-#include <memory>
 
 namespace cv {
 extern ConVar main_menu_last_tip_index;
@@ -32,7 +32,7 @@ struct Tip {
 
    private:
     std::string_view staticString;
-    std::unique_ptr<DynamicTipFunc> dynamicTipFunc{nullptr};
+    Mc::unique_ptr<DynamicTipFunc> dynamicTipFunc{nullptr};
 };
 
 std::span<const Tip> getAllTips() {

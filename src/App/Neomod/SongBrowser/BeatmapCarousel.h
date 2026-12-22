@@ -4,9 +4,9 @@
 #include "CBaseUIScrollView.h"
 #include "CarouselData.h"
 #include "Hashing.h"
+#include "UniquePtr.h"
 
 #include <array>
-#include <memory>
 
 class CarouselButton;
 
@@ -55,7 +55,7 @@ class BeatmapCarousel final : public CBaseUIScrollView {
     std::vector<CarouselButton *> windowButtons;
     bool bWindowDirty{false};
 
-    std::vector<std::unique_ptr<CarouselButton>> buttons;
+    std::vector<Mc::unique_ptr<CarouselButton>> buttons;
     std::array<std::vector<CarouselButton *>, 5> freeButtons;
 
     Hash::flat::set<u32> diffsShownSinceReset;

@@ -8,6 +8,7 @@
 #include "HitObjects.h"
 #include "ReplayFile.h"
 #include "Vectors.h"
+#include "UniquePtr.h"
 
 #include <memory>
 #include <span>
@@ -287,7 +288,7 @@ class GameplayJudge final {
     LiveScore &score;
     const PlayfieldView *view;
     Listener *listener;
-    std::unique_ptr<PlayedMap> mapData;
+    Mc::unique_ptr<PlayedMap> mapData;
     std::vector<Color> comboColors;
     u8 defaultSampleSet{1};
 

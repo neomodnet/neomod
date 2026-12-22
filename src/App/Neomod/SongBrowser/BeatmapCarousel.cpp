@@ -134,15 +134,15 @@ CarouselButton *BeatmapCarousel::acquireButton(CarouselNode node) {
     } else {
         switch(node.kind) {
             case CarouselNode::Kind::SET:
-                button = this->buttons.emplace_back(std::make_unique<SongButton>(*this)).get();
+                button = this->buttons.emplace_back(Mc::make_unique<SongButton>(*this)).get();
                 break;
             case CarouselNode::Kind::DIFF:
-                button = this->buttons.emplace_back(std::make_unique<SongDifficultyButton>(*this)).get();
+                button = this->buttons.emplace_back(Mc::make_unique<SongDifficultyButton>(*this)).get();
                 break;
             case CarouselNode::Kind::GROUP:
             case CarouselNode::Kind::MISSING_MAPS:
             case CarouselNode::Kind::NONE:
-                button = this->buttons.emplace_back(std::make_unique<CollectionButton>(*this)).get();
+                button = this->buttons.emplace_back(Mc::make_unique<CollectionButton>(*this)).get();
                 break;
         }
     }

@@ -4,8 +4,8 @@
 #include "noinclude.h"
 #include "Vectors.h"
 #include "Color.h"
+#include "UniquePtr.h"
 
-#include <memory>
 #include <optional>
 #include <span>
 
@@ -30,7 +30,7 @@ struct SkinSettings {
 
 // a body shape baked once, for curves that only move and scale while they're on screen
 struct Mesh {
-    std::unique_ptr<VertexArrayObject> vao;
+    Mc::unique_ptr<VertexArrayObject> vao;
     f32 radius{0.0f};  // the body radius it was baked for, in its units
     vec4 bounds{};     // what its field covers (minX, minY, maxX, maxY), minX > maxX when nothing
 };

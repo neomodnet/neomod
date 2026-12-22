@@ -5,9 +5,9 @@
 #include "types.h"
 #include "Resource.h"
 #include "Algorithms.h"
+#include "UniquePtr.h"
 
 #include <cmath>
-#include <memory>
 
 class SoundEngine;
 class SoundSource;
@@ -80,7 +80,7 @@ class Sound final : public Resource {
 
     SoundEngine &owner;
     // what the library made of the file (null while it isn't loaded, which isReady() says)
-    std::unique_ptr<SoundSource> source;
+    Mc::unique_ptr<SoundSource> source;
 
     f64 fLastPlayTime{0.0};  // when it last started playing (see SoundEngine::play())
 
@@ -95,7 +95,7 @@ class Sound final : public Resource {
 
     // so that we don't change the filepath for a possibly currently-async-loading file when rebuilding, and only set it on the next load
     struct RebuildInfo;
-    std::unique_ptr<RebuildInfo> rebuildInfo;
+    Mc::unique_ptr<RebuildInfo> rebuildInfo;
 
     std::string takeRebuildPath();
     static bool isValidAudioFile(std::string_view filePath, std::string_view fileExt);

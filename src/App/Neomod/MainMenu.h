@@ -1,5 +1,7 @@
 #pragma once
 // Copyright (c) 2015, PG, All rights reserved.
+#include "UniquePtr.h"
+
 #include <utility>
 
 #include "AnimationHandler.h"
@@ -9,7 +11,6 @@
 #include "UIScreen.h"
 
 #include <array>
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -109,7 +110,7 @@ class MainMenu final : public UIScreen, public MouseListener {
     neomod::mainmenu::NowPlaying *nowPlaying;
     neomod::mainmenu::WrappedText *tipLabel{nullptr};
     neomod::mainmenu::WrappedText *noThreadsWarning{nullptr};
-    std::unique_ptr<UIButton> updateAvailableButton{nullptr};
+    Mc::unique_ptr<UIButton> updateAvailableButton{nullptr};
     UIButtonVertical *onlineBeatmapsButton{nullptr};
     CBaseUIButton *versionButton;
 
@@ -153,15 +154,15 @@ class MainMenu final : public UIScreen, public MouseListener {
     const DatabaseBeatmap *currentMap{nullptr};
     const DatabaseBeatmap *lastMap{nullptr};
     AnimFloat mapFadeAnim{1.f};
-    std::vector<std::unique_ptr<BeatmapSet>> preloadedMaps;
+    std::vector<Mc::unique_ptr<BeatmapSet>> preloadedMaps;
     // the preloaded difficulties that played before the current one, for going back while the database isn't loaded
     std::vector<BeatmapDifficulty *> previousPreloadedMaps;
     bool firstPick{true};
 
     const DatabaseBeatmap *storyboardMap{nullptr};
     const DatabaseBeatmap *shownStoryboardMap{nullptr};
-    Async::CancellableHandle<std::unique_ptr<Storyboard>> storyboardHandle;
-    std::unique_ptr<Storyboard> storyboard;
+    Async::CancellableHandle<Mc::unique_ptr<Storyboard>> storyboardHandle;
+    Mc::unique_ptr<Storyboard> storyboard;
     AnimFloat storyboardFade{0.f};
 
     // songs folder enumeration (for random beatmap before db loads)

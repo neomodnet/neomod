@@ -74,10 +74,10 @@ bool MusicTrack::update() {
 
     const i32 interpolation = cv::interpolate_music_pos.getInt();
     if(interpolation == 2 && (!this->smoothing || this->smoothing->getType() != 2)) {
-        this->smoothing = std::make_unique<McOsuInterpolator>();
+        this->smoothing = Mc::make_unique<McOsuInterpolator>();
         restart = true;
     } else if(interpolation != 0 && interpolation != 2 && (!this->smoothing || this->smoothing->getType() != 3)) {
-        this->smoothing = std::make_unique<TachyonInterpolator>();
+        this->smoothing = Mc::make_unique<TachyonInterpolator>();
         restart = true;
     }
 

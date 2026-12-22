@@ -29,7 +29,7 @@ SkinLoadTest::SkinLoadTest() {
     if(m_tier1_path) logRaw("  skin_tier1: {}", *m_tier1_path);
     if(m_tier2_path) logRaw("  skin_tier2: {}", *m_tier2_path);
     if(m_tier3_path) logRaw("  skin_tier3: {}", *m_tier3_path);
-    m_skin = std::make_unique<Skin>("default", Mc::Paths::materials() + "/default/");
+    m_skin = Mc::make_unique<Skin>("default", Mc::Paths::materials() + "/default/");
 }
 
 void SkinLoadTest::update() {
@@ -42,7 +42,7 @@ void SkinLoadTest::update() {
         case TEST_DEFAULT:
             testDefaultSkin();
             m_skin.reset();
-            m_skin = std::make_unique<Skin>("fake", "/tmp/neomod_test_nonexistent_skin_dir/");
+            m_skin = Mc::make_unique<Skin>("fake", "/tmp/neomod_test_nonexistent_skin_dir/");
             m_phase = WAIT_FAKE;
             return;
 
@@ -124,7 +124,7 @@ void SkinLoadTest::update() {
 
         case HOTSWAP_CREATE_A:
             // create skin A (tier1 primary, tier2 fallback)
-            m_skin = std::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
+            m_skin = Mc::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
             m_phase = HOTSWAP_WAIT_A;
             return;
 
@@ -135,7 +135,7 @@ void SkinLoadTest::update() {
 
         case HOTSWAP_CREATE_B:
             // while skin A is still alive, create skin B (tier2 primary, tier1 fallback)
-            m_skin_pending = std::make_unique<Skin>("tier2", *m_tier2_path + "/", *m_tier1_path + "/");
+            m_skin_pending = Mc::make_unique<Skin>("tier2", *m_tier2_path + "/", *m_tier1_path + "/");
             m_phase = HOTSWAP_WAIT_B;
             return;
 
@@ -153,7 +153,7 @@ void SkinLoadTest::update() {
 
         case RELOAD_LEAK_WARMUP:
             // first load: populates _DEFAULT caches etc.
-            m_skin = std::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
+            m_skin = Mc::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
             m_phase = WAIT_RELOAD_LEAK_WARMUP;
             return;
 
@@ -161,7 +161,7 @@ void SkinLoadTest::update() {
             if(!m_skin->isReady()) return;
             // destroy and reload once to warm up all caches
             m_skin.reset();
-            m_skin = std::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
+            m_skin = Mc::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
             m_phase = WAIT_RELOAD_LEAK_BASELINE;
             return;
 
@@ -174,7 +174,7 @@ void SkinLoadTest::update() {
             m_reload_iteration = 0;
             // destroy and recreate again - this time any growth is a leak
             m_skin.reset();
-            m_skin = std::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
+            m_skin = Mc::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
             m_phase = WAIT_RELOAD_LEAK_RELOAD;
             return;
 
@@ -189,7 +189,7 @@ void SkinLoadTest::update() {
             if(m_reload_iteration < 3) {
                 // do more reload cycles to detect cumulative leaks
                 m_skin.reset();
-                m_skin = std::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
+                m_skin = Mc::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
                 m_phase = WAIT_RELOAD_LEAK_RELOAD;
             } else {
                 m_skin.reset();
@@ -232,27 +232,27 @@ void SkinLoadTest::update() {
 
 void SkinLoadTest::advanceToNextPhase() {
     if(m_phase == TEST_FAKE && m_tier1_path) {
-        m_skin = std::make_unique<Skin>("tier1", *m_tier1_path + "/");
+        m_skin = Mc::make_unique<Skin>("tier1", *m_tier1_path + "/");
         m_phase = WAIT_TIER1;
     } else if(m_phase == TEST_TIER1 && m_tier2_path) {
-        m_skin = std::make_unique<Skin>("tier2", *m_tier2_path + "/");
+        m_skin = Mc::make_unique<Skin>("tier2", *m_tier2_path + "/");
         m_phase = WAIT_TIER2;
     } else if(m_phase == TEST_TIER2 && m_tier1_path && m_tier2_path) {
         // three-tier: tier1 primary, tier2 fallback, default last
-        m_skin = std::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
+        m_skin = Mc::make_unique<Skin>("tier1", *m_tier1_path + "/", *m_tier2_path + "/");
         m_phase = WAIT_FALLBACK;
     } else if(m_phase == TEST_FALLBACK) {
         // swap: tier2 primary, tier1 fallback, default last
-        m_skin = std::make_unique<Skin>("tier2", *m_tier2_path + "/", *m_tier1_path + "/");
+        m_skin = Mc::make_unique<Skin>("tier2", *m_tier2_path + "/", *m_tier1_path + "/");
         m_phase = WAIT_SWAP;
     } else if(m_phase == TEST_SWAP) {
         // sequential test phase A: load tier1 alone first
-        m_skin = std::make_unique<Skin>("tier1", *m_tier1_path + "/");
+        m_skin = Mc::make_unique<Skin>("tier1", *m_tier1_path + "/");
         m_phase = WAIT_SEQUENTIAL_A;
     } else if(m_phase == TEST_SEQUENTIAL_A) {
         // sequential test phase B: destroy tier1, load tier2 with tier1 as fallback
         m_skin.reset();
-        m_skin = std::make_unique<Skin>("tier2", *m_tier2_path + "/", *m_tier1_path + "/");
+        m_skin = Mc::make_unique<Skin>("tier2", *m_tier2_path + "/", *m_tier1_path + "/");
         m_phase = WAIT_SEQUENTIAL_B;
     } else if(m_phase == TEST_SEQUENTIAL_B) {
         // hot-swap test: create skin A, then create skin B while A is alive
@@ -889,7 +889,7 @@ void SkinLoadTest::startRoundTrip() {
         cv::skin_random.setValue(rt.kind == RandomSkin);
         cv::skin_random_elements.setValue(rt.kind == RandomElements);
     }
-    m_skin = std::make_unique<Skin>(rt.name, rt.skin_dir, rt.fallback_dir);
+    m_skin = Mc::make_unique<Skin>(rt.name, rt.skin_dir, rt.fallback_dir);
     if(random) {
         cv::osu_folder.setValue(saved_osu_folder);
         cv::osu_folder_sub_skins.setValue(saved_sub_skins);
@@ -989,7 +989,7 @@ void SkinLoadTest::checkFirstExport() {
     std::string name = env->getFileNameFromFilePath(res.path);
     name.erase(name.size() - 4);
     TEST_ASSERT(SkinArchive::unpack(res.path, m_tmp_dir + "imported"), rt.label + " unpacks");
-    m_skin = std::make_unique<Skin>(name, fmt::format("{}imported/{}/", m_tmp_dir, name));
+    m_skin = Mc::make_unique<Skin>(name, fmt::format("{}imported/{}/", m_tmp_dir, name));
     m_phase = EXPORT_IMPORT;
 }
 

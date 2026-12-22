@@ -3,10 +3,10 @@
 #include "App.h"
 #include "AsyncFuture.h"
 #include "SkinArchive.h"
+#include "UniquePtr.h"
 
 #include <array>
 #include <map>
-#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -113,8 +113,8 @@ class SkinLoadTest : public App {
     };
     Phase m_phase{WAIT_DEFAULT};
 
-    std::unique_ptr<Skin> m_skin;
-    std::unique_ptr<Skin> m_skin_pending;  // second skin for hot-swap test
+    Mc::unique_ptr<Skin> m_skin;
+    Mc::unique_ptr<Skin> m_skin_pending;  // second skin for hot-swap test
 
     // saved filepaths from sequential test phase A for comparison in phase B
     std::string m_seq_hitcircle_path;

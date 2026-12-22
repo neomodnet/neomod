@@ -8,6 +8,7 @@
 #include "LaunchArgs.h"
 #include "Logging.h"
 #include "UniString.h"
+#include "UniquePtr.h"
 
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_stdinc.h>
@@ -16,7 +17,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
-#include <memory>
 #include <string_view>
 
 #if defined(MCENGINE_PLATFORM_WINDOWS)
@@ -139,7 +139,7 @@ void init() {
             s_dirs.libs = contents + "/Frameworks";
 
             // ~/Library/Application Support/neomod
-            if(std::unique_ptr<char[], decltype(&SDL_free)> pref{SDL_GetPrefPath("", PACKAGE_NAME), &SDL_free}) {
+            if(Mc::unique_ptr<char[], decltype(&SDL_free)> pref{SDL_GetPrefPath("", PACKAGE_NAME), &SDL_free}) {
                 s_dirs.data = strip_trailing_slashes(pref.get());
             }
             if(const std::string home = Environment::getEnvVariable("HOME"); !home.empty()) {
