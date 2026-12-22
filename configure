@@ -6939,10 +6939,6 @@ then :
             NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS -latomic"
 
 fi
-        # ld complains about libcrypto.a(libcrypto-lib-cast-586.o): warning: relocation against `CAST_S_table1' in read-only section `.text'
-        # TODO: rebuild curl/openssl with -fPIE maybe?
-        NEOMOD_COMPFLAGS="$NEOMOD_COMPFLAGS -fno-PIE -no-pie"
-        NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS -no-pie"
         NASMOBJ=elf32
 
 
@@ -12556,7 +12552,14 @@ then :
 
 else case e in #(
   e)
-        _hardening_cflags="-Wformat -Wformat=2 -Wformat-security -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS -fstrict-flex-arrays=3 -fstack-clash-protection -fstack-protector-strong"
+        _hardening_cflags="-Wformat -Wformat=2 -Wformat-security -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST -fstack-clash-protection -fstack-protector-strong"
+        # would hide loads of uninitialized bools/enums from UBSan
+        if test "x$enable_asan" != "xyes" && test "x$enable_tsan" != "xyes"
+then :
+
+            _hardening_cflags="$_hardening_cflags -ftrivial-auto-var-init=zero"
+
+fi
         as_CACHEVAR=`printf '%s\n' "ax_cv_check_cxxflags__$_hardening_cflags" | sed "$as_sed_sh"`
 { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the C++ compiler accepts $_hardening_cflags" >&5
 printf %s "checking whether the C++ compiler accepts $_hardening_cflags... " >&6; }
@@ -12611,6 +12614,160 @@ fi
 esac
 fi
 
+    # the following aren't part of -fhardened
+    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the C++ compiler accepts -fstrict-flex-arrays=3" >&5
+printf %s "checking whether the C++ compiler accepts -fstrict-flex-arrays=3... " >&6; }
+if test ${ax_cv_check_cxxflags___fstrict_flex_arrays_3+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+  ax_check_save_flags=$CXXFLAGS
+  if test x"$GXX" = xyes ; then
+    add_gnu_werror="-Werror"
+  fi
+  CXXFLAGS="$CXXFLAGS  -fstrict-flex-arrays=3 $add_gnu_werror"
+  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_cxx_try_compile "$LINENO"
+then :
+  ax_cv_check_cxxflags___fstrict_flex_arrays_3=yes
+else case e in #(
+  e) ax_cv_check_cxxflags___fstrict_flex_arrays_3=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
+  CXXFLAGS=$ax_check_save_flags ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_cxxflags___fstrict_flex_arrays_3" >&5
+printf '%s\n' "$ax_cv_check_cxxflags___fstrict_flex_arrays_3" >&6; }
+if test "x$ax_cv_check_cxxflags___fstrict_flex_arrays_3" = xyes
+then :
+
+        CXXFLAGS="$CXXFLAGS -fstrict-flex-arrays=3"
+        CFLAGS="$CFLAGS -fstrict-flex-arrays=3"
+
+else case e in #(
+  e) : ;;
+esac
+fi
+
+    # -fwrapv doesn't cover pointer arithmetic since gcc 15/clang 20. would turn off the UBSan pointer-overflow check
+    if test "x$enable_asan" != "xyes" && test "x$enable_tsan" != "xyes"
+then :
+
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the C++ compiler accepts -fwrapv-pointer" >&5
+printf %s "checking whether the C++ compiler accepts -fwrapv-pointer... " >&6; }
+if test ${ax_cv_check_cxxflags___fwrapv_pointer+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+  ax_check_save_flags=$CXXFLAGS
+  if test x"$GXX" = xyes ; then
+    add_gnu_werror="-Werror"
+  fi
+  CXXFLAGS="$CXXFLAGS  -fwrapv-pointer $add_gnu_werror"
+  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_cxx_try_compile "$LINENO"
+then :
+  ax_cv_check_cxxflags___fwrapv_pointer=yes
+else case e in #(
+  e) ax_cv_check_cxxflags___fwrapv_pointer=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
+  CXXFLAGS=$ax_check_save_flags ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_cxxflags___fwrapv_pointer" >&5
+printf '%s\n' "$ax_cv_check_cxxflags___fwrapv_pointer" >&6; }
+if test "x$ax_cv_check_cxxflags___fwrapv_pointer" = xyes
+then :
+
+            CXXFLAGS="$CXXFLAGS -fwrapv-pointer"
+            CFLAGS="$CFLAGS -fwrapv-pointer"
+
+else case e in #(
+  e) : ;;
+esac
+fi
+
+
+fi
+    # return address signing, does nothing on CPUs without pointer authentication
+    if test "$SYSNAME" = "linux" && test "$host_cpu" = "aarch64"
+then :
+
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the C++ compiler accepts -mbranch-protection=pac-ret" >&5
+printf %s "checking whether the C++ compiler accepts -mbranch-protection=pac-ret... " >&6; }
+if test ${ax_cv_check_cxxflags___mbranch_protection_pac_ret+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+  ax_check_save_flags=$CXXFLAGS
+  if test x"$GXX" = xyes ; then
+    add_gnu_werror="-Werror"
+  fi
+  CXXFLAGS="$CXXFLAGS  -mbranch-protection=pac-ret $add_gnu_werror"
+  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_cxx_try_compile "$LINENO"
+then :
+  ax_cv_check_cxxflags___mbranch_protection_pac_ret=yes
+else case e in #(
+  e) ax_cv_check_cxxflags___mbranch_protection_pac_ret=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
+  CXXFLAGS=$ax_check_save_flags ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_cxxflags___mbranch_protection_pac_ret" >&5
+printf '%s\n' "$ax_cv_check_cxxflags___mbranch_protection_pac_ret" >&6; }
+if test "x$ax_cv_check_cxxflags___mbranch_protection_pac_ret" = xyes
+then :
+
+            CXXFLAGS="$CXXFLAGS -mbranch-protection=pac-ret"
+            CFLAGS="$CFLAGS -mbranch-protection=pac-ret"
+
+else case e in #(
+  e) : ;;
+esac
+fi
+
+
+fi
     # also check some more target-specific linker flags
     { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -Wl,-z,noexecstack" >&5
 printf %s "checking whether the linker accepts -Wl,-z,noexecstack... " >&6; }

@@ -806,10 +806,6 @@ EOF
         AS_IF([test "x$enable_clang" = "xyes"], [
             NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS -latomic"
         ])
-        # ld complains about libcrypto.a(libcrypto-lib-cast-586.o): warning: relocation against `CAST_S_table1' in read-only section `.text'
-        # TODO: rebuild curl/openssl with -fPIE maybe?
-        NEOMOD_COMPFLAGS="$NEOMOD_COMPFLAGS -fno-PIE -no-pie"
-        NEOMOD_LDFLAGS="$NEOMOD_LDFLAGS -no-pie"
         AC_SUBST([NASMOBJ],[elf32])
     ],[
         cc_real="$CC"
@@ -1659,11 +1655,34 @@ AS_IF([test "x$enable_harden" != "xno"], [
         CFLAGS="$CFLAGS -fhardened"
         hardened_build=yes
     ], [
-        _hardening_cflags="-Wformat -Wformat=2 -Wformat-security -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS -fstrict-flex-arrays=3 -fstack-clash-protection -fstack-protector-strong"
+        _hardening_cflags="-Wformat -Wformat=2 -Wformat-security -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST -fstack-clash-protection -fstack-protector-strong"
+        # would hide loads of uninitialized bools/enums from UBSan
+        AS_IF([test "x$enable_asan" != "xyes" && test "x$enable_tsan" != "xyes"], [
+            _hardening_cflags="$_hardening_cflags -ftrivial-auto-var-init=zero"
+        ])
         AX_CHECK_COMPILE_FLAG([$_hardening_cflags], [
             CXXFLAGS="$CXXFLAGS $_hardening_cflags"
             CFLAGS="$CFLAGS $_hardening_cflags"
             hardened_build=yes
+        ])
+    ])
+    # the following aren't part of -fhardened
+    AX_CHECK_COMPILE_FLAG([-fstrict-flex-arrays=3], [
+        CXXFLAGS="$CXXFLAGS -fstrict-flex-arrays=3"
+        CFLAGS="$CFLAGS -fstrict-flex-arrays=3"
+    ])
+    # -fwrapv doesn't cover pointer arithmetic since gcc 15/clang 20. would turn off the UBSan pointer-overflow check
+    AS_IF([test "x$enable_asan" != "xyes" && test "x$enable_tsan" != "xyes"], [
+        AX_CHECK_COMPILE_FLAG([-fwrapv-pointer], [
+            CXXFLAGS="$CXXFLAGS -fwrapv-pointer"
+            CFLAGS="$CFLAGS -fwrapv-pointer"
+        ])
+    ])
+    # return address signing, does nothing on CPUs without pointer authentication
+    AS_IF([test "$SYSNAME" = "linux" && test "$host_cpu" = "aarch64"], [
+        AX_CHECK_COMPILE_FLAG([-mbranch-protection=pac-ret], [
+            CXXFLAGS="$CXXFLAGS -mbranch-protection=pac-ret"
+            CFLAGS="$CFLAGS -mbranch-protection=pac-ret"
         ])
     ])
     # also check some more target-specific linker flags
