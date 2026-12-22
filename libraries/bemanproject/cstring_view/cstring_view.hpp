@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // neomod: trimmed includes (no <iterator>: <string_view> already has reverse_iterator and std::data), at() aborts
 // instead of throwing (no exceptions), no std::formatter (fmt formats it as a string already), implicit conversion to
-// std::basic_string, rbegin()/rend() build their reverse_iterator explicitly.
+// std::basic_string, rbegin()/rend() build their reverse_iterator explicitly, element access checked in hardened builds.
 
 #ifndef BEMAN_CSTRING_VIEW_CSTRING_VIEW_HPP
 #define BEMAN_CSTRING_VIEW_CSTRING_VIEW_HPP
+
+#include "StdAssert.h"
 
 #include <cassert>
 #include <compare>
@@ -149,7 +151,7 @@ class basic_cstring_view {
 
     // [cstring.view.access], element access
     constexpr const_reference operator[](size_type pos) const {
-        assert(pos <= size_);
+        MC_STD_ASSERT(pos <= size_);
         return data_[pos];
     }
     constexpr const_reference at(size_type pos) const {
@@ -159,11 +161,11 @@ class basic_cstring_view {
         return data_[pos];
     }
     constexpr const_reference front() const {
-        assert(!empty());
+        MC_STD_ASSERT(!empty());
         return data_[0];
     }
     constexpr const_reference back() const {
-        assert(!empty());
+        MC_STD_ASSERT(!empty());
         return data_[size_ - 1];
     }
     constexpr const_pointer data() const noexcept { return data_; }
@@ -179,7 +181,7 @@ class basic_cstring_view {
 
     // [cstring.view.modifiers], modifiers
     constexpr void remove_prefix(size_type n) {
-        assert(n <= size());
+        MC_STD_ASSERT(n <= size());
         data_ += n;
         size_ -= n;
     }

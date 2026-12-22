@@ -10,6 +10,8 @@
 
 #ifndef MCENGINE_PLATFORM_WASM
 
+#include "StdAssert.h"
+
 #include <SDL3/SDL_thread.h>
 #include <SDL3/SDL_cpuinfo.h>
 
@@ -38,7 +40,7 @@ bool sdl_jthread::joinable() const noexcept {
 }
 
 void sdl_jthread::join() {
-    assert(joinable());
+    MC_STD_ASSERT(joinable());
     SDL_WaitThread(m_thread, nullptr);
     m_thread = nullptr;
 }

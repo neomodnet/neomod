@@ -2,11 +2,11 @@
 #pragma once
 
 #include "Algorithms.h"
+#include "StdAssert.h"
 
 #include <iterator>
 #include <memory>
 #include <vector>
-#include <cassert>
 #include <cstddef>
 #include <cstring>  // memcpy
 
@@ -65,33 +65,33 @@ struct FixedSizeArray {
     [[nodiscard]] constexpr inline T *data() noexcept { return data_.get(); }
     [[nodiscard]] constexpr inline const T *data() const noexcept { return data_.get(); }
     [[nodiscard]] constexpr inline const T &operator[](size_t i) const noexcept {
-        assert(!!data_ && "const T &operator[](size_t i) const: !data_");
-        assert(i < size_ && "const T &operator[](size_t i) const: i >= size_");
+        MC_STD_ASSERT(!!data_ && "const T &operator[](size_t i) const: !data_");
+        MC_STD_ASSERT(i < size_ && "const T &operator[](size_t i) const: i >= size_");
         return data_[i];
     }
     [[nodiscard]] constexpr inline T &operator[](size_t i) noexcept {
-        assert(!!data_ && "T &operator[](size_t i): !data_");
-        assert(i < size_ && "T &operator[](size_t i): i >= size_");
+        MC_STD_ASSERT(!!data_ && "T &operator[](size_t i): !data_");
+        MC_STD_ASSERT(i < size_ && "T &operator[](size_t i): i >= size_");
         return data_[i];
     }
 
     [[nodiscard]] constexpr inline T &front() noexcept {
-        assert(!empty());
+        MC_STD_ASSERT(!empty());
         return operator[](0);
     }
 
     [[nodiscard]] constexpr inline T &back() noexcept {
-        assert(!empty());
+        MC_STD_ASSERT(!empty());
         return operator[](size_ - 1);
     }
 
     [[nodiscard]] inline constexpr const T &front() const noexcept {
-        assert(!empty());
+        MC_STD_ASSERT(!empty());
         return operator[](0);
     }
 
     [[nodiscard]] inline constexpr const T &back() const noexcept {
-        assert(!empty());
+        MC_STD_ASSERT(!empty());
         return operator[](size_ - 1);
     }
 

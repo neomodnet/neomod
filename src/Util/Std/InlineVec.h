@@ -5,6 +5,7 @@
 #include "config.h"
 #endif
 
+#include "StdAssert.h"
 #include "types.h"
 
 #include <cstring>
@@ -133,12 +134,18 @@ struct InlineVec {
     }
 
     // element access
-    [[nodiscard]] T &operator[](uSz i) noexcept { return m_data[i]; }
-    [[nodiscard]] const T &operator[](uSz i) const noexcept { return m_data[i]; }
-    [[nodiscard]] T &front() noexcept { return m_data[0]; }
-    [[nodiscard]] const T &front() const noexcept { return m_data[0]; }
-    [[nodiscard]] T &back() noexcept { return m_data[m_size - 1]; }
-    [[nodiscard]] const T &back() const noexcept { return m_data[m_size - 1]; }
+    [[nodiscard]] T &operator[](uSz i) noexcept {
+        MC_STD_ASSERT(i < m_size);
+        return m_data[i];
+    }
+    [[nodiscard]] const T &operator[](uSz i) const noexcept {
+        MC_STD_ASSERT(i < m_size);
+        return m_data[i];
+    }
+    [[nodiscard]] T &front() noexcept { return (*this)[0]; }
+    [[nodiscard]] const T &front() const noexcept { return (*this)[0]; }
+    [[nodiscard]] T &back() noexcept { return (*this)[m_size - 1]; }
+    [[nodiscard]] const T &back() const noexcept { return (*this)[m_size - 1]; }
     [[nodiscard]] T *data() noexcept { return m_data; }
     [[nodiscard]] const T *data() const noexcept { return m_data; }
 
@@ -176,7 +183,10 @@ struct InlineVec {
         return m_data[m_size++];
     }
 
-    void pop_back() noexcept { --m_size; }
+    void pop_back() noexcept {
+        MC_STD_ASSERT(m_size > 0);
+        --m_size;
+    }
 
     void resize(uSz count) {
         reserve(count);

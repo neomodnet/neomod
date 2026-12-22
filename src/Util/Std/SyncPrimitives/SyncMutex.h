@@ -8,6 +8,7 @@
 
 #ifdef USE_NSYNC
 #include "nsync_mu.h"
+#include "StdAssert.h"
 
 #include <atomic>
 #include <cassert>
@@ -156,21 +157,21 @@ class shared_lock {
     shared_lock& operator=(const shared_lock&) = delete;
 
     void lock() {
-        assert(!!m_p && "shared_lock::lock: mutex is null (may have already been released)");
-        assert(!m_owns && "shared_lock::lock: tried to re-lock owned mutex");
+        MC_STD_ASSERT(!!m_p && "shared_lock::lock: mutex is null (may have already been released)");
+        MC_STD_ASSERT(!m_owns && "shared_lock::lock: tried to re-lock owned mutex");
         m_p->lock_shared();
         m_owns = true;
     }
 
     bool try_lock() {
-        assert(!!m_p && "shared_lock::try_lock: mutex is null (may have already been released)");
-        assert(!m_owns && "shared_lock::try_lock: cannot re-lock owned mutex");
+        MC_STD_ASSERT(!!m_p && "shared_lock::try_lock: mutex is null (may have already been released)");
+        MC_STD_ASSERT(!m_owns && "shared_lock::try_lock: cannot re-lock owned mutex");
         m_owns = m_p->try_lock_shared();
         return m_owns;
     }
 
     void unlock() {
-        assert(m_owns && "shared_lock::unlock: cannot unlock unowned mutex");
+        MC_STD_ASSERT(m_owns && "shared_lock::unlock: cannot unlock unowned mutex");
         if(m_p) {
             m_p->unlock_shared();
             m_owns = false;
@@ -269,21 +270,21 @@ class unique_lock {
     unique_lock& operator=(const unique_lock&) = delete;
 
     void lock() {
-        assert(!!m_p && "unique_lock::lock: mutex is null (may have already been released)");
-        assert(!m_owns && "unique_lock::lock: tried to re-lock owned mutex");
+        MC_STD_ASSERT(!!m_p && "unique_lock::lock: mutex is null (may have already been released)");
+        MC_STD_ASSERT(!m_owns && "unique_lock::lock: tried to re-lock owned mutex");
         m_p->lock();
         m_owns = true;
     }
 
     bool try_lock() {
-        assert(!!m_p && "unique_lock::try_lock: mutex is null (may have already been released)");
-        assert(!m_owns && "unique_lock::try_lock: cannot to re-lock owned mutex");
+        MC_STD_ASSERT(!!m_p && "unique_lock::try_lock: mutex is null (may have already been released)");
+        MC_STD_ASSERT(!m_owns && "unique_lock::try_lock: cannot to re-lock owned mutex");
         m_owns = m_p->try_lock();
         return m_owns;
     }
 
     void unlock() {
-        assert(m_owns && "unique_lock::unlock: cannot un-lock unowned mutex");
+        MC_STD_ASSERT(m_owns && "unique_lock::unlock: cannot un-lock unowned mutex");
         if(m_p) {
             m_p->unlock();
             m_owns = false;

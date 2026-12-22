@@ -3,6 +3,7 @@
 #pragma once
 
 #include "noinclude.h"
+#include "StdAssert.h"
 
 #include <cassert>
 #include <cstddef>
@@ -178,7 +179,7 @@ template <typename T>
 template <typename T>
 [[nodiscard]] constexpr const T& clamp(MC_LIFETIMEBOUND const T& v, MC_LIFETIMEBOUND const T& lo,
                                        MC_LIFETIMEBOUND const T& hi) {
-    assert(!(hi < lo) && "clamp bounds are inverted");
+    MC_STD_ASSERT(!(hi < lo) && "clamp bounds are inverted");
     return (v < lo) ? lo : (hi < v) ? hi : v;
 }
 
