@@ -1717,11 +1717,10 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addSubSection(_("HUD"));
     this->addCheckbox(_("Draw HUD"), _("NOTE: You can also press SHIFT + TAB while playing to toggle this."),
                       &cv::draw_hud);
-    this->addCheckbox(
-        _("SHIFT + TAB toggles everything"),
-        _("Enabled: " PACKAGE_NAME
-          " default (toggle \"Draw HUD\")\nDisabled: osu! default (always show hiterrorbar + key overlay)"),
-        &cv::hud_shift_tab_toggles_everything);
+    this->addCheckbox(_("SHIFT + TAB toggles everything"),
+                      _("Enabled: neomod default (toggle \"Draw HUD\")\nDisabled: osu! default (always show "
+                        "hiterrorbar + key overlay)"),
+                      &cv::hud_shift_tab_toggles_everything);
     this->addSpacer();
     this->addCheckboxGroup(
         _("HUD elements"), _("Which elements are drawn during gameplay."),

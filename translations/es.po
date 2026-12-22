@@ -4021,8 +4021,12 @@ msgid "SHIFT + TAB toggles everything"
 msgstr "SHIFT + TAB alterna todo"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Enabled: "
-msgstr "Activado: "
+msgid ""
+"Enabled: neomod default (toggle \"Draw HUD\")\n"
+"Disabled: osu! default (always show hiterrorbar + key overlay)"
+msgstr ""
+"Activado: predeterminado de neomod (alterna \"Dibujar HUD\")\n"
+"Desactivado: predeterminado de osu! (muestra siempre la barra de error y el overlay de teclas)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "HUD elements"
