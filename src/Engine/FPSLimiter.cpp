@@ -63,11 +63,12 @@ void limit_frames(int target_fps, bool precise_sleeps) {
                     Timing::sleepNS(sleep_time_ns);
                 }
             }
-        } else if(s_max_yield) {
-            Timing::sleep(0);
         } else {
             // behind schedule or exactly on time, reset to now
             s_next_frame_time = now;
+            if(s_max_yield) {
+                Timing::sleep(0);
+            }
         }
         // set time for next frame
         s_next_frame_time += frame_time_ns;
