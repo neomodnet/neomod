@@ -41,9 +41,7 @@ void Smoke::update(f64 elapsedMS, bool held, vec2 cursor, f32 puffWidth, f32 scr
     this->now += elapsedMS;
     this->puffWidth = puffWidth;
 
-    std::erase_if(this->puffs, [now = this->now](const Puff &puff) {
-        return puff.lightUp == NEVER ? now - puff.born >= STROKE_FADE_MS : now - puff.lightUp >= FINAL_FADE_MS;
-    });
+    while(!this->puffs.empty() && this->isFaded(this->puffs.front())) this->puffs.pop_front();
 
     if(this->now < this->nextTick) return;
     this->nextTick = (std::floor(this->now / TICK_MS) + 1.) * TICK_MS;
@@ -88,14 +86,17 @@ void Smoke::update(f64 elapsedMS, bool held, vec2 cursor, f32 puffWidth, f32 scr
     }
 }
 
+bool Smoke::isFaded(const Puff &puff) const {
+    return puff.lightUp == NEVER ? this->now - puff.born >= STROKE_FADE_MS : this->now - puff.lightUp >= FINAL_FADE_MS;
+}
+
 void Smoke::endStroke() {
     if(this->strokeLength == 0) return;
     this->strokeLength = 0;
 
-    // update() lets go of faded puffs first, so the ones without a stroke end are the visible ones of this stroke
     f64 lightUp = this->now;
     for(Puff &puff : this->puffs) {
-        if(puff.strokeEnd != NEVER) continue;
+        if(puff.strokeEnd != NEVER || this->isFaded(puff)) continue;
         puff.strokeEnd = this->now;
         puff.lightUp = lightUp;
         lightUp += LIGHT_UP_STAGGER_MS;
@@ -110,6 +111,8 @@ void Smoke::draw(const Image *image, vec2 origin, vec2 axisX, vec2 axisY) const 
 
     const f32 halfWidth = this->puffWidth / 2.f;
     for(const Puff &puff : this->puffs) {
+        if(this->isFaded(puff)) continue;
+
         f32 alpha = STROKE_ALPHA * (1.f - (f32)((Mc::min(this->now, puff.strokeEnd) - puff.born) / STROKE_FADE_MS));
         if(this->now >= puff.lightUp) {
             const f32 t = (f32)((this->now - puff.lightUp) / FINAL_FADE_MS);

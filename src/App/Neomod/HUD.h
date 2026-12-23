@@ -2,13 +2,13 @@
 // Copyright (c) 2016, PG, All rights reserved.
 #include "AnimationHandler.h"
 #include "Graphics_fwd.h"
+#include "RingBuffer.h"
 #include "UIScreen.h"
 #include "StrainGraph.h"
 #include "types.h"
 #include "UniquePtr.h"
 
 #include <array>
-#include <cassert>
 #include <limits>
 #include <optional>
 #include <string>
@@ -146,39 +146,6 @@ class HUD final : public UIScreen {
         f32 scale;
     };
 
-    // ring buffer
-    struct CursorTrail {
-       private:
-        std::vector<CursorTrailElement> buffer;
-        uSz head{0};  // index of oldest element
-        uSz tail{0};  // index where next element will be written
-        uSz count{0};
-
-       public:
-        CursorTrail();
-
-        [[nodiscard]] uSz size() const { return count; }
-        [[nodiscard]] bool empty() const { return count == 0; }
-        [[nodiscard]] uSz capacity() const { return buffer.size(); }
-
-        void push_back(const CursorTrailElement &elem) {
-            if(!buffer.empty()) next() = elem;
-        }
-        void pop_front();
-        CursorTrailElement &front() { return buffer[head]; }
-        [[nodiscard]] const CursorTrailElement &front() const { return buffer[head]; }
-        CursorTrailElement &back() { return buffer[(tail + buffer.size() - 1) % buffer.size()]; }
-        [[nodiscard]] const CursorTrailElement &back() const {
-            return buffer[(tail + buffer.size() - 1) % buffer.size()];
-        }
-        CursorTrailElement &next();
-        // index 0 = oldest (front), index size()-1 = newest (back)
-        CursorTrailElement &operator[](uSz i) { return buffer[(head + i) % buffer.size()]; }
-        const CursorTrailElement &operator[](uSz i) const { return buffer[(head + i) % buffer.size()]; }
-
-        void clear() { head = tail = count = 0; }
-    };
-
     struct CursorRippleElement {
         vec2 pos{0.f};
         f32 time;
@@ -219,10 +186,9 @@ class HUD final : public UIScreen {
         i32 hitdeltaMin, hitdeltaMax;
     };
 
-    void onCursorTrailMaxChange();
-    void addCursorTrailPosition(CursorTrail &trail, vec2 pos) const;
-    void drawCursorTrailInt(Shader *trailShader, CursorTrail &trail, vec2 pos, f32 alphaMultiplier = 1.0f,
-                            bool emptyTrailFrame = false);
+    void addCursorTrailPosition(Mc::RingBuffer<CursorTrailElement> &trail, vec2 pos) const;
+    void drawCursorTrailInt(Shader *trailShader, Mc::RingBuffer<CursorTrailElement> &trail, vec2 pos,
+                            f32 alphaMultiplier = 1.0f, bool emptyTrailFrame = false);
     void drawCursorTrailRaw(f32 alpha, vec2 pos);
     void drawAccuracy(f32 accuracy);
     void drawCombo(i32 combo);
@@ -270,7 +236,7 @@ class HUD final : public UIScreen {
     f32 fFpsUpdate{0.f};
 
     // hit error bar
-    std::vector<HITERROR> hiterrors;
+    Mc::RingBuffer<HITERROR> hiterrors;
 
     // scrubbing timeline
     class SeekArea;
@@ -298,7 +264,7 @@ class HUD final : public UIScreen {
         i32 startTime;
         i32 endTime;  // TRAIL_BLOCK_OPEN while the key is still held
     };
-    std::array<std::vector<InputOverlayTrailBlock>, 4> inputOverlayTrails;
+    std::array<Mc::RingBuffer<InputOverlayTrailBlock>, 4> inputOverlayTrails;
 
     // looping fake keypresses for the options menu HUD preview (drawDummy), on an engine time clock
     struct InputOverlayDemo {
@@ -313,15 +279,15 @@ class HUD final : public UIScreen {
     // cursor & trail & ripples
     AnimFloat fCursorExpandAnim{1.f};
     bool bHardwareCursor{false};
-    CursorTrail cursorTrail;
-    CursorTrail cursorTrail2;
+    Mc::RingBuffer<CursorTrailElement> cursorTrail;
+    Mc::RingBuffer<CursorTrailElement> cursorTrail2;
     Shader *cursorTrailShader;
     Mc::unique_ptr<VertexArrayObject> cursorTrailVAO;
     Mc::unique_ptr<VertexArrayObject> inputOverlayTrailVAO;
-    std::vector<CursorRippleElement> cursorRipples;
+    Mc::RingBuffer<CursorRippleElement> cursorRipples;
 
     // target heatmap
-    std::vector<TARGET> targets;
+    Mc::RingBuffer<TARGET> targets;
 
     // health
     double fHealth{1.0};

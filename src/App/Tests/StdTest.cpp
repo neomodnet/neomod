@@ -5,10 +5,12 @@
 #include "ContainerRanges.h"
 #include "TestMacros.h"
 #include "Engine.h"
+#include "RingBuffer.h"
 #include "Span.h"
 #include "UniquePtr.h"
 
 #include <algorithm>  // the std headers that the replacements are checked against
+#include <deque>
 #include <memory>
 #include <span>
 #include <array>
@@ -199,6 +201,7 @@ void StdTest::update() {
     this->testAlgorithms();
     this->testUniquePtr();
     this->testSpan();
+    this->testRingBuffer();
 
     TEST_PRINT_RESULTS("StdTest");
     engine->shutdown();
@@ -921,6 +924,80 @@ void StdTest::testSpan() {
     writable[3] = 33;
     for(int &i : writable.subspan(8)) i = -1;
     TEST_ASSERT(v[3] == 33 && v[8] == -1 && v[9] == -1, "writing through a span");
+}
+
+void StdTest::testRingBuffer() {
+    TEST_SECTION("RingBuffer");
+    static_assert(std::forward_iterator<Mc::RingBuffer<int>::iterator>);
+    static_assert(std::forward_iterator<Mc::RingBuffer<int>::const_iterator>);
+
+    // long enough to not fit into the small string buffer
+    const auto text = [](int i) { return "a string on the heap, number " + std::to_string(i); };
+    const auto same = [](const Mc::RingBuffer<std::string> &a, const std::deque<std::string> &b) {
+        if(a.size() != b.size() || a.empty() != b.empty()) return false;
+        for(uSz i = 0; i < b.size(); i++) {
+            if(a[i] != b[i]) return false;
+        }
+        return std::equal(a.begin(), a.end(), b.begin(), b.end()) &&
+               (b.empty() || (a.front() == b.front() && a.back() == b.back()));
+    };
+
+    Mc::RingBuffer<std::string> ring;
+    std::deque<std::string> expected;
+    TEST_ASSERT(same(ring, expected), "an empty one");
+
+    // grows and shrinks over and over, so that it wraps around and grows while wrapped
+    Lcg rng{99};
+    bool matches = true;
+    for(int i = 0; i < 5000; i++) {
+        const bool growing = (i / 250) % 2 == 0;
+        if(expected.empty() || rng.next(10) < (growing ? 7u : 3u)) {
+            ring.push_back(text(i));
+            expected.push_back(text(i));
+        } else {
+            ring.pop_front();
+            expected.pop_front();
+        }
+        matches = matches && same(ring, expected);
+    }
+    TEST_ASSERT(matches, "pushes and pops match std::deque");
+
+    bool newest = true;
+    for(int i = 0; i < 100; i++) {
+        ring.push_back(text(i));
+        while(ring.size() > 5) ring.pop_front();
+        newest = newest && ring.size() == 5 && ring.back() == text(i) && (i < 4 || ring.front() == text(i - 4));
+    }
+    TEST_ASSERT(newest, "popping the front while there are too many keeps the newest");
+
+    Mc::RingBuffer<std::string> own;
+    own.push_back(text(0));
+    for(int i = 0; i < 100; i++) own.push_back(own.front());
+    TEST_ASSERT(Mc::ranges::all_of(own, [&](const std::string &s) { return s == text(0); }),
+                "adding one of its own elements while growing");
+
+    Mc::RingBuffer<std::string> moved{std::move(own)};
+    TEST_ASSERT(moved.size() == 101 && own.empty(), "moving takes the elements");
+    own.push_back(text(1));
+    moved = std::move(own);
+    TEST_ASSERT(moved.size() == 1 && moved.front() == text(1) && own.empty(), "assigning replaces the elements");
+    for(std::string &s : moved) s = text(2);
+    TEST_ASSERT(moved[0] == text(2), "writing through an iterator");
+    moved.clear();
+    moved.push_back(text(3));
+    TEST_ASSERT(moved.size() == 1 && moved.back() == text(3), "adding after clearing");
+
+    int deleted = 0;
+    {
+        Mc::RingBuffer<Mc::unique_ptr<Derived>> owners;
+        for(int i = 0; i < 20; i++) owners.push_back(Mc::make_unique<Derived>(&deleted));
+        TEST_ASSERT_EQ(deleted, 0, "growing deletes nothing");
+        for(int i = 0; i < 5; i++) owners.pop_front();
+        TEST_ASSERT_EQ(deleted, 5, "popping deletes the front");
+        for(int i = 0; i < 30; i++) owners.emplace_back(new Derived(&deleted));
+        TEST_ASSERT_EQ(deleted, 5, "growing while wrapped deletes nothing");
+    }
+    TEST_ASSERT_EQ(deleted, 50, "going out of scope deletes the rest once");
 }
 
 }  // namespace Mc::Tests

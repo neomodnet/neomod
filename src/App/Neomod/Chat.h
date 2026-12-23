@@ -4,6 +4,7 @@
 #include "CBaseUIScrollView.h"
 #include "CBaseUITextbox.h"
 #include "Registration.h"
+#include "RingBuffer.h"
 #include "UIScreen.h"
 
 class CBaseUIButton;
@@ -30,7 +31,7 @@ struct ChatChannel final {
     ChatLogView *ui;
     UIButton *btn;
     std::string name;
-    std::vector<ChatMessage> messages;
+    Mc::RingBuffer<ChatMessage> messages;
     float y_total{.0f};
     bool read = true;
 

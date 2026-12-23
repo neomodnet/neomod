@@ -4,6 +4,7 @@
 
 #include "CBaseUIElement.h"
 #include "Color.h"
+#include "RingBuffer.h"
 #include "UniquePtr.h"
 
 class ConVar;
@@ -98,7 +99,7 @@ class VisualProfiler : public CBaseUIElement {
     ProfilerProfile *profile;
     std::vector<GROUP> groups;
     std::vector<NODE> nodes;
-    std::vector<SPIKE> spikes;
+    Mc::RingBuffer<SPIKE> spikes;
 
     SPIKE spike;
     std::vector<SPIKE> spikeNodes;

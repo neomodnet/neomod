@@ -502,7 +502,7 @@ void VisualProfiler::tick() {
 
                 this->spikes.push_back(spike);
 
-                if(this->spikes.size() > graphWidth) this->spikes.erase(this->spikes.begin());
+                while(this->spikes.size() > graphWidth) this->spikes.pop_front();
 
                 SPIKE &newSpike = this->spikes[0];
 

@@ -40,7 +40,6 @@
 #include "UI.h"
 #include "VertexArrayObject.h"
 #include "score.h"
-#include "MakeDelegateWrapper.h"
 #include "UIAvatar.h"
 #include "Sound.h"
 #include "Graphics.h"
@@ -49,37 +48,6 @@ using namespace neomod;
 
 // TODO:
 // NOLINTBEGIN(cppcoreguidelines-narrowing-conversions,bugprone-narrowing-conversions)
-
-HUD::CursorTrail::CursorTrail() : buffer(Mc::clamp(cv::cursor_trail_max_size.getInt() * 2, 1, 32768)) {}
-
-void HUD::CursorTrail::pop_front() {
-    if(count > 0) {
-        head = (head + 1) % buffer.size();
-        count--;
-    }
-}
-
-HUD::CursorTrailElement &HUD::CursorTrail::next() {
-    assert(!buffer.empty());
-
-    auto &ret = buffer[tail];
-    tail = (tail + 1) % buffer.size();
-
-    if(count < buffer.size()) {
-        count++;
-    } else {
-        head = (head + 1) % buffer.size();
-    }
-    return ret;
-}
-
-// cv::cursor_trail_max_size callback
-void HUD::onCursorTrailMaxChange() {
-    this->cursorTrailVAO->clear();
-
-    this->cursorTrail = CursorTrail{};
-    this->cursorTrail2 = CursorTrail{};
-}
 
 // the whole screen while seeking: a left press/drag seeks to the time under the cursor, a right press/drag picks the
 // quick save time
@@ -137,8 +105,6 @@ HUD::HUD() : UIScreen() {
     // resources
     this->cursorTrailShader = resourceManager->createShaderAuto("cursortrail");
 
-    cv::cursor_trail_max_size.setCallback(SA::MakeDelegate<&HUD::onCursorTrailMaxChange>(this));
-
     this->cursorTrailVAO.reset(g->createVertexArrayObject(DrawPrimitive::QUADS, DrawUsageType::DYNAMIC, false));
     this->inputOverlayTrailVAO.reset(
         g->createVertexArrayObject(DrawPrimitive::TRIANGLES, DrawUsageType::DYNAMIC, false));
@@ -147,7 +113,7 @@ HUD::HUD() : UIScreen() {
     this->addBaseUIElement(this->seekArea);
 }
 
-HUD::~HUD() { cv::cursor_trail_max_size.removeAllCallbacks(); }
+HUD::~HUD() = default;
 
 void HUD::draw() {
     auto *pf = osu->getMapInterface();
@@ -330,9 +296,7 @@ void HUD::draw() {
 
     // target heatmap cleanup
     if(osu->getModTarget()) {
-        if(this->targets.size() > 0 && engine->getTime() > this->targets[0].time) {
-            this->targets.erase(this->targets.begin());
-        }
+        while(!this->targets.empty() && engine->getTime() > this->targets.front().time) this->targets.pop_front();
     }
 }
 
@@ -459,8 +423,8 @@ void HUD::drawCursor(vec2 pos, f32 alphaMultiplier, bool secondTrail, bool updat
     }
 
     // cursor ripples cleanup
-    if(this->cursorRipples.size() > 0 && engine->getTime() > this->cursorRipples.front().time) {
-        this->cursorRipples.erase(this->cursorRipples.begin());
+    while(!this->cursorRipples.empty() && engine->getTime() > this->cursorRipples.front().time) {
+        this->cursorRipples.pop_front();
     }
 
     // where the os hides the hardware cursor, it's drawn here without the animations it lacks
@@ -538,8 +502,8 @@ void HUD::drawCursorTrail(vec2 pos, f32 alphaMultiplier, bool secondTrail) {
                              alphaMultiplier, fposuTrailJumpFix);
 }
 
-void HUD::drawCursorTrailInt(Shader *trailShader, CursorTrail &trail, vec2 pos, f32 alphaMultiplier,
-                             bool emptyTrailFrame) {
+void HUD::drawCursorTrailInt(Shader *trailShader, Mc::RingBuffer<CursorTrailElement> &trail, vec2 pos,
+                             f32 alphaMultiplier, bool emptyTrailFrame) {
     const auto &trailImage = osu->getSkin()->i_cursor_trail;
     const f64 timeNow = engine->getTime();
 
@@ -624,8 +588,7 @@ void HUD::drawCursorTrailInt(Shader *trailShader, CursorTrail &trail, vec2 pos, 
     }
 
     // trail cleanup
-    while((trail.size() > 1 && timeNow > trail.front().time) ||
-          trail.size() > cv::cursor_trail_max_size.getInt())  // always leave at least 1 previous entry in there
+    while(trail.size() > 1 && timeNow > trail.front().time)  // always leave at least 1 previous entry in there
     {
         trail.pop_front();
     }
@@ -2175,9 +2138,9 @@ void HUD::drawInputOverlayTrail(f32 xStart, f32 yStart, f32 oScale, f32 scale) {
 
         // evict blocks whose newest edge has scrolled past the fade end (blocks are ordered by time,
         // so everything remaining after this is at least partially visible)
-        auto it = blocks.begin();
-        while(it != blocks.end() && (f32)(now - Mc::min<f64>(it->endTime, now)) * pxPerMs > fadeEndPx) ++it;
-        blocks.erase(blocks.begin(), it);
+        while(!blocks.empty() && (f32)(now - Mc::min<f64>(blocks.front().endTime, now)) * pxPerMs > fadeEndPx) {
+            blocks.pop_front();
+        }
 
         totalBlocks += blocks.size();
     }
@@ -2383,16 +2346,11 @@ void HUD::addHitError(i32 delta, bool miss, bool misaim) {
         .misaim = misaim,
     });
 
-    // remove old
-    for(i32 i = 0; i < this->hiterrors.size(); i++) {
-        if(engine->getTime() > this->hiterrors[i].time) {
-            this->hiterrors.erase(this->hiterrors.begin() + i);
-            i--;
-        }
+    // remove old. misses fade faster than hits, so faded ones can wait behind a hit for a bit
+    while(!this->hiterrors.empty() && (engine->getTime() > this->hiterrors.front().time ||
+                                       this->hiterrors.size() > cv::hud_hiterrorbar_max_entries.getInt())) {
+        this->hiterrors.pop_front();
     }
-
-    if(this->hiterrors.size() > cv::hud_hiterrorbar_max_entries.getInt())
-        this->hiterrors.erase(this->hiterrors.begin());
 }
 
 void HUD::addTarget(f32 delta, f32 angle) {
@@ -2419,7 +2377,7 @@ void HUD::animateInputOverlay(GameplayKeys key_flag, bool down, std::optional<i3
                     if(blocks.empty() || blocks.back().endTime != TRAIL_BLOCK_OPEN) {
                         blocks.push_back({.startTime = t, .endTime = TRAIL_BLOCK_OPEN});
                         while(blocks.size() > (uSz)Mc::max(0, cv::hud_inputoverlay_trail_max_blocks.getInt()))
-                            blocks.erase(blocks.begin());
+                            blocks.pop_front();
                     }
                 } else if(!blocks.empty() && blocks.back().endTime == TRAIL_BLOCK_OPEN) {
                     blocks.back().endTime = Mc::max(t, blocks.back().startTime);
@@ -2479,7 +2437,7 @@ void HUD::animateKiExplode() {
     // if not additive: fade from 1.0 alpha to 0, scale from 1.0 to 1.6
 }
 
-void HUD::addCursorTrailPosition(CursorTrail &trail, vec2 pos) const {
+void HUD::addCursorTrailPosition(Mc::RingBuffer<CursorTrailElement> &trail, vec2 pos) const {
     if(pos.x < -osu->getVirtScreenWidth() || pos.x > osu->getVirtScreenWidth() * 2 ||
        pos.y < -osu->getVirtScreenHeight() || pos.y > osu->getVirtScreenHeight() * 2)
         return;  // fuck oob trails
@@ -2494,11 +2452,11 @@ void HUD::addCursorTrailPosition(CursorTrail &trail, vec2 pos) const {
     const f32 trailWidth =
         trailImage->getWidth() * HUD::getCursorTrailScaleFactor() * scaleAnim * cv::cursor_scale.getFloat();
 
-    CursorTrailElement *ctToSet = nullptr;
-
-    const vec2 nextPos = pos;
+    const i32 maxSize = cv::cursor_trail_max_size.getInt();
     const f64 nextTime = engine->getTime() + (smoothCursorTrail ? cv::cursor_trail_smooth_length.getFloat()
                                                                 : cv::cursor_trail_length.getFloat());
+    const CursorTrailElement next{.pos = pos, .time = (f32)nextTime, .alpha = 1.f, .scale = scaleAnim};
+
     if(smoothCursorTrail) {
         // interpolate mid points between the last point and the current point
         if(trail.size() > 0) {
@@ -2507,47 +2465,34 @@ void HUD::addCursorTrailPosition(CursorTrail &trail, vec2 pos) const {
             const f32 prevTime = prev.time;
             const f32 prevScale = prev.scale;
 
-            vec2 delta = nextPos - prevPos;
+            vec2 delta = pos - prevPos;
             const i32 numMidPoints = (i32)(vec::length(delta) / (trailWidth / cv::cursor_trail_smooth_div.getFloat()));
             if(numMidPoints > 0) {
                 const vec2 step = vec::normalize(delta) * (trailWidth / cv::cursor_trail_smooth_div.getFloat());
                 const f32 timeStep = (nextTime - prevTime) / (f32)(numMidPoints);
                 const f32 scaleStep = (scaleAnim - prevScale) / (f32)(numMidPoints);
-                for(i32 i = Mc::clamp<i32>(numMidPoints - cv::cursor_trail_max_size.getInt() / 2, 0,
-                                           cv::cursor_trail_max_size.getInt());
-                    i < numMidPoints; i++)  // limit to half the maximum new mid points per frame
-                {
-                    CursorTrailElement &mid = trail.next();
-                    mid.pos = prevPos + step * (i + 1.f);
-                    mid.time = prevTime + timeStep * (i + 1.f);
-                    mid.alpha = 1.0f;
-                    mid.scale = prevScale + scaleStep * (i + 1.f);
+                // limit to half the maximum new mid points per frame
+                for(i32 i = Mc::max(0, numMidPoints - (maxSize + 1) / 2); i < numMidPoints; i++) {
+                    trail.push_back({.pos = prevPos + step * (i + 1.f),
+                                     .time = prevTime + timeStep * (i + 1.f),
+                                     .alpha = 1.0f,
+                                     .scale = prevScale + scaleStep * (i + 1.f)});
                 }
             }
         } else {
-            ctToSet = &trail.next();
+            trail.push_back(next);
         }
     } else if((trail.size() > 0 && engine->getTime() > trail.back().time - cv::cursor_trail_length.getFloat() +
                                                            cv::cursor_trail_spacing.getFloat() / 1000.f) ||
               trail.size() == 0) {
         if(trail.size() > 0 && trail.back().pos == pos && !cv::always_render_cursor_trail.getBool()) {
-            ctToSet = &trail.back();
+            trail.back() = next;
         } else {
-            ctToSet = &trail.next();
+            trail.push_back(next);
         }
     }
 
-    if(ctToSet) {
-        ctToSet->pos = nextPos;
-        ctToSet->time = nextTime;
-        ctToSet->alpha = 1.f;
-        ctToSet->scale = scaleAnim;
-    }
-
-    // early cleanup
-    while(trail.size() > cv::cursor_trail_max_size.getInt()) {
-        trail.pop_front();
-    }
+    while(trail.size() > maxSize) trail.pop_front();
 }
 
 void HUD::resetHitErrorBar() { this->hiterrors.clear(); }

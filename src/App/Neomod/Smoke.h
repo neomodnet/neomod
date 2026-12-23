@@ -1,11 +1,11 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #pragma once
 
+#include "RingBuffer.h"
 #include "types.h"
 #include "Vectors.h"
 
 #include <optional>
-#include <vector>
 
 class Image;
 
@@ -33,10 +33,12 @@ class Smoke final {
         f64 lightUp;    // when its final fade starts
     };
 
+    [[nodiscard]] bool isFaded(const Puff &puff) const;
     // lets the puffs of the stroke light up and starts a new stroke
     void endStroke();
 
-    std::vector<Puff> puffs;
+    // the oldest first. puffs of a new stroke can fade before the ones in front of them, and stay until those have too
+    Mc::RingBuffer<Puff> puffs;
     f64 now{0.};
     f64 nextTick{0.};
     f32 puffWidth{0.f};            // the one of the last update()

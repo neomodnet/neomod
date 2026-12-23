@@ -165,16 +165,17 @@ void SpectatorScreen::controlClientState() {
         i32 last_music_pos = -1000;
         if(!map_iface->judge->replay.empty()) last_music_pos = map_iface->judge->replay.back().cur_music_pos;
 
-        auto it = Mc::ranges::find_if(this->player_updates, [&](const RemotePlayerUpdate &u) {
-            return u.music_pos < last_music_pos || u.map_md5 != map_iface->beatmap->getMD5() ||
-                   u.action != LiveReplayAction::NONE;
-        });
-        for(auto u = this->player_updates.begin(); u != it; u++) {
-            map_iface->judge->replay.insert(map_iface->judge->replay.end(), u->replay_frames.begin(),
-                                            u->replay_frames.end());
-            map_iface->score_frames.push_back(u->score);
+        while(!this->player_updates.empty()) {
+            const RemotePlayerUpdate &u = this->player_updates.front();
+            if(u.music_pos < last_music_pos || u.map_md5 != map_iface->beatmap->getMD5() ||
+               u.action != LiveReplayAction::NONE)
+                break;
+
+            map_iface->judge->replay.insert(map_iface->judge->replay.end(), u.replay_frames.begin(),
+                                            u.replay_frames.end());
+            map_iface->score_frames.push_back(u.score);
+            this->player_updates.pop_front();
         }
-        this->player_updates.erase(this->player_updates.begin(), it);
     }
 
     // gameplay buffer management & auto-seek (forwards only)
@@ -232,9 +233,9 @@ void SpectatorScreen::controlClientState() {
     // clear all frames that aren't from the remote player's current map
     // (so we can be sure that user_info->map_md5 is our target)
     UserInfo *user_info = BANCHO::User::get_user_info(BanchoState::spectated_player_id, true);
-    auto it = Mc::ranges::find_if(this->player_updates,
-                                  [&](const RemotePlayerUpdate &u) { return u.map_md5 == user_info->map_md5; });
-    this->player_updates.erase(this->player_updates.begin(), it);
+    while(!this->player_updates.empty() && this->player_updates.front().map_md5 != user_info->map_md5) {
+        this->player_updates.pop_front();
+    }
 
     // check if we need to switch map
     if(can_load_maps && (map_iface->beatmap == nullptr || map_iface->beatmap->getMD5() != user_info->map_md5)) {
@@ -257,7 +258,7 @@ void SpectatorScreen::controlClientState() {
     // we'll assume we are in gameplay and only process 1 non-standard frame per tick for sanity
     if(!osu->isInPlayMode()) return;
     if(this->player_updates.empty()) return;
-    const auto &update = this->player_updates[0];
+    const auto &update = this->player_updates.front();
 
     // check if we need to seek backwards
     i32 last_music_pos = -1000;
@@ -276,7 +277,7 @@ void SpectatorScreen::controlClientState() {
             map_iface->seekMS(target);
         }
 
-        this->player_updates.erase(this->player_updates.begin());
+        this->player_updates.pop_front();
         return;
     }
 
@@ -313,7 +314,7 @@ void SpectatorScreen::controlClientState() {
         default:
             break;
     }
-    this->player_updates.erase(this->player_updates.begin());
+    this->player_updates.pop_front();
 }
 
 void SpectatorScreen::tick() {

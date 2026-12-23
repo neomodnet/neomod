@@ -17,6 +17,7 @@ class StdTest : public App {
     void testAlgorithms();
     void testUniquePtr();
     void testSpan();
+    void testRingBuffer();
 
     int m_passes{0};
     int m_failures{0};

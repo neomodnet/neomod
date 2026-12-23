@@ -31,6 +31,7 @@
 #include "OsuKeyBinds.h"
 #include "Profiler.h"
 #include "ResourceManager.h"
+#include "RingBuffer.h"
 #include "Skin.h"
 #include "SoundEngine.h"
 #include "Timing.h"
@@ -343,9 +344,7 @@ struct PresentTestScreen::Stats {
         Color color;
     };
 
-    std::array<Frame, HISTORY> frames{};
-    uSz count{0};  // how many of them are recorded
-    uSz next{0};
+    Mc::RingBuffer<Frame> frames;
     u64 lastUpdateNS{0};
 
     std::vector<Row> rows;
@@ -355,7 +354,7 @@ struct PresentTestScreen::Stats {
     std::optional<PresentTestUtils> platform;  // what the os and the driver tell, while pt_platform asks them
 
     // the frame `age` frames ago, 0 being the latest
-    [[nodiscard]] const Frame &ago(uSz age) const { return this->frames[(this->next + HISTORY - 1 - age) % HISTORY]; }
+    [[nodiscard]] const Frame &ago(uSz age) const { return this->frames[this->frames.size() - 1 - age]; }
 
     void record(u64 now) {
         if(cv::pt_platform.getBool() != this->platform.has_value()) {
@@ -367,14 +366,13 @@ struct PresentTestScreen::Stats {
         }
         if(this->platform) this->platform->onFrame();
         if(this->lastUpdateNS != 0) {
-            Frame &frame = this->frames[this->next];
+            if(this->frames.size() == HISTORY) this->frames.pop_front();
+            Frame &frame = this->frames.emplace_back();
             frame.interval = (f64)(now - this->lastUpdateNS) / (f64)Timing::NS_PER_SECOND;
             std::array<f64, GROUPS> groups{};
             g_profCurrentProfile.getGroupTimes(groups);
             for(uSz i = 0; i < GROUPS; i++) frame.groups[i] = (f32)groups[i];
             frame.cursor = mouse->getPos();
-            this->next = (this->next + 1) % HISTORY;
-            this->count = Mc::min(this->count + 1, HISTORY);
         }
         this->lastUpdateNS = now;
 
@@ -429,7 +427,7 @@ struct PresentTestScreen::Stats {
         std::array<uSz, 4> perRefresh{};  // < 0.5, ~1, ~2, 2.5+ refresh periods
         std::array<f64, GROUPS> groups{};
         this->scratch.clear();
-        for(; frames < this->count && seconds < 1.; frames++) {
+        for(; frames < this->frames.size() && seconds < 1.; frames++) {
             const Frame &frame = this->ago(frames);
             seconds += frame.interval;
             longest = Mc::max(longest, frame.interval);
@@ -748,7 +746,7 @@ void PresentTestScreen::drawLatency() {
     auto vao = VertexArrayObject::temp(DrawPrimitive::TRIANGLES);
 
     // where the cursor was in the last frames: the gaps are how far it moves per frame
-    const uSz trail = Mc::min(m_stats->count, (uSz)48);
+    const uSz trail = Mc::min(m_stats->frames.size(), (uSz)48);
     const f32 dot = std::round(4.f * scale);
     for(uSz age = trail; age-- > 1;) {
         const vec2 pos = m_stats->ago(age).cursor;
@@ -929,7 +927,7 @@ void PresentTestScreen::drawHUD() {
     std::array<Color, Stats::GROUPS> colors{};
     for(int id = 0; id < numGroups; id++) colors[id] = groupColor(g_profCurrentProfile.getGroupName(id));
 
-    const uSz bars = Mc::min((uSz)(graphWidth / barWidth), stats.count);
+    const uSz bars = Mc::min((uSz)(graphWidth / barWidth), stats.frames.size());
     for(uSz age = 0; age < bars; age++) {
         const Stats::Frame &frame = stats.ago(age);
         const f32 x = graphX + graphWidth - (f32)(age + 1) * barWidth;

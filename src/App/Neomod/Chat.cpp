@@ -1066,7 +1066,7 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
     }
 
     if(chan->messages.size() > 100) {
-        chan->messages.erase(chan->messages.begin());
+        chan->messages.pop_front();
     }
 
     if(is_pm && this->away_msg.length() > 0) {

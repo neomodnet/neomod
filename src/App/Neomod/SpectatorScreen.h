@@ -5,6 +5,7 @@
 #include "BanchoProtocol.h"
 #include "ReplayFile.h"
 #include "MD5Hash.h"
+#include "RingBuffer.h"
 #include "UIScreen.h"
 
 class McFont;
@@ -38,7 +39,7 @@ class SpectatorScreen final : public UIScreen {
    private:
     void controlClientState();
 
-    std::vector<RemotePlayerUpdate> player_updates;
+    Mc::RingBuffer<RemotePlayerUpdate> player_updates;
 
     McFont* font = nullptr;
     McFont* lfont = nullptr;
