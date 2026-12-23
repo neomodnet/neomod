@@ -404,6 +404,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed "hud_scoreboard_offset_y_percent" not doing anything)",
         R"(- Fixed in-game scoreboard text always being white with a high background dim)",
         R"(- Replaced text shadows with outlines)",
+        R"(- Made message boxes and the startup settings use the modern dialog style on Windows)",
         R"(- Reduced memory usage and stutter when showing many different characters (e.g. Japanese song titles))",
     };
     changelogs.push_back(std::move(v45_05));

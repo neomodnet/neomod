@@ -1469,7 +1469,6 @@ ENABLE_ASAN = @ENABLE_ASAN@
 ENABLE_DEBUG = @ENABLE_DEBUG@
 ETAGS = @ETAGS@
 EXEEXT = @EXEEXT@
-EXTRA_WIN_LDFLAGS = @EXTRA_WIN_LDFLAGS@
 FMT_CFLAGS = @FMT_CFLAGS@ $(am__append_38)
 FMT_LIBS = @FMT_LIBS@ $(am__append_39)
 FMT_PREFIX = @FMT_PREFIX@
@@ -2519,8 +2518,7 @@ neomod_LDFLAGS := $(WASM_PRELOAD_FLAGS) $(MIMALLOC_OBJ) \
 	$(LIBARCHIVE_LIBS) $(LIBICONV_LIBS) $(BZIP2_LIBS) \
 	$(LIBJPEG_LIBS) $(ZLIB_LIBS) $(LZMA_LIBS) $(NSYNC_LIBS) \
 	$(SIMDUTF_LIBS) $(END_GROUP_FLAGS) $(NEOMOD_LDFLAGS) \
-	$(EXTRA_WIN_LDFLAGS) $(LDFLAGS_EXTRA) $(am__append_77) \
-	$(am__append_80)
+	$(LDFLAGS_EXTRA) $(am__append_77) $(am__append_80)
 EXTRA_neomod_DEPENDENCIES := $(WASM_POLYFILL_DEP) $(am__append_78)
 
 # `make neomodjs`: the neomod.js library (see tools/neomod.js), built from the game objects plus embind bindings.

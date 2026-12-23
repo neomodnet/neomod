@@ -326,19 +326,19 @@ AC_ARG_WITH([libjpeg],
     AS_HELP_STRING([--with-libjpeg], [Decode jpegs with libjpeg-turbo instead of wuffs (faster, supports more files, larger binary) (default: yes)]))
 
 AC_ARG_WITH([mimalloc],
-    AS_HELP_STRING([--with-mimalloc], [Use mimalloc instead of the default memory allocator (faster) (default: on if not debug and not winx86)]))
+    AS_HELP_STRING([--with-mimalloc], [Use mimalloc instead of the default memory allocator (faster) (default: yes if not debug and not winx86)]))
 
 AC_ARG_WITH([nsync],
-    AS_HELP_STRING([--with-nsync], [Use nsync instead of std::mutex for synchronization (faster) (default: on if not winx86 (unsupported))]))
+    AS_HELP_STRING([--with-nsync], [Use nsync instead of std::mutex for synchronization (faster) (default yes for native targets, no for Emscripten)]))
 
 AC_ARG_WITH([discord],
-    AS_HELP_STRING([--with-discord], [Build with Discord rich presence support (default on for native targets, off for Emscripten)]))
+    AS_HELP_STRING([--with-discord], [Build with Discord rich presence support (default yes for native targets, no for Emscripten)]))
 
 AC_ARG_WITH([i18n],
-    AS_HELP_STRING([--with-i18n], [Build with support for internationalization (translated text) (default: on)]))
+    AS_HELP_STRING([--with-i18n], [Build with support for internationalization (translated text) (default: yes)]))
 
 AC_ARG_WITH([networking],
-    AS_HELP_STRING([--with-networking], [Build with support for networking (curl on desktop, emscripten fetch on web) (default: on)]))
+    AS_HELP_STRING([--with-networking], [Build with support for networking (curl on desktop, emscripten fetch on web) (default: yes)]))
 
 # setup defaults
 # default to clang on macOS (GCC could be supported but later)
@@ -1925,11 +1925,6 @@ AS_IF([test "$SYSNAME" = "linux"], [
         PKG_CHECK_AUTO([CURL], [libcurl >= $CURL_MIN_VERSION], [have_curl=yes], [have_curl=no])
     ])
 ], [
-    AS_IF([test "$SYSNAME" = "windows"], [
-        # Windows-specific libraries
-        EXTRA_WIN_LDFLAGS="-lcomctl32"
-        AC_SUBST([EXTRA_WIN_LDFLAGS])
-    ])
     have_curl="no"
 ])
 

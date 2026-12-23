@@ -17,6 +17,19 @@
     </security>
   </trustInfo>
 
+  <!-- common controls v6 (themed message boxes, task dialogs) -->
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity
+        type="win32"
+        name="Microsoft.Windows.Common-Controls"
+        version="6.0.0.0"
+        processorArchitecture="*"
+        publicKeyToken="6595b64144ccf1df"
+        language="*"/>
+    </dependentAssembly>
+  </dependency>
+
   <!-- dpi awareness/UTF8/other settings -->
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>

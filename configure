@@ -775,7 +775,6 @@ LIBJPEG_LIBS
 LIBJPEG_CFLAGS
 SDL3_LIBS
 SDL3_CFLAGS
-EXTRA_WIN_LDFLAGS
 CURL_LIBS
 CURL_CFLAGS
 MIMALLOC_PREFIX
@@ -1802,15 +1801,16 @@ Optional Packages:
                           (faster, supports more files, larger binary)
                           (default: yes)
   --with-mimalloc         Use mimalloc instead of the default memory allocator
-                          (faster) (default: on if not debug and not winx86)
+                          (faster) (default: yes if not debug and not winx86)
   --with-nsync            Use nsync instead of std::mutex for synchronization
-                          (faster) (default: on if not winx86 (unsupported))
-  --with-discord          Build with Discord rich presence support (default on
-                          for native targets, off for Emscripten)
+                          (faster) (default yes for native targets, no for
+                          Emscripten)
+  --with-discord          Build with Discord rich presence support (default
+                          yes for native targets, no for Emscripten)
   --with-i18n             Build with support for internationalization
-                          (translated text) (default: on)
+                          (translated text) (default: yes)
   --with-networking       Build with support for networking (curl on desktop,
-                          emscripten fetch on web) (default: on)
+                          emscripten fetch on web) (default: yes)
 
 Some influential environment variables:
   CC          C compiler command
@@ -15561,14 +15561,6 @@ fi
 
 else case e in #(
   e)
-    if test "$SYSNAME" = "windows"
-then :
-
-        # Windows-specific libraries
-        EXTRA_WIN_LDFLAGS="-lcomctl32"
-
-
-fi
     have_curl="no"
  ;;
 esac

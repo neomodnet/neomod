@@ -231,8 +231,15 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/../../libraries/*.c"
 )
 
+# Icon, version info and application manifest
+set(RESOURCE_DIR "${CMAKE_SOURCE_DIR}/../../assets")
+set(RESOURCE_FILE "${RESOURCE_DIR}/resource.rc")
+set_source_files_properties(${RESOURCE_FILE} PROPERTIES
+    OBJECT_DEPENDS "${RESOURCE_DIR}/neomod.manifest;${RESOURCE_DIR}/icon.ico"
+)
+
 # Add main executable target
-add_executable(neomod ${SOURCES})
+add_executable(neomod ${SOURCES} ${RESOURCE_FILE})
 
 # Get all source files and extract their directories
 file(GLOB_RECURSE ALL_SOURCE_FILES CONFIGURE_DEPENDS
@@ -282,8 +289,8 @@ target_precompile_headers(neomod PRIVATE
 # Strip default cmake exception handling flags
 string(REGEX REPLACE "/EH[^ ]*" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 
-# Apply compiler options
-target_compile_options(neomod PRIVATE
+# Apply compiler options (not to resource.rc, rc.exe rejects them)
+set(NEOMOD_COMPILE_OPTIONS
     "/utf-8"
     "/Zc:preprocessor"
     "/Zc:__cplusplus"
@@ -299,6 +306,7 @@ target_compile_options(neomod PRIVATE
     ${LIBARCHIVE_STATIC_CFLAGS}
     ${PC_BROTLIDEC_STATIC_CFLAGS}
 )
+target_compile_options(neomod PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:${NEOMOD_COMPILE_OPTIONS}>")
 
 # Definitions
 target_compile_definitions(neomod PRIVATE
@@ -322,6 +330,7 @@ target_link_options(neomod PRIVATE
     $<$<CONFIG:Debug>:/DEBUG:FULL;/SUBSYSTEM:CONSOLE;/ENTRY:wmainCRTStartup;/INCREMENTAL;/FUNCTIONPADMIN;/OPT:NOREF;/OPT:NOICF>
     $<$<CONFIG:Release>:/DEBUG:FULL;/SUBSYSTEM:WINDOWS;/ENTRY:wWinMainCRTStartup;/OPT:REF;/OPT:ICF>
     /STACK:8388608 # 8MB default stack size
+    /MANIFEST:NO # resource.rc has it
     ${LIBARCHIVE_STATIC_LDFLAGS}
     ${PC_BROTLIDEC_STATIC_LDFLAGS}
 )
@@ -361,7 +370,6 @@ target_link_libraries(neomod PRIVATE
     ${PC_BROTLIDEC_STATIC_LIBRARIES}
     psapi
     advapi32
-    comctl32
 )
 
 if(NOT DISABLE_NSYNC AND nsync_cpp_FOUND)
