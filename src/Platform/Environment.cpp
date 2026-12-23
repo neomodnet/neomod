@@ -211,7 +211,7 @@ Environment::Environment(const Mc::AppDescriptor &appDesc)
     });
 
     // set high priority right away
-    McThread::set_current_thread_prio(cv::win_processpriority.getVal<McThread::Priority>());
+    if(!m_bHeadless) McThread::set_current_thread_prio(cv::win_processpriority.getVal<McThread::Priority>());
 }
 
 Environment::~Environment() {
