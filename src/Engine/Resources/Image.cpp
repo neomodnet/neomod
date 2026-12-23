@@ -450,11 +450,10 @@ bool Image::saveToImage(const u8 *data, i32 width, i32 height, u8 channels, cons
     return ok;
 }
 
-Image::Image(std::string filepath, bool mipmapped, bool keepInSystemMemory)
+Image::Image(std::string filepath, bool mipmapped)
     : Resource(IMAGE, std::move(filepath),
                /*doFilesystemExistenceCheck=*/false) {  // we check filesystem status during async load
     this->bMipmapped = mipmapped;
-    this->bKeepInSystemMemory = keepInSystemMemory;
 
     this->filterMode = mipmapped ? TextureFilterMode::MIPMAP : TextureFilterMode::LINEAR;
     this->wrapMode = TextureWrapMode::CLAMP;
@@ -464,9 +463,8 @@ Image::Image(std::string filepath, bool mipmapped, bool keepInSystemMemory)
     this->bCreatedImage = false;
 }
 
-Image::Image(i32 width, i32 height, bool mipmapped, bool keepInSystemMemory) : Resource(IMAGE) {
+Image::Image(i32 width, i32 height, bool mipmapped) : Resource(IMAGE) {
     this->bMipmapped = mipmapped;
-    this->bKeepInSystemMemory = keepInSystemMemory;
 
     this->filterMode = mipmapped ? TextureFilterMode::MIPMAP : TextureFilterMode::LINEAR;
     this->wrapMode = TextureWrapMode::CLAMP;
@@ -496,118 +494,6 @@ Image::Image(i32 width, i32 height, bool mipmapped, bool keepInSystemMemory) : R
 }
 
 ivec2 Image::getSize() const { return ivec2{this->iWidth, this->iHeight}; }
-
-bool Image::SizedRGBABytes::resize(i32 newWidth, i32 newHeight) noexcept {
-    assert(newWidth > 0 && newHeight > 0);
-    const u64 oldStride = static_cast<u64>(this->width) * Image::NUM_CHANNELS;
-    const u64 newStride = static_cast<u64>(newWidth) * Image::NUM_CHANNELS;
-    const u64 newBytes = newStride * newHeight;
-    const u64 keptStride = Mc::min(oldStride, newStride);
-    const i32 keptRows = Mc::min(this->height, newHeight);
-
-    auto *data = static_cast<u8 *>(malloc(newBytes));
-    if(!data) return false;
-
-    for(i32 row = 0; row < keptRows; row++) {
-        std::memcpy(data + row * newStride, this->get() + row * oldStride, keptStride);
-        std::memset(data + row * newStride + keptStride, 0, newStride - keptStride);
-    }
-    std::memset(data + keptRows * newStride, 0, newBytes - keptRows * newStride);
-    this->reset(data);
-
-    this->width = newWidth;
-    this->height = newHeight;
-    return true;
-}
-
-bool Image::resize(i32 w, i32 h) {
-    assert(w > 0 && h > 0 && w <= 16384 && h <= 16384);
-    if(w == this->iWidth && h == this->iHeight) return true;
-
-    // entirely transparent loaded images have no pixels to move, setRegion() allocates them at the new size
-    if(this->rawImage.get() && !this->rawImage.resize(w, h)) {
-        debugLog("Image Error: Couldn't resize {} from {}x{} to {}x{}", this->getDebugIdentifier(), this->iWidth,
-                 this->iHeight, w, h);
-        return false;
-    }
-    const i32 keptTilesX = (Mc::min(w, this->iWidth) + DIRTY_TILE_SIZE - 1) >> DIRTY_TILE_SHIFT;
-    const i32 keptTilesY = (Mc::min(h, this->iHeight) + DIRTY_TILE_SIZE - 1) >> DIRTY_TILE_SHIFT;
-    this->iWidth = w;
-    this->iHeight = h;
-    this->bResized = true;
-
-    if(this->bDirtyFull || this->dirtyGrid.empty()) {
-        this->bDirtyFull = true;
-        return true;
-    }
-
-    this->dirtyGridW = (this->iWidth + DIRTY_TILE_SIZE - 1) >> DIRTY_TILE_SHIFT;
-    this->dirtyGridH = (this->iHeight + DIRTY_TILE_SIZE - 1) >> DIRTY_TILE_SHIFT;
-    this->dirtyGrid.assign(static_cast<size_t>(this->dirtyGridW) * this->dirtyGridH, 0);
-    for(i32 ty = 0; ty < keptTilesY; ty++) {
-        std::memset(&this->dirtyGrid[static_cast<size_t>(ty) * this->dirtyGridW], 1, keptTilesX);
-    }
-    return true;
-}
-
-void Image::resetDirtyRegion() {
-    this->bDirtyFull = false;
-    this->bResized = false;
-    if(!this->bKeepInSystemMemory) return;
-
-    // sized here so that it always matches what was uploaded
-    this->dirtyGridW = (this->iWidth + DIRTY_TILE_SIZE - 1) >> DIRTY_TILE_SHIFT;
-    this->dirtyGridH = (this->iHeight + DIRTY_TILE_SIZE - 1) >> DIRTY_TILE_SHIFT;
-    this->dirtyGrid.assign(static_cast<size_t>(this->dirtyGridW) * this->dirtyGridH, 0);
-}
-
-std::vector<McIRect> Image::getDirtyRects() {
-    if(this->bDirtyFull || this->dirtyGrid.empty()) return {{0, 0, this->iWidth, this->iHeight}};
-
-    std::vector<McIRect> rects;
-    const i32 gw = this->dirtyGridW;
-    const i32 gh = this->dirtyGridH;
-    u8 *grid = this->dirtyGrid.data();
-
-    for(i32 gy = 0; gy < gh; gy++) {
-        for(i32 gx = 0; gx < gw; gx++) {
-            if(!grid[gy * gw + gx]) continue;
-
-            // extend right
-            i32 gx2 = gx + 1;
-            while(gx2 < gw && grid[gy * gw + gx2]) gx2++;
-
-            // extend down (all columns in [gx, gx2) must be dirty)
-            i32 gy2 = gy + 1;
-            while(gy2 < gh) {
-                bool allDirty = true;
-                for(i32 cx = gx; cx < gx2; cx++) {
-                    if(!grid[gy2 * gw + cx]) {
-                        allDirty = false;
-                        break;
-                    }
-                }
-                if(!allDirty) break;
-                gy2++;
-            }
-
-            // zero the tiles
-            for(i32 ry = gy; ry < gy2; ry++)
-                for(i32 rx = gx; rx < gx2; rx++) grid[ry * gw + rx] = 0;
-
-            // convert tile coords to pixel coords, clamping to image bounds
-            const i32 px = gx << DIRTY_TILE_SHIFT;
-            const i32 py = gy << DIRTY_TILE_SHIFT;
-            const i32 pw = Mc::min(gx2 << DIRTY_TILE_SHIFT, this->iWidth) - px;
-            const i32 ph = Mc::min(gy2 << DIRTY_TILE_SHIFT, this->iHeight) - py;
-
-            rects.emplace_back(px, py, pw, ph);
-        }
-    }
-
-    if(rects.empty()) return {{0, 0, this->iWidth, this->iHeight}};
-    return rects;
-}
 
 bool Image::loadRawImage() {
     const bool alreadyLoaded =
@@ -766,21 +652,6 @@ void Image::setPixel(i32 x, i32 y, Color color) {
             // play it safe, don't recompute the entire alpha channel visibility here
             this->bLoadedImageEntirelyTransparent = false;
         }
-    } else {
-        this->markDirty(x, y, 1, 1);
-    }
-}
-
-void Image::markDirty(i32 x, i32 y, i32 w, i32 h) {
-    // if we have not already been loaded once, the entire rect is dirty
-    if(!this->bKeepInSystemMemory || this->bDirtyFull || !this->isReady()) return;
-
-    const i32 tx0 = x >> DIRTY_TILE_SHIFT;
-    const i32 ty0 = y >> DIRTY_TILE_SHIFT;
-    const i32 tx1 = (x + w - 1) >> DIRTY_TILE_SHIFT;
-    const i32 ty1 = (y + h - 1) >> DIRTY_TILE_SHIFT;
-    for(i32 ty = ty0; ty <= ty1; ty++) {
-        std::memset(&this->dirtyGrid[ty * this->dirtyGridW + tx0], 1, tx1 - tx0 + 1);
     }
 }
 
@@ -801,24 +672,6 @@ void Image::setRegion(i32 x, i32 y, i32 w, i32 h, const u8 *rgbaPixels) {
         std::memcpy(dst, rgbaPixels + row * srcStride, srcStride);
         dst += stride;
     }
-
-    this->markDirty(x, y, w, h);
-}
-
-void Image::clearRegion(i32 x, i32 y, i32 w, i32 h) {
-    assert(x >= 0 && y >= 0 && w > 0 && h > 0);
-    assert(x + w <= this->iWidth && y + h <= this->iHeight);
-
-    const sSz stride = static_cast<sSz>(this->iWidth) * NUM_CHANNELS;
-    u8 *dst = this->rawImage.get() + static_cast<sSz>(y) * stride + static_cast<sSz>(x) * NUM_CHANNELS;
-    const sSz clearBytes = static_cast<sSz>(w) * NUM_CHANNELS;
-
-    for(i32 row = 0; row < h; row++) {
-        std::memset(dst, 0, clearBytes);
-        dst += stride;
-    }
-
-    this->markDirty(x, y, w, h);
 }
 
 // internal

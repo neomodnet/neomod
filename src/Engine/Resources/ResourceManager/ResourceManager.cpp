@@ -377,14 +377,13 @@ bool ResourceManager::addManagedResource(Resource *userPtr, const std::string &r
     return true;
 }
 
-Image *ResourceManager::loadImage(std::string filepath, const std::string &resourceName, bool mipmapped,
-                                  bool keepInSystemMemory) {
+Image *ResourceManager::loadImage(std::string filepath, const std::string &resourceName, bool mipmapped) {
     auto res = pImpl->checkIfExistsAndHandle<Image>(resourceName);
     if(res != nullptr) return res;
 
     // create instance and load it
     filepath.insert(0, Mc::Paths::materials() + "/");
-    Image *img = g->createImage(filepath, mipmapped, keepInSystemMemory);
+    Image *img = g->createImage(filepath, mipmapped);
     pImpl->setResourceName(img, resourceName);
 
     loadResource(img, true);
@@ -392,22 +391,21 @@ Image *ResourceManager::loadImage(std::string filepath, const std::string &resou
     return img;
 }
 
-Image *ResourceManager::loadImageUnnamed(std::string filepath, bool mipmapped, bool keepInSystemMemory) {
+Image *ResourceManager::loadImageUnnamed(std::string filepath, bool mipmapped) {
     filepath.insert(0, Mc::Paths::materials() + "/");
-    Image *img = g->createImage(filepath, mipmapped, keepInSystemMemory);
+    Image *img = g->createImage(filepath, mipmapped);
 
     loadResource(img, true);
 
     return img;
 }
 
-Image *ResourceManager::loadImageAbs(std::string absoluteFilepath, const std::string &resourceName, bool mipmapped,
-                                     bool keepInSystemMemory) {
+Image *ResourceManager::loadImageAbs(std::string absoluteFilepath, const std::string &resourceName, bool mipmapped) {
     auto res = pImpl->checkIfExistsAndHandle<Image>(resourceName);
     if(res != nullptr) return res;
 
     // create instance and load it
-    Image *img = g->createImage(std::move(absoluteFilepath), mipmapped, keepInSystemMemory);
+    Image *img = g->createImage(std::move(absoluteFilepath), mipmapped);
     pImpl->setResourceName(img, resourceName);
 
     loadResource(img, true);
@@ -415,22 +413,22 @@ Image *ResourceManager::loadImageAbs(std::string absoluteFilepath, const std::st
     return img;
 }
 
-Image *ResourceManager::loadImageAbsUnnamed(std::string absoluteFilepath, bool mipmapped, bool keepInSystemMemory) {
-    Image *img = g->createImage(std::move(absoluteFilepath), mipmapped, keepInSystemMemory);
+Image *ResourceManager::loadImageAbsUnnamed(std::string absoluteFilepath, bool mipmapped) {
+    Image *img = g->createImage(std::move(absoluteFilepath), mipmapped);
 
     loadResource(img, true);
 
     return img;
 }
 
-Image *ResourceManager::createImage(i32 width, i32 height, bool mipmapped, bool keepInSystemMemory) {
+Image *ResourceManager::createImage(i32 width, i32 height, bool mipmapped) {
     if(width > 8192 || height > 8192) {
         engine->showMessageError("Resource Manager Error", fmt::format("Invalid parameters in createImage({}, {}, {})!",
                                                                        width, height, (int)mipmapped));
         return nullptr;
     }
 
-    Image *img = g->createImage(width, height, mipmapped, keepInSystemMemory);
+    Image *img = g->createImage(width, height, mipmapped);
 
     loadResource(img, false);
 

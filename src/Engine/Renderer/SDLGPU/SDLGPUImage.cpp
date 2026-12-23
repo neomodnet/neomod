@@ -45,16 +45,14 @@ namespace {
 }
 }  // namespace
 
-SDLGPUImage::SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, std::string filepath, bool mipmapped,
-                         bool keepInSystemMemory)
-    : Image(std::move(filepath), mipmapped, keepInSystemMemory),
+SDLGPUImage::SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, std::string filepath, bool mipmapped)
+    : Image(std::move(filepath), mipmapped),
       m_gpu(gpu),
       m_device(device),
       m_lastSamplerCreateInfo(Mc::make_unique<SDL_GPUSamplerCreateInfo>()) {}
 
-SDLGPUImage::SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, int width, int height, bool mipmapped,
-                         bool keepInSystemMemory)
-    : Image(width, height, mipmapped, keepInSystemMemory),
+SDLGPUImage::SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, int width, int height, bool mipmapped)
+    : Image(width, height, mipmapped),
       m_gpu(gpu),
       m_device(device),
       m_lastSamplerCreateInfo(Mc::make_unique<SDL_GPUSamplerCreateInfo>()) {}
@@ -64,9 +62,6 @@ SDLGPUImage::~SDLGPUImage() {
     this->destroy();
 
     m_gpu->releaseSampler(m_sampler);
-    m_gpu->releaseTexture(m_texture);
-
-    this->rawImage.clear();
 }
 
 void SDLGPUImage::init() {
@@ -82,16 +77,14 @@ void SDLGPUImage::init() {
     }
     if(!this->isAsyncReady()) return;
 
-    this->resetDirtyRegion();
-
     // free raw image
-    if(!this->bKeepInSystemMemory) this->rawImage.clear();
+    this->rawImage.clear();
 
     this->setReady(m_texture != nullptr && m_sampler != nullptr);
 }
 
 void SDLGPUImage::initAsync() {
-    if(m_texture != nullptr && !this->bKeepInSystemMemory) {
+    if(m_texture != nullptr) {
         this->setAsyncReady(true);
         return;
     }
@@ -116,45 +109,21 @@ void SDLGPUImage::initAsync() {
 
     if(!m_sampler) {
         debugLog("SDLGPUImage Error: Couldn't CreateGPUSampler() on {}!", this->getDebugIdentifier());
-        m_gpu->releaseTexture(m_texture);
         this->setAsyncReady(false);
         return;
     }
 
-    // calculate mip levels: cap to 32px smallest mipmap (same as OpenGL/DX11)
-    const u32 maxDim = (u32)Mc::max(this->iWidth, this->iHeight);
-    const u32 mipLevels =
-        this->bMipmapped ? (u32)Mc::max(2, (int)std::floor(std::log2(maxDim)) - 4) : 1;  // must be > 1 if mipmapped
-
-    // textures have a fixed size, a resized image needs a new one
-    if(this->wasResized()) m_gpu->releaseTexture(m_texture);
-
-    // create texture (or re-upload to existing)
-    if(m_texture == nullptr) {
-        SDL_GPUTextureCreateInfo texInfo{};
-        texInfo.type = SDL_GPU_TEXTURETYPE_2D;
-        texInfo.format = (SDL_GPUTextureFormat)SDLGPUInterface::DEFAULT_TEXTURE_FORMAT;
-        texInfo.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER;
-        // needed for GenerateMipmaps and the clear after a resize
-        if(this->bMipmapped || this->wasResized()) texInfo.usage |= SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-        texInfo.width = (u32)this->iWidth;
-        texInfo.height = (u32)this->iHeight;
-        texInfo.layer_count_or_depth = 1;
-        texInfo.num_levels = mipLevels;
-        texInfo.sample_count = SDL_GPU_SAMPLECOUNT_1;
-
-        m_texture = SDL_CreateGPUTexture(m_device, &texInfo);
-        if(!m_texture) {
-            debugLog("SDLGPUImage Error: Couldn't CreateGPUTexture() on file {:s}: {}", this->sFilePath,
-                     SDL_GetError());
-            this->setAsyncReady(false);
-            return;
-        }
+    // needs to be a render target for GenerateMipmaps
+    m_texture = this->createTexture(this->iWidth, this->iHeight, this->bMipmapped);
+    if(!m_texture) {
+        this->setAsyncReady(false);
+        return;
     }
 
     // upload pixel data (and generate mipmaps if needed)
     if(this->totalBytes() >= (u64)this->iWidth * this->iHeight * Image::NUM_CHANNELS) {
-        this->uploadPixelData();
+        const McIRect fullImage{0, 0, this->iWidth, this->iHeight};
+        this->updateRegions({&fullImage, 1}, this->rawImage.get());
     }
 
     this->setAsyncReady(true);
@@ -162,10 +131,8 @@ void SDLGPUImage::initAsync() {
 
 void SDLGPUImage::destroy() {
     if(!m_device || !m_gpu) return;
-    if(!this->bKeepInSystemMemory) {
-        m_gpu->releaseTexture(m_texture);
-        this->rawImage.clear();
-    }
+    m_gpu->releaseTexture(m_texture);
+    this->rawImage.clear();
 }
 
 void SDLGPUImage::bind(unsigned int textureUnit) const {
@@ -200,19 +167,35 @@ void SDLGPUImage::setWrapMode(TextureWrapMode newWrapMode) {
     createOrUpdateSampler();
 }
 
-void SDLGPUImage::uploadPixelData() {
-    const u32 totalBytes = (u32)this->totalBytes();
+SDL_GPUTexture *SDLGPUImage::createTexture(i32 w, i32 h, bool renderTarget) const {
+    // calculate mip levels: cap to 32px smallest mipmap (same as OpenGL/DX11)
+    const u32 maxDim = (u32)Mc::max(w, h);
+    const u32 mipLevels =
+        this->bMipmapped ? (u32)Mc::max(2, (int)std::floor(std::log2(maxDim)) - 4) : 1;  // must be > 1 if mipmapped
 
-    auto dirtyRects = this->getDirtyRects();
-    const bool fullImage = dirtyRects.size() == 1 && (u32)dirtyRects[0].getWidth() == (u32)this->iWidth &&
-                           (u32)dirtyRects[0].getHeight() == (u32)this->iHeight;
+    SDL_GPUTextureCreateInfo texInfo{};
+    texInfo.type = SDL_GPU_TEXTURETYPE_2D;
+    texInfo.format = (SDL_GPUTextureFormat)SDLGPUInterface::DEFAULT_TEXTURE_FORMAT;
+    texInfo.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    if(renderTarget) texInfo.usage |= SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+    texInfo.width = (u32)w;
+    texInfo.height = (u32)h;
+    texInfo.layer_count_or_depth = 1;
+    texInfo.num_levels = mipLevels;
+    texInfo.sample_count = SDL_GPU_SAMPLECOUNT_1;
 
-    u32 uploadBytes = totalBytes;
-    if(!fullImage) {
-        uploadBytes = 0;
-        for(const auto &rect : dirtyRects)
-            uploadBytes += (u32)(rect.getWidth() * rect.getHeight()) * Image::NUM_CHANNELS;
+    auto *texture = SDL_CreateGPUTexture(m_device, &texInfo);
+    if(!texture) {
+        debugLog("SDLGPUImage Error: Couldn't CreateGPUTexture() ({}x{}) on {}: {}", w, h, this->getDebugIdentifier(),
+                 SDL_GetError());
     }
+    return texture;
+}
+
+void SDLGPUImage::updateRegions(Mc::span<const McIRect> rects, const u8 *rgbaPixels) {
+    u32 uploadBytes = 0;
+    for(const auto &rect : rects) uploadBytes += (u32)(rect.getWidth() * rect.getHeight()) * Image::NUM_CHANNELS;
+    if(!m_texture || uploadBytes == 0) return;
 
     u32 poolBufSize = 0;
     auto *transferBuf = m_gpu->acquireUploadTransferBuffer(uploadBytes, poolBufSize);
@@ -224,82 +207,27 @@ void SDLGPUImage::uploadPixelData() {
         m_gpu->releaseUploadTransferBuffer(transferBuf, poolBufSize);
         return;
     }
-
-    // for multi-rect: track packed offset per rect
-    std::vector<u32> rectOffsets;
-
-    if(fullImage) {
-        std::memcpy(mapped, this->rawImage.get(), totalBytes);
-    } else {
-        // pack each rect's rows tightly into the transfer buffer
-        const sSz srcStride = (sSz)this->iWidth * Image::NUM_CHANNELS;
-        u8 *dst = static_cast<u8 *>(mapped);
-        const u8 *src = this->rawImage.get();
-        u32 offset = 0;
-
-        rectOffsets.reserve(dirtyRects.size());
-        for(const auto &rect : dirtyRects) {
-            rectOffsets.push_back(offset);
-            const sSz rx = (sSz)rect.getMinX();
-            const sSz ry = (sSz)rect.getMinY();
-            const sSz rw = (sSz)rect.getWidth();
-            const sSz rh = (sSz)rect.getHeight();
-            const sSz rowBytes = rw * Image::NUM_CHANNELS;
-
-            for(sSz y = 0; y < rh; y++) {
-                std::memcpy(dst + offset, src + (ry + y) * srcStride + rx * Image::NUM_CHANNELS, rowBytes);
-                offset += (u32)rowBytes;
-            }
-        }
-    }
-
+    std::memcpy(mapped, rgbaPixels, uploadBytes);
     SDL_UnmapGPUTransferBuffer(m_device, transferBuf);
 
     // upload via copy pass, then generate mipmaps
     SDL_GPUFence *fence = nullptr;
     if(auto *cmdBuf = SDL_AcquireGPUCommandBuffer(m_device)) {
-        if(this->wasResized() && !fullImage) {
-            SDL_GPUColorTargetInfo clearTarget{};
-            clearTarget.texture = m_texture;
-            clearTarget.load_op = SDL_GPU_LOADOP_CLEAR;
-            clearTarget.store_op = SDL_GPU_STOREOP_STORE;
-            if(auto *clearPass = SDL_BeginGPURenderPass(cmdBuf, &clearTarget, 1, nullptr)) {
-                SDL_EndGPURenderPass(clearPass);
-            }
-        }
+        if(auto *copyPass = SDL_BeginGPUCopyPass(cmdBuf)) {
+            SDL_GPUTextureTransferInfo src{};
+            src.transfer_buffer = transferBuf;
 
-        auto *copyPass = SDL_BeginGPUCopyPass(cmdBuf);
-        if(copyPass) {
-            if(fullImage) {
-                SDL_GPUTextureTransferInfo src{};
-                src.transfer_buffer = transferBuf;
-
+            for(const auto &rect : rects) {
                 SDL_GPUTextureRegion dst{};
                 dst.texture = m_texture;
-                dst.w = (u32)this->iWidth;
-                dst.h = (u32)this->iHeight;
+                dst.x = (u32)rect.getMinX();
+                dst.y = (u32)rect.getMinY();
+                dst.w = (u32)rect.getWidth();
+                dst.h = (u32)rect.getHeight();
                 dst.d = 1;
 
                 SDL_UploadToGPUTexture(copyPass, &src, &dst, false);
-            } else {
-                for(size_t i = 0; i < dirtyRects.size(); i++) {
-                    const auto &rect = dirtyRects[i];
-
-                    SDL_GPUTextureTransferInfo src{};
-                    src.transfer_buffer = transferBuf;
-                    src.offset = rectOffsets[i];
-                    src.pixels_per_row = (u32)rect.getWidth();
-
-                    SDL_GPUTextureRegion dst{};
-                    dst.texture = m_texture;
-                    dst.x = (u32)rect.getMinX();
-                    dst.y = (u32)rect.getMinY();
-                    dst.w = (u32)rect.getWidth();
-                    dst.h = (u32)rect.getHeight();
-                    dst.d = 1;
-
-                    SDL_UploadToGPUTexture(copyPass, &src, &dst, false);
-                }
+                src.offset += dst.w * dst.h * Image::NUM_CHANNELS;
             }
             SDL_EndGPUCopyPass(copyPass);
         }
@@ -313,6 +241,48 @@ void SDLGPUImage::uploadPixelData() {
     }
 
     m_gpu->releaseUploadTransferBuffer(transferBuf, poolBufSize, fence);
+}
+
+bool SDLGPUImage::resize(i32 w, i32 h) {
+    assert(this->isGPUReady() && !this->bMipmapped);
+
+    // textures have a fixed size, so this needs a new one (which is a render target for the clear)
+    SDL_GPUTexture *resized = this->createTexture(w, h, true);
+    if(!resized) return false;
+
+    auto *cmdBuf = SDL_AcquireGPUCommandBuffer(m_device);
+    if(!cmdBuf) {
+        debugLog("SDLGPUImage Error: Couldn't AcquireGPUCommandBuffer(): {}", SDL_GetError());
+        m_gpu->releaseTexture(resized);
+        return false;
+    }
+
+    SDL_GPUColorTargetInfo clearTarget{};
+    clearTarget.texture = resized;
+    clearTarget.load_op = SDL_GPU_LOADOP_CLEAR;
+    clearTarget.store_op = SDL_GPU_STOREOP_STORE;
+    if(auto *clearPass = SDL_BeginGPURenderPass(cmdBuf, &clearTarget, 1, nullptr)) {
+        SDL_EndGPURenderPass(clearPass);
+    }
+
+    if(auto *copyPass = SDL_BeginGPUCopyPass(cmdBuf)) {
+        SDL_GPUTextureLocation src{}, dst{};
+        src.texture = m_texture;
+        dst.texture = resized;
+        SDL_CopyGPUTextureToTexture(copyPass, &src, &dst, (u32)Mc::min(w, this->iWidth), (u32)Mc::min(h, this->iHeight),
+                                    1, false);
+        SDL_EndGPUCopyPass(copyPass);
+    }
+    SDL_SubmitGPUCommandBuffer(cmdBuf);
+
+    // draws are recorded lazily, get the ones that use the old texture to SDL before it's released
+    m_gpu->flush();
+    m_gpu->releaseTexture(m_texture);
+
+    m_texture = resized;
+    this->iWidth = w;
+    this->iHeight = h;
+    return true;
 }
 
 void SDLGPUImage::createOrUpdateSampler() {

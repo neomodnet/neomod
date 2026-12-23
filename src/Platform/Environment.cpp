@@ -1469,7 +1469,7 @@ bool Environment::setNormalCursorImage(const std::vector<CursorImageLayer> &laye
         if(!composite) break;
 
         // TODO: ugly API, should be supported through Image directly
-        NullImage loaded(layer.path, false, true);
+        NullImage loaded(layer.path);
         loaded.loadAsync();
         if(loaded.failedLoad()) continue;
 

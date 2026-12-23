@@ -27,10 +27,8 @@ class SDLGPUImage final : public Image {
     NOCOPY_NOMOVE(SDLGPUImage)
    private:
     friend SDLGPUInterface;
-    SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, std::string filepath, bool mipmapped = false,
-                bool keepInSystemMemory = false);
-    SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, int width, int height, bool mipmapped = false,
-                bool keepInSystemMemory = false);
+    SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, std::string filepath, bool mipmapped = false);
+    SDLGPUImage(SDLGPUInterface *gpu, SDL_GPUDevice *device, int width, int height, bool mipmapped = false);
 
    public:
     SDLGPUImage() = delete;
@@ -42,6 +40,9 @@ class SDLGPUImage final : public Image {
     void setFilterMode(TextureFilterMode filterMode) override;
     void setWrapMode(TextureWrapMode wrapMode) override;
 
+    void updateRegions(Mc::span<const McIRect> rects, const u8 *rgbaPixels) override;
+    [[nodiscard]] bool resize(i32 w, i32 h) override;
+
    protected:
     void init() override;
     void initAsync() override;
@@ -49,7 +50,9 @@ class SDLGPUImage final : public Image {
 
    private:
     void createOrUpdateSampler();
-    void uploadPixelData();
+
+    // null if it failed. a render target can be cleared and have its mipmaps generated
+    [[nodiscard]] SDL_GPUTexture *createTexture(i32 w, i32 h, bool renderTarget) const;
 
     SDLGPUInterface *m_gpu;
     SDL_GPUDevice *m_device;

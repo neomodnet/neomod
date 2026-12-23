@@ -69,8 +69,8 @@ class NullGraphics : public Graphics {
     void onResolutionChange(vec2 /*newResolution*/) override {}
 
     // factory
-    Image *createImage(std::string filePath, bool mipmapped, bool keepInSystemMemory) override;
-    Image *createImage(i32 width, i32 height, bool mipmapped, bool keepInSystemMemory) override;
+    Image *createImage(std::string filePath, bool mipmapped) override;
+    Image *createImage(i32 width, i32 height, bool mipmapped) override;
     RenderTarget *createRenderTarget(int x, int y, int width, int height, MultisampleType msType) override;
     Shader *createShaderFromSource(std::string_view vertexShader, std::string_view fragmentShader) override;
     VertexArrayObject *createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,

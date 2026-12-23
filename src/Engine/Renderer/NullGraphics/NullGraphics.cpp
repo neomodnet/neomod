@@ -54,12 +54,12 @@ void NullGraphics::drawString(McFont *font, std::string_view text, std::optional
     font->drawString(text, effects);
 }
 
-Image *NullGraphics::createImage(std::string filePath, bool mipmapped, bool keepInSystemMemory) {
-    return new NullImage(std::move(filePath), mipmapped, keepInSystemMemory);
+Image *NullGraphics::createImage(std::string filePath, bool mipmapped) {
+    return new NullImage(std::move(filePath), mipmapped);
 }
 
-Image *NullGraphics::createImage(i32 width, i32 height, bool mipmapped, bool keepInSystemMemory) {
-    return new NullImage(width, height, mipmapped, keepInSystemMemory);
+Image *NullGraphics::createImage(i32 width, i32 height, bool mipmapped) {
+    return new NullImage(width, height, mipmapped);
 }
 
 RenderTarget *NullGraphics::createRenderTarget(int x, int y, int width, int height, MultisampleType msType) {

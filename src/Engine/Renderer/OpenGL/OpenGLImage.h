@@ -10,10 +10,8 @@
 class OpenGLImage final : public Image {
     NOCOPY_NOMOVE(OpenGLImage)
    public:
-    OpenGLImage(std::string filepath, bool mipmapped = false, bool keepInSystemMemory = false)
-        : Image(std::move(filepath), mipmapped, keepInSystemMemory) {}
-    OpenGLImage(i32 width, i32 height, bool mipmapped = false, bool keepInSystemMemory = false)
-        : Image(width, height, mipmapped, keepInSystemMemory) {}
+    OpenGLImage(std::string filepath, bool mipmapped = false) : Image(std::move(filepath), mipmapped) {}
+    OpenGLImage(i32 width, i32 height, bool mipmapped = false) : Image(width, height, mipmapped) {}
     ~OpenGLImage() override;
 
     void bind(unsigned int textureUnit = 0) const override;
@@ -22,11 +20,16 @@ class OpenGLImage final : public Image {
     void setFilterMode(TextureFilterMode filterMode) override;
     void setWrapMode(TextureWrapMode wrapMode) override;
 
+    void updateRegions(Mc::span<const McIRect> rects, const u8 *rgbaPixels) override;
+    [[nodiscard]] bool resize(i32 w, i32 h) override;
+
    private:
     void init() override;
     void initAsync() override;
     void destroy() override;
 
+    // makes GLTexture a new texture without storage and binds it
+    void createGL();
     void deleteGL();
 
     mutable unsigned int GLTexture{0};

@@ -19,8 +19,8 @@
 
 #include <cassert>
 
-DirectX11Image::DirectX11Image(std::string filepath, bool mipmapped, bool keepInSystemMemory)
-    : Image(std::move(filepath), mipmapped, keepInSystemMemory), samplerDesc() {
+DirectX11Image::DirectX11Image(std::string filepath, bool mipmapped)
+    : Image(std::move(filepath), mipmapped), samplerDesc() {
     this->texture = nullptr;
     this->shaderResourceView = nullptr;
     this->samplerState = nullptr;
@@ -29,8 +29,7 @@ DirectX11Image::DirectX11Image(std::string filepath, bool mipmapped, bool keepIn
     this->prevShaderResourceView = nullptr;
 }
 
-DirectX11Image::DirectX11Image(int width, int height, bool mipmapped, bool keepInSystemMemory)
-    : Image(width, height, mipmapped, keepInSystemMemory), samplerDesc() {
+DirectX11Image::DirectX11Image(int width, int height, bool mipmapped) : Image(width, height, mipmapped), samplerDesc() {
     this->texture = nullptr;
     this->shaderResourceView = nullptr;
     this->samplerState = nullptr;
@@ -41,177 +40,49 @@ DirectX11Image::DirectX11Image(int width, int height, bool mipmapped, bool keepI
 
 DirectX11Image::~DirectX11Image() {
     this->destroy();
-    this->deleteDX();
 
     if(this->samplerState != nullptr) {
         this->samplerState->Release();
         this->samplerState = nullptr;
     }
-
-    this->rawImage.clear();
 }
 
 void DirectX11Image::init() {
     // only load if not:
     // 0. entirely transparent
-    // 1. already uploaded to gpu, and we didn't keep the image in system memory
+    // 1. already uploaded to gpu
     // 2. failed to async load
     if(this->bLoadedImageEntirelyTransparent) {
         this->setReady(true);
         this->setAsyncReady(true);
         return;
     }
-    if((this->texture != nullptr && !this->bKeepInSystemMemory) || !this->isAsyncReady()) {
-        logIfCV(debug_image,
-                "we are already loaded, bReady: {} createdImage: {} texture: {:p} bKeepInSystemMemory: {} bAsyncReady: "
-                "{}",
-                this->isReady(), this->bCreatedImage, fmt::ptr(this->texture), this->bKeepInSystemMemory,
-                this->isAsyncReady());
+    if(this->texture != nullptr || !this->isAsyncReady()) {
+        logIfCV(debug_image, "we are already loaded, bReady: {} createdImage: {} texture: {:p} bAsyncReady: {}",
+                this->isReady(), this->bCreatedImage, fmt::ptr(this->texture), this->isAsyncReady());
         return;  // only load if we are not already loaded
     }
 
-    HRESULT hr;
-
-    auto* device = static_cast<DirectX11Interface*>(g)->getDevice();
-    auto* context = static_cast<DirectX11Interface*>(g)->getDeviceContext();
-
-    // cap to 32px smallest mipmap (same as OpenGL)
-    const UINT maxDim = (UINT)Mc::max(this->iWidth, this->iHeight);
-    const UINT mipLevels = (UINT)Mc::max(1, (int)std::floor(std::log2(maxDim)) - 4);
-
-    // textures have a fixed size, a resized image needs a new one (and a view of it)
-    if(this->wasResized()) this->deleteDX();
-
-    // create texture (with initial data)
-    D3D11_TEXTURE2D_DESC textureDesc;
-    D3D11_SUBRESOURCE_DATA initData;
-    {
-        // default desc
-        {
-            textureDesc.Width = (UINT)this->iWidth;
-            textureDesc.Height = (UINT)this->iHeight;
-            textureDesc.MipLevels = (this->bMipmapped ? mipLevels : 1);
-            textureDesc.ArraySize = 1;
-            textureDesc.Format =
-                Image::NUM_CHANNELS == 4
-                    ? DXGI_FORMAT_R8G8B8A8_UNORM
-                    : (Image::NUM_CHANNELS == 3
-                           ? DXGI_FORMAT_R8_UNORM
-                           : (Image::NUM_CHANNELS == 1 ? DXGI_FORMAT_R8_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM));
-            textureDesc.SampleDesc.Count = 1;
-            textureDesc.SampleDesc.Quality = 0;
-            textureDesc.Usage = D3D11_USAGE_DEFAULT;
-            textureDesc.BindFlags = (this->bMipmapped ? D3D11_BIND_RENDER_TARGET : 0) | D3D11_BIND_SHADER_RESOURCE;
-            textureDesc.CPUAccessFlags = 0;
-            textureDesc.MiscFlags = this->bMipmapped ? D3D11_RESOURCE_MISC_GENERATE_MIPS : 0;
-        }
-
-        auto dirtyRects = this->getDirtyRects();
-        const UINT srcRowPitch = static_cast<UINT>(this->iWidth * Image::NUM_CHANNELS);
-        const bool fullImage = dirtyRects.size() == 1 && dirtyRects[0].getWidth() == this->iWidth &&
-                               dirtyRects[0].getHeight() == this->iHeight;
-        const bool clearNewTexture = this->texture == nullptr && !fullImage;
-        bool uploaded = false;
-
-        // upload new/overwrite data (not mipmapped) (1/2)
-        if(this->texture == nullptr) {
-            // initData
-            {
-                initData.pSysMem = (void*)this->rawImage.get();
-                initData.SysMemPitch = srcRowPitch;
-                initData.SysMemSlicePitch = 0;
-            }
-            if(clearNewTexture) textureDesc.BindFlags |= D3D11_BIND_RENDER_TARGET;
-            hr = device->CreateTexture2D(
-                &textureDesc,
-                (!clearNewTexture && !this->bMipmapped &&
-                         this->totalBytes() >= this->iWidth * this->iHeight * Image::NUM_CHANNELS
-                     ? &initData
-                     : nullptr),
-                &this->texture);
-            if(FAILED(hr) || this->texture == nullptr) {
-                debugLog("DirectX Image Error: Couldn't CreateTexture2D({}, {:x}, {:x}) on file {:s}!", hr, hr,
-                         MAKE_DXGI_HRESULT(hr), this->sFilePath);
-                engine->showMessageError(
-                    "Image Error",
-                    fmt::format("DirectX Image error, couldn't CreateTexture2D({}, {:x}, {:x}) on file {}", hr, hr,
-                                MAKE_DXGI_HRESULT(hr), this->sFilePath));
-                return;
-            }
-
-            if(clearNewTexture) {
-                ID3D11RenderTargetView* clearView = nullptr;
-                if(SUCCEEDED(device->CreateRenderTargetView(this->texture, nullptr, &clearView))) {
-                    constexpr FLOAT transparent[4]{0.f, 0.f, 0.f, 0.f};
-                    context->ClearRenderTargetView(clearView, transparent);
-                    clearView->Release();
-                }
-            } else {
-                uploaded = true;
-            }
-        }
-
-        // reupload: use UpdateSubresource with dirty rects to avoid full reupload
-        if(!uploaded) {
-            if(fullImage) {
-                context->UpdateSubresource(this->texture, 0, nullptr, this->rawImage.get(), srcRowPitch, 0);
-            } else {
-                for(const auto& rect : dirtyRects) {
-                    D3D11_BOX box;
-                    box.left = (UINT)rect.getMinX();
-                    box.top = (UINT)rect.getMinY();
-                    box.right = (UINT)(rect.getMinX() + rect.getWidth());
-                    box.bottom = (UINT)(rect.getMinY() + rect.getHeight());
-                    box.front = 0;
-                    box.back = 1;
-
-                    const u8* src = this->rawImage.get() +
-                                    ((i64)rect.getMinY() * this->iWidth + rect.getMinX()) * Image::NUM_CHANNELS;
-                    context->UpdateSubresource(this->texture, 0, &box, src, srcRowPitch, 0);
-                }
-            }
-        }
-        this->resetDirtyRegion();
+    // create texture (with initial data, unless it's mipmapped)
+    const bool hasPixels = this->totalBytes() >= (u64)this->iWidth * this->iHeight * Image::NUM_CHANNELS;
+    const HRESULT hr =
+        this->createDX(this->iWidth, this->iHeight, hasPixels && !this->bMipmapped ? this->rawImage.get() : nullptr);
+    if(FAILED(hr)) {
+        engine->showMessageError(
+            "Image Error", fmt::format("DirectX Image error, couldn't create texture ({}, {:x}, {:x}) on file {}", hr,
+                                       hr, MAKE_DXGI_HRESULT(hr), this->sFilePath));
+        return;
     }
 
-    // free memory (not mipmapped) (1/2)
-    if(!this->bKeepInSystemMemory && !this->bMipmapped) this->rawImage.clear();
-
-    // create shader resource view
-    if(this->shaderResourceView == nullptr) {
-        D3D11_SHADER_RESOURCE_VIEW_DESC shaderResourceViewDesc{};
-        {
-            shaderResourceViewDesc.Format = textureDesc.Format;
-            shaderResourceViewDesc.ViewDimension = D3D_SRV_DIMENSION::D3D11_SRV_DIMENSION_TEXTURE2D;
-            shaderResourceViewDesc.Texture2D.MipLevels = (this->bMipmapped ? mipLevels : 1);
-            shaderResourceViewDesc.Texture2D.MostDetailedMip = 0;
+    // upload the largest mipmap and create the others from it
+    if(this->bMipmapped) {
+        auto* context = static_cast<DirectX11Interface*>(g)->getDeviceContext();
+        if(hasPixels) {
+            context->UpdateSubresource(this->texture, 0, nullptr, this->rawImage.get(),
+                                       (UINT)this->iWidth * Image::NUM_CHANNELS, 0);
         }
-        hr = device->CreateShaderResourceView(this->texture, &shaderResourceViewDesc, &this->shaderResourceView);
-        if(FAILED(hr) || this->shaderResourceView == nullptr) {
-            this->texture->Release();
-            this->texture = nullptr;
-
-            debugLog("DirectX Image Error: Couldn't CreateShaderResourceView({}, {:x}, {:x}) on file {:s}!", hr, hr,
-                     MAKE_DXGI_HRESULT(hr), this->sFilePath);
-            engine->showMessageError(
-                "Image Error",
-                fmt::format("DirectX Image error, couldn't CreateShaderResourceView({}, {:x}, {:x}) on file {}", hr, hr,
-                            MAKE_DXGI_HRESULT(hr), this->sFilePath));
-
-            return;
-        }
-
-        // upload new/overwrite data (mipmapped) (2/2)
-        if(this->bMipmapped)
-            context->UpdateSubresource(this->texture, 0, nullptr, initData.pSysMem, initData.SysMemPitch,
-                                       initData.SysMemPitch * (UINT)this->iHeight);
+        context->GenerateMips(this->shaderResourceView);
     }
-
-    // free memory (mipmapped) (2/2)
-    if(!this->bKeepInSystemMemory && this->bMipmapped) this->rawImage.clear();
-
-    // create mipmaps
-    if(this->bMipmapped) context->GenerateMips(this->shaderResourceView);
 
     // create sampler
     {
@@ -253,6 +124,9 @@ void DirectX11Image::init() {
         }
     }
 
+    // free memory
+    this->rawImage.clear();
+
     this->setReady(true);
 }
 
@@ -273,11 +147,117 @@ void DirectX11Image::initAsync() {
 }
 
 void DirectX11Image::destroy() {
-    // don't delete the texture if we're keeping it in memory, for reloads
-    if(!this->bKeepInSystemMemory) {
-        this->deleteDX();
-        this->rawImage.clear();
+    this->deleteDX();
+    this->rawImage.clear();
+}
+
+void DirectX11Image::updateRegions(Mc::span<const McIRect> rects, const u8* rgbaPixels) {
+    assert(this->isGPUReady() && !this->bMipmapped);
+
+    auto* context = static_cast<DirectX11Interface*>(g)->getDeviceContext();
+    for(const auto& rect : rects) {
+        const D3D11_BOX box{.left = (UINT)rect.getMinX(),
+                            .top = (UINT)rect.getMinY(),
+                            .front = 0,
+                            .right = (UINT)rect.getMaxX(),
+                            .bottom = (UINT)rect.getMaxY(),
+                            .back = 1};
+        const UINT rowPitch = (UINT)rect.getWidth() * Image::NUM_CHANNELS;
+        context->UpdateSubresource(this->texture, 0, &box, rgbaPixels, rowPitch, 0);
+        rgbaPixels += (size_t)rowPitch * rect.getHeight();
     }
+}
+
+bool DirectX11Image::resize(i32 w, i32 h) {
+    assert(this->isGPUReady() && !this->bMipmapped);
+
+    // textures have a fixed size, so this needs a new one (and a view of it)
+    auto* oldTexture = this->texture;
+    auto* oldView = this->shaderResourceView;
+    if(FAILED(this->createDX(w, h, nullptr))) return false;
+
+    auto* device = static_cast<DirectX11Interface*>(g)->getDevice();
+    auto* context = static_cast<DirectX11Interface*>(g)->getDeviceContext();
+
+    ID3D11RenderTargetView* clearView = nullptr;
+    if(SUCCEEDED(device->CreateRenderTargetView(this->texture, nullptr, &clearView))) {
+        constexpr FLOAT transparent[4]{0.f, 0.f, 0.f, 0.f};
+        context->ClearRenderTargetView(clearView, transparent);
+        clearView->Release();
+    }
+
+    const D3D11_BOX kept{.left = 0,
+                         .top = 0,
+                         .front = 0,
+                         .right = (UINT)Mc::min(w, this->iWidth),
+                         .bottom = (UINT)Mc::min(h, this->iHeight),
+                         .back = 1};
+    context->CopySubresourceRegion(this->texture, 0, 0, 0, 0, oldTexture, 0, &kept);
+    oldView->Release();
+    oldTexture->Release();
+
+    this->iWidth = w;
+    this->iHeight = h;
+    return true;
+}
+
+HRESULT DirectX11Image::createDX(i32 w, i32 h, const u8* initialPixels) {
+    auto* device = static_cast<DirectX11Interface*>(g)->getDevice();
+
+    // cap to 32px smallest mipmap (same as OpenGL)
+    const UINT maxDim = (UINT)Mc::max(w, h);
+    const UINT mipLevels = this->bMipmapped ? (UINT)Mc::max(1, (int)std::floor(std::log2(maxDim)) - 4) : 1;
+
+    // create texture
+    D3D11_TEXTURE2D_DESC textureDesc;
+    {
+        textureDesc.Width = (UINT)w;
+        textureDesc.Height = (UINT)h;
+        textureDesc.MipLevels = mipLevels;
+        textureDesc.ArraySize = 1;
+        textureDesc.Format = Image::NUM_CHANNELS == 4
+                                 ? DXGI_FORMAT_R8G8B8A8_UNORM
+                                 : (Image::NUM_CHANNELS == 3 ? DXGI_FORMAT_R8_UNORM
+                                                             : (Image::NUM_CHANNELS == 1 ? DXGI_FORMAT_R8_UNORM
+                                                                                         : DXGI_FORMAT_R8G8B8A8_UNORM));
+        textureDesc.SampleDesc.Count = 1;
+        textureDesc.SampleDesc.Quality = 0;
+        textureDesc.Usage = D3D11_USAGE_DEFAULT;
+        textureDesc.BindFlags = (initialPixels ? 0 : D3D11_BIND_RENDER_TARGET) | D3D11_BIND_SHADER_RESOURCE;
+        textureDesc.CPUAccessFlags = 0;
+        textureDesc.MiscFlags = this->bMipmapped ? D3D11_RESOURCE_MISC_GENERATE_MIPS : 0;
+    }
+    const D3D11_SUBRESOURCE_DATA initData{
+        .pSysMem = initialPixels, .SysMemPitch = (UINT)w * Image::NUM_CHANNELS, .SysMemSlicePitch = 0};
+
+    ID3D11Texture2D* newTexture = nullptr;
+    HRESULT hr = device->CreateTexture2D(&textureDesc, initialPixels ? &initData : nullptr, &newTexture);
+    if(FAILED(hr)) {
+        debugLog("DirectX Image Error: Couldn't CreateTexture2D({}, {:x}, {:x}) on file {:s}!", hr, hr,
+                 MAKE_DXGI_HRESULT(hr), this->sFilePath);
+        return hr;
+    }
+
+    // create shader resource view
+    D3D11_SHADER_RESOURCE_VIEW_DESC shaderResourceViewDesc{};
+    {
+        shaderResourceViewDesc.Format = textureDesc.Format;
+        shaderResourceViewDesc.ViewDimension = D3D_SRV_DIMENSION::D3D11_SRV_DIMENSION_TEXTURE2D;
+        shaderResourceViewDesc.Texture2D.MipLevels = mipLevels;
+        shaderResourceViewDesc.Texture2D.MostDetailedMip = 0;
+    }
+    ID3D11ShaderResourceView* newView = nullptr;
+    hr = device->CreateShaderResourceView(newTexture, &shaderResourceViewDesc, &newView);
+    if(FAILED(hr)) {
+        debugLog("DirectX Image Error: Couldn't CreateShaderResourceView({}, {:x}, {:x}) on file {:s}!", hr, hr,
+                 MAKE_DXGI_HRESULT(hr), this->sFilePath);
+        newTexture->Release();
+        return hr;
+    }
+
+    this->texture = newTexture;
+    this->shaderResourceView = newView;
+    return S_OK;
 }
 
 void DirectX11Image::deleteDX() {

@@ -1652,12 +1652,12 @@ void SDLGPUInterface::setActiveShader(SDLGPUShader *shader) { m_activeShader = s
 
 // factory
 
-Image *SDLGPUInterface::createImage(std::string filePath, bool mipmapped, bool keepInSystemMemory) {
-    return new SDLGPUImage(this, m_device, std::move(filePath), mipmapped, keepInSystemMemory);
+Image *SDLGPUInterface::createImage(std::string filePath, bool mipmapped) {
+    return new SDLGPUImage(this, m_device, std::move(filePath), mipmapped);
 }
 
-Image *SDLGPUInterface::createImage(i32 width, i32 height, bool mipmapped, bool keepInSystemMemory) {
-    return new SDLGPUImage(this, m_device, width, height, mipmapped, keepInSystemMemory);
+Image *SDLGPUInterface::createImage(i32 width, i32 height, bool mipmapped) {
+    return new SDLGPUImage(this, m_device, width, height, mipmapped);
 }
 
 RenderTarget *SDLGPUInterface::createRenderTarget(int x, int y, int width, int height, MultisampleType msType) {

@@ -842,12 +842,12 @@ void OpenGLInterface::onResolutionChange(vec2 newResolution) {
     }
 }
 
-Image *OpenGLInterface::createImage(std::string filePath, bool mipmapped, bool keepInSystemMemory) {
-    return new OpenGLImage(std::move(filePath), mipmapped, keepInSystemMemory);
+Image *OpenGLInterface::createImage(std::string filePath, bool mipmapped) {
+    return new OpenGLImage(std::move(filePath), mipmapped);
 }
 
-Image *OpenGLInterface::createImage(i32 width, i32 height, bool mipmapped, bool keepInSystemMemory) {
-    return new OpenGLImage(width, height, mipmapped, keepInSystemMemory);
+Image *OpenGLInterface::createImage(i32 width, i32 height, bool mipmapped) {
+    return new OpenGLImage(width, height, mipmapped);
 }
 
 RenderTarget *OpenGLInterface::createRenderTarget(int x, int y, int width, int height,

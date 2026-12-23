@@ -82,6 +82,8 @@ constexpr const size_t MAX_ATLAS_SIZE{4096};
 
 // how thick an outline can get, in atlas pixels: the outlines of two neighbors in the atlas have to stay apart
 constexpr const int MAX_OUTLINE_PX{(TextureAtlas::ATLAS_PADDING - 1) / 2};
+// how far the pixels of a glyph with an outline reach around it: the outline, plus an empty pixel for filtering
+constexpr const int OUTLINE_BORDER{MAX_OUTLINE_PX + 1};
 
 constexpr const char32_t UNKNOWN_CHAR{U'?'};  // ASCII '?'
 
@@ -272,7 +274,6 @@ struct McFontImpl final {
     int m_dynamicRegionY{0};      // Y coordinate where dynamic region starts
     std::vector<DynamicSlot> m_dynamicSlots;
     uint64_t m_currentAtlasTime{0};  // for LRU tracking
-    bool m_bAtlasNeedsReload{false};  // flag to batch atlas reloads
 
     bool m_bAntialiasing;
     bool m_bHeightManuallySet{false};
@@ -341,9 +342,9 @@ struct McFontImpl final {
     // handles grayscale->white+alpha, BGRA->RGBA conversion, and color bitmap downscaling.
     void renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap &bitmap, bool isDynamicSlot);
 
-    // renders a glyph that isn't in color: coverage in the alpha channel, its outline at getOutlinePx() in red and at
-    // MAX_OUTLINE_PX in green. a thickness in between is interpolated when drawing
-    void renderGlyphWithOutline(int x, int y, int width, int height, const u8 *coverage, sSz stride);
+    // RGBA pixels of a glyph that isn't in color, with OUTLINE_BORDER around it: coverage in the alpha channel, its
+    // outline at getOutlinePx() in red and at MAX_OUTLINE_PX in green. a thickness in between is interpolated when drawing
+    [[nodiscard]] std::vector<u8> renderGlyphWithOutline(int width, int height, const u8 *coverage, sSz stride) const;
 
     // for initial glyphs, packed
     bool initializeAtlas();
@@ -525,8 +526,6 @@ void McFontImpl::destroy() {
     if(!m_bHeightManuallySet) {
         m_fHeight = 1.0f;
     }
-
-    m_bAtlasNeedsReload = false;
 }
 
 void McFontImpl::drawStringShadered(const TextFX &sc) {
@@ -996,10 +995,9 @@ bool McFontImpl::growAtlas() {
     const int height = m_textureAtlas->getHeight();
     const int newHeight = Mc::min(height * 2, static_cast<int>(MAX_ATLAS_SIZE));
     const int newWidth = newHeight > height ? width : Mc::min(width * 2, static_cast<int>(MAX_ATLAS_SIZE));
-    if((newWidth == width && newHeight == height) || !m_textureAtlas->resize(newWidth, newHeight)) return false;
+    if((newWidth == width && newHeight == height) || !m_textureAtlas->grow(newWidth, newHeight)) return false;
 
     addDynamicSlots(width, height);
-    m_bAtlasNeedsReload = true;
     return true;
 }
 
@@ -1044,16 +1042,6 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
         const int maxSlotContent = getDynSlotSize() - TextureAtlas::ATLAS_PADDING;
         renderWidth = Mc::min(renderWidth, maxSlotContent);
         renderHeight = Mc::min(renderHeight, maxSlotContent);
-
-        // clear the full padding area around the glyph to prevent stale data
-        // from appearing when glyph quads are expanded for shadow/outline effects
-        // (but no further than the slot, the outline of the next glyph can start there)
-        const int pad = TextureAtlas::ATLAS_PADDING;
-        const int clearX = Mc::max(0, x - pad);
-        const int clearY = Mc::max(0, y - pad);
-        const int clearW = Mc::min({renderWidth + 2 * pad, getDynSlotSize(), atlasWidth - clearX});
-        const int clearH = Mc::min({renderHeight + 2 * pad, getDynSlotSize(), atlasHeight - clearY});
-        m_textureAtlas->clearRegion(clearX, clearY, clearW, clearH);
     }
 
     // update metrics with atlas coordinates
@@ -1062,15 +1050,34 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
     metrics.uvPixelsY = static_cast<u32>(y);
     metrics.inAtlas = true;
 
-    if(isDynamicSlot) {
-        m_bAtlasNeedsReload = true;
-    }
+    // puts the pixels of the glyph, with a border around it, into the atlas.
+    // a dynamic slot is overwritten along with the padding around the glyph, to prevent stale data
+    // from appearing when glyph quads are expanded for shadow/outline effects
+    // (but no further than the slot, the outline of the next glyph can start there)
+    const auto putGlyph = [&](const u8 *pixels, sSz pixelsWidth, int border) {
+        const int pad = isDynamicSlot ? TextureAtlas::ATLAS_PADDING : border;
+        const int maxSize = isDynamicSlot ? getDynSlotSize() : static_cast<int>(MAX_ATLAS_SIZE);
+        const int putWidth = Mc::min({renderWidth + 2 * pad, maxSize, atlasWidth - (x - pad)});
+        const int putHeight = Mc::min({renderHeight + 2 * pad, maxSize, atlasHeight - (y - pad)});
+
+        const int inset = pad - border;
+        const int copyWidth = Mc::min(renderWidth + 2 * border, putWidth - inset);
+        const int copyHeight = Mc::min(renderHeight + 2 * border, putHeight - inset);
+
+        std::vector<u8> region(static_cast<size_t>(putWidth) * putHeight * 4);
+        for(sSz row = 0; row < copyHeight; row++) {
+            std::memcpy(&region[((row + inset) * putWidth + inset) * 4], pixels + row * pixelsWidth * 4,
+                        static_cast<size_t>(copyWidth) * 4);
+        }
+        m_textureAtlas->putAt(x - pad, y - pad, putWidth, putHeight, region.data());
+    };
 
     if(!metricsPtr->isColor) {
         Mc::unique_ptr<Channel[]> monoBitmapUnpacked{nullptr};
         if(!m_bAntialiasing) monoBitmapUnpacked = unpackMonoBitmap(bitmap);
-        renderGlyphWithOutline(x, y, renderWidth, renderHeight,
-                               m_bAntialiasing ? bitmap.buffer : monoBitmapUnpacked.get(), srcW);
+        const std::vector<u8> pixels = renderGlyphWithOutline(
+            renderWidth, renderHeight, m_bAntialiasing ? bitmap.buffer : monoBitmapUnpacked.get(), srcW);
+        putGlyph(pixels.data(), renderWidth + 2 * OUTLINE_BORDER, OUTLINE_BORDER);
         return;
     }
 
@@ -1137,23 +1144,11 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
         }
     }
 
-    // if clipping is needed, create clipped data
-    if(renderWidth < outW || renderHeight < outH) {
-        auto clippedData = Mc::make_unique_for_overwrite<u8[]>(static_cast<size_t>(renderWidth) * renderHeight * 4);
-        const sSz outStride = outW * 4;
-        const sSz clipStride = static_cast<sSz>(renderWidth) * 4;
-        for(i32 row = 0; row < renderHeight; row++) {
-            std::memcpy(&clippedData[row * clipStride], &expandedData[row * outStride], clipStride);
-        }
-        m_textureAtlas->putAt(x, y, renderWidth, renderHeight, clippedData.get());
-    } else {
-        m_textureAtlas->putAt(x, y, static_cast<int>(outW), static_cast<int>(outH), expandedData.get());
-    }
+    putGlyph(expandedData.get(), outW, 0);
 }
 
-void McFontImpl::renderGlyphWithOutline(int x, int y, int width, int height, const u8 *coverage, sSz stride) {
-    // the outline reaches MAX_OUTLINE_PX around the glyph, plus an empty pixel for filtering
-    constexpr int border = MAX_OUTLINE_PX + 1;
+std::vector<u8> McFontImpl::renderGlyphWithOutline(int width, int height, const u8 *coverage, sSz stride) const {
+    constexpr int border = OUTLINE_BORDER;
     const sSz outWidth = width + 2 * border;
     const sSz outHeight = height + 2 * border;
 
@@ -1195,21 +1190,18 @@ void McFontImpl::renderGlyphWithOutline(int x, int y, int width, int height, con
     const std::vector<u8> outline = getOutline(getOutlinePx());
     const std::vector<u8> maxOutline = getOutlinePx() < MAX_OUTLINE_PX ? getOutline(MAX_OUTLINE_PX) : outline;
 
-    // a glyph in a dynamic slot may touch the right and bottom edges of the atlas
-    const int putWidth = Mc::min(static_cast<int>(outWidth), m_textureAtlas->getWidth() - (x - border));
-    const int putHeight = Mc::min(static_cast<int>(outHeight), m_textureAtlas->getHeight() - (y - border));
-    std::vector<u8> pixels(static_cast<size_t>(putWidth) * putHeight * 4);
-    for(sSz row = 0; row < putHeight; row++) {
+    std::vector<u8> pixels(static_cast<size_t>(outWidth * outHeight) * 4);
+    for(sSz row = 0; row < outHeight; row++) {
         const u8 *srcRow = &src[(row + srcBorder - border) * srcStride + srcBorder - border];
-        for(sSz col = 0; col < putWidth; col++) {
-            u8 *pixel = &pixels[(row * putWidth + col) * 4];
+        for(sSz col = 0; col < outWidth; col++) {
+            u8 *pixel = &pixels[(row * outWidth + col) * 4];
             pixel[0] = outline[row * outWidth + col];
             pixel[1] = maxOutline[row * outWidth + col];
             pixel[2] = 255;
             pixel[3] = srcRow[col];
         }
     }
-    m_textureAtlas->putAt(x - border, y - border, putWidth, putHeight, pixels.data());
+    return pixels;
 }
 
 bool McFontImpl::initializeAtlas() {
@@ -1468,11 +1460,8 @@ void McFontImpl::buildStringGeometry(std::string_view text, float expandLeft, fl
         }
     } while(atlasWidth != m_textureAtlas->getWidth() || atlasHeight != m_textureAtlas->getHeight());
 
-    // reload atlas if new glyphs were added to dynamic slots
-    if(m_bAtlasNeedsReload) {
-        m_textureAtlas->reloadAtlasImage();
-        m_bAtlasNeedsReload = false;
-    }
+    // new glyphs may have been added to dynamic slots
+    m_textureAtlas->uploadPending();
 }
 
 Mc::unique_ptr<Channel[]> McFontImpl::unpackMonoBitmap(const FT_Bitmap &bitmap) {

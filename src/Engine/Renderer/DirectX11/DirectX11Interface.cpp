@@ -936,12 +936,12 @@ void DirectX11Interface::onRestored() {
     this->onResolutionChange(this->vResolution);
 }
 
-Image *DirectX11Interface::createImage(std::string filePath, bool mipmapped, bool keepInSystemMemory) {
-    return new DirectX11Image(std::move(filePath), mipmapped, keepInSystemMemory);
+Image *DirectX11Interface::createImage(std::string filePath, bool mipmapped) {
+    return new DirectX11Image(std::move(filePath), mipmapped);
 }
 
-Image *DirectX11Interface::createImage(int width, int height, bool mipmapped, bool keepInSystemMemory) {
-    return new DirectX11Image(width, height, mipmapped, keepInSystemMemory);
+Image *DirectX11Interface::createImage(int width, int height, bool mipmapped) {
+    return new DirectX11Image(width, height, mipmapped);
 }
 
 RenderTarget *DirectX11Interface::createRenderTarget(int x, int y, int width, int height,

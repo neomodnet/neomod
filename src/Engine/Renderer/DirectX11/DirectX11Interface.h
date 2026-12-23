@@ -115,8 +115,8 @@ class DirectX11Interface final : public Graphics {
     void onRestored() override;
 
     // factory
-    Image *createImage(std::string filePath, bool mipmapped, bool keepInSystemMemory) override;
-    Image *createImage(int width, int height, bool mipmapped, bool keepInSystemMemory) override;
+    Image *createImage(std::string filePath, bool mipmapped) override;
+    Image *createImage(int width, int height, bool mipmapped) override;
     RenderTarget *createRenderTarget(int x, int y, int width, int height, MultisampleType multiSampleType) override;
     Shader *createShaderFromSource(std::string_view vertexShader, std::string_view fragmentShader) override;
     VertexArrayObject *createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,

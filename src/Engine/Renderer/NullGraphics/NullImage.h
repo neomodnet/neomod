@@ -6,11 +6,14 @@
 
 class NullImage : public Image {
    public:
-    NullImage(std::string filepath, bool mipmapped = false, bool keepInSystemMemory = false);
-    NullImage(i32 width, i32 height, bool mipmapped = false, bool keepInSystemMemory = false);
+    NullImage(std::string filepath, bool mipmapped = false);
+    NullImage(i32 width, i32 height, bool mipmapped = false);
 
     void bind(unsigned int textureUnit) const override;
     void unbind() const override;
+
+    void updateRegions(Mc::span<const McIRect> rects, const u8 *rgbaPixels) override;
+    [[nodiscard]] bool resize(i32 w, i32 h) override;
 
    protected:
     void init() override;

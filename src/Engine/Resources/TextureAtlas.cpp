@@ -9,13 +9,14 @@
 #include "Graphics.h"
 #include "Algorithms.h"
 
+#include <cassert>
+
 TextureAtlas::TextureAtlas(int width, int height, bool filtering) : Resource(TEXTUREATLAS) {
     this->iWidth = width;
     this->iHeight = height;
 
     resourceManager->requestNextLoadUnmanaged();
-    this->atlasImage.reset(resourceManager->createImage(this->iWidth, this->iHeight, false,
-                                                        true /* keep in system memory, for faster reloads */));
+    this->atlasImage.reset(resourceManager->createImage(this->iWidth, this->iHeight));
     this->atlasImage->setFilterMode(filtering ? TextureFilterMode::LINEAR : TextureFilterMode::NONE);
 }
 
@@ -30,19 +31,9 @@ void TextureAtlas::initAsync() { this->setAsyncReady(true); }
 
 void TextureAtlas::destroy() { this->atlasImage.reset(); }
 
-void TextureAtlas::reloadAtlasImage() {
-    if(this->atlasImage == nullptr) return;
-
-    // reload synchronously, don't bother going through resourceManager
-    this->atlasImage->reload();
-}
-
-bool TextureAtlas::resize(int width, int height) {
-    if(this->atlasImage == nullptr) return false;
-
-    // draws recorded earlier in the frame are made for the old size, get them to the renderer before a reload resizes
-    // the texture
-    g->flush();
+bool TextureAtlas::grow(int width, int height) {
+    assert(width >= this->iWidth && height >= this->iHeight);
+    if(this->atlasImage == nullptr || !this->atlasImage->isReady()) return false;
     if(!this->atlasImage->resize(width, height)) return false;
 
     this->iWidth = width;
@@ -59,15 +50,27 @@ void TextureAtlas::putAt(int x, int y, int width, int height, const u8 *rgbaPixe
         return;
     }
 
-    this->atlasImage->setRegion(x, y, width, height, rgbaPixels);
+    // goes to the gpu with the rest of the image on load
+    if(!this->atlasImage->isReady()) {
+        this->atlasImage->setRegion(x, y, width, height, rgbaPixels);
+        return;
+    }
+
+    this->pendingRects.emplace_back(x, y, width, height);
+    this->pendingPixels.insert(this->pendingPixels.end(), rgbaPixels,
+                               rgbaPixels + static_cast<size_t>(width) * height * Image::NUM_CHANNELS);
+
+    // measuring text places glyphs too, don't let them pile up until something is drawn
+    constexpr size_t MAX_PENDING_BYTES = 1024 * 1024;
+    if(this->pendingPixels.size() >= MAX_PENDING_BYTES) this->uploadPending();
 }
 
-void TextureAtlas::clearRegion(int x, int y, int width, int height) {
-    if(width < 1 || height < 1 || this->atlasImage == nullptr) return;
+void TextureAtlas::uploadPending() {
+    if(this->pendingRects.empty()) return;
 
-    if(x + width > this->iWidth || y + height > this->iHeight || x < 0 || y < 0) return;
-
-    this->atlasImage->clearRegion(x, y, width, height);
+    this->atlasImage->updateRegions(this->pendingRects, this->pendingPixels.data());
+    this->pendingRects.clear();
+    this->pendingPixels = std::vector<u8>{};  // frees them, unlike clear()
 }
 
 bool TextureAtlas::packRects(std::vector<PackRect> &rects, int width, int height) {

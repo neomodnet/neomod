@@ -30,8 +30,8 @@ class DirectX11Interface;
 class DirectX11Image final : public Image {
     NOCOPY_NOMOVE(DirectX11Image)
    public:
-    DirectX11Image(std::string filepath, bool mipmapped = false, bool keepInSystemMemory = false);
-    DirectX11Image(int width, int height, bool mipmapped = false, bool keepInSystemMemory = false);
+    DirectX11Image(std::string filepath, bool mipmapped = false);
+    DirectX11Image(int width, int height, bool mipmapped = false);
     ~DirectX11Image() override;
 
     void bind(unsigned int textureUnit = 0) const override;
@@ -39,6 +39,9 @@ class DirectX11Image final : public Image {
 
     void setFilterMode(TextureFilterMode filterMode) override;
     void setWrapMode(TextureWrapMode wrapMode) override;
+
+    void updateRegions(Mc::span<const McIRect> rects, const u8 *rgbaPixels) override;
+    [[nodiscard]] bool resize(i32 w, i32 h) override;
 
     // ILLEGAL:
     [[nodiscard]] inline ID3D11Texture2D *getTexture() const { return this->texture; }
@@ -52,7 +55,9 @@ class DirectX11Image final : public Image {
    private:
     void createOrUpdateSampler();
 
-   private:
+    // makes texture and shaderResourceView new ones, or leaves both as they were if it failed.
+    // without initialPixels the contents are undefined, and the texture is a render target too
+    [[nodiscard]] HRESULT createDX(i32 w, i32 h, const u8 *initialPixels);
     void deleteDX();
 
     ID3D11Texture2D *texture;

@@ -3,6 +3,7 @@
 #ifndef TEXTUREATLAS_H
 #define TEXTUREATLAS_H
 
+#include "Rect.h"
 #include "Resource.h"
 #include "types.h"
 #include "UniquePtr.h"
@@ -24,15 +25,13 @@ class TextureAtlas final : public Resource {
     TextureAtlas(int width = 512, int height = 512, bool filtering = false);
     ~TextureAtlas() override;
 
-    void reloadAtlasImage();
+    // grows the atlas image, keeping its contents where they are; false if that failed
+    [[nodiscard]] bool grow(int width, int height);
 
-    // grows or crops the atlas image, keeping its contents where they are; false if out of memory
-    [[nodiscard]] bool resize(int width, int height);
-
-    // place RGBA pixels at specific coordinates (for use after packing)
+    // place RGBA pixels at specific coordinates (for use after packing).
+    // once the atlas is loaded, they only show up after uploadPending()
     void putAt(int x, int y, int width, int height, const u8 *rgbaPixels);
-    // set image region to black
-    void clearRegion(int x, int y, int width, int height);
+    void uploadPending();
 
     // advanced skyline packing for efficient atlas utilization, into a width x height area
     static bool packRects(std::vector<PackRect> &rects, int width, int height);
@@ -58,6 +57,10 @@ class TextureAtlas final : public Resource {
     void destroy() override;
 
     Mc::unique_ptr<Image> atlasImage;
+
+    // placed since the last upload, the pixels packed one rect after the other
+    std::vector<McIRect> pendingRects;
+    std::vector<u8> pendingPixels;
 
     int iWidth;
     int iHeight;

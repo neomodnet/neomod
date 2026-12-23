@@ -76,13 +76,11 @@ class ResourceManager final {
     MC_UNREVOCABLE bool addManagedResource(Resource *userPtr, const std::string &resourceName);
 
     // images
-    Image *loadImage(std::string filepath, const std::string &resourceName, bool mipmapped = false,
-                     bool keepInSystemMemory = false);
-    Image *loadImageUnnamed(std::string filepath, bool mipmapped = false, bool keepInSystemMemory = false);
-    Image *loadImageAbs(std::string absoluteFilepath, const std::string &resourceName, bool mipmapped = false,
-                        bool keepInSystemMemory = false);
-    Image *loadImageAbsUnnamed(std::string absoluteFilepath, bool mipmapped = false, bool keepInSystemMemory = false);
-    Image *createImage(i32 width, i32 height, bool mipmapped = false, bool keepInSystemMemory = false);
+    Image *loadImage(std::string filepath, const std::string &resourceName, bool mipmapped = false);
+    Image *loadImageUnnamed(std::string filepath, bool mipmapped = false);
+    Image *loadImageAbs(std::string absoluteFilepath, const std::string &resourceName, bool mipmapped = false);
+    Image *loadImageAbsUnnamed(std::string absoluteFilepath, bool mipmapped = false);
+    Image *createImage(i32 width, i32 height, bool mipmapped = false);
 
     // fonts
     McFont *loadFont(std::string filepath, const std::string &resourceName, int fontSize = 16, bool antialiasing = true,

@@ -18,6 +18,7 @@
 #include "Vectors_fwd.h"
 #include "Resource.h"
 #include "Color.h"
+#include "Span.h"
 #include "UniquePtr.h"
 
 #include <cstring>
@@ -41,8 +42,8 @@ class Image : public Resource {
     static std::vector<u8> encodeToPNG(const u8 *data, i32 width, i32 height, u8 channels);
 
    public:
-    Image(std::string filepath, bool mipmapped = false, bool keepInSystemMemory = false);
-    Image(i32 width, i32 height, bool mipmapped = false, bool keepInSystemMemory = false);
+    Image(std::string filepath, bool mipmapped = false);
+    Image(i32 width, i32 height, bool mipmapped = false);
 
     virtual void bind(unsigned int textureUnit = 0) const = 0;
     virtual void unbind() const = 0;
@@ -50,12 +51,17 @@ class Image : public Resource {
     virtual inline void setFilterMode(TextureFilterMode filterMode) { this->filterMode = filterMode; };
     virtual inline void setWrapMode(TextureWrapMode wrapMode) { this->wrapMode = wrapMode; };
 
-    // these functions will require a reload() to upload to GPU
+    // only until load(), which uploads the pixels to the gpu and frees them
     void setPixel(i32 x, i32 y, Color color);
     void setRegion(i32 x, i32 y, i32 w, i32 h, const u8 *rgbaPixels);
-    void clearRegion(i32 x, i32 y, i32 w, i32 h);
-    // grows or crops to w x h, keeping pixels at their coordinates (new ones are transparent); false if out of memory
-    bool resize(i32 w, i32 h);
+
+    // these two change the gpu texture of a loaded image, which can't be mipmapped
+
+    // overwrites the rects with the RGBA pixels, which are packed one rect after the other
+    virtual void updateRegions(Mc::span<const McIRect> rects, const u8 *rgbaPixels) = 0;
+    // grows or crops to w x h, keeping pixels at their coordinates (new ones are transparent); false if it failed,
+    // with the image left as it was
+    [[nodiscard]] virtual bool resize(i32 w, i32 h) = 0;
 
     [[nodiscard]] inline bool failedLoad() const { return this->bLoadError.load(std::memory_order_acquire); }
     [[nodiscard]] Color getPixel(i32 x, i32 y) const;
@@ -110,10 +116,6 @@ class Image : public Resource {
         [[nodiscard]] constexpr forceinline i32 getX() const { return this->width; }
         [[nodiscard]] constexpr forceinline i32 getY() const { return this->height; }
 
-        // grows or crops, keeping pixels at their coordinates and zeroing new ones;
-        // false (with the data untouched) if the allocation failed
-        bool resize(i32 newWidth, i32 newHeight) noexcept;
-
         void clear() {
             this->reset();
             this->width = 0;
@@ -133,37 +135,11 @@ class Image : public Resource {
     i32 iWidth;
     i32 iHeight;
 
-    // for reuploads (grid-based multi-region dirty tracking)
-    static constexpr i32 DIRTY_TILE_SHIFT = 5;  // 32px tiles
-    static constexpr i32 DIRTY_TILE_SIZE = 1 << DIRTY_TILE_SHIFT;
-
-    // extracts dirty rectangles from the grid (destructive - zeros visited tiles)
-    [[nodiscard]] std::vector<McIRect> getDirtyRects();
-
-    // reset after uploading to gpu
-    void resetDirtyRegion();
-
-    // whether resize() changed the size since the last upload, so the gpu texture has to be recreated, transparent
-    // everywhere outside getDirtyRects()
-    [[nodiscard]] inline bool wasResized() const { return this->bResized; }
-
-   private:
-    // marks the tiles under the rectangle for reupload, once uploaded and kept in system memory
-    void markDirty(i32 x, i32 y, i32 w, i32 h);
-
-    std::vector<u8> dirtyGrid;
-    i32 dirtyGridW{0};
-    i32 dirtyGridH{0};
-    bool bDirtyFull{true};  // first upload is always full
-    bool bResized{false};
-
-   protected:
     TextureWrapMode wrapMode;
     TextureFilterMode filterMode;
 
     bool bMipmapped;
     bool bCreatedImage;
-    bool bKeepInSystemMemory;
     std::atomic<bool> bLoadError{false};
     bool bLoadedImageEntirelyTransparent{false};
     i64 iFileModificationTime{0};
