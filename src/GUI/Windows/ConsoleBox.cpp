@@ -80,10 +80,9 @@ void ConsoleBox::drawLogOverlay() {
         for(u64 seq = first; seq < range.next; seq++) {
             const Console::LogEntry &entry = Console::getLogEntry(seq);
             g->translate(0, (int)((this->logFont->getHeight() + (seq == first ? 0 : 2) + 1) * logScale));
-            g->drawString(this->logFont, entry.text,
-                          TextFX{.col_text = Color(entry.color).setA(alpha),
-                                 .col_shadow = argb(alpha, 0.f, 0.f, 0.f),
-                                 .offs_px = 1.f});
+            g->drawString(
+                this->logFont, entry.text,
+                TextFX{.col_text = Color(entry.color).setA(alpha), .col_shadow = Colors::BLACK, .col_outline = {}});
         }
     }
     g->popTransform();

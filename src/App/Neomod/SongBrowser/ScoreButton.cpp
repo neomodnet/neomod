@@ -111,11 +111,8 @@ void ScoreButton::draw() {
         g->translate((int)(this->getPos().x + this->getSize().x * indexNumberWidthPercent * 0.5f -
                            indexNumberFont->getStringWidth(indexNumberString) * scale / 2.0f),
                      (int)(yPos + this->getSize().y / 2.0f + indexNumberFont->getHeight() * scale / 2.0f));
-        g->drawString(
-            indexNumberFont, indexNumberString,
-            TextFX{.col_text = rgba(0xffffff, 1.0f - (1.0f - this->fIndexNumberAnim) * (1.0f - this->fIndexNumberAnim)),
-                   .col_shadow = rgba(0x000000, 1.0f - (1.0f - this->fIndexNumberAnim)),
-                   .offs_px = 0.5f});
+        const float alpha = 1.0f - (1.0f - this->fIndexNumberAnim) * (1.0f - this->fIndexNumberAnim);
+        g->drawString(indexNumberFont, indexNumberString, TextFX{.col_text = rgba(0xffffff, alpha)});
     }
     g->popTransform();
 
@@ -156,10 +153,7 @@ void ScoreButton::draw() {
         g->translate(
             (int)(this->getPos().x + this->getSize().x * indexNumberWidthPercent + gradeWidth + gradePaddingRight),
             (int)(yPos + height / 2.0f + usernameFont->getHeight() * scale / 2.0f + paddingTop));
-        g->drawString(usernameFont, string,
-                      TextFX{.col_text = this->is_friend ? rgb(0xD424B0) : Colors::WHITE,
-                             .col_shadow = rgba(0x000000, 0.75f),
-                             .offs_px = 0.75f});
+        g->drawString(usernameFont, string, TextFX{.col_text = this->is_friend ? rgb(0xD424B0) : Colors::WHITE});
     }
     g->popTransform();
     g->popClipRect();
@@ -180,9 +174,6 @@ void ScoreButton::draw() {
         constexpr Color topRanksScorePPWeightedWeightColor = rgb(0xbbbbbb);
         constexpr Color songBrowserColor = Colors::WHITE;
 
-        // TODO: use outlines here, shadows look crunchy at lower resolutions
-        TextFX shadow{.col_text = (this->style == STYLE::TOP_RANKS ? topRanksColor : songBrowserColor), .offs_px = 1.f};
-
         const std::string &mainString = [&]() {
             // top ranks: draw pp + weight % and weighted pp
             if(this->style == STYLE::TOP_RANKS) {
@@ -198,13 +189,13 @@ void ScoreButton::draw() {
             (int)(this->getPos().x + this->getSize().x * indexNumberWidthPercent + gradeWidth + gradePaddingRight),
             (int)(yPos + height * 1.5f + scoreFont->getHeight() * scale / 2.0f - paddingBottom));
 
-        g->drawString(scoreFont, mainString, shadow);
+        g->drawString(scoreFont, mainString,
+                      TextFX{.col_text = this->style == STYLE::TOP_RANKS ? topRanksColor : songBrowserColor});
 
         if(this->style == STYLE::TOP_RANKS) {
-            shadow.col_text = topRanksScorePPWeightedWeightColor;
-
             g->translate(scoreFont->getStringWidth(mainString) * scale, 0);
-            g->drawString(scoreFont, this->sScoreScorePPWeightedWeight, shadow);
+            g->drawString(scoreFont, this->sScoreScorePPWeightedWeight,
+                          TextFX{.col_text = topRanksScorePPWeightedWeightColor});
         }
     }
     g->popTransform();
@@ -222,8 +213,7 @@ void ScoreButton::draw() {
             g->translate((int)(this->getPos().x + this->getSize().x - rightFont->getStringWidth(text) * scale -
                                rightSidePaddingRight),
                          (int)(yPos + rightSideThirdHeight * row + rightFont->getHeight() * scale / 2.0f + paddingY));
-            g->drawString(rightFont, text,
-                          TextFX{.col_text = color, .col_shadow = rgba(0x000000, 0.75f), .offs_px = 0.75f});
+            g->drawString(rightFont, text, TextFX{.col_text = color});
         }
         g->popTransform();
     };
@@ -259,8 +249,7 @@ void ScoreButton::draw() {
             g->scale(iconScale, iconScale);
             g->translate((int)(this->getPos().x + this->getSize().x + iconPaddingLeft),
                          (int)(yPos + this->getSize().y / 2 + iconHeight / 2));
-            g->drawString(iconFont, recentScoreIconString,
-                          TextFX{.col_text = Colors::WHITE, .col_shadow = rgba(0x000000, 0.75f), .offs_px = 1.f});
+            g->drawString(iconFont, recentScoreIconString, TextFX{});
         }
         g->popTransform();
 
@@ -279,9 +268,7 @@ void ScoreButton::draw() {
                                    iconFont->getStringWidth(recentScoreIconString) * iconScale + timePaddingLeft),
                              (int)(yPos + this->getSize().y / 2 + timeFont->getHeight() * timeScale / 2));
                 g->drawString(timeFont, timeString,
-                              TextFX{.col_text = this->is_submitting ? rgb(0xaaaaaa) : Colors::WHITE,
-                                     .col_shadow = rgba(0x000000, 0.85f),
-                                     .offs_px = 0.75f});
+                              TextFX{.col_text = this->is_submitting ? rgb(0xaaaaaa) : Colors::WHITE});
             }
             g->popTransform();
         }
@@ -474,7 +461,6 @@ void ScoreButton::onRightMouseUpInside() {
             const auto greyOut = [](CBaseUIButton *button) {
                 button->setEnabled(false);
                 button->setTextColor(rgb(0x888888));
-                button->setTextDarkColor(Colors::BLACK);
             };
             auto *replayButton = this->contextMenu->addButton("Watch replay", 2);
             // e.g. mcosu scores will never have replays
@@ -544,7 +530,6 @@ void ScoreButton::onDeleteScoreClicked() {
             CBaseUIButton *spacer = this->contextMenu->addButton("---");
             spacer->setEnabled(false);
             spacer->setTextColor(rgb(0x888888));
-            spacer->setTextDarkColor(Colors::BLACK);
             this->contextMenu->addButton(std::string{_("Yes")}, 1);
             this->contextMenu->addButton(std::string{_("No")});
         }

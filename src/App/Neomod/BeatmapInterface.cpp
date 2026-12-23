@@ -82,7 +82,6 @@ BeatmapInterface::~BeatmapInterface() { this->unloadObjects(); }
 
 void BeatmapInterface::drawDebug() {
     if(!this->beatmap) return;
-    static constexpr Color shadowColor = argb(255, 0, 0, 0);
     static constexpr Color textColor = argb(255, 255, 232, 255);
 
     if(!this->judge) return;
@@ -111,7 +110,8 @@ void BeatmapInterface::drawDebug() {
         const std::string curtpString = fmt::format("{},{},{},{},{},{},{}", (i32)t.offset, t.msPerBeat, t.sampleSet,
                                                     t.sampleIndex, t.volume, (i32)t.uninherited, (i32)t.kiai);
 
-        g->drawString(debugFont, curtpString, TextFX{.col_text = textColor, .col_shadow = shadowColor, .offs_px = 1.f});
+        g->drawString(debugFont, curtpString,
+                      TextFX{.col_text = textColor, .col_shadow = Colors::BLACK, .col_outline = {}});
 
         // spacing for next
         g->translate(0, dbgfontheight);

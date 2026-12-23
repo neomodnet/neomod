@@ -62,26 +62,30 @@ void EmojiRenderTest::draw() {
     g->setColor(Colors::WHITE);
 
     // hard shadow (text only)
-    drawLine(m_font24, "Hard shadow"sv,
-             TextFX{.col_text = rgb(255, 255, 255), .col_shadow = rgb(200, 100, 0), .offs_px = 1.5f});
+    drawLine(
+        m_font24, "Hard shadow"sv,
+        TextFX{.col_text = rgb(255, 255, 255), .col_shadow = rgb(200, 100, 0), .offs_px = 1.5f, .col_outline = {}});
 
     // hard shadow (mixed text + emoji)
-    drawLine(m_font24, "Shadow 😀 emoji 🔥"sv,
-             TextFX{.col_text = rgb(255, 255, 255), .col_shadow = rgb(200, 100, 0), .offs_px = 1.5f});
+    drawLine(
+        m_font24, "Shadow 😀 emoji 🔥"sv,
+        TextFX{.col_text = rgb(255, 255, 255), .col_shadow = rgb(200, 100, 0), .offs_px = 1.5f, .col_outline = {}});
 
     // large shadow offset
     drawLine(m_font24, "Large offset shadow"sv,
-             TextFX{.col_text = rgb(255, 255, 255), .col_shadow = rgb(0, 0, 0), .offs_px = 2.5f});
+             TextFX{.col_text = rgb(255, 255, 255), .col_shadow = rgb(0, 0, 0), .offs_px = 2.5f, .col_outline = {}});
 
     // soft shadow
-    drawLine(
-        m_font24, "Soft shadow"sv,
-        TextFX{
-            .col_text = rgb(255, 255, 255), .col_shadow = rgb(0, 0, 0), .offs_px = 1.5f, .shadow_softness_px = 1.5f});
+    drawLine(m_font24, "Soft shadow"sv,
+             TextFX{.col_text = rgb(255, 255, 255),
+                    .col_shadow = rgb(0, 0, 0),
+                    .offs_px = 1.5f,
+                    .col_outline = {},
+                    .shadow_softness_px = 1.5f});
 
     // shadow with colored text
     drawLine(m_font24, "Colored + shadow"sv,
-             TextFX{.col_text = rgb(100, 200, 255), .col_shadow = rgb(0, 0, 80), .offs_px = 1.f});
+             TextFX{.col_text = rgb(100, 200, 255), .col_shadow = rgb(0, 0, 80), .offs_px = 1.f, .col_outline = {}});
 
     // -- outline effects --
     y += 10.f;
@@ -128,8 +132,9 @@ void EmojiRenderTest::draw() {
                     .shadow_softness_px = 1.f});
 
     // semi-transparent shadow
-    drawLine(m_font24, "Alpha shadow"sv,
-             TextFX{.col_text = rgb(255, 255, 255), .col_shadow = argb(128, 255, 0, 0), .offs_px = 2.f});
+    drawLine(
+        m_font24, "Alpha shadow"sv,
+        TextFX{.col_text = rgb(255, 255, 255), .col_shadow = argb(128, 255, 0, 0), .offs_px = 2.f, .col_outline = {}});
 
     // -- misc --
     y += 10.f;

@@ -44,11 +44,7 @@ void UIIconButton::draw() {
         g->translate(-std::round(this->font->getStringWidth(glyph) * scale / 2.f), std::round(height / 2.f));
         g->rotate(this->iconRotation);
         g->translate(std::round(center.x), std::round(center.y));
-        g->drawString(this->font, glyph,
-                      TextFX{.col_text = argb(alpha, 1.f, 1.f, 1.f),
-                             .col_shadow = argb(alpha * 0.6f, 0.f, 0.f, 0.f),
-                             .offs_px = std::round((f32)this->font->getDPI() / 96.0f),
-                             .shadow_softness_px = 1.f});
+        g->drawString(this->font, glyph, TextFX{.col_text = argb(alpha, 1.f, 1.f, 1.f)});
     }
     g->popTransform();
 }

@@ -362,7 +362,7 @@ void Timeline::drawSoundLabels(f64 left, f64 right) const {
         g->pushTransform();
         {
             g->translate(x, baseline);
-            g->drawString(font, text, TextFX{.col_text = LABEL_COLOR, .col_shadow = argb(220, 0, 0, 0)});
+            g->drawString(font, text, TextFX{.col_text = LABEL_COLOR});
         }
         g->popTransform();
     };

@@ -14,7 +14,7 @@ UIButtonWithIcon::UIButtonWithIcon(std::string text, char32_t icon) : CBaseUICon
     this->icon = new CBaseUILabel(0, 0, 0, 0, "", UniString::to_utf8(std::u32string_view{&icon, 1}));
     this->icon->setDrawBackground(false);
     this->icon->setDrawFrame(false);
-    this->icon->setDrawTextShadow(true);
+    this->icon->setDrawTextOutline(true);
     this->icon->setFont(osu->getFontIcons());
     this->icon->setHandleLeftMouse(false);
     this->addBaseUIElement(this->icon);
@@ -22,7 +22,7 @@ UIButtonWithIcon::UIButtonWithIcon(std::string text, char32_t icon) : CBaseUICon
     this->text = new CBaseUILabel(0, 0, 0, 0, "", std::move(text));
     this->text->setDrawBackground(false);
     this->text->setDrawFrame(false);
-    this->text->setDrawTextShadow(true);
+    this->text->setDrawTextOutline(true);
     this->text->setHandleLeftMouse(false);
     this->addBaseUIElement(this->text);
 

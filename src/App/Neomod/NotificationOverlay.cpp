@@ -249,9 +249,7 @@ void NotificationOverlay::drawNotificationText(const NotificationOverlay::NOTIFI
     {
         g->translate((int)(osu->getVirtScreenWidth() / 2 - stringWidth / 2),
                      (int)(osu->getVirtScreenHeight() / 2 + font->getHeight() / 2 + n.fallAnim * height * 0.15f));
-        g->drawString(
-            font, n.text,
-            TextFX{.col_text = Color(n.textColor).setA((f32)n.alpha), .col_shadow = argb((f32)n.alpha, 0.f, 0.f, 0.f)});
+        g->drawString(font, n.text, TextFX{.col_text = Color(n.textColor).setA((f32)n.alpha)});
     }
     g->popTransform();
 }

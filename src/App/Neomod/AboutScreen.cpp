@@ -178,7 +178,7 @@ AboutScreen::AboutScreen() : ScreenBackable() {
 
         // added after the pages, so it draws (and hit-tests) above them
         page.button = new UIButtonRounded(0, 0, 0, 0, name + "Tab", std::move(text), 5);
-        page.button->setDrawShadow(true)->setDrawBackground(false);
+        page.button->setDrawBackground(false);
         page.button->setDrawsOnTop(true);
         page.button->setClickCallback([this, tab] { this->setActiveTab(tab); });
         this->addBaseUIElement(page.button);
@@ -401,6 +401,8 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed in-game scoreboard entries overlapping and leaving the scoreboard when places change)",
         R"(- Fixed the in-game scoreboard ignoring the HUD and scoreboard scale options)",
         R"(- Fixed "hud_scoreboard_offset_y_percent" not doing anything)",
+        R"(- Fixed in-game scoreboard text always being white with a high background dim)",
+        R"(- Replaced text shadows with outlines)",
     };
     changelogs.push_back(std::move(v45_05));
 

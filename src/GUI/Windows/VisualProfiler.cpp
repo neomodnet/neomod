@@ -266,8 +266,7 @@ void VisualProfiler::draw() {
                 g->scale(textScale, textScale);
                 g->translate(-margin, (int)(textFont->getHeight() * textScale + margin));
 
-                const TextFX textFX{.col_text = textColor,
-                                    .offs_px = std::round((float)Mc::min(env->getDPI(), textFont->getDPI()) / 96.0f)};
+                const TextFX textFX{.col_text = textColor, .col_shadow = Colors::BLACK, .col_outline = {}};
                 for(size_t i = 0; i < this->textLines.size(); i++) {
                     if(i > 0) g->translate(0, (int)(textFont->getHeight() * textScale * 1.5f));
                     g->pushTransform();
@@ -349,12 +348,7 @@ void VisualProfiler::draw() {
                 VPROF_BUDGET("DebugText", VPROF_BUDGETGROUP_DRAW);
                 std::optional<TextFX> outline = std::nullopt;
                 if(cv::vprof_details_textoutline.getBool()) {
-                    outline = TextFX{
-                        .col_text = rgb(0xcccccc),
-                        .offs_px = 0.f,
-                        .col_outline = rgba(0x111111, 0xdd),
-                        .outline_px = std::round((float)Mc::min(env->getDPI(), this->font->getDPI()) / 96.0f),
-                    };
+                    outline = TextFX{.col_text = rgb(0xcccccc), .col_outline = rgba(0x111111, 0xdd)};
                 }
 
                 g->setColor(rgb(0xcccccc));
@@ -444,10 +438,7 @@ void VisualProfiler::draw() {
                 for(size_t i = 1; i < this->groups.size(); i++) {
                     const int stringWidth = (int)(this->font->getStringWidth(this->groups[i].name));
                     g->translate(-stringWidth, 0);
-                    g->drawString(
-                        this->font, this->groups[i].name,
-                        TextFX{.col_text = this->groups[i].color,
-                               .offs_px = std::round((float)Mc::min(env->getDPI(), this->font->getDPI()) / 96.0f)});
+                    g->drawString(this->font, this->groups[i].name, TextFX{.col_text = this->groups[i].color});
                     g->translate(stringWidth, (int)(-this->font->getHeight() - padding));
                 }
             }

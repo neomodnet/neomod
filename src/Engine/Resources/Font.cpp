@@ -23,12 +23,14 @@
 #include "Paths.h"
 #include "Image.h"
 #include "Hashing.h"
+#include "Matrices.h"
 #include "Graphics.h"
 #include "Shader.h"
 #include "Thread.h"
 #include "UniString.h"
 #include "Algorithms.h"
 #include "UniquePtr.h"
+#include "Vectors.h"
 
 #include <array>
 #include <cstddef>
@@ -576,24 +578,34 @@ void McFontImpl::drawString(std::string_view text, std::optional<TextFX> effects
     if(!m_parent->isReady()) return;
     if(const auto len = text.length(); len == 0 || len > cv::r_drawstring_max_string_length.getInt()) return;
 
+    if(effects.has_value()) {
+        effects->col_shadow.setA(effects->col_shadow.Af() * effects->col_text.Af());
+        effects->col_outline.setA(effects->col_outline.Af() * effects->col_text.Af());
+
+        const float dpiScale = static_cast<float>(m_iFontDPI) / 96.f;
+        effects->offs_px *= dpiScale;
+        effects->shadow_softness_px *= dpiScale;
+
+        // an outline thinner than a pixel on screen looks patchy, so it doesn't shrink further along with the text
+        const float textScale = vec::length(g->getWorldMatrix().getColumn(0));
+        effects->outline_px = Mc::max(effects->outline_px * dpiScale, 1.f / textScale);
+        // cap the outline so that quad expansion + outline sampling reach (the same size again) stays within atlas
+        // padding. without this, the shader's 8-tap outline samples at the expanded quad edge overshoot the
+        // padding and read neighboring glyph data, producing colored fringe artifacts.
+        // the extra 1px margin accounts for bilinear filtering interpolating across the padding boundary
+        constexpr float maxOutlinePx = (static_cast<float>(TextureAtlas::ATLAS_PADDING) - 1.f) / 2.f;
+        effects->outline_px = Mc::min(effects->outline_px, maxOutlinePx);
+    }
+
     // compute directional expansion for shadow/outline effects.
     // shadow extends to the bottom-right only; outline extends in all directions.
     const bool hasEffects = effects.has_value();
     const bool hasShadowOrOutline = hasEffects && (effects->col_shadow.a > 0 || effects->col_outline.a > 0);
     const float outlinePx = (hasShadowOrOutline && effects->col_outline.a > 0) ? effects->outline_px : 0.f;
     const float shadowPx = (hasShadowOrOutline && effects->col_shadow.a > 0) ? effects->offs_px : 0.f;
-    // cap outline expansion so that expansion + outline sampling reach stays within atlas padding.
-    // without this, the shader's 8-tap outline samples at the expanded quad edge overshoot the
-    // padding and read neighboring glyph data, producing colored fringe artifacts.
-    // the extra 1px margin accounts for bilinear filtering interpolating across the padding boundary
-    const float maxOutlineExpand = Mc::max(0.f, static_cast<float>(TextureAtlas::ATLAS_PADDING) - outlinePx - 1.f);
-    const float clampedOutlineExpand = Mc::min(outlinePx, maxOutlineExpand);
-    const float expLeft = clampedOutlineExpand;
-    const float expRight = Mc::max(shadowPx, clampedOutlineExpand);
-    const float expUp = clampedOutlineExpand;
-    const float expDown = Mc::max(shadowPx, clampedOutlineExpand);
+    const float expRightDown = Mc::max(shadowPx, outlinePx);
 
-    buildStringGeometry(text, expLeft, expRight, expUp, expDown);
+    buildStringGeometry(text, outlinePx, expRightDown, outlinePx, expRightDown);
 
     m_textureAtlas->getAtlasImage()->bind();
 

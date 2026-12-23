@@ -31,8 +31,8 @@ CBaseUIButton *CBaseUIButton::setDrawBackground(bool drawBackground) {
     this->bDrawBackground = drawBackground;
     return this;
 }
-CBaseUIButton *CBaseUIButton::setDrawShadow(bool enabled) {
-    this->bDrawShadow = enabled;
+CBaseUIButton *CBaseUIButton::setDrawTextOutline(bool drawTextOutline) {
+    this->bDrawTextOutline = drawTextOutline;
     return this;
 }
 
@@ -46,15 +46,11 @@ CBaseUIButton *CBaseUIButton::setBackgroundColor(Color backgroundColor) {
 }
 CBaseUIButton *CBaseUIButton::setTextColor(Color textColor) {
     this->textColor = textColor;
-    this->textBrightColor = this->textDarkColor = std::nullopt;
+    this->textBrightColor = std::nullopt;
     return this;
 }
 CBaseUIButton *CBaseUIButton::setTextBrightColor(Color textBrightColor) {
     this->textBrightColor = textBrightColor;
-    return this;
-}
-CBaseUIButton *CBaseUIButton::setTextDarkColor(Color textDarkColor) {
-    this->textDarkColor = textDarkColor;
     return this;
 }
 CBaseUIButton *CBaseUIButton::setTextJustification(TEXT_JUSTIFICATION j) {
@@ -158,16 +154,9 @@ void CBaseUIButton::drawText() {
             g->translate((i32)(this->getPos().x + xPosAdd),
                          (i32)(this->getPos().y + this->getSize().y / 2.f + this->fStringHeight / 2.f));
 
-            const Color actualTextColor = this->textBrightColor.value_or(this->textColor);
-            if(this->bDrawShadow) {
-                const f32 shadowOffset = std::round((f32)this->font->getDPI() / 96.f);  // NOTE: abusing font dpi
-                const Color shadowColor = this->textDarkColor.value_or(Colors::invert(this->textColor));
-                g->drawString(this->font, this->getText(),
-                              TextFX{.col_text = actualTextColor, .col_shadow = shadowColor, .offs_px = shadowOffset});
-            } else {
-                g->setColor(actualTextColor);
-                g->drawString(this->font, this->getText());
-            }
+            TextFX fx{.col_text = this->textBrightColor.value_or(this->textColor)};
+            if(!this->bDrawTextOutline) fx.col_outline = {};
+            g->drawString(this->font, this->getText(), fx);
         }
         g->popTransform();
     }

@@ -180,7 +180,7 @@ class OnlineMapPreview final : public CBaseUIContainer {
         std::string text;
         vec2 relpos;  // start of the baseline
         Color color{rgb(255, 255, 255)};
-        Color outline{rgb(40, 40, 40)};
+        Color outline{Colors::BLACK};
         f32 scale{1.f};
     };
 
@@ -437,16 +437,12 @@ void OnlineMapListing::onResolutionChange(vec2 /*newResolution*/) {
 
         icon->setPos(pos_counter);
         icon->setSize(ICON, ICON);
-        icon->setDrawTextShadow(false);  // only outline
-        icon->setAutoscaleFX(false);     // use osu scaling
 
         const Color text_color = diff.star_rating > 0.f ? get_difficulty_color(diff.star_rating) : Colors::WHITE;
         icon->setTooltipText(label);
-        icon->setTextFX({.col_text = text_color,
-                         .col_shadow = {},
-                         .col_outline = Colors::invert(text_color),  // TODO: this is kind of ugly
-                         .outline_px = 1.f * scale,
-                         .shadow_softness_px = 0.5f * scale});
+        icon->setTextColor(text_color)
+            ->setOutlineColor(Colors::invert(text_color))  // TODO: this is kind of ugly
+            ->setDrawTextOutline(true);
 
         this->addBaseUIElement(icon);
 
@@ -520,20 +516,13 @@ void OnlineMapListing::draw() {
         g->fillRect(static_cast<int>(pos_counter.x + download_width), static_cast<int>(pos_counter.y),
                     static_cast<int>(progress_size.x - download_width), static_cast<int>(progress_size.y));
 
-        const f32 outline_scale = Osu::getUIScale();
-        const TextFX string_style{.col_text = rgb(255, 255, 255),
-                                  .col_shadow = {},  // no shadow
-                                  .col_outline = rgb(50, 50, 50),
-                                  .outline_px = 1.f * outline_scale,
-                                  .shadow_softness_px = 0.5f * outline_scale};
-
         // ellipsize the title so it stops before the right-aligned creator name
         const f32 title_max_w = Mc::max(0.f, progress_size.x - this->creator_width - 4.f * padding);
 
         g->pushTransform();
         {
             g->translate(pos_counter.x + padding, pos_counter.y + padding + this->font->getHeight());
-            g->drawString(this->font, this->font->ellipsize(this->full_title, title_max_w), string_style);
+            g->drawString(this->font, this->font->ellipsize(this->full_title, title_max_w), TextFX{});
         }
         g->popTransform();
 
@@ -541,7 +530,7 @@ void OnlineMapListing::draw() {
         {
             g->translate(pos_counter.x + progress_size.x - (this->creator_width + 2 * padding),
                          pos_counter.y + padding + this->font->getHeight());
-            g->drawString(this->font, this->meta.creator, string_style);
+            g->drawString(this->font, this->meta.creator, TextFX{});
         }
         g->popTransform();
 
@@ -551,7 +540,7 @@ void OnlineMapListing::draw() {
             g->pushTransform();
             {
                 g->translate(r.getMinX(), r.getCenter().y + this->font->getHeight() / 2.f);
-                g->drawString(this->font, this->overflow_indicator_str, string_style);
+                g->drawString(this->font, this->overflow_indicator_str, TextFX{});
             }
             g->popTransform();
         }
@@ -618,12 +607,7 @@ void PreviewAudioToggle::draw() {
         g->scale(glyph_scale, glyph_scale);
         g->translate(std::round(rect.getCenter().x - icon_font->getStringWidth(glyph) * glyph_scale / 2.f),
                      std::round(rect.getCenter().y + icon_font->getHeight() * glyph_scale / 2.f));
-        g->drawString(icon_font, glyph,
-                      TextFX{.col_text = rgb(255, 255, 255),
-                             .col_shadow = {},
-                             .col_outline = rgb(40, 40, 40),
-                             .outline_px = 1.f * scale,
-                             .shadow_softness_px = 0.5f * scale});
+        g->drawString(icon_font, glyph, TextFX{});
     }
     g->popTransform();
 }
@@ -1016,12 +1000,7 @@ void OnlineMapPreview::draw() {
         {
             g->scale(run.scale, run.scale);
             g->translate(std::round(pos.x + run.relpos.x), std::round(pos.y + run.relpos.y));
-            g->drawString(run.font, run.text,
-                          TextFX{.col_text = run.color,
-                                 .col_shadow = {},
-                                 .col_outline = run.outline,
-                                 .outline_px = 1.f * scale,
-                                 .shadow_softness_px = 0.5f * scale});
+            g->drawString(run.font, run.text, TextFX{.col_text = run.color, .col_outline = run.outline});
         }
         g->popTransform();
     }

@@ -72,13 +72,12 @@ class CBaseUIButton : public CBaseUIElement {
     // set
     CBaseUIButton *setDrawFrame(bool drawFrame);
     CBaseUIButton *setDrawBackground(bool drawBackground);
-    CBaseUIButton *setDrawShadow(bool enabled);
+    CBaseUIButton *setDrawTextOutline(bool drawTextOutline);
 
     CBaseUIButton *setFrameColor(Color frameColor);
     CBaseUIButton *setBackgroundColor(Color backgroundColor);
     CBaseUIButton *setTextColor(Color textColor);
     CBaseUIButton *setTextBrightColor(Color textBrightColor);
-    CBaseUIButton *setTextDarkColor(Color textDarkColor);
     CBaseUIButton *setTextJustification(TEXT_JUSTIFICATION j);
 
     CBaseUIButton *setText(std::string text);
@@ -123,12 +122,11 @@ class CBaseUIButton : public CBaseUIElement {
     Color backgroundColor{argb(255, 0, 0, 0)};
     Color textColor{argb(255, 255, 255, 255)};
     std::optional<Color> textBrightColor;  // instead of the text color
-    std::optional<Color> textDarkColor;    // instead of the inverted text color for the shadow
 
     // settings
     TEXT_JUSTIFICATION textJustification{TEXT_JUSTIFICATION::CENTERED};
 
     bool bDrawFrame{true};
     bool bDrawBackground{true};
-    bool bDrawShadow{true};
+    bool bDrawTextOutline{true};
 };

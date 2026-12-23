@@ -76,11 +76,7 @@ void drawText(McFont *font, const std::string &text, f32 x, f32 centerY, f32 alp
     g->pushTransform();
     {
         g->translate(std::round(x), std::round(centerY + font->getHeight() / 2.f));
-        g->drawString(font, text,
-                      TextFX{.col_text = argb(alpha, 1.f, 1.f, 1.f),
-                             .col_shadow = argb(0.6f * alpha, 0.f, 0.f, 0.f),
-                             .offs_px = std::round((f32)font->getDPI() / 96.0f),
-                             .shadow_softness_px = 1.f});
+        g->drawString(font, text, TextFX{.col_text = argb(alpha, 1.f, 1.f, 1.f)});
     }
     g->popTransform();
 }

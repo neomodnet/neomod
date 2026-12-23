@@ -152,15 +152,6 @@ void TransferRow::draw() {
     g->fillRect(static_cast<int>(pos.x), static_cast<int>(pos.y + size.y - bar_h), static_cast<int>(size.x * fill_p),
                 static_cast<int>(bar_h));
 
-    // text: outlined to match OsuDirect's TextFX usage
-    const TextFX fx{
-        .col_text = rgb(255, 255, 255),
-        .col_shadow = {},
-        .col_outline = rgb(40, 40, 40),
-        .outline_px = 1.f * scale,
-        .shadow_softness_px = 0.5f * scale,
-    };
-
     const f32 text_y = pos.y + (size.y - bar_h) / 2.f + static_cast<f32>(this->font->getHeight()) / 2.f;
     const f32 pad_x = DEF_ROW_PAD_X * scale;
     const f32 x_btn_zone_w = (DEF_X_BTN_SIZE + DEF_X_BTN_PAD_RIGHT) * scale + pad_x;
@@ -174,7 +165,7 @@ void TransferRow::draw() {
     g->pushTransform();
     {
         g->translate(static_cast<f32>(static_cast<i32>(status_text_x)), static_cast<f32>(static_cast<i32>(text_y)));
-        g->drawString(this->font, this->cached_status, fx);
+        g->drawString(this->font, this->cached_status, TextFX{});
     }
     g->popTransform();
 
@@ -186,7 +177,7 @@ void TransferRow::draw() {
     g->pushTransform();
     {
         g->translate(static_cast<f32>(static_cast<i32>(pos.x + pad_x)), static_cast<f32>(static_cast<i32>(text_y)));
-        g->drawString(this->font, title_disp, fx);
+        g->drawString(this->font, title_disp, TextFX{});
     }
     g->popTransform();
 

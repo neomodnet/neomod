@@ -37,7 +37,6 @@ void LoadingScreen::drawProgress() {
     g->setColor(Colors::WHITE);
 
     auto* font = osu->getSubTitleFont();
-    const f32 shadowOffset = std::round(1.0f * Osu::getUIScale());
 
     // progress message
     const std::string loadingMessage = this->getProgressMessage();
@@ -45,8 +44,7 @@ void LoadingScreen::drawProgress() {
     {
         g->translate((int)(osu->getVirtScreenWidth() / 2 - font->getStringWidth(loadingMessage) / 2),
                      osu->getVirtScreenHeight() - 15);
-        g->drawString(font, loadingMessage,
-                      TextFX{.col_text = rgb(255, 255, 255), .col_shadow = rgb(0, 0, 0), .offs_px = shadowOffset});
+        g->drawString(font, loadingMessage, TextFX{});
     }
     g->popTransform();
 }

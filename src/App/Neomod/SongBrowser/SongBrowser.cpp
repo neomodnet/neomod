@@ -576,7 +576,6 @@ class IconLabel final : public CBaseUILabel {
 void grey_out(CBaseUIButton *button) {
     button->setEnabled(false);
     button->setTextColor(rgb(0x888888));
-    button->setTextDarkColor(Colors::BLACK);
 }
 
 void end_context_menu(UIContextMenu *cmenu, UIContextMenu::ButtonClickCallback callback, bool clampOverflow = false) {
@@ -854,7 +853,7 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
 
     const auto addRoundedButton = [](CBaseUIContainer *container, std::string_view text) {
         auto *button = new UIButtonRounded(0, 0, 0, 0, "", std::string{text}, 5);
-        button->setDrawShadow(true)->setDrawBackground(false);
+        button->setDrawBackground(false);
         container->addBaseUIElement(button);
         return button;
     };
@@ -882,7 +881,7 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
                                       ->setFont(osu->getSongBrowserFont())
                                       ->setScale(0.75f)
                                       ->setTextColor(color)
-                                      ->setDrawTextShadow(true)
+                                      ->setDrawTextOutline(true)
                                       ->setDrawBackground(false)
                                       ->setDrawFrame(false)
                                       ->setText(std::move(text))  // setting text later so string metrics get applied...
@@ -3463,7 +3462,6 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
                 if(!can_add_to_collection) {
                     collectionButton->setEnabled(false);
                     collectionButton->setTextColor(rgb(0x555555));
-                    collectionButton->setTextDarkColor(Colors::BLACK);
                 }
             }
         }
@@ -3509,7 +3507,6 @@ void SongBrowserImpl::onAddToCollectionConfirmed(std::string_view text, int id) 
 
             label = cmenu->addButtonJustified("(Press ENTER to confirm.)", TEXT_JUSTIFICATION::CENTERED, id);
             label->setTextColor(rgb(0x555555));
-            label->setTextDarkColor(Colors::BLACK);
         }
         end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onSongContextMenuAction>(this));
     } else {
@@ -3610,7 +3607,6 @@ void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
 
             label = cmenu->addButton("(Press ENTER to confirm.)", id);
             label->setTextColor(rgb(0x555555));
-            label->setTextDarkColor(Colors::BLACK);
         }
         end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onRenameCollectionConfirmed>(this));
     } else if(id == 2) {

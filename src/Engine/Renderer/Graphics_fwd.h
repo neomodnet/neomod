@@ -10,14 +10,15 @@ class RenderTarget;
 class VertexArrayObject;
 class Graphics;
 
-// text effects: shadow, outline. offset pixels to the bottom right
+// text effects: an outline by default, or a shadow offset to the bottom right (e.g. for bitmap fonts).
+// both fade with the alpha of the text. sizes are in pixels at 96 DPI, and scale with the DPI of the font.
 struct TextFX {
     Color col_text{rgb(255, 255, 255)};
-    Color col_shadow{rgb(0, 0, 0)};
-    float offs_px{1.f};                   // not scaled to display DPI
-    Color col_outline{argb(0, 0, 0, 0)};  // disabled by default (alpha=0)
-    float outline_px{1.f};                // only used when col_outline.a > 0
-    float shadow_softness_px{0.f};        // 0 = hard, >0 = blur spread in pixels
+    Color col_shadow{argb(0, 0, 0, 0)};  // disabled by default (alpha=0)
+    float offs_px{1.f};                  // only used when col_shadow.a > 0
+    Color col_outline{rgb(0, 0, 0)};     // disabled with alpha=0
+    float outline_px{1.f};               // only used when col_outline.a > 0
+    float shadow_softness_px{0.f};       // 0 = hard, >0 = blur spread in pixels
 };
 
 enum class AnchorPoint : unsigned char {

@@ -67,47 +67,42 @@ void InfoLabel::draw() {
 
     i32 yCounter = this->getPos().y;
 
-    const auto drawLine = [&](McFont *font, std::string_view text, f32 scale, f32 marginY, const TextFX &fx) {
+    const auto drawLine = [&](McFont *font, std::string_view text, f32 scale, f32 marginY, Color color) {
         g->pushTransform();
         {
             yCounter += font->getHeight() * scale + marginY;
 
             g->scale(scale, scale);
             g->translate((i32)(this->getPos().x), yCounter);
-            g->drawString(font, text, fx);
+            g->drawString(font, text, TextFX{.col_text = color});
         }
         g->popTransform();
     };
 
     // draw title
-    const f32 titleShadowOffset = std::round((f32)this->titleFont->getDPI() / 96.0f);  // NOTE: abusing font dpi
-    drawLine(this->titleFont, titleText, this->fTitleScale * globalScale, 0.f,
-             TextFX{.col_text = Colors::WHITE, .col_shadow = Colors::BLACK, .offs_px = titleShadowOffset});
-
-    const f32 shadowOffset = std::round((f32)this->font->getDPI() / 96.0f);  // NOTE: abusing font dpi
-    TextFX shadow{.col_text = Colors::WHITE, .col_shadow = Colors::BLACK, .offs_px = shadowOffset};
+    drawLine(this->titleFont, titleText, this->fTitleScale * globalScale, 0.f, Colors::WHITE);
 
     // draw subtitle (mapped by), with a margin for slightly taller/larger title font glyphs
     drawLine(this->font, subTitleText, this->fSubTitleScale * globalScale,
-             (SPACING_MARGIN / 2.f) * this->getTitleFontRatio() * globalScale * 1.0f, shadow);
+             (SPACING_MARGIN / 2.f) * this->getTitleFontRatio() * globalScale * 1.0f, Colors::WHITE);
 
     // draw song info (length, bpm, objects)
-    shadow.col_text = (osu->getMapInterface()->getSpeedMultiplier() != 1.0f
-                           ? (osu->getMapInterface()->getSpeedMultiplier() > 1.0f ? rgb(0xff7f7f) : rgb(0xadd8e6))
-                           : Colors::WHITE);
+    const Color songInfoColor =
+        (osu->getMapInterface()->getSpeedMultiplier() != 1.0f
+             ? (osu->getMapInterface()->getSpeedMultiplier() > 1.0f ? rgb(0xff7f7f) : rgb(0xadd8e6))
+             : Colors::WHITE);
     drawLine(this->font, songInfoText, this->fSongInfoScale * globalScale * 0.9f,
-             (SPACING_MARGIN / 2) * globalScale * 1.0f, shadow);
+             (SPACING_MARGIN / 2) * globalScale * 1.0f, songInfoColor);
 
     // draw diff info (CS, AR, OD, HP, Stars)
-    shadow.col_text = osu->getModEZ() ? rgb(0xadd8e6) : (osu->getModHR() ? rgb(0xff7f7f) : Colors::WHITE);
+    const Color diffInfoColor = osu->getModEZ() ? rgb(0xadd8e6) : (osu->getModHR() ? rgb(0xff7f7f) : Colors::WHITE);
     drawLine(this->font, diffInfoText, this->fDiffInfoScale * globalScale * 0.9f, SPACING_MARGIN * globalScale * 0.85f,
-             shadow);
+             diffInfoColor);
 
     // draw offset (local, online)
     if(this->iLocalOffset != 0 || this->iOnlineOffset != 0) {
-        shadow.col_text = Colors::WHITE;
         drawLine(this->font, this->buildOffsetInfoString(), this->fOffsetInfoScale * globalScale * 0.8f,
-                 SPACING_MARGIN * globalScale * 0.85f, shadow);
+                 SPACING_MARGIN * globalScale * 0.85f, Colors::WHITE);
     }
 }
 

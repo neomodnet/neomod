@@ -323,11 +323,7 @@ void NowPlaying::drawTimes() {
         {
             g->scale(TIME_TEXT_SCALE, TIME_TEXT_SCALE);
             g->translate(std::round(x), baseline);
-            g->drawString(this->font, text,
-                          TextFX{.col_text = argb(0.7f, 1.f, 1.f, 1.f),
-                                 .col_shadow = argb(0.4f, 0.f, 0.f, 0.f),
-                                 .offs_px = std::round((f32)this->font->getDPI() / 96.0f),
-                                 .shadow_softness_px = 1.f});
+            g->drawString(this->font, text, TextFX{.col_text = argb(0.7f, 1.f, 1.f, 1.f)});
         }
         g->popTransform();
     };
@@ -355,11 +351,7 @@ void NowPlaying::drawTitle() {
     {
         g->scale(stateScale, stateScale);
         g->translate(left, baseline);
-        g->drawString(this->iconFont, stateGlyph,
-                      TextFX{.col_text = argb(0.7f, 1.f, 1.f, 1.f),
-                             .col_shadow = argb(0.6f, 0.f, 0.f, 0.f),
-                             .offs_px = std::round((f32)this->iconFont->getDPI() / 96.0f),
-                             .shadow_softness_px = 1.f});
+        g->drawString(this->iconFont, stateGlyph, TextFX{.col_text = argb(0.7f, 1.f, 1.f, 1.f)});
     }
     g->popTransform();
 
@@ -370,11 +362,7 @@ void NowPlaying::drawTitle() {
         g->pushTransform();
         {
             g->translate(x, baseline);
-            g->drawString(this->font, this->title,
-                          TextFX{.col_text = argb(alpha, 1.f, 1.f, 1.f),
-                                 .col_shadow = argb(0.6f * alpha, 0.f, 0.f, 0.f),
-                                 .offs_px = std::round((f32)this->font->getDPI() / 96.0f),
-                                 .shadow_softness_px = 1.f});
+            g->drawString(this->font, this->title, TextFX{.col_text = argb(alpha, 1.f, 1.f, 1.f)});
         }
         g->popTransform();
     };

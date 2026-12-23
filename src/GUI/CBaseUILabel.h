@@ -26,8 +26,8 @@ class CBaseUILabel : public CBaseUIElement {
         this->bDrawBackground = drawBackground;
         return this;
     }
-    CBaseUILabel *setDrawTextShadow(bool drawTextShadow) {
-        this->bDrawTextShadow = drawTextShadow;
+    CBaseUILabel *setDrawTextOutline(bool drawTextOutline) {
+        this->bDrawTextOutline = drawTextOutline;
         return this;
     }
     CBaseUILabel *setFrameColor(Color frameColor) {
@@ -38,21 +38,17 @@ class CBaseUILabel : public CBaseUIElement {
         this->backgroundColor = backgroundColor;
         return this;
     }
-    // NOTE: setAutoscaleFX and setDrawTextShadow also modify behavior!
+    // NOTE: setDrawTextOutline also modifies behavior!
     CBaseUILabel *setTextFX(TextFX fx) {
         this->tfx = fx;
-        return this;
-    }
-    CBaseUILabel *setAutoscaleFX(bool autoscale) {
-        this->bAutoscaleFX = autoscale;
         return this;
     }
     CBaseUILabel *setTextColor(Color textColor) {
         this->tfx.col_text = textColor;
         return this;
     }
-    CBaseUILabel *setShadowColor(Color shadowColor) {
-        this->tfx.col_shadow = shadowColor;
+    CBaseUILabel *setOutlineColor(Color outlineColor) {
+        this->tfx.col_outline = outlineColor;
         return this;
     }
     CBaseUILabel *setText(std::string text) {
@@ -109,14 +105,7 @@ class CBaseUILabel : public CBaseUIElement {
 
     Color frameColor{Colors::WHITE};
     Color backgroundColor{Colors::BLACK};
-    TextFX tfx{
-        .col_text{Colors::WHITE},        //
-        .col_shadow{Colors::BLACK},      //
-        .offs_px = 1.f,                  // NOTE: will be scaled by font dpi (if autoscale is enabled)
-        .col_outline{argb(0, 0, 0, 0)},  //
-        .outline_px = 1.f,               // NOTE: will be scaled by font dpi (if autoscale is enabled)
-        .shadow_softness_px = 0.f        // NOTE: will be scaled by font dpi (if autoscale is enabled)
-    };
+    TextFX tfx;
 
     float fScale{1.f};
     TEXT_JUSTIFICATION textJustification{TEXT_JUSTIFICATION::LEFT};
@@ -125,8 +114,6 @@ class CBaseUILabel : public CBaseUIElement {
     bool bDrawBackground{true};
 
     // TODO: this should probably be enabled by default,
-    // but need to look over everything to make sure we're not double-drawing shadows
-    bool bDrawTextShadow{false};
-
-    bool bAutoscaleFX{true};
+    // but need to look over everything to make sure it looks right
+    bool bDrawTextOutline{false};
 };

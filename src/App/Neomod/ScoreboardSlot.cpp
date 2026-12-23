@@ -103,7 +103,6 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float start_y) const {
     {
         const std::string indexString = fmt::format("{:d}", this->index + 1);
         const float scale = (avatar_height / font_bold->getHeight()) * 0.5f;
-        const TextFX indexShadow{.col_text = rgba(0xffffff, 0.7f), .col_shadow = rgba(0x000000, 0.3f), .offs_px = 0.5f};
 
         g->scale(scale, scale);
 
@@ -111,12 +110,9 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float start_y) const {
         g->translate(avatar_width / 2.0f - (font_bold->getStringWidth(indexString) * scale / 2.0f),
                      start_y + (avatar_height / 2.0f) + font_bold->getHeight() * scale / 2.0f * 0.9f);
 
-        g->drawString(font_bold, indexString, indexShadow);
+        g->drawString(font_bold, indexString, TextFX{.col_text = rgba(0xffffff, 0.7f)});
     }
     g->popTransform();
-
-    const bool drawTextShadow = (cv::background_dim.getFloat() < 0.7f);
-    TextFX textShadow{.col_shadow = drawTextShadow ? Colors::BLACK : Color{}};
 
     // Draw name
     const float nameScale = 0.315f;
@@ -129,17 +125,8 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float start_y) const {
         g->scale(scale, scale);
         g->translate(avatar_width + padding, start_y + padding + font_normal->getHeight() * scale);
 
-        const Color textColor = slot_colors[OTHER][cur_slot_color_effect];
-        // text color is not applied in drawString if no text effects are used (e.g. text shadow with 0 alpha)
-        // so set color manually in that case
-        if(drawTextShadow) {
-            textShadow.col_text = textColor;
-        } else {
-            g->setColor(textColor);
-        }
-
         const std::string nameEllipsized = font_normal->ellipsize(this->score.name, (width - 2 * padding) / scale);
-        g->drawString(font_normal, nameEllipsized, textShadow);
+        g->drawString(font_normal, nameEllipsized, TextFX{.col_text = slot_colors[OTHER][cur_slot_color_effect]});
         g->popClipRect();
     }
     g->popTransform();
@@ -157,14 +144,7 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float start_y) const {
         g->scale(scoreScale, scoreScale);
         g->translate(avatar_width + width - stringWidth * scoreScale - padding * 1.35f, start_y + height - 2 * padding);
 
-        const Color textColor = slot_colors[COMBOACC][cur_slot_color_effect];
-        if(drawTextShadow) {
-            textShadow.col_text = textColor;
-        } else {
-            g->setColor(textColor);
-        }
-
-        g->drawString(font_normal, comboString, textShadow);
+        g->drawString(font_normal, comboString, TextFX{.col_text = slot_colors[COMBOACC][cur_slot_color_effect]});
     }
     g->popTransform();
 
@@ -194,14 +174,8 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float start_y) const {
             g->scale(scoreScale, scoreScale);
             g->translate(avatar_width + padding * 1.35f, start_y + height - 2 * padding);
 
-            const Color textColor = slot_colors[wincond_based_coltype][cur_slot_color_effect];
-            if(drawTextShadow) {
-                textShadow.col_text = textColor;
-            } else {
-                g->setColor(textColor);
-            }
-
-            g->drawString(font_normal, wincond_based_scoretext, textShadow);
+            g->drawString(font_normal, wincond_based_scoretext,
+                          TextFX{.col_text = slot_colors[wincond_based_coltype][cur_slot_color_effect]});
         }
         g->popTransform();
     }

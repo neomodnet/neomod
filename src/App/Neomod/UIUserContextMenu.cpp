@@ -53,7 +53,6 @@ void add_spacer(UIContextMenu *menu) {
     CBaseUIButton *spacer = menu->addButton("---");
     spacer->setEnabled(false);
     spacer->setTextColor(rgb(0x888888));
-    spacer->setTextDarkColor(Colors::BLACK);
 }
 }  // namespace
 
@@ -84,7 +83,6 @@ void UIUserContextMenuScreen::open(i32 user_id, bool is_song_browser_button) {
     if(!BanchoState::is_online() && user_id == BanchoState::get_uid()) {
         auto *header = this->menu->addButtonJustified(_("Switch User:"));
         header->setTextColor(rgb(0x888888));
-        header->setTextDarkColor(Colors::BLACK);
         header->setEnabled(false);
 
         for(const auto &name : db->getPlayerNamesWithScoresForUserSwitcher()) {
@@ -248,7 +246,6 @@ void UIUserContextMenuScreen::on_action(std::string_view text, int user_action) 
 
                 CBaseUIButton *hint = this->menu->addButton(_("(Press ENTER to confirm.)"), UA_SWITCH_USER);
                 hint->setTextColor(rgb(0x555555));
-                hint->setTextDarkColor(Colors::BLACK);
             }
             if(this->from_user_button) {
                 auto userPos = osu->getUserButton()->getPos();

@@ -59,7 +59,7 @@ PauseOverlay::PauseOverlay() : UIScreen() {
 #undef MKIMGGETR
 
     this->instantReplayHint = new CBaseUILabel(0, 0, 0, 0, "pause_instant_replay");
-    this->instantReplayHint->setDrawBackground(false)->setDrawFrame(false)->setDrawTextShadow(true);
+    this->instantReplayHint->setDrawBackground(false)->setDrawFrame(false)->setDrawTextOutline(true);
     this->addBaseUIElement(this->instantReplayHint);
 
     this->updateLayout();
@@ -106,7 +106,7 @@ void PauseOverlay::draw() {
         button->setAlpha(alpha);
         button->setBrightness(this->fButtonBrightnessAnim);
     }
-    this->instantReplayHint->setTextColor(argb(alpha, 1.0f, 1.0f, 1.0f))->setShadowColor(argb(alpha, 0.0f, 0.0f, 0.0f));
+    this->instantReplayHint->setTextColor(argb(alpha, 1.0f, 1.0f, 1.0f));
     UIScreen::draw();
 
     // draw selection arrows

@@ -186,8 +186,7 @@ void UserCard::draw() {
                 g->translate((int)textPos.x, (int)textPos.y);
                 g->drawString(deltaFont, performanceDeltaString,
                               TextFX{.col_text = Color(this->fPPDelta > 0.0f ? Colors::GREEN : Colors::RED)
-                                                     .setA((f32)this->fPPDeltaAnim),
-                                     .col_shadow = rgba(0x000000, (f32)this->fPPDeltaAnim)});
+                                                     .setA((f32)this->fPPDeltaAnim)});
             }
             g->popTransform();
         }

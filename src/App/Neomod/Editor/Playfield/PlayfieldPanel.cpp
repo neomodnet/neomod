@@ -212,9 +212,7 @@ void PlayfieldPanel::drawReadout() {
         g->pushTransform();
         {
             g->translate(x, std::round(y));
-            g->drawString(font, text,
-                          TextFX{.col_text = spot->selected ? READOUT_SELECTED_COLOR : READOUT_COLOR,
-                                 .col_shadow = argb(160, 0, 0, 0)});
+            g->drawString(font, text, TextFX{.col_text = spot->selected ? READOUT_SELECTED_COLOR : READOUT_COLOR});
         }
         g->popTransform();
     };

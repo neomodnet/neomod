@@ -201,8 +201,7 @@ WrappedText *WrappedText::setText(const std::string &text, float wrapWidth) {
     float yCounter = 0.f;
     for(const auto &line : lines) {
         auto *label = new CBaseUILabel(0, yCounter, width, lineHeight, "", line);
-        label->setShadowColor(rgb(50, 50, 50))
-            ->setTextJustification(TEXT_JUSTIFICATION::CENTERED)
+        label->setTextJustification(TEXT_JUSTIFICATION::CENTERED)
             ->setDrawBackground(false)
             ->setDrawFrame(false)
             ->setHandleLeftMouse(false);
@@ -220,7 +219,7 @@ void WrappedText::draw() {
     const float dpiScale = (float)this->font->getDPI() / 96.f;
     for(auto *label : this->getElementsAs<CBaseUILabel>()) {
         // faint copies all around, fading out with the distance
-        label->setDrawTextShadow(false);
+        label->setDrawTextOutline(false);
         for(int radius = 1; radius <= GLOW_RADIUS && glow > 0.f; radius++) {
             const float falloff = 1.f - (float)radius / (float)(GLOW_RADIUS + 1);
             label->setTextColor(Color(GLOW_COLOR).setA(0.25f * falloff * glow));
@@ -232,7 +231,8 @@ void WrappedText::draw() {
                 g->popTransform();
             }
         }
-        label->setDrawTextShadow(true);
+        // the glow takes the place of the outline
+        label->setDrawTextOutline(true)->setOutlineColor(Color(Colors::BLACK).setA(1.f - glow));
         label->setTextColor(Colors::scale(this->textColor, 1.f + 0.25f * glow));
     }
 

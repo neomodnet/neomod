@@ -142,7 +142,7 @@ class RankingScreenOnlinePanel final : public CBaseUIElement {
                                  Color color = rgb(255, 255, 255)) {
             g->pushTransform();
             g->translate((int)x, (int)y);
-            g->drawString(textFont, text, TextFX{.col_text = color, .offs_px = 1.f});
+            g->drawString(textFont, text, TextFX{.col_text = color});
             g->popTransform();
         };
         const f32 centerX = this->getPos().x + this->getSize().x / 2.f;
@@ -341,8 +341,7 @@ void RankingScreen::draw() {
             for(auto &enabledExperimentalMod : m_impl->extraMods) {
                 const std::string experimentalModName = prefix + enabledExperimentalMod;
 
-                g->drawString(experimentalModFont, experimentalModName,
-                              TextFX{.col_text = Colors::WHITE, .offs_px = 1.5f});
+                g->drawString(experimentalModFont, experimentalModName, TextFX{});
                 g->translate(0, experimentalModHeight);
             }
         }
@@ -368,7 +367,7 @@ void RankingScreen::draw() {
         {
             g->scale(scale, scale);
             g->translate((int)(right - width * scale), (int)baseline);
-            g->drawString(font, ppString, TextFX{.col_text = Colors::WHITE, .offs_px = 2.f});
+            g->drawString(font, ppString, TextFX{});
         }
         g->popTransform();
     }
@@ -500,7 +499,6 @@ void RankingScreen::setScore(const FinishedScore &newscore, bool just_played) {
     if(!sc.has_possible_replay()) {  // e.g. mcosu scores will never have replays
         m_impl->watch_btn->setEnabled(false);
         m_impl->watch_btn->setTextColor(rgb(0x888888));
-        m_impl->watch_btn->setTextDarkColor(Colors::BLACK);
     } else {
         m_impl->watch_btn->setEnabled(true);
         // why isnt there just a way to have enabled/disabled buttons present differently

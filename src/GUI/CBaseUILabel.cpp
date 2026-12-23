@@ -49,18 +49,8 @@ void CBaseUILabel::drawText() {
 
         TextFX effectiveFX = this->tfx;
 
-        const Color effectiveTextColor = this->bEnabled
-                                             ? effectiveFX.col_text
-                                             : Colors::scale(effectiveFX.col_text, 0.5f);  // NOTE: "abusing" font dpi
-        effectiveFX.col_text = effectiveTextColor;
-
-        const f32 fxScale = this->bAutoscaleFX ? ((f32)this->font->getDPI() / 96.0f) : 1.f;
-        effectiveFX.outline_px *= fxScale;
-        if(this->bDrawTextShadow) {
-            effectiveFX.offs_px *= fxScale;
-        } else {
-            effectiveFX.col_shadow = {};
-        }
+        if(!this->bEnabled) effectiveFX.col_text = Colors::scale(effectiveFX.col_text, 0.5f);
+        if(!this->bDrawTextOutline) effectiveFX.col_outline = {};
 
         g->pushTransform();
         {

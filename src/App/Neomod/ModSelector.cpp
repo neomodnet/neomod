@@ -81,33 +81,21 @@ class OvrSliderDescButton final : public CBaseUIButton {
         return this;
     }
 
-    OvrSliderDescButton *setTextFX(TextFX effects) {
-        this->tfx = effects;
-        return this;
-    }
-
-    [[nodiscard]] inline const TextFX &getTextFX() const { return this->tfx; }
-
    private:
     void drawText() override {
         if(this->font != nullptr && this->getText().length() > 0) {
-            // TEMP
-            this->tfx.col_text = this->getTextColor();
-
             float xPosAdd = this->getSize().x / 2.0f - this->fStringWidth / 2.0f;
 
             g->pushTransform();
             {
                 g->translate((int)(this->getPos().x + (xPosAdd)),
                              (int)(this->getPos().y + this->getSize().y / 2.0f + this->fStringHeight / 2.0f));
-                g->drawString(this->font, this->getText(), this->tfx);
+                g->drawString(this->font, this->getText(), TextFX{.col_text = this->textColor});
             }
             g->popTransform();
         }
     }
 
-    // TODO: lazy (CBaseUIButton should support TextFX directly like CBaseUILabel, annoying code duplication)
-    TextFX tfx;
     std::string sTooltipText;
 };
 
@@ -157,27 +145,6 @@ class OvrSliderLockButton final : public CBaseUICheckbox {
     AnimFloat fAnim{1.f};
     std::string sIconStrings[2];
 };
-
-void add_text_outlines(Mc::span<CBaseUIElement *const> elements) {
-    const f32 outline_size = 1.f * Osu::getUIScale();
-    for(auto *e : elements) {
-        if(auto *label = dynamic_cast<CBaseUILabel *>(e)) {
-            auto fx = label->getTextFX();
-            fx.col_outline = rgb(0, 0, 0);
-            fx.outline_px = outline_size;
-            label->setAutoscaleFX(false);
-            label->setTextFX(fx);
-        } else if(auto *desc = dynamic_cast<OvrSliderDescButton *>(e)) {
-            // TODO: add TextFX support to CBaseUIButton
-            auto fx = desc->getTextFX();
-            fx.col_outline = rgb(0, 0, 0);
-            fx.outline_px = outline_size;
-            desc->setTextFX(fx);
-        }
-        // recurse
-        add_text_outlines(e->getAllChildren());
-    }
-}
 
 }  // namespace
 
@@ -327,6 +294,7 @@ ModSelector::ModSelector() : UIScreen() {
         ->setDrawBackground(false)                                                                    //
         ->setText(_("WARNING: Score submission will be disabled due to non-vanilla mod selection."))  //
         ->setTextColor(Colors::RED)                                                                   //
+        ->setDrawTextOutline(true)                                                                    //
         ->setTextJustification(TEXT_JUSTIFICATION::CENTERED)                                          //
         ->setVisible(false);                                                                          //
     this->addBaseUIElement(this->nonSubmittableWarning);
@@ -336,6 +304,7 @@ ModSelector::ModSelector() : UIScreen() {
     this->scoreMultiplierLabel                                 //
         ->setDrawFrame(false)                                  //
         ->setDrawBackground(false)                             //
+        ->setDrawTextOutline(true)                             //
         ->setTextJustification(TEXT_JUSTIFICATION::CENTERED);  //
     this->addBaseUIElement(this->scoreMultiplierLabel);
 
@@ -1006,9 +975,6 @@ void ModSelector::updateLayout() {
     }
 
     this->updateExperimentalLayout();
-
-    // lazy loop over everything and add outlines / update outline size
-    add_text_outlines(this->getAllChildren());
 }
 
 void ModSelector::updateExperimentalLayout() {
@@ -1098,6 +1064,7 @@ const ModSelector::OVERRIDE_SLIDER ModSelector::addOverrideSlider(OvrSliderType 
     os.label                                //
         ->setDrawFrame(debugDrawFrame)      //
         ->setDrawBackground(false)          //
+        ->setDrawTextOutline(true)          //
         ->setTextColor(color);              //
     // (not animated: the value is where the player lets go, an animated block would keep changing it afterwards. also
     // avoids possible inconsistencies due to slider vertex buffers and animated CS changes)
@@ -1130,6 +1097,7 @@ void ModSelector::addExperimentalLabel(const std::string &text) {
     label->setWidthToContent(0);
     label->setDrawBackground(false);
     label->setDrawFrame(false);
+    label->setDrawTextOutline(true);
     this->experimentalContainer->container.addBaseUIElement(label);
     this->experimentalMods.push_back({.element = label});
 }
