@@ -200,7 +200,7 @@ class SDLGPUInterface final : public Graphics {
     void addRenderPassBoundary();
     struct Bounds;
     void recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u32 first, u32 count, u32 constantColor,
-                    const Bounds *ndcBounds);
+                    bool hasBounds, Bounds ndcBounds);
     void resetPendingDraws();
     bool createDepthTexture(u32 width, u32 height);
 

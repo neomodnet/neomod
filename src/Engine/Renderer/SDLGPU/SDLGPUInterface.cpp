@@ -865,8 +865,8 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
         }
         m_indexCount = static_cast<u32>(ip - m_indices.get());
 
-        recordDraw(nullptr, NO_BLOCK_INDICES, indexFirst, m_indexCount - indexFirst, NO_CONSTANT_COLOR,
-                   preTransform ? &bounds : nullptr);
+        recordDraw(nullptr, NO_BLOCK_INDICES, indexFirst, m_indexCount - indexFirst, NO_CONSTANT_COLOR, preTransform,
+                   bounds);
         unitIdx = unitEnd;
     }
 }
@@ -894,11 +894,11 @@ void SDLGPUInterface::recordBakedDraw(SDL_GPUBuffer *buffer, u32 first, u32 coun
     shader->setMVP(m_data->MP);
     rebuildPipeline(shader, primitiveToSDLGPUPrimitive(primitive), !colored);
 
-    recordDraw(buffer, blockIndices, first, count, colored ? NO_CONSTANT_COLOR : m_constantColorVertex, nullptr);
+    recordDraw(buffer, blockIndices, first, count, colored ? NO_CONSTANT_COLOR : m_constantColorVertex, false, {});
 }
 
 void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u32 first, u32 count, u32 constantColor,
-                                 const Bounds *ndcBounds) {
+                                 bool hasBounds, Bounds ndcBounds) {
     if(unlikely(!m_cmdBuf || count == 0)) return;
 
     // snapshot the uniform blocks of the shader, unless the previous snapshot holds the same data. pushed uniforms stay
@@ -950,9 +950,9 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u
 
     // footprint in target pixels (clipped by the scissor), only known for cpu-transformed immediate draws
     Bounds bounds{};
-    if(ndcBounds) {
-        const vec2 a = m_viewport.pos + (ndcBounds->min * vec2{0.5f, -0.5f} + 0.5f) * m_viewport.size;
-        const vec2 b = m_viewport.pos + (ndcBounds->max * vec2{0.5f, -0.5f} + 0.5f) * m_viewport.size;
+    if(hasBounds) {
+        const vec2 a = m_viewport.pos + (ndcBounds.min * vec2{0.5f, -0.5f} + 0.5f) * m_viewport.size;
+        const vec2 b = m_viewport.pos + (ndcBounds.max * vec2{0.5f, -0.5f} + 0.5f) * m_viewport.size;
         bounds = {.min = {Mc::min(a.x, b.x), Mc::min(a.y, b.y)}, .max = {Mc::max(a.x, b.x), Mc::max(a.y, b.y)}};
         if(m_scissorEnabled) {
             bounds.min = {Mc::max(bounds.min.x, (float)scissor.pos.x), Mc::max(bounds.min.y, (float)scissor.pos.y)};
@@ -978,7 +978,7 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u
         uSz i = m_pendingDraws.size();
         if(i > passFirst && compatible(m_pendingDraws[i - 1])) {
             target = &m_pendingDraws[i - 1];
-        } else if(ndcBounds) {
+        } else if(hasBounds) {
             // rasterization reaches slightly past the vertex bounds (line rasterization, msaa sample positions)
             constexpr float pad = 2.f;
             for(uSz n = 0; i > passFirst && n < REORDER_WINDOW; n++) {
@@ -1001,7 +1001,7 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u
             m_indexChunks.push_back({.first = first, .count = count, .next = NO_CHUNK});
             m_indexChunks[li].next = target->lastChunk = static_cast<u32>(m_indexChunks.size() - 1);
         }
-        if(!ndcBounds)
+        if(!hasBounds)
             target->hasBounds = false;
         else if(target->hasBounds)
             target->bounds.add(bounds);
@@ -1030,7 +1030,7 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u
         .constantColor = constantColor,
         .stencilRef = stencilRef,
         .scissorEnabled = m_scissorEnabled,
-        .hasBounds = ndcBounds != nullptr,
+        .hasBounds = hasBounds,
     });
 }
 
