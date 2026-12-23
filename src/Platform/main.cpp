@@ -54,6 +54,8 @@ EM_JS(void, js_fatal_error, (const char *str), { alert(UTF8ToString(str)); });
 //	SDL CALLBACKS/MAINLOOP BEGINS  //
 //*********************************//
 
+alignas(SDLMain) static CONSTINIT unsigned char s_mainStorage[sizeof(SDLMain)]{};
+
 // called when the SDL_APP_SUCCESS (normal exit) or SDL_APP_FAILURE (something bad happened) event is returned from
 // Init/Iterate/Event
 void SDL_AppQuit(void *appstate, SDL_AppResult result) {
@@ -89,13 +91,8 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
         }
     }
 
-    if constexpr(Env::cfg(OS::WASM) || Env::cfg(FEAT::MAINCB)) {
-        // we allocated it with new
-        delete fmain;
-    } else {
-        // not heap-allocated
-        fmain->~SDLMain();
-    }
+    assert((void *)fmain == (void *)&s_mainStorage[0]);
+    fmain->~SDLMain();
 
     // flush IDBFS to IndexedDB after config/scores have been saved (only does anything on WASM)
     File::flushToDisk();
@@ -323,6 +320,9 @@ MAIN_FUNC /* int argc, char *argv[] */
         return SDL_APP_FAILURE;
     }
 
+    // environment/mainloop facilitator
+    auto *fmain = new(&s_mainStorage[0]) SDLMain(*appDesc);
+
 #if defined(MCENGINE_PLATFORM_WASM) || defined(MCENGINE_FEATURE_MAINCALLBACKS)
     // need to manually scope profiler nodes in main callbacks,
     // since we are called from SDL externally
@@ -331,15 +331,12 @@ MAIN_FUNC /* int argc, char *argv[] */
     VPROF_ENTER_SCOPE("Main", VPROF_BUDGETGROUP_ROOT);
     VPROF_ENTER_SCOPE("SDL", VPROF_BUDGETGROUP_BETWEENFRAMES);
 
-    auto *fmain = new SDLMain(*appDesc);  // need to allocate dynamically
     *appstate = fmain;
     return !fmain ? SDL_APP_FAILURE : fmain->initialize();
 #else
 
-    // otherwise just put it on the stack
-    SDLMain fmain{*appDesc};
-    if(fmain.initialize() == SDL_APP_FAILURE) {
-        SDL_AppQuit(&fmain, SDL_APP_FAILURE);
+    if(fmain->initialize() == SDL_APP_FAILURE) {
+        SDL_AppQuit(fmain, SDL_APP_FAILURE);
     }
 
     constexpr int SIZE_EVENTS = 64;
@@ -347,7 +344,7 @@ MAIN_FUNC /* int argc, char *argv[] */
 
     int eventCount = 0;
 
-    while(fmain.isRunning()) {
+    while(fmain->isRunning()) {
         VPROF_MAIN();
         {
             // event collection
@@ -365,19 +362,19 @@ MAIN_FUNC /* int argc, char *argv[] */
                 }
                 {
                     VPROF_BUDGET("handleEvent", VPROF_BUDGETGROUP_EVENTS);
-                    for(int i = 0; i < eventCount; ++i) fmain.handleEvent(&events[i]);
+                    for(int i = 0; i < eventCount; ++i) fmain->handleEvent(&events[i]);
                 }
             } while(eventCount == SIZE_EVENTS);
         }
         {
             // engine update + draw + fps limiter
-            fmain.iterate();
+            fmain->iterate();
         }
     }
 
     // i don't think this is reachable, but whatever
     // (we should hit SDL_AppQuit before this)
-    if(fmain.isRestartScheduled()) {
+    if(fmain->isRestartScheduled()) {
         SDLMain::restart();
     }
 
