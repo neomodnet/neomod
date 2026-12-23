@@ -50,10 +50,6 @@
 EM_JS(void, js_fatal_error, (const char *str), { alert(UTF8ToString(str)); });
 #endif
 
-#ifdef WITH_LIVEPP
-#include "LPP_API_x64_CPP.h"
-#endif
-
 //*********************************//
 //	SDL CALLBACKS/MAINLOOP BEGINS  //
 //*********************************//
@@ -174,16 +170,6 @@ MAIN_FUNC /* int argc, char *argv[] */
             if(std::setlocale(LC_CTYPE, name)) break;
         }
     }
-#endif
-
-#ifdef WITH_LIVEPP
-    debugLog("Starting Live++");
-    lpp::LppSynchronizedAgent lppAgent = lpp::LppCreateSynchronizedAgent(nullptr, L"../../../LivePP");
-    if(!lpp::LppIsValidSynchronizedAgent(&lppAgent)) {
-        return 1;
-    }
-
-    lppAgent.EnableModule(lpp::LppGetCurrentModulePath(), lpp::LPP_MODULES_OPTION_NONE, nullptr, nullptr);
 #endif
 
     // parse initial cmdline args
@@ -384,19 +370,6 @@ MAIN_FUNC /* int argc, char *argv[] */
             } while(eventCount == SIZE_EVENTS);
         }
         {
-#ifdef WITH_LIVEPP
-            if(lppAgent.WantsReload(lpp::LPP_RELOAD_OPTION_SYNCHRONIZE_WITH_RELOAD)) {
-                // XXX: Should pause/restart threads here instead of just yoloing
-                lppAgent.Reload(lpp::LPP_RELOAD_BEHAVIOUR_WAIT_UNTIL_CHANGES_ARE_APPLIED);
-            }
-
-            if(lppAgent.WantsRestart()) {
-                // XXX: Not sure if this works, but I don't think I'll be using live++ restart
-                SDLMain::restart();
-                lppAgent.Restart(lpp::LPP_RESTART_BEHAVIOUR_INSTANT_TERMINATION, 0u, nullptr);
-            }
-#endif
-
             // engine update + draw + fps limiter
             fmain.iterate();
         }
@@ -407,10 +380,6 @@ MAIN_FUNC /* int argc, char *argv[] */
     if(fmain.isRestartScheduled()) {
         SDLMain::restart();
     }
-
-#ifdef WITH_LIVEPP
-    lpp::LppDestroySynchronizedAgent(&lppAgent);
-#endif
 
     return 0;
 #endif  // SDL_MAIN_USE_CALLBACKS
