@@ -39,6 +39,7 @@
 #include <system_error>
 #include <utility>
 #include <cassert>
+#include <cmath>
 #include <vector>
 
 #include <freetype/freetype.h>
@@ -78,6 +79,9 @@ constexpr const float ATLAS_OCCUPANCY_TARGET{0.75f};  // target atlas occupancy 
 // only then are the least recently used glyphs evicted
 constexpr const size_t MIN_ATLAS_SIZE{256};
 constexpr const size_t MAX_ATLAS_SIZE{4096};
+
+// how thick an outline can get, in atlas pixels: the outlines of two neighbors in the atlas have to stay apart
+constexpr const int MAX_OUTLINE_PX{(TextureAtlas::ATLAS_PADDING - 1) / 2};
 
 constexpr const char32_t UNKNOWN_CHAR{U'?'};  // ASCII '?'
 
@@ -180,9 +184,20 @@ void releaseFace(const std::string &path) {
     if(--it->second.refs == 0) s_sharedFaces.erase(it);
 }
 
-// text effect shader (shadow/outline in a single pass)
+// text without effects, and with them (shadow/outline in a single pass)
 Shader *s_textShader{nullptr};
-bool s_textShaderBroken{false};
+Shader *s_textFXShader{nullptr};
+bool s_textShadersBroken{false};
+
+// dst = max(dst, bilinear samples between two rows), with the weights of the 4 texels in 1/256.
+// on its own because compilers only vectorize it like this
+void maxSampledRow(u8 *dst, const u8 *row0, const u8 *row1, sSz width, std::array<u16, 4> weights) {
+    for(sSz i = 0; i < width; i++) {
+        const u16 sample =
+            row0[i] * weights[0] + row0[i + 1] * weights[1] + row1[i] * weights[2] + row1[i + 1] * weights[3] + 128;
+        dst[i] = Mc::max(dst[i], static_cast<u8>(sample >> 8));
+    }
+}
 
 class TextVAO final : public VertexArrayObject {
     MOVECONSTRUCTONLY(TextVAO)
@@ -295,7 +310,7 @@ struct McFontImpl final {
 
     // drawString helpers
     void drawStringShadered(const TextFX &effects);
-    void drawStringPlain(std::optional<TextFX> effects);
+    void drawStringPlain(std::optional<TextFX> effects, bool useShader);
 
     // atlas management methods
     // returns -1 if there is no slot to be had
@@ -326,6 +341,10 @@ struct McFontImpl final {
     // handles grayscale->white+alpha, BGRA->RGBA conversion, and color bitmap downscaling.
     void renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap &bitmap, bool isDynamicSlot);
 
+    // renders a glyph that isn't in color: coverage in the alpha channel, its outline at getOutlinePx() in red and at
+    // MAX_OUTLINE_PX in green. a thickness in between is interpolated when drawing
+    void renderGlyphWithOutline(int x, int y, int width, int height, const u8 *coverage, sSz stride);
+
     // for initial glyphs, packed
     bool initializeAtlas();
 
@@ -346,6 +365,11 @@ struct McFontImpl final {
 
     // helper to set font size on any face for this font instance
     void setFaceSize(FT_Face face);
+
+    // thickness of a 1 px outline (at 96 DPI) in atlas pixels
+    [[nodiscard]] inline float getOutlinePx() const {
+        return Mc::min(static_cast<float>(m_iFontDPI) / 96.f, static_cast<float>(MAX_OUTLINE_PX));
+    }
 
     [[nodiscard]] inline int getDynSlotSize() const {
         // pixel em size (ceiling) + padding on each side
@@ -509,41 +533,52 @@ void McFontImpl::drawStringShadered(const TextFX &sc) {
     const float atlasW = static_cast<float>(m_textureAtlas->getAtlasImage()->getWidth());
     const float atlasH = static_cast<float>(m_textureAtlas->getAtlasImage()->getHeight());
 
-    s_textShader->enable();
-    s_textShader->setUniform4f("col", sc.col_text);
-    s_textShader->setUniform4f("col_shadow", sc.col_shadow);
-    s_textShader->setUniform4f("col_outline", sc.col_outline);
-    s_textShader->setUniform4f("params", sc.offs_px / atlasW, sc.offs_px / atlasH, sc.outline_px / atlasW,
-                               sc.outline_px / atlasH);
-    s_textShader->setUniform4f("params2", sc.shadow_softness_px / atlasW, sc.shadow_softness_px / atlasH, 0.f, 0.f);
+    const float minOutlinePx = getOutlinePx();
+    const float outlineThickness =
+        minOutlinePx < MAX_OUTLINE_PX
+            ? Mc::clamp((sc.outline_px - minOutlinePx) / (MAX_OUTLINE_PX - minOutlinePx), 0.f, 1.f)
+            : 0.f;
+
+    const Color savedColor = g->getColor();
+    g->setColor(sc.col_text);
+
+    s_textFXShader->enable();
+    s_textFXShader->setUniform4f("col_shadow", sc.col_shadow);
+    s_textFXShader->setUniform4f("col_outline", sc.col_outline);
+    s_textFXShader->setUniform4f("shadow_uv", sc.offs_px / atlasW, sc.offs_px / atlasH, sc.shadow_softness_px / atlasW,
+                                 sc.shadow_softness_px / atlasH);
 
     if(!m_vao.vertices.empty()) {
+        s_textFXShader->setUniform4f("params", outlineThickness, 0.f, 0.f, 0.f);
         g->drawVAO(&m_vao);
     }
 
     if(!m_emojiVao.vertices.empty()) {
         // emoji: use texture RGB directly (color glyphs), keep shadow/outline
-        s_textShader->setUniform4f("col", 1.f, 1.f, 1.f, sc.col_text.Af());
-        s_textShader->setUniform4f("params2", sc.shadow_softness_px / atlasW, sc.shadow_softness_px / atlasH, 1.f, 0.f);
+        s_textFXShader->setUniform4f("params", 0.f, 1.f, sc.outline_px / atlasW, sc.outline_px / atlasH);
         g->drawVAO(&m_emojiVao);
     }
 
-    s_textShader->disable();
+    s_textFXShader->disable();
+
+    g->setColor(savedColor);
 }
 
-void McFontImpl::drawStringPlain(std::optional<TextFX> effects) {
+void McFontImpl::drawStringPlain(std::optional<TextFX> effects, bool useShader) {
     const Color savedColor = g->getColor();
     const bool hasEffects = effects.has_value();
     const bool hasShadow = hasEffects && (effects->col_shadow.a > 0);
 
     if(!m_vao.vertices.empty()) {
+        if(useShader) s_textShader->enable();
+
         if(hasEffects) {
             const auto &fxConf = *effects;
             if(hasShadow) {
                 const float px = fxConf.offs_px;
 
                 g->translate(px, px);
-                g->setColor(fxConf.col_shadow);
+                g->setColor(Color(fxConf.col_shadow).setA(fxConf.col_shadow.Af() * fxConf.col_text.Af()));
                 g->drawVAO(&m_vao);
                 g->translate(-px, -px);
             }
@@ -551,6 +586,8 @@ void McFontImpl::drawStringPlain(std::optional<TextFX> effects) {
         }
 
         g->drawVAO(&m_vao);
+
+        if(useShader) s_textShader->disable();
     }
 
     // emoji
@@ -560,7 +597,7 @@ void McFontImpl::drawStringPlain(std::optional<TextFX> effects) {
             const float px = shadowConf.offs_px;
 
             g->translate(px, px);
-            g->setColor(shadowConf.col_shadow);
+            g->setColor(Color(shadowConf.col_shadow).setA(shadowConf.col_shadow.Af() * shadowConf.col_text.Af()));
             g->drawVAO(&m_emojiVao);
             g->translate(-px, -px);
             g->setColor(argb(shadowConf.col_text.a, 255, 255, 255));
@@ -579,9 +616,6 @@ void McFontImpl::drawString(std::string_view text, std::optional<TextFX> effects
     if(const auto len = text.length(); len == 0 || len > cv::r_drawstring_max_string_length.getInt()) return;
 
     if(effects.has_value()) {
-        effects->col_shadow.setA(effects->col_shadow.Af() * effects->col_text.Af());
-        effects->col_outline.setA(effects->col_outline.Af() * effects->col_text.Af());
-
         const float dpiScale = static_cast<float>(m_iFontDPI) / 96.f;
         effects->offs_px *= dpiScale;
         effects->shadow_softness_px *= dpiScale;
@@ -589,12 +623,7 @@ void McFontImpl::drawString(std::string_view text, std::optional<TextFX> effects
         // an outline thinner than a pixel on screen looks patchy, so it doesn't shrink further along with the text
         const float textScale = vec::length(g->getWorldMatrix().getColumn(0));
         effects->outline_px = Mc::max(effects->outline_px * dpiScale, 1.f / textScale);
-        // cap the outline so that quad expansion + outline sampling reach (the same size again) stays within atlas
-        // padding. without this, the shader's 8-tap outline samples at the expanded quad edge overshoot the
-        // padding and read neighboring glyph data, producing colored fringe artifacts.
-        // the extra 1px margin accounts for bilinear filtering interpolating across the padding boundary
-        constexpr float maxOutlinePx = (static_cast<float>(TextureAtlas::ATLAS_PADDING) - 1.f) / 2.f;
-        effects->outline_px = Mc::min(effects->outline_px, maxOutlinePx);
+        effects->outline_px = Mc::min(effects->outline_px, static_cast<float>(MAX_OUTLINE_PX));
 
         // an outline that's thick for the size of the text looks harsh, so it gets fainter instead
         constexpr float opaqueOutlinesPerEm = 40.f;
@@ -615,26 +644,22 @@ void McFontImpl::drawString(std::string_view text, std::optional<TextFX> effects
 
     m_textureAtlas->getAtlasImage()->bind();
 
-    bool forceFallbackPath = s_textShaderBroken || cv::r_debug_drawstring_fallback.getBool();
-    if(!forceFallbackPath && hasShadowOrOutline) {
-        if(!s_textShader) {
-            // lazy load shader
-            s_textShader = resourceManager->createShaderAuto("text");
-        }
-
-        if(s_textShader != nullptr && s_textShader->isReady()) {
-            const auto &sc = *effects;
-            drawStringShadered(sc);
-        } else {
-            s_textShaderBroken = true;
-            forceFallbackPath = true;
-            engine->showMessageError("Font Error", "Text effects shader failed to load, fancy text won't work!");
+    if(!s_textShader && !s_textShadersBroken) {
+        // lazy load shaders
+        s_textShader = resourceManager->createShaderAuto("text");
+        s_textFXShader = resourceManager->createShaderAuto("textfx");
+        if(!s_textShader || !s_textShader->isReady() || !s_textFXShader || !s_textFXShader->isReady()) {
+            s_textShadersBroken = true;
+            engine->showMessageError("Font Error", "Text shaders failed to load, fancy text won't work!");
         }
     }
 
-    if(forceFallbackPath || !hasShadowOrOutline) {
+    const bool useShaders = !s_textShadersBroken && !cv::r_debug_drawstring_fallback.getBool();
+    if(useShaders && hasShadowOrOutline) {
+        drawStringShadered(*effects);
+    } else {
         // no effects (or fallback shadow)
-        drawStringPlain(effects);
+        drawStringPlain(effects, useShaders);
     }
 
     if(cv::r_debug_drawstring_unbind.getBool()) {
@@ -1012,6 +1037,43 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
         outH = static_cast<sSz>(metricsPtr->sizePixelsY);
     }
 
+    int renderWidth = Mc::min(static_cast<int>(outW), atlasWidth - x);
+    int renderHeight = Mc::min(static_cast<int>(outH), atlasHeight - y);
+
+    if(isDynamicSlot) {
+        const int maxSlotContent = getDynSlotSize() - TextureAtlas::ATLAS_PADDING;
+        renderWidth = Mc::min(renderWidth, maxSlotContent);
+        renderHeight = Mc::min(renderHeight, maxSlotContent);
+
+        // clear the full padding area around the glyph to prevent stale data
+        // from appearing when glyph quads are expanded for shadow/outline effects
+        // (but no further than the slot, the outline of the next glyph can start there)
+        const int pad = TextureAtlas::ATLAS_PADDING;
+        const int clearX = Mc::max(0, x - pad);
+        const int clearY = Mc::max(0, y - pad);
+        const int clearW = Mc::min({renderWidth + 2 * pad, getDynSlotSize(), atlasWidth - clearX});
+        const int clearH = Mc::min({renderHeight + 2 * pad, getDynSlotSize(), atlasHeight - clearY});
+        m_textureAtlas->clearRegion(clearX, clearY, clearW, clearH);
+    }
+
+    // update metrics with atlas coordinates
+    GLYPH_METRICS &metrics = *m_mGlyphMetrics[ch];
+    metrics.uvPixelsX = static_cast<u32>(x);
+    metrics.uvPixelsY = static_cast<u32>(y);
+    metrics.inAtlas = true;
+
+    if(isDynamicSlot) {
+        m_bAtlasNeedsReload = true;
+    }
+
+    if(!metricsPtr->isColor) {
+        Mc::unique_ptr<Channel[]> monoBitmapUnpacked{nullptr};
+        if(!m_bAntialiasing) monoBitmapUnpacked = unpackMonoBitmap(bitmap);
+        renderGlyphWithOutline(x, y, renderWidth, renderHeight,
+                               m_bAntialiasing ? bitmap.buffer : monoBitmapUnpacked.get(), srcW);
+        return;
+    }
+
     // convert bitmap to RGBA, maybe downscaling if we need to (the font has only fixed sizes)
     auto expandedData = Mc::make_unique_for_overwrite<u8[]>(static_cast<size_t>(outW) * outH * 4);
 
@@ -1061,40 +1123,18 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
             }
         }
     } else {
-        // grayscale or mono bitmap: white + alpha
-        Mc::unique_ptr<Channel[]> monoBitmapUnpacked{nullptr};
-        if(!m_bAntialiasing) monoBitmapUnpacked = unpackMonoBitmap(bitmap);
-
+        // grayscale bitmap: white + alpha
         for(u32 j = 0; j < bitmap.rows; j++) {
             for(u32 k = 0; k < bitmap.width; k++) {
                 const size_t srcIdx = k + static_cast<size_t>(bitmap.width) * j;
                 const size_t dstIdx = srcIdx * 4;
 
-                Channel alpha = m_bAntialiasing ? bitmap.buffer[srcIdx] : monoBitmapUnpacked[srcIdx] > 0 ? 255 : 0;
-                expandedData[dstIdx + 0] = 255;    // R
-                expandedData[dstIdx + 1] = 255;    // G
-                expandedData[dstIdx + 2] = 255;    // B
-                expandedData[dstIdx + 3] = alpha;  // A
+                expandedData[dstIdx + 0] = 255;                    // R
+                expandedData[dstIdx + 1] = 255;                    // G
+                expandedData[dstIdx + 2] = 255;                    // B
+                expandedData[dstIdx + 3] = bitmap.buffer[srcIdx];  // A
             }
         }
-    }
-
-    int renderWidth = Mc::min(static_cast<int>(outW), atlasWidth - x);
-    int renderHeight = Mc::min(static_cast<int>(outH), atlasHeight - y);
-
-    if(isDynamicSlot) {
-        const int maxSlotContent = getDynSlotSize() - TextureAtlas::ATLAS_PADDING;
-        renderWidth = Mc::min(renderWidth, maxSlotContent);
-        renderHeight = Mc::min(renderHeight, maxSlotContent);
-
-        // clear the full padding area around the glyph to prevent stale data
-        // from appearing when glyph quads are expanded for shadow/outline effects
-        const int pad = TextureAtlas::ATLAS_PADDING;
-        const int clearX = Mc::max(0, x - pad);
-        const int clearY = Mc::max(0, y - pad);
-        const int clearW = Mc::min(renderWidth + 2 * pad, atlasWidth - clearX);
-        const int clearH = Mc::min(renderHeight + 2 * pad, atlasHeight - clearY);
-        m_textureAtlas->clearRegion(clearX, clearY, clearW, clearH);
     }
 
     // if clipping is needed, create clipped data
@@ -1109,16 +1149,67 @@ void McFontImpl::renderBitmapToAtlas(char32_t ch, int x, int y, const FT_Bitmap 
     } else {
         m_textureAtlas->putAt(x, y, static_cast<int>(outW), static_cast<int>(outH), expandedData.get());
     }
+}
 
-    // update metrics with atlas coordinates
-    GLYPH_METRICS &metrics = *m_mGlyphMetrics[ch];
-    metrics.uvPixelsX = static_cast<u32>(x);
-    metrics.uvPixelsY = static_cast<u32>(y);
-    metrics.inAtlas = true;
+void McFontImpl::renderGlyphWithOutline(int x, int y, int width, int height, const u8 *coverage, sSz stride) {
+    // the outline reaches MAX_OUTLINE_PX around the glyph, plus an empty pixel for filtering
+    constexpr int border = MAX_OUTLINE_PX + 1;
+    const sSz outWidth = width + 2 * border;
+    const sSz outHeight = height + 2 * border;
 
-    if(isDynamicSlot) {
-        m_bAtlasNeedsReload = true;
+    // the coverage with enough empty pixels around it for every sample taken below
+    constexpr int srcBorder = border + MAX_OUTLINE_PX + 1;
+    const sSz srcStride = width + 2 * srcBorder;
+    std::vector<u8> src(static_cast<size_t>(srcStride) * (height + 2 * srcBorder));
+    for(sSz row = 0; row < height; row++) {
+        std::memcpy(&src[(row + srcBorder) * srcStride + srcBorder], coverage + row * stride, width);
     }
+
+    // the outline of a pixel is the maximum of 8 bilinear samples on a circle around it
+    const auto getOutline = [&](float radius) -> std::vector<u8> {
+        constexpr float diag = 0.7071f;
+        constexpr std::array<vec2, 8> directions{
+            {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {diag, diag}, {diag, -diag}, {-diag, diag}, {-diag, -diag}}};
+
+        std::vector<u8> outline(static_cast<size_t>(outWidth * outHeight));
+        for(const vec2 direction : directions) {
+            vec2 offset = direction * radius;
+            if(!m_bAntialiasing) offset = {std::round(offset.x), std::round(offset.y)};
+            const vec2 texel{std::floor(offset.x), std::floor(offset.y)};
+
+            const u16 fx = static_cast<u16>(std::lround((offset.x - texel.x) * 256.f));
+            const u16 fy = static_cast<u16>(std::lround((offset.y - texel.y) * 256.f));
+            const u16 fxy = static_cast<u16>((fx * fy + 128) / 256);
+            const std::array<u16, 4> weights{static_cast<u16>(256 - fx - fy + fxy), static_cast<u16>(fx - fxy),
+                                             static_cast<u16>(fy - fxy), fxy};
+
+            const sSz srcX = srcBorder - border + static_cast<sSz>(texel.x);
+            const sSz srcY = srcBorder - border + static_cast<sSz>(texel.y);
+            for(sSz row = 0; row < outHeight; row++) {
+                const u8 *srcRow = &src[(row + srcY) * srcStride + srcX];
+                maxSampledRow(&outline[row * outWidth], srcRow, srcRow + srcStride, outWidth, weights);
+            }
+        }
+        return outline;
+    };
+    const std::vector<u8> outline = getOutline(getOutlinePx());
+    const std::vector<u8> maxOutline = getOutlinePx() < MAX_OUTLINE_PX ? getOutline(MAX_OUTLINE_PX) : outline;
+
+    // a glyph in a dynamic slot may touch the right and bottom edges of the atlas
+    const int putWidth = Mc::min(static_cast<int>(outWidth), m_textureAtlas->getWidth() - (x - border));
+    const int putHeight = Mc::min(static_cast<int>(outHeight), m_textureAtlas->getHeight() - (y - border));
+    std::vector<u8> pixels(static_cast<size_t>(putWidth) * putHeight * 4);
+    for(sSz row = 0; row < putHeight; row++) {
+        const u8 *srcRow = &src[(row + srcBorder - border) * srcStride + srcBorder - border];
+        for(sSz col = 0; col < putWidth; col++) {
+            u8 *pixel = &pixels[(row * putWidth + col) * 4];
+            pixel[0] = outline[row * outWidth + col];
+            pixel[1] = maxOutline[row * outWidth + col];
+            pixel[2] = 255;
+            pixel[3] = srcRow[col];
+        }
+    }
+    m_textureAtlas->putAt(x - border, y - border, putWidth, putHeight, pixels.data());
 }
 
 bool McFontImpl::initializeAtlas() {
@@ -1396,7 +1487,7 @@ Mc::unique_ptr<Channel[]> McFontImpl::unpackMonoBitmap(const FT_Bitmap &bitmap) 
             // why do these have to be 32bit ints exactly... ill look into it later
             const int bits = Mc::min(8, static_cast<int>(bitmap.width - numBitsDone));
             for(int bitIdx = 0; bitIdx < bits; bitIdx++) {
-                result[rowstart + bitIdx] = (byteValue & (1 << (7 - bitIdx))) ? 1 : 0;
+                result[rowstart + bitIdx] = (byteValue & (1 << (7 - bitIdx))) ? 255 : 0;
             }
         }
     }

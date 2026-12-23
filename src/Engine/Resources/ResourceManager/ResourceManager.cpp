@@ -504,10 +504,12 @@ Shader *ResourceManager::createShaderAuto(std::string_view shaderBasename) {
     // create instance and load it
     if(!env->usingNullGraphics()) {
         const std::string_view pfx = env->usingDX11() ? "DX11" : env->usingSDLGPU() ? "VK" : "GL";
-        assert(ALL_BINMAP.contains(fmt::format("{}_{}_vsh", pfx, shaderBasename)) &&
-               ALL_BINMAP.contains(fmt::format("{}_{}_fsh", pfx, shaderBasename)));
-        shader = g->createShaderFromSource(ALL_BINMAP.at(fmt::format("{}_{}_vsh", pfx, shaderBasename)),
-                                           ALL_BINMAP.at(fmt::format("{}_{}_fsh", pfx, shaderBasename)));
+        // without a vertex shader of its own, it goes with the default one
+        const std::string vsh = fmt::format("{}_{}_vsh", pfx, shaderBasename);
+        const std::string fsh = fmt::format("{}_{}_fsh", pfx, shaderBasename);
+        assert(ALL_BINMAP.contains(fsh));
+        shader = g->createShaderFromSource(
+            ALL_BINMAP.at(ALL_BINMAP.contains(vsh) ? vsh : fmt::format("{}_default_vsh", pfx)), ALL_BINMAP.at(fsh));
     } else {
         // nullgraphics has no shaders, but just create a dummy shader
         shader = g->createShaderFromSource({}, {});

@@ -760,12 +760,12 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
     const bool hasTexcoords = !texcoords.empty();
     const bool hasVColors = !vcolors.empty();
 
-    // positions are pre-transformed on the cpu for 2d (affine) transforms through the default shaders, so that their
-    // mvp can stay the identity, which is what lets consecutive draws merge in recordDraw()
+    // positions are pre-transformed on the cpu for 2d (affine) transforms through the default vertex shader, so that
+    // its mvp can stay the identity, which is what lets consecutive draws merge in recordDraw()
     SDLGPUShader *shader = m_activeShader != nullptr ? m_activeShader : m_defaultShaders[hasTexcoords].get();
     const float *mp = m_data->MP.get();  // column-major
-    const bool preTransform =
-        m_activeShader == nullptr && mp[3] == 0.f && mp[7] == 0.f && mp[11] == 0.f && mp[15] == 1.f;
+    const bool preTransform = shader->hasSameVertexStage(*m_defaultShaders[0]) && mp[3] == 0.f && mp[7] == 0.f &&
+                              mp[11] == 0.f && mp[15] == 1.f;
     shader->setMVP(preTransform ? Matrix4{} : m_data->MP);
     rebuildPipeline(shader, primitiveToSDLGPUPrimitive(outPrimitive), false);
 
@@ -901,16 +901,27 @@ void SDLGPUInterface::recordDraw(SDL_GPUBuffer *bakedBuffer, u32 blockIndices, u
                                  bool hasBounds, Bounds ndcBounds) {
     if(unlikely(!m_cmdBuf || count == 0)) return;
 
-    // snapshot the uniform blocks of the shader, unless the previous snapshot holds the same data. pushed uniforms stay
-    // in place across pipelines, so this holds through a change of shader too
+    // snapshot the uniform blocks of the shader, unless the previous snapshot or that of a command this draw could join
+    // holds the same data. pushed uniforms stay in place across pipelines, so this holds through a change of shader too
     const auto &blocks = m_pipelineShader->getUniformBlocks();
-    bool sameUniforms = blocks.size() == m_lastSnapshotCount;
-    for(u32 i = 0; sameUniforms && i < m_lastSnapshotCount; i++) {
-        const UniformSnapshot &snap = m_uniformSnapshots[m_lastSnapshotFirst + i];
-        const auto &block = blocks[i];
-        sameUniforms = snap.slot == block.binding && snap.isVertex == (block.set == 1) &&
-                       snap.size == block.buffer.size() &&
-                       std::memcmp(m_uniformData.data() + snap.dataOffset, block.buffer.data(), snap.size) == 0;
+    const auto hasSameUniforms = [&](u32 snapshotFirst, u32 snapshotCount) {
+        if(blocks.size() != snapshotCount) return false;
+        for(u32 i = 0; i < snapshotCount; i++) {
+            const UniformSnapshot &snap = m_uniformSnapshots[snapshotFirst + i];
+            const auto &block = blocks[i];
+            if(snap.slot != block.binding || snap.isVertex != (block.set == 1) || snap.size != block.buffer.size() ||
+               std::memcmp(m_uniformData.data() + snap.dataOffset, block.buffer.data(), snap.size) != 0)
+                return false;
+        }
+        return true;
+    };
+    bool sameUniforms = hasSameUniforms(m_lastSnapshotFirst, m_lastSnapshotCount);
+    for(uSz i = m_pendingDraws.size(), n = 0; !sameUniforms && i > 0 && n < REORDER_WINDOW; n++) {
+        const DrawCommand &c = m_pendingDraws[--i];
+        if((sameUniforms = hasSameUniforms(c.uniformFirst, c.uniformCount))) {
+            m_lastSnapshotFirst = c.uniformFirst;
+            m_lastSnapshotCount = c.uniformCount;
+        }
     }
     if(!sameUniforms) {
         m_lastSnapshotFirst = static_cast<u32>(m_uniformSnapshots.size());

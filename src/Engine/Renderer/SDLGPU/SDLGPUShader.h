@@ -49,6 +49,9 @@ class SDLGPUShader final : public Shader {
     // for SDLGPUInterface
     [[nodiscard]] SDL_GPUShader *getVertexShader() const { return m_gpuVertexShader; }
     [[nodiscard]] SDL_GPUShader *getFragmentShader() const { return m_gpuFragmentShader; }
+    [[nodiscard]] bool hasSameVertexStage(const SDLGPUShader &other) const {
+        return m_sVsh.data() == other.m_sVsh.data();
+    }
 
    protected:
     void init() override;

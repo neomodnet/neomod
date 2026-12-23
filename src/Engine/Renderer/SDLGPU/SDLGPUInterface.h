@@ -420,8 +420,8 @@ class SDLGPUInterface final : public Graphics {
     };
     std::vector<DrawCommand> m_pendingDraws;
 
-    // uniform block snapshots referenced by the draw commands. recordDraw() reuses the previous range while it holds
-    // the same data, so runs of draws with identical uniforms share one snapshot (also through different shaders)
+    // uniform block snapshots referenced by the draw commands. recordDraw() reuses a recent range that holds the same
+    // data, so nearby draws with identical uniforms share one snapshot (also through different shaders)
     struct UniformSnapshot {
         u32 dataOffset;  // into m_uniformData
         u16 size;
