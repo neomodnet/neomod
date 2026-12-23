@@ -2,6 +2,7 @@
 #include "HUD.h"
 #include "Algorithms.h"
 
+#include <array>
 #include <cmath>
 #include <utility>
 
@@ -1504,26 +1505,43 @@ void HUD::drawHitErrorBarInt(f32 hitWindow300, f32 hitWindow100, f32 hitWindow50
     const f32 percent100 = hitWindow100 / totalHitWindowLength;
     const f32 percent300 = hitWindow300 / totalHitWindowLength;
 
-    // draw background bar with color indicators for 300s, 100s and 50s (and the miss window)
+    // everything that shares a blend mode is drawn at once
+    auto quads = VertexArrayObject::temp(DrawPrimitive::QUADS);
+    const auto addRect = [&quads](Color color, f32 x, f32 y, f32 width, f32 height) {
+        // whole pixels, like fillRect()
+        const f32 left = std::trunc(x), top = std::trunc(y);
+        const f32 right = left + std::trunc(width), bottom = top + std::trunc(height);
+        quads->addVertices(
+            std::array{vec3{left, top, 0.f}, vec3{left, bottom, 0.f}, vec3{right, bottom, 0.f}, vec3{right, top, 0.f}});
+        quads->addColors(std::array{color, color, color, color});
+    };
+    const auto flush = [&quads] {
+        g->drawVAO(quads.get());
+        quads->clear();
+    };
+
+    // background bar with color indicators for 300s, 100s and 50s (and the miss window)
     if(alphaBarInt > 0) {
         const bool half = cv::mod_halfwindow.getBool();
         const bool halfAllow300s = cv::mod_halfwindow_allow_300s.getBool();
 
-        const auto drawWindow = [&size](Color color, f32 percent, bool halved) {
-            g->setColor(color);
-            g->fillRect(-size.x * percent / 2.0f, -size.y / 2.0f, size.x * percent * (halved ? 0.5f : 1.0f), size.y);
+        const auto addWindow = [&](Color color, f32 percent, bool halved) {
+            addRect(color, -size.x * percent / 2.0f, -size.y / 2.0f, size.x * percent * (halved ? 0.5f : 1.0f), size.y);
         };
 
-        if(showMissWindow) drawWindow(colorMiss, 1.0f, false);
-        if(!cv::mod_no100s.getBool() && !cv::mod_no50s.getBool()) drawWindow(color50, percent50, half);
-        if(!cv::mod_ming3012.getBool() && !cv::mod_no100s.getBool()) drawWindow(color100, percent100, half);
-        drawWindow(color300, percent300, half && !halfAllow300s);
+        if(showMissWindow) addWindow(colorMiss, 1.0f, false);
+        if(!cv::mod_no100s.getBool() && !cv::mod_no50s.getBool()) addWindow(color50, percent50, half);
+        if(!cv::mod_ming3012.getBool() && !cv::mod_no100s.getBool()) addWindow(color100, percent100, half);
+        addWindow(color300, percent300, half && !halfAllow300s);
     }
 
-    // draw hit errors
+    // hit errors
     {
         const bool additive = cv::hud_hiterrorbar_entry_additive.getBool();
-        if(additive) g->setBlendMode(DrawBlendMode::ADDITIVE);
+        if(additive) {
+            flush();
+            g->setBlendMode(DrawBlendMode::ADDITIVE);
+        }
 
         const bool modMing3012 = cv::mod_ming3012.getBool();
         const f32 hitFadeDuration = cv::hud_hiterrorbar_entry_hit_fade_time.getFloat();
@@ -1541,20 +1559,25 @@ void HUD::drawHitErrorBarInt(f32 hitWindow300, f32 hitWindow100, f32 hitWindow50
                              : std::abs(percent) <= percent300                 ? color300
                              : std::abs(percent) <= percent100 && !modMing3012 ? color100
                                                                                : color50;
-            g->setColor(barColor.setA(alphaEntry * fade));
+            barColor.setA(alphaEntry * fade);
+            if(barColor.a == 0) continue;
 
             const f32 height = entryHeight * (hitError.misaim ? 4.0f : hitError.miss ? 1.5f : 1.0f);
-            g->fillRect(-entryWidth / 2.0f + percent * (size.x / 2.0f), -height / 2.0f, entryWidth, height);
+            addRect(barColor, -entryWidth / 2.0f + percent * (size.x / 2.0f), -height / 2.0f, entryWidth, height);
         }
 
-        if(additive) g->setBlendMode(DrawBlendMode::ALPHA);
+        if(additive) {
+            flush();
+            g->setBlendMode(DrawBlendMode::ALPHA);
+        }
     }
 
     // white center line
     if(alphaCenterlineInt > 0) {
-        g->setColor(RGB_CV_TO_COL(hud_hiterrorbar_centerline).setA(alphaCenterlineInt));
-        g->fillRect(-entryWidth / 2.0f / 2.0f, -entryHeight / 2.0f, entryWidth / 2.0f, entryHeight);
+        addRect(RGB_CV_TO_COL(hud_hiterrorbar_centerline).setA(alphaCenterlineInt), -entryWidth / 2.0f / 2.0f,
+                -entryHeight / 2.0f, entryWidth / 2.0f, entryHeight);
     }
+    flush();
 }
 
 void HUD::drawHitErrorBarInt2(vec2 center, i32 ur) {
