@@ -341,7 +341,8 @@ CONVAR(hud_score_scale, 1.0f, CLIENT | SKINS | SERVER);
 CONVAR(hud_scorebar_hide_anim_duration, 0.5f, CLIENT | SKINS | SERVER);
 CONVAR(hud_scorebar_hide_during_breaks, true, CLIENT | SKINS | SERVER);
 CONVAR(hud_scorebar_scale, 1.0f, CLIENT | SKINS | SERVER);
-CONVAR(hud_scoreboard_offset_y_percent, 0.11f, CLIENT | SKINS | SERVER);
+CONVAR(hud_scoreboard_offset_y_percent, 0.035f, CLIENT | SKINS | SERVER,
+       "how far the scoreboard is below the middle of the screen, relative to the screen height");
 CONVAR(hud_scoreboard_scale, 1.0f, CLIENT | SKINS | SERVER);
 CONVAR(hud_scoreboard_use_menubuttonbackground, true, CLIENT | SKINS | SERVER);
 CONVAR(hud_scrubbing_timeline_replay_fadeout_time, 0.2, CLIENT | SKINS | SERVER,

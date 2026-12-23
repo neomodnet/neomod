@@ -400,6 +400,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed storyboard sounds going silent after changing the output device on BASS)",
         R"(- Fixed in-game scoreboard entries overlapping and leaving the scoreboard when places change)",
         R"(- Fixed the in-game scoreboard ignoring the HUD and scoreboard scale options)",
+        R"(- Fixed "hud_scoreboard_offset_y_percent" not doing anything)",
     };
     changelogs.push_back(std::move(v45_05));
 

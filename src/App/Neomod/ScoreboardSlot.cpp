@@ -218,9 +218,10 @@ float ScoreboardSlot::getHeight() {
 float ScoreboardSlot::getRowY(float row) {
     const float height = getHeight();
     const float screen_height = osu->getVirtScreenHeight();
-    // moved up if the last row wouldn't fit on the screen, but never past the top
+    const float center_y = screen_height * (0.5f + cv::hud_scoreboard_offset_y_percent.getFloat());
+    // kept on the screen, from the top if it's too high to fit
     const float first_row_y =
-        Mc::max(0.f, Mc::min(screen_height / 2.0f - (height * 2.5f), screen_height - NUM_ROWS * height));
+        Mc::max(0.f, Mc::min(center_y - height * NUM_ROWS / 2.f, screen_height - height * NUM_ROWS));
     return std::round(first_row_y + row * height);
 }
 
