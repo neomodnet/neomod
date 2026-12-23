@@ -736,7 +736,7 @@ $(DEPS_PREFIX)/simdutf-$(SIMDUTF_VERSION).built: $(DEPS_CACHE)/simdutf-$(SIMDUTF
 	$(MKDIR_P) $(DEPS_PREFIX)/simdutf/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/simdutf-$(SIMDUTF_VERSION).tar.gz -C $(DEPS_PREFIX)/simdutf --strip-components=1 && \
 	cd $(DEPS_PREFIX)/simdutf && \
-	$(call cmake_configure,,$(SIMDUTF_EXTRA_BUILDFLAGS),$(SIMDUTF_EXTRA_BUILDFLAGS)) -S . -B build \
+	$(call cmake_configure,$(SIMDUTF_EXTRA_BUILDFLAGS),$(SIMDUTF_EXTRA_BUILDFLAGS),$(SIMDUTF_EXTRA_BUILDFLAGS)) -S . -B build \
 		-D SIMDUTF_TESTS=OFF \
 		-D SIMDUTF_ATOMIC_BASE64_TESTS=OFF \
 		-D SIMDUTF_BENCHMARKS=OFF \
