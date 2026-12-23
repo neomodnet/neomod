@@ -25,10 +25,22 @@ class ScoreboardSlot final {
 
     ~ScoreboardSlot() = default;
 
-    void draw(WinCondition scoring_metric, float override_alpha = -1.f /* for HUD::drawDummy */);
-    void updateIndex(int new_index, bool animate,
-                     int player_index = -1 /* if -1 then we are the player, otherwise this is the player slot index */);
+    static constexpr int NUM_ROWS{6};
+    [[nodiscard]] static float getHeight();
+    // y of the top edge of a row on screen
+    [[nodiscard]] static float getRowY(float row);
+
+    // moves to new_row from where the last move has got to (see getStartY()), or directly if not animated.
+    // rows above the first one are off the scoreboard
+    void updateIndex(int new_index, int new_row, float move_percent, bool animate);
     [[nodiscard]] int getIndex() const { return this->index; }
+
+    // y of the top edge on screen, move_percent (0 to 1) into the current move
+    [[nodiscard]] float getStartY(float move_percent) const;
+    // true if the current move takes other from below this slot to above it
+    [[nodiscard]] bool isPassedBy(const ScoreboardSlot &other) const;
+    void draw(WinCondition scoring_metric, float start_y) const;
+
     SCORE_ENTRY score;
 
    private:
@@ -75,9 +87,8 @@ class ScoreboardSlot final {
     Mc::unique_ptr<UIAvatar> avatar{nullptr};
 
     int index;
-    AnimFloat y;
-    AnimFloat fAlpha;
+    float start_row = 0.f;
+    float target_row = 0.f;
     AnimFloat fFlash;
     bool is_friend = false;
-    bool was_visible = false;
 };

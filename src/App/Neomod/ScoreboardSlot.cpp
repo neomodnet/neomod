@@ -1,6 +1,7 @@
 // Copyright (c) 2024, kiwec, All rights reserved.
 #include "ScoreboardSlot.h"
 
+#include "Algorithms.h"
 #include "AnimationHandler.h"
 #include "BanchoUsers.h"
 #include "OsuConVars.h"
@@ -13,6 +14,12 @@
 #include "SString.h"
 #include "UIAvatar.h"
 #include "Graphics.h"
+
+#include <cmath>
+
+namespace {
+float getScoreboardScale() { return cv::hud_scale.getFloat() * cv::hud_scoreboard_scale.getFloat(); }
+}  // namespace
 
 ScoreboardSlot::ScoreboardSlot(const SCORE_ENTRY &score, int index, bool use_dummy_avatar, int override_is_friend) {
     if(!use_dummy_avatar) {
@@ -48,10 +55,7 @@ void ScoreboardSlot::drawAvatar(vec2 pos, vec2 size, float alpha) const {
     }
 }
 
-void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
-    const float alpha = override_alpha > -1.f ? override_alpha : this->fAlpha;
-    if(alpha < 0.001f) return;
-
+void ScoreboardSlot::draw(WinCondition scoring_metric, float start_y) const {
     g->pushTransform();
 
     g->setBlendMode(DrawBlendMode::PREMUL_ALPHA);
@@ -61,15 +65,11 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
 
     const SlotColEffect cur_slot_color_effect = this->getCurSlotEffect();
 
-    const float height = std::round(osu->getVirtScreenHeight() * 0.07f);
+    const float height = getHeight();
     const float width = std::round(height * 2.6f);  // does not include avatar_width
     const float avatar_height = height;
     const float avatar_width = avatar_height;
     const float padding = std::round(height * 0.05f);
-
-    float start_y = osu->getVirtScreenHeight() / 2.0f - (height * 2.5f);
-    start_y += this->y * height;
-    start_y = std::round(start_y);
 
     if(this->fFlash > 0.f && !cv::avoid_flashes.getBool()) {
         g->setColor(rgba(0xffffff, (f32)this->fFlash));
@@ -80,11 +80,11 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
     // Draw background
     g->setColor(slot_colors[BKGND][cur_slot_color_effect]);
 
-    g->setAlpha(0.3f * alpha);
+    g->setAlpha(0.3f);
 
     if(cv::hud_scoreboard_use_menubuttonbackground.getBool()) {
         // XXX: Doesn't work on resolutions more vertical than 4:3
-        float bg_scale = 0.625f;
+        const float bg_scale = 0.625f * getScoreboardScale();
         const auto &bg_img = osu->getSkin()->i_menu_button_bg2;
         float oScale = bg_img.getResolutionScale() * 0.99f;
         g->fillRect(0, start_y, avatar_width, height);
@@ -96,15 +96,14 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
     }
 
     // Draw avatar
-    this->drawAvatar({0, start_y}, {avatar_width, avatar_height}, 0.8f * alpha);
+    this->drawAvatar({0, start_y}, {avatar_width, avatar_height}, 0.8f);
 
     // Draw index
     g->pushTransform();
     {
         const std::string indexString = fmt::format("{:d}", this->index + 1);
         const float scale = (avatar_height / font_bold->getHeight()) * 0.5f;
-        const TextFX indexShadow{
-            .col_text = rgba(0xffffff, 0.7f * alpha), .col_shadow = rgba(0x000000, 0.3f * alpha), .offs_px = 0.5f};
+        const TextFX indexShadow{.col_text = rgba(0xffffff, 0.7f), .col_shadow = rgba(0x000000, 0.3f), .offs_px = 0.5f};
 
         g->scale(scale, scale);
 
@@ -117,7 +116,7 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
     g->popTransform();
 
     const bool drawTextShadow = (cv::background_dim.getFloat() < 0.7f);
-    TextFX textShadow{.col_shadow = drawTextShadow ? rgba(0x000000, (f32)alpha) : Color{}};
+    TextFX textShadow{.col_shadow = drawTextShadow ? Colors::BLACK : Color{}};
 
     // Draw name
     const float nameScale = 0.315f;
@@ -130,7 +129,7 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
         g->scale(scale, scale);
         g->translate(avatar_width + padding, start_y + padding + font_normal->getHeight() * scale);
 
-        const Color textColor = Color(slot_colors[OTHER][cur_slot_color_effect]).setA(alpha);
+        const Color textColor = slot_colors[OTHER][cur_slot_color_effect];
         // text color is not applied in drawString if no text effects are used (e.g. text shadow with 0 alpha)
         // so set color manually in that case
         if(drawTextShadow) {
@@ -158,7 +157,7 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
         g->scale(scoreScale, scoreScale);
         g->translate(avatar_width + width - stringWidth * scoreScale - padding * 1.35f, start_y + height - 2 * padding);
 
-        const Color textColor = Color(slot_colors[COMBOACC][cur_slot_color_effect]).setA(alpha);
+        const Color textColor = slot_colors[COMBOACC][cur_slot_color_effect];
         if(drawTextShadow) {
             textShadow.col_text = textColor;
         } else {
@@ -195,7 +194,7 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
             g->scale(scoreScale, scoreScale);
             g->translate(avatar_width + padding * 1.35f, start_y + height - 2 * padding);
 
-            const Color textColor = Color(slot_colors[wincond_based_coltype][cur_slot_color_effect]).setA(alpha);
+            const Color textColor = slot_colors[wincond_based_coltype][cur_slot_color_effect];
             if(drawTextShadow) {
                 textShadow.col_text = textColor;
             } else {
@@ -212,59 +211,37 @@ void ScoreboardSlot::draw(WinCondition scoring_metric, float override_alpha) {
     g->popTransform();
 }
 
-void ScoreboardSlot::updateIndex(int new_index, bool animate, int player_index) {
-    const bool is_player = player_index == -1;
-    if(is_player) {
-        if(animate && new_index < this->index) {
-            this->fFlash = 1.f;
-            this->fFlash.set(0.0f, 0.5f, anim::QuartOut);
-        }
+float ScoreboardSlot::getHeight() {
+    return Mc::max(1.f, std::round(osu->getVirtScreenHeight() * 0.07f * getScoreboardScale()));
+}
 
-        // Ensure the player is always visible
-        player_index = new_index;
+float ScoreboardSlot::getRowY(float row) {
+    const float height = getHeight();
+    const float screen_height = osu->getVirtScreenHeight();
+    // moved up if the last row wouldn't fit on the screen, but never past the top
+    const float first_row_y =
+        Mc::max(0.f, Mc::min(screen_height / 2.0f - (height * 2.5f), screen_height - NUM_ROWS * height));
+    return std::round(first_row_y + row * height);
+}
+
+float ScoreboardSlot::getStartY(float move_percent) const {
+    return getRowY(Mc::max(0.f, std::lerp(this->start_row, this->target_row, move_percent)));
+}
+
+bool ScoreboardSlot::isPassedBy(const ScoreboardSlot &other) const {
+    return this->start_row >= 0.f && other.start_row > this->start_row && other.target_row < this->target_row;
+}
+
+void ScoreboardSlot::updateIndex(int new_index, int new_row, float move_percent, bool animate) {
+    if(animate && this->score.highlight && new_index < this->index) {
+        this->fFlash = 1.f;
+        this->fFlash.set(0.0f, 0.5f, anim::QuartOut);
     }
 
-    int min_visible_idx = player_index - 4;
-    if(min_visible_idx < 0) min_visible_idx = 0;
-
-    int max_visible_idx = player_index;
-    if(max_visible_idx < 5) max_visible_idx = 5;
-
-    bool is_visible = new_index == 0 || (new_index >= min_visible_idx && new_index <= max_visible_idx);
-
-    float scoreboard_y = 0;
-    if(min_visible_idx == 0) {
-        scoreboard_y = new_index;
-    } else if(new_index > 0) {
-        scoreboard_y = (new_index + 1) - min_visible_idx;
-    }
-
-    if(this->was_visible && !is_visible) {
-        if(animate) {
-            this->y.set(scoreboard_y, 0.5f, anim::QuartOut);
-            this->fAlpha.set(0.0f, 0.5f, anim::QuartOut);
-        } else {
-            this->y = scoreboard_y;
-            this->fAlpha = 0.0f;
-        }
-        this->was_visible = false;
-    } else if(!this->was_visible && is_visible) {
-        this->y.stop();
-        this->y = scoreboard_y;
-        if(animate) {
-            this->fAlpha = 0.f;
-            this->fAlpha.set(1.0f, 0.5f, anim::QuartOut);
-        } else {
-            this->fAlpha = 1.0f;
-        }
-        this->was_visible = true;
-    } else if(this->was_visible || is_visible) {
-        if(animate) {
-            this->y.set(scoreboard_y, 0.5f, anim::QuartOut);
-        } else {
-            this->y = scoreboard_y;
-        }
-    }
-
+    // longer moves skip the rows in between
+    const float max_distance = animate ? NUM_ROWS - 1 : 0;
+    this->start_row = Mc::clamp(std::lerp(this->start_row, this->target_row, move_percent), new_row - max_distance,
+                                new_row + max_distance);
+    this->target_row = (float)new_row;
     this->index = new_index;
 }

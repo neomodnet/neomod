@@ -161,11 +161,7 @@ void HUD::draw() {
     if(cv::draw_hud.getBool()) {
         drawInputOverlayIfClicking();
 
-        if(this->shouldDrawScoreboard()) {
-            for(const auto &slot : this->slots) {
-                slot->draw(this->scoring_metric);
-            }
-        }
+        if(this->shouldDrawScoreboard()) this->drawScoreboard();
 
         g->pushTransform();
         {
@@ -375,10 +371,9 @@ std::vector<ScoreboardSlot> build_dummy_slots() {
 
         // don't read into it why i chose McKay too much
         const int override_friend_status = (i == 3 ? 1 : 0);
-        const int player_slot_index = (i == 0 ? -1 : 0);
 
         auto &slot = ret.emplace_back(entry_template, i, true /* dummy avatar */, override_friend_status);
-        slot.updateIndex(i, false /* no animate */, player_slot_index);
+        slot.updateIndex(i, i, 1.f, false /* no animate */);
     }
     return ret;
 }
@@ -409,7 +404,7 @@ void HUD::drawDummy() {
     // if we are ingame, we might already be drawing a scoreboard
     if(!osu->isInPlayMode() || !this->shouldDrawScoreboard()) {
         for(auto &slot : this->dummy_slots) {
-            slot.draw(this->scoring_metric, 1.f);
+            slot.draw(this->scoring_metric, slot.getStartY(1.f));
         }
     }
 
@@ -1357,15 +1352,72 @@ void HUD::updateScoreboard(bool animate) {
         animate = false;
     }
 
-    // which slots are visible depends on the player position
+    bool moved = false;
+    for(i32 i = 0; i < (i32)this->slots.size(); i++) {
+        moved |= this->slots[i]->getIndex() != i;
+    }
+    if(!moved) return;
+
+    // the first rank keeps the first row, the others scroll below it to keep the player in view
     const i32 player_index =
         (i32)(Mc::ranges::find_if(this->slots, [this](const auto &slot) { return slot.get() == this->player_slot; }) -
               this->slots.begin());
-    const bool player_moved = this->player_slot->getIndex() != player_index;
+    const i32 scroll = Mc::max(0, player_index - (ScoreboardSlot::NUM_ROWS - 1));
     for(i32 i = 0; i < (i32)this->slots.size(); i++) {
-        auto &slot = this->slots[i];
-        if(!player_moved && slot->getIndex() == i) continue;
-        slot->updateIndex(i, animate, slot.get() == this->player_slot ? -1 : player_index);
+        i32 row = i == 0 ? 0 : i - scroll;
+        // the list goes on behind the player, who covers the last row while it scrolls
+        if(scroll > 0 && i > player_index) row--;
+        this->slots[i]->updateIndex(i, row, this->slots_move, animate);
+    }
+
+    if(animate) {
+        this->slots_move = 0.f;
+        this->slots_move.set(1.f, 0.5f, anim::QuartOut);
+    }
+}
+
+void HUD::drawScoreboard() {
+    if(!this->player_slot) return;
+
+    const f32 height = ScoreboardSlot::getHeight();
+    const f32 bottom = ScoreboardSlot::getRowY(ScoreboardSlot::NUM_ROWS);
+
+    // slots are see-through, so each one is only drawn where none is in front of it: the player, then the better ranks
+    for(const auto &slot : this->slots) {
+        const f32 start_y = slot->getStartY(this->slots_move);
+        f32 visible_top = start_y;
+        f32 visible_bottom = Mc::min(start_y + height, bottom);
+
+        // a better rank hides everything above it too, unless it's passing the slot
+        const auto cover_with = [&](const ScoreboardSlot &front, bool passing) {
+            const f32 front_y = front.getStartY(this->slots_move);
+            if(!passing || front_y <= start_y) {
+                visible_top = Mc::max(visible_top, front_y + height);
+            } else {
+                visible_bottom = Mc::min(visible_bottom, front_y);
+            }
+        };
+
+        if(slot.get() != this->player_slot) {
+            cover_with(*this->player_slot, true);
+            for(const auto &front : this->slots) {
+                if(front == slot || visible_top >= visible_bottom) break;
+                if(front.get() == this->player_slot) continue;
+                cover_with(*front, slot->isPassedBy(*front));
+            }
+        }
+        if(visible_top >= visible_bottom) continue;
+
+        // the background image of a skin can be higher than the slot, so only clip the covered side
+        const bool top_covered = visible_top > start_y;
+        const bool bottom_covered = visible_bottom < start_y + height;
+        if(top_covered || bottom_covered) {
+            const f32 clip_top = top_covered ? visible_top : 0.f;
+            const f32 clip_bottom = bottom_covered ? visible_bottom : osu->getVirtScreenHeight();
+            g->pushClipRect(McRect(0.f, clip_top, osu->getVirtScreenWidth(), clip_bottom - clip_top));
+        }
+        slot->draw(this->scoring_metric, start_y);
+        if(top_covered || bottom_covered) g->popClipRect();
     }
 }
 

@@ -398,6 +398,8 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed clicking "Select skin" with no skins installed scrolling to the top of the options menu)",
         R"(- Fixed a possible hang after looking up many files with mismatched filename case on Linux/macOS)",
         R"(- Fixed storyboard sounds going silent after changing the output device on BASS)",
+        R"(- Fixed in-game scoreboard entries overlapping and leaving the scoreboard when places change)",
+        R"(- Fixed the in-game scoreboard ignoring the HUD and scoreboard scale options)",
     };
     changelogs.push_back(std::move(v45_05));
 

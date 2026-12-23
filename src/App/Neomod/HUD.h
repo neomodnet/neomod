@@ -126,9 +126,13 @@ class HUD final : public UIScreen {
     static f32 getCursorScaleFactor();
 
    private:
+    void drawScoreboard();
+
     // in rank order
     std::vector<Mc::unique_ptr<ScoreboardSlot>> slots;
     ScoreboardSlot *player_slot{nullptr};  // pointer to an entry inside "slots"
+    // progress of the slots to their new rows (0 to 1), shared so that they stay evenly spaced
+    AnimFloat slots_move;
 
     // for drawDummy
     std::vector<ScoreboardSlot> dummy_slots;
