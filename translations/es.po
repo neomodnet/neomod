@@ -3965,6 +3965,14 @@ msgid "Use the background from the currently playing song, even in the main menu
 msgstr "Usar el fondo de la canción en reproducción, incluso en el menú principal."
 
 #: src/App/Neomod/OptionsOverlay.cpp
+msgid "Draw storyboards in main menu"
+msgstr "Dibujar storyboards en el menú principal"
+
+#: src/App/Neomod/OptionsOverlay.cpp
+msgid "NOTE: Only applies if \"Prefer beatmap background in menu\" is enabled."
+msgstr "NOTA: Solo se aplica si \"Preferir el fondo del beatmap en el menú\" está activado."
+
+#: src/App/Neomod/OptionsOverlay.cpp
 msgid "Draw menu background in menu"
 msgstr "Dibujar menu-background en el menú"
 

@@ -390,6 +390,7 @@ void AboutScreen::buildChangelog() {
     v45_05.changes = {
         R"(- The audio engine (neoloud/BASS) can now be switched without restarting the game)",
         R"(- Added more main menu tips)",
+        R"(- Added an option to disable storyboards in the main menu)",
         R"(- Added the instant replay key to the fail screen)",
         R"(- Fixed instant replays (and any play after them) freezing when started from the fail screen)",
         R"(- Fixed a crash when right-clicking the first main menu tip)",

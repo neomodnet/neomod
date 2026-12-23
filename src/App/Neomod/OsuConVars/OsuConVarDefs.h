@@ -616,6 +616,8 @@ CONVAR(adblock, false, CLIENT | SKINS | SERVER);
 CONVAR(draw_menu_background, true, CLIENT | SKINS | SERVER);
 CONVAR(main_menu_prefer_map_bg, true, CLIENT | SKINS | SERVER);
 CONVAR(main_menu_alpha, 0.8f, CLIENT | SKINS | SERVER);
+CONVAR(main_menu_draw_storyboard, true, CLIENT | SKINS | SERVER,
+       "draw the storyboard of the current beatmap in the main menu, if main_menu_prefer_map_bg is enabled");
 CONVAR(main_menu_friend, true, CLIENT | SKINS | SERVER);
 CONVAR(main_menu_background_fade_duration, 0.25f, CLIENT | SKINS | SERVER);
 CONVAR(main_menu_startup_anim_duration, 0.5f, CLIENT | SKINS | SERVER);

@@ -736,7 +736,8 @@ void MainMenu::draw() {
 
 void MainMenu::updateStoryboard() {
     const f32 fadeDuration = cv::main_menu_background_fade_duration.getFloat();
-    const DatabaseBeatmap *map = cv::main_menu_prefer_map_bg.getBool() ? this->currentMap : nullptr;
+    const bool enabled = cv::main_menu_prefer_map_bg.getBool() && cv::main_menu_draw_storyboard.getBool();
+    const DatabaseBeatmap *map = enabled ? this->currentMap : nullptr;
 
     // map changed
     if(map != this->storyboardMap) {

@@ -1673,6 +1673,9 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
                           _("Use the background from the currently playing song, even in the main menu."),
                           &cv::main_menu_prefer_map_bg);
         this->elemContainers.back()->render_condition = backgroundsCondition;
+        this->addCheckbox(_("Draw storyboards in main menu"),
+                          _("NOTE: Only applies if \"Prefer beatmap background in menu\" is enabled."),
+                          &cv::main_menu_draw_storyboard);
     }
     this->addCheckbox(_("Draw menu background in menu"), &cv::draw_menu_background);
     this->addCheckbox(_("Draw menu background in song browser"),
