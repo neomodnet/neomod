@@ -14,7 +14,7 @@ class UIButton;
 class UserCard2;
 
 struct ChatMessage final {
-    time_t tms;
+    i64 tms;  // unix timestamp in seconds
     i32 author_id;
     std::string author_name;
     std::string text;

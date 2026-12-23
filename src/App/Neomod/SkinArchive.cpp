@@ -20,7 +20,6 @@
 #include "Span.h"
 
 #include <atomic>
-#include <ctime>
 #include <utility>
 #include <vector>
 
@@ -138,7 +137,7 @@ std::string file_count(size_t n) { return fmt::format("{} file{}", n, n == 1 ? "
 
 ExportResult run(const Job &job) {
     using enum ExportResult::Status;
-    const std::time_t now = std::time(nullptr);
+    const i64 now = Timing::getUnixTime();
     const auto out_base = [&job](std::string name) { return job.out_dir + file_name(std::move(name)); };
 
     std::vector<Source> sources;

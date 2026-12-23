@@ -159,22 +159,12 @@ class Timer {
 
 };  // namespace Timing
 
-#ifdef MCENGINE_PLATFORM_WINDOWS
-#include <ctime>
-#include <cerrno>
+struct tm;
 
 // thread-safe versions of gmtime, localtime, ctime
-struct tm *gmtime_x(const time_t *timer, struct tm *timebuf);
-struct tm *localtime_x(const time_t *timer, struct tm *timebuf);
-errno_t ctime_x(const time_t *timer, char *buffer);
-
-#else
-
-#define gmtime_x gmtime_r
-#define localtime_x localtime_r
-#define ctime_x ctime_r
-
-#endif
+struct tm *gmtime_x(i64 unixTime, struct tm *timebuf) noexcept;
+struct tm *localtime_x(i64 unixTime, struct tm *timebuf) noexcept;
+char *ctime_x(i64 unixTime, char *buffer) noexcept;  // buffer: at least 26 characters
 
 using Timer = Timing::Timer;
 

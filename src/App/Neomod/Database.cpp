@@ -2080,14 +2080,14 @@ void Database::findDatabases() {
     }
 
     for(const auto &[type, pathstr] : this->database_files) {
-        if(struct stat64 st{}; File::stat_c(pathstr, &st) == 0) {
-            this->total_bytes += st.st_size;
+        if(File::Stat st; File::stat_c(pathstr, &st) == 0) {
+            this->total_bytes += st.size;
         }
     }
 
     for(const auto &[type, pathstr] : this->external_databases) {
-        if(struct stat64 st{}; File::stat_c(pathstr, &st) == 0) {
-            this->total_bytes += st.st_size;
+        if(File::Stat st; File::stat_c(pathstr, &st) == 0) {
+            this->total_bytes += st.size;
         }
     }
 }
@@ -2600,8 +2600,8 @@ bool is_osu_file(std::string_view name) {
 i64 folder_mtime(std::string_view folder) {
     std::string path{folder};
     while(path.size() > 1 && (path.back() == '/' || path.back() == '\\')) path.pop_back();
-    struct stat64 st{};
-    return File::stat_c(path, &st) == 0 ? static_cast<i64>(st.st_mtime) : 0;
+    File::Stat st;
+    return File::stat_c(path, &st) == 0 ? st.mtime : 0;
 }
 
 }  // namespace

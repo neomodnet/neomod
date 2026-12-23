@@ -147,39 +147,48 @@ class DirectoryCache final {
 // to sink(File::DirEntry) one entry at a time (. and .. skipped). withMetadata fills in mtime/size, which costs a
 // stat per entry where the listing itself doesn't carry them
 
+#ifndef MCENGINE_PLATFORM_WINDOWS
+#include <fcntl.h>
+
 namespace {
-// needed for MSVC
-#if !defined(S_ISREG) && defined(S_IFMT) && defined(S_IFREG)
-#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
-#endif
-#if !defined(S_ISDIR) && defined(S_IFMT) && defined(S_IFDIR)
-#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
-#endif
-
-File::FILETYPE type_from_stat(const struct stat64 &st) {
+File::FILETYPE type_from_mode(u32 mode) {
     using enum File::FILETYPE;
-    if(S_ISDIR(st.st_mode)) return FOLDER;
-    if(S_ISREG(st.st_mode)) return FILE;
+    if(S_ISDIR(mode)) return FOLDER;
+    if(S_ISREG(mode)) return FILE;
 
-#ifdef S_ISLNK
-    if(S_ISLNK(st.st_mode)) {
+    if(S_ISLNK(mode)) {
         logIfCV(debug_file, "WARNING: file is symlink (unfollowed, unknown type)");
     }
-#endif
 
     return OTHER;
 }
 
-}  // namespace
-
-#ifndef MCENGINE_PLATFORM_WINDOWS
-namespace {
-u32 stat_to_nsec_mtime(const struct stat64 &st) noexcept {
-#ifdef MCENGINE_PLATFORM_MACOS
-    return static_cast<u32>(st.st_mtimespec.tv_nsec);
+// like fstatat, relative paths start at dirfd
+int stat_at(int dirfd, const char *path, File::Stat *out) noexcept {
+#ifdef MCENGINE_PLATFORM_LINUX
+    // the timestamps in stat64 are only 32-bit where time_t is, unlike these
+    struct statx st;  // NOLINT
+    if(statx(dirfd, path, AT_NO_AUTOMOUNT, STATX_TYPE | STATX_MTIME | STATX_SIZE, &st) != 0) return -1;
+    const File::FILETYPE type = type_from_mode(st.stx_mode);
+    const auto &modTime = st.stx_mtime;
+    const u64 size = st.stx_size;
 #else
-    return static_cast<u32>(st.st_mtim.tv_nsec);
+    static_assert(sizeof(time_t) == 8);
+    struct stat64 st;  // NOLINT
+    if(fstatat64(dirfd, path, &st, 0) != 0) return -1;
+    const File::FILETYPE type = type_from_mode(st.st_mode);
+#ifdef MCENGINE_PLATFORM_MACOS
+    const auto &modTime = st.st_mtimespec;
+#else
+    const auto &modTime = st.st_mtim;
 #endif
+    const u64 size = static_cast<u64>(st.st_size);
+#endif
+    *out = {.type = type,
+            .mtime = static_cast<i64>(modTime.tv_sec),
+            .mtime_nsec = static_cast<u32>(modTime.tv_nsec),
+            .size = type == File::FILETYPE::FOLDER ? 0 : size};
+    return 0;
 }
 }  // namespace
 #endif
@@ -188,7 +197,6 @@ u32 stat_to_nsec_mtime(const struct stat64 &st) noexcept {
     ((defined(_POSIX_C_SOURCE) && (_POSIX_C_SOURCE >= 200809L)) || defined(_ATFILE_SOURCE))
 
 #include <dirent.h>
-#include <fcntl.h>
 #include <unistd.h>
 
 #ifdef MCENGINE_PLATFORM_MACOS
@@ -259,21 +267,21 @@ bool enumerate_directory_bulk(int fd, bool wantDirectories, bool wantFiles, cons
             if(objType == VLNK || !(returned.commonattr & ATTR_CMN_OBJTYPE) ||
                !(returned.commonattr & ATTR_CMN_MODTIME)) {
                 // what was listed is the link itself, and symlinks count as what they point at
-                struct stat64 st;                               // NOLINT
-                if(fstatat64(fd, name, &st, 0) != 0) continue;  // dangling
-                type = type_from_stat(st);
-                modTime = st.st_mtimespec;
-                size = st.st_size;
+                File::Stat st;
+                if(stat_at(fd, name, &st) != 0) continue;  // dangling
+                type = st.type;
+                modTime = {.tv_sec = static_cast<time_t>(st.mtime), .tv_nsec = static_cast<long>(st.mtime_nsec)};
+                size = static_cast<off_t>(st.size);
             }
 
             const bool isDir = type == File::FILETYPE::FOLDER;
             if(!((wantDirectories && isDir) || (wantFiles && !isDir))) continue;
 
-            sink(File::DirEntry{.name = std::string{name, nameLength},
-                                .type = type,
-                                .mtime = static_cast<i64>(modTime.tv_sec),
-                                .mtime_nsec = static_cast<u32>(modTime.tv_nsec),
-                                .size = isDir ? 0 : static_cast<u64>(size)});
+            sink(File::DirEntry{{.type = type,
+                                 .mtime = static_cast<i64>(modTime.tv_sec),
+                                 .mtime_nsec = static_cast<u32>(modTime.tv_nsec),
+                                 .size = isDir ? 0 : static_cast<u64>(size)},
+                                std::string{name, nameLength}});
         }
     }
 }
@@ -318,32 +326,24 @@ bool enumerate_directory(std::string_view pathToEnumView, File::DirContents type
 
         // d_type is supported on most linux filesystems (ext4, xfs, btrfs, etc)
         // but may be DT_UNKNOWN on network filesystems
-        struct stat64 st;  // NOLINT
+        File::Stat st;
         bool stated = false;
-        File::FILETYPE type;  // NOLINT
         if(entry->d_type != DT_UNKNOWN && entry->d_type != DT_LNK) {
-            type = entry->d_type == DT_DIR   ? File::FILETYPE::FOLDER
-                   : entry->d_type == DT_REG ? File::FILETYPE::FILE
-                                             : File::FILETYPE::OTHER;
+            st.type = entry->d_type == DT_DIR   ? File::FILETYPE::FOLDER
+                      : entry->d_type == DT_REG ? File::FILETYPE::FILE
+                                                : File::FILETYPE::OTHER;
         } else {
             // fallback for filesystems that don't populate d_type (and for symlinks, which count as what they point
             // at). relative to the open directory, so there's no path walk per entry
-            if(fstatat64(fd, name, &st, 0) != 0) continue;  // gone in the meantime, or a dangling symlink
+            if(stat_at(fd, name, &st) != 0) continue;  // gone in the meantime, or a dangling symlink
             stated = true;
-            type = type_from_stat(st);
         }
 
-        const bool isDir = type == File::FILETYPE::FOLDER;
+        const bool isDir = st.type == File::FILETYPE::FOLDER;
         if(!((wantDirectories && isDir) || (wantFiles && !isDir))) continue;
 
-        File::DirEntry out{.name = name, .type = type};
-        if(withMetadata) {
-            if(!stated && fstatat64(fd, name, &st, 0) != 0) continue;
-            out.mtime = static_cast<i64>(st.st_mtime);
-            out.mtime_nsec = stat_to_nsec_mtime(st);
-            out.size = isDir ? 0 : static_cast<u64>(st.st_size);
-        }
-        sink(std::move(out));
+        if(withMetadata && !stated && stat_at(fd, name, &st) != 0) continue;
+        sink(File::DirEntry{st, name});
     }
 
     closedir(dir);  // also closes fd
@@ -593,8 +593,7 @@ bool get_attributes_w(const wchar_t *path, WIN32_FILE_ATTRIBUTE_DATA &data) noex
     return true;
 }
 
-// stat64 from the win32 attributes
-int stat_w(const wchar_t *path, struct stat64 *st) noexcept {
+int stat_w(const wchar_t *path, File::Stat *st) noexcept {
     WIN32_FILE_ATTRIBUTE_DATA data;
     if(!get_attributes_w(path, data)) {
         const DWORD err = GetLastError();
@@ -602,12 +601,12 @@ int stat_w(const wchar_t *path, struct stat64 *st) noexcept {
             (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND || err == ERROR_INVALID_NAME) ? ENOENT : EACCES;
         return -1;
     }
-    *st = {};
-    st->st_mode = (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ? _S_IFDIR : _S_IFREG;
-    st->st_size = static_cast<decltype(st->st_size)>((static_cast<u64>(data.nFileSizeHigh) << 32) | data.nFileSizeLow);
-    st->st_mtime = file_time_to_unix(file_time_to_int(data.ftLastWriteTime)).sec;
-    st->st_atime = file_time_to_unix(file_time_to_int(data.ftLastAccessTime)).sec;
-    st->st_ctime = file_time_to_unix(file_time_to_int(data.ftCreationTime)).sec;  // (what the crt puts there)
+    const bool isDir = !!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY);
+    const auto [sec, nsec] = file_time_to_unix(file_time_to_int(data.ftLastWriteTime));
+    *st = {.type = isDir ? File::FILETYPE::FOLDER : File::FILETYPE::FILE,
+           .mtime = sec,
+           .mtime_nsec = nsec,
+           .size = isDir ? 0 : (static_cast<u64>(data.nFileSizeHigh) << 32) | data.nFileSizeLow};
     return 0;
 }
 
@@ -789,8 +788,8 @@ bool readdir_NTAPI(const std::wstring &dirPath, File::DirContents types, bool wi
             if(!isDot) {
                 const bool isDir = !!(entry->FileAttributes & FILE_ATTRIBUTE_DIRECTORY);
                 if((wantDirectories && isDir) || (wantFiles && !isDir)) {
-                    File::DirEntry out{.name = UniString::to_utf8(std::wstring_view{name, cchName}),
-                                       .type = isDir ? File::FILETYPE::FOLDER : File::FILETYPE::FILE};
+                    File::DirEntry out{{.type = isDir ? File::FILETYPE::FOLDER : File::FILETYPE::FILE},
+                                       UniString::to_utf8(std::wstring_view{name, cchName})};
                     if(withMetadata) {
                         set_listed_metadata(out, entry->FileAttributes, entry->LastWriteTime.QuadPart,
                                             static_cast<u64>(entry->EndOfFile.QuadPart), dirPath, {name, cchName});
@@ -853,8 +852,8 @@ bool readdir_Win32(const std::wstring &dirPath, File::DirContents types, bool wi
 
             const bool isDir = !!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY);
             if((wantDirectories && isDir) || (wantFiles && !isDir)) {
-                File::DirEntry out{.name = UniString::to_utf8(std::wstring_view{wFilename, length}),
-                                   .type = isDir ? File::FILETYPE::FOLDER : File::FILETYPE::FILE};
+                File::DirEntry out{{.type = isDir ? File::FILETYPE::FOLDER : File::FILETYPE::FILE},
+                                   UniString::to_utf8(std::wstring_view{wFilename, length})};
                 if(withMetadata) {
                     set_listed_metadata(out, data.dwFileAttributes, file_time_to_int(data.ftLastWriteTime),
                                         (static_cast<u64>(data.nFileSizeHigh) << 32) | data.nFileSizeLow, dirPath,
@@ -911,15 +910,9 @@ bool enumerate_directory(std::string_view pathToEnum, File::DirContents types, b
         const bool isDir = type == File::FILETYPE::FOLDER;
         if(!((wantDirectories && isDir) || (wantFiles && !isDir))) continue;
 
-        File::DirEntry out{.name = entry.path().filename().generic_string(), .type = type};
-        if(withMetadata) {
-            struct stat64 st{};
-            if(File::stat_c(entry.path().string(), &st) != 0) continue;
-            out.mtime = static_cast<i64>(st.st_mtime);
-            out.mtime_nsec = stat_to_nsec_mtime(st);
-            out.size = isDir ? 0 : static_cast<u64>(st.st_size);
-        }
-        sink(std::move(out));
+        File::Stat st{.type = type};
+        if(withMetadata && File::stat_c(entry.path().string(), &st) != 0) continue;
+        sink(File::DirEntry{st, entry.path().filename().generic_string()});
         listedAny = true;
     }
 
@@ -994,15 +987,13 @@ File::FILETYPE pathExists(const fs::path &path) {
         return NONE;
     }
 #else
-    struct stat64 tempst{};
-    const int statRet = stat64(path.string().c_str(), &tempst);
-
-    if(statRet != 0) {
+    File::Stat st;
+    if(stat_at(AT_FDCWD, path.c_str(), &st) != 0) {
         // path not found, try case-insensitive lookup
         return MAYBE_INSENSITIVE;
     }
 
-    return type_from_stat(tempst);
+    return st.type;
 #endif
 }
 
@@ -1091,7 +1082,7 @@ FILE *File::fopen_c(Mc::cstr_view utf8filename, const char *modes) noexcept {
 #endif
 }
 
-int File::stat_c(Mc::cstr_view utf8filename, struct stat64 *buffer) noexcept {
+int File::stat_c(Mc::cstr_view utf8filename, Stat *buffer) noexcept {
 #ifdef MCENGINE_PLATFORM_WINDOWS
     if(utf8filename.empty() || buffer == nullptr) {
         errno = EINVAL;
@@ -1100,7 +1091,7 @@ int File::stat_c(Mc::cstr_view utf8filename, struct stat64 *buffer) noexcept {
     const std::wstring wideFilename{adjust_path(utf8filename)};
     return stat_w(wideFilename.c_str(), buffer);
 #else
-    return stat64(utf8filename.c_str(), buffer);
+    return stat_at(AT_FDCWD, utf8filename.c_str(), buffer);
 #endif
 }
 
@@ -1206,12 +1197,12 @@ bool File::openForReading() {
         this->sFilePath = UniString::to_utf8(fsPath.wstring());
     }
 #else
-    statRet = stat64(this->sFilePath.c_str(), &this->fsstat);
+    statRet = stat_at(AT_FDCWD, this->sFilePath.c_str(), &this->fsstat);
     if(statRet != 0) {
         // try case-insensitive lookup if stat failed
         if(pathExistsCaseInsensitive(this->sFilePath, fsPath) != FILETYPE::NONE) {
             // re-stat
-            statRet = stat64(this->sFilePath.c_str(), &this->fsstat);
+            statRet = stat_at(AT_FDCWD, this->sFilePath.c_str(), &this->fsstat);
         }
     }
 #endif
@@ -1224,7 +1215,7 @@ bool File::openForReading() {
     }
 
     // get type from stat
-    if(type_from_stat(this->fsstat) != FILETYPE::FILE) {
+    if(this->fsstat.type != FILETYPE::FILE) {
         logIfCV(debug_file, "File Error: Path {:s} {:s}", this->sFilePath, "is not a file");
         return false;
     }

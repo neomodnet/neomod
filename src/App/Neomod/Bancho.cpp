@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 
 #include "Bancho.h"
 #include "Accounts.h"
@@ -335,7 +336,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
             i32 sender_id = packet.read<i32>();
 
             auto msg = ChatMessage{
-                .tms = time(nullptr),
+                .tms = Timing::getUnixTime(),
                 .author_id = sender_id,
                 .author_name = std::move(sender),
                 .text = std::move(text),
@@ -554,7 +555,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
         case INP_CHANNEL_JOIN_SUCCESS: {
             std::string name = packet.read_string();
             auto msg = ChatMessage{
-                .tms = time(nullptr),
+                .tms = Timing::getUnixTime(),
                 .author_id = 0,
                 .author_name = {},
                 .text = "Joined channel.",
@@ -571,7 +572,7 @@ void BanchoState::handle_packet(PacketReader &packet) {
             packet.skip<i32>();  // nb_members
             if(BanchoState::chat_channels.insert(channel_name).second && BanchoState::print_new_channels) {
                 auto msg = ChatMessage{
-                    .tms = time(nullptr),
+                    .tms = Timing::getUnixTime(),
                     .author_id = 0,
                     .author_name = {},
                     .text = fmt::format("{:s}: {:s}", channel_name, channel_topic),
@@ -925,10 +926,10 @@ std::string BanchoState::build_login_packet() {
     req.append(OSU_VERSION "|");
 
     // UTC offset
-    const time_t now = time(nullptr);
+    const i64 now = Timing::getUnixTime();
     struct tm tmbuf1{}, tmbuf2{};
-    struct tm *gmt = gmtime_x(&now, &tmbuf1);
-    struct tm *local_time = localtime_x(&now, &tmbuf2);
+    struct tm *gmt = gmtime_x(now, &tmbuf1);
+    struct tm *local_time = localtime_x(now, &tmbuf2);
     const i32 utc_offset = static_cast<i32>(difftime(mktime(local_time), mktime(gmt)) / 3600.);
     req.append(fmt::format("{:d}|", utc_offset));
 
@@ -1013,8 +1014,8 @@ std::string get_disk_uuid_platform() {
     const std::string &exe_path = Mc::Paths::exe();
 
     // get the device number of the device the current exe is running from
-    struct stat st{};
-    if(stat(exe_path.c_str(), &st) != 0) {
+    struct stat64 st{};
+    if(stat64(exe_path.c_str(), &st) != 0) {
         unload_lib(blkid_lib);
         return retuuid;
     }

@@ -209,9 +209,8 @@ i64 getUnixTimeMS() noexcept {
 #pragma GCC diagnostic ignored "-Wformat-nonliteral"
 #endif
 std::string formatUTC(const char *format, i64 unixTime) {
-    const time_t time = static_cast<time_t>(unixTime);
     struct tm tm{};
-    gmtime_x(&time, &tm);
+    gmtime_x(unixTime, &tm);
     std::array<char, 128> text{};
     return {text.data(), std::strftime(text.data(), text.size(), format, &tm)};
 }
@@ -225,19 +224,38 @@ std::string formatUTC(const char *format, i64 unixTime) {
 
 static_assert(sizeof(time_t) == 8);
 
-struct tm *gmtime_x(const time_t *timer, struct tm *timebuf) {
-    _gmtime64_s(timebuf, timer);
+struct tm *gmtime_x(i64 unixTime, struct tm *timebuf) noexcept {
+    _gmtime64_s(timebuf, &unixTime);
     return timebuf;
 }
 
-struct tm *localtime_x(const time_t *timer, struct tm *timebuf) {
-    _localtime64_s(timebuf, timer);
+struct tm *localtime_x(i64 unixTime, struct tm *timebuf) noexcept {
+    _localtime64_s(timebuf, &unixTime);
     return timebuf;
 }
 
-errno_t ctime_x(const time_t *timer, char *buffer) {
-    if(!buffer || !timer || *timer < 0) return EINVAL;
-    return _ctime64_s(buffer, 26, timer);
+char *ctime_x(i64 unixTime, char *buffer) noexcept {
+    if(!buffer || unixTime < 0) return nullptr;
+    return _ctime64_s(buffer, 26, &unixTime) == 0 ? buffer : nullptr;
+}
+
+#else
+
+// NOTE: glibc before 2.34 has no 64-bit versions of these on 32-bit, so dates past 2038 wrap around there
+
+struct tm *gmtime_x(i64 unixTime, struct tm *timebuf) noexcept {
+    const auto time = static_cast<time_t>(unixTime);
+    return gmtime_r(&time, timebuf);
+}
+
+struct tm *localtime_x(i64 unixTime, struct tm *timebuf) noexcept {
+    const auto time = static_cast<time_t>(unixTime);
+    return localtime_r(&time, timebuf);
+}
+
+char *ctime_x(i64 unixTime, char *buffer) noexcept {
+    const auto time = static_cast<time_t>(unixTime);
+    return ctime_r(&time, buffer);
 }
 
 #endif

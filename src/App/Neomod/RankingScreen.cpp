@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cmath>
+#include <ctime>
 #include <utility>
 #include <vector>
 
@@ -510,8 +511,7 @@ void RankingScreen::setScore(const FinishedScore &newscore, bool just_played) {
     m_impl->watch_btn->bVisible2 = !BanchoState::is_in_a_multi_room();
 
     struct tm tm;
-    std::time_t timestamp = sc.unix_timestamp;
-    localtime_x(&timestamp, &tm);
+    localtime_x(sc.unix_timestamp, &tm);
 
     std::array<char, 64> dateString{};
     size_t written = std::strftime(dateString.data(), dateString.size(), "%Y-%m-%d %H:%M:%S", &tm);

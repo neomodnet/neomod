@@ -29,6 +29,7 @@
 #include <array>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -201,8 +202,7 @@ void send_submission(PendingSubmission &sub) {
         }
 
         struct tm timeinfo;
-        std::time_t timestamp = score.unix_timestamp;
-        localtime_x(&timestamp, &timeinfo);
+        localtime_x(score.unix_timestamp, &timeinfo);
 
         std::array<char, 80> score_time{};
         strftime(score_time.data(), score_time.size(), "%y%m%d%H%M%S", &timeinfo);

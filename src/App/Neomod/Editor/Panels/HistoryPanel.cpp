@@ -101,9 +101,8 @@ std::string HistoryPanel::getCellText(uSz row, uSz column) const {
     const Version &version = this->versions[row];
     switch(column) {
         case 0: {
-            const std::time_t seconds = (std::time_t)(version.time / 1000);
             std::tm tm{};
-            localtime_x(&seconds, &tm);
+            localtime_x(version.time / 1000, &tm);
             std::array<char, 32> text{};
             return {text.data(), std::strftime(text.data(), text.size(), "%Y-%m-%d %H:%M:%S", &tm)};
         }

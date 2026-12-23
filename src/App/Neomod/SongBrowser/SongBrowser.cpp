@@ -748,9 +748,8 @@ size_t alphanum_group(std::string_view name) {
 
 // the start of each date added group except the oldest: today, the past week, month and 6 months, at local midnight
 std::array<i64, 4> date_group_starts() {
-    const std::time_t now = Timing::getUnixTime();
     struct tm today{};
-    localtime_x(&now, &today);
+    localtime_x(Timing::getUnixTime(), &today);
     today.tm_hour = today.tm_min = today.tm_sec = 0;
     today.tm_isdst = -1;  // mktime works out DST for each date
     const auto start = [&today](int days, int months) -> i64 {
@@ -1872,9 +1871,9 @@ void SongBrowserImpl::onPlayEnd(bool quit) {
         // TODO: don't do this here, probably inherently racy somehow
         // NOTE: all modification times need to be accurate to support sorting/grouping by date added
         if(bm->last_modification_time <= 0 && !bm->getFilePath().empty()) {
-            struct stat64 attr;  // NOLINT(cppcoreguidelines-pro-type-member-init,hicpp-member-init)
+            File::Stat attr;
             if(File::stat_c(bm->sFilePath, &attr) == 0) {
-                bm->last_modification_time = attr.st_mtime;
+                bm->last_modification_time = attr.mtime;
             }
         }
         this->songInfo->setFromBeatmap(bm);

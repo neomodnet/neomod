@@ -52,6 +52,7 @@
 #include "Algorithms.h"
 
 #include <cmath>
+#include <ctime>
 #include <cwctype>
 #include "ctre.hpp"
 #include <utility>
@@ -195,7 +196,7 @@ void ChatChannel::add_message(ChatMessage msg) {
     }
 
     struct tm tm;
-    localtime_x(&msg.tms, &tm);
+    localtime_x(msg.tms, &tm);
     std::string timestamp_str = fmt::format("{:02d}:{:02d} ", tm.tm_hour, tm.tm_min);
     if(is_action) timestamp_str.push_back('*');
     float time_width = chat_font->getStringWidth(timestamp_str);
@@ -1080,7 +1081,7 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
         // Server doesn't echo the message back
         this->addMessage(channel_name,
                          ChatMessage{
-                             .tms = time(nullptr),
+                             .tms = Timing::getUnixTime(),
                              .author_id = BanchoState::get_uid(),
                              .author_name = BanchoState::get_username(),
                              .text = this->away_msg,
@@ -1091,7 +1092,7 @@ void Chat::addMessage(std::string channel_name, const ChatMessage &msg, bool mar
 
 void Chat::addSystemMessage(std::string msg) {
     this->addMessage(this->selected_channel->name, ChatMessage{
-                                                       .tms = time(nullptr),
+                                                       .tms = Timing::getUnixTime(),
                                                        .author_id = 0,
                                                        .author_name = {},
                                                        .text = std::move(msg),
@@ -1366,7 +1367,7 @@ void Chat::send_message(std::string_view msg) {
     // Server doesn't echo the message back
     this->addMessage(this->selected_channel->name,
                      ChatMessage{
-                         .tms = time(nullptr),
+                         .tms = Timing::getUnixTime(),
                          .author_id = BanchoState::get_uid(),
                          .author_name = BanchoState::get_username(),
                          .text{msg},

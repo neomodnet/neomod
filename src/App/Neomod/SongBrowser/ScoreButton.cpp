@@ -5,6 +5,7 @@
 #include "SongBrowser.h"
 // ---
 
+#include <ctime>
 #include <utility>
 
 #include "SString.h"
@@ -637,8 +638,7 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
     }
 
     struct tm tm;
-    std::time_t timestamp = sc.unix_timestamp;
-    localtime_x(&timestamp, &tm);
+    localtime_x(sc.unix_timestamp, &tm);
 
     std::array<char, 64> dateString{};
     const size_t written = std::strftime(dateString.data(), dateString.size(), "%Y-%m-%d %H:%M:%S", &tm);

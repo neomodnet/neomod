@@ -79,10 +79,8 @@ void UIRankingScreenInfoLabel::setFromBeatmap(const DatabaseBeatmap *map) {
     this->sDiff = SString::trimmed(map ? map->getDifficultyName() : "");
     this->sMapper = SString::trimmed(map ? map->getCreator() : "");
 
-    std::time_t now_c = Timing::getUnixTime();
-
     this->sDate.resize(26);
-    ctime_x(&now_c, this->sDate.data());
+    ctime_x(Timing::getUnixTime(), this->sDate.data());
     this->sDate.erase(25);               // remove embedded \0
     SString::trim_inplace(this->sDate);  // remove embedded \n or \r\n
 }

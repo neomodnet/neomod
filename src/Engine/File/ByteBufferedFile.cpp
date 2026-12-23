@@ -74,8 +74,8 @@ std::pair<uSz, std::string> FastIFStream::open_file(std::string_view read_path_u
         ret.second = fmt::format("open failed: {:s}", std::generic_category().message(errno));
         return ret;
     }
-    struct stat st{};
-    if(fstat(fd, &st) != 0) {
+    struct stat64 st{};
+    if(fstat64(fd, &st) != 0) {
         ret.second = fmt::format("cannot obtain size: {:s}", std::generic_category().message(errno));
         close(fd);
         return ret;

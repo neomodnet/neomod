@@ -29,10 +29,6 @@
 
 #include <sys/stat.h>
 
-#ifdef MCENGINE_PLATFORM_WINDOWS
-#define stat64 __stat64
-#endif
-
 #ifdef MCENGINE_PLATFORM_MACOS
 #ifndef stat64
 #define stat64 stat
@@ -93,9 +89,9 @@ class File {
     [[nodiscard]] inline const std::string &getPath() const { return this->sFilePath; }
 
     // in bytes
-    [[nodiscard]] forceinline uSz getFileSize() const { return this->fsstat.st_size; }
-    // unix timestamp in seconds (64-bit time_t)
-    [[nodiscard]] forceinline i64 getModificationTime() const { return this->fsstat.st_mtime; }
+    [[nodiscard]] forceinline uSz getFileSize() const { return this->fsstat.size; }
+    // unix timestamp in seconds
+    [[nodiscard]] forceinline i64 getModificationTime() const { return this->fsstat.mtime; }
 
     // static utils below
     // should be self-explanatory, doesn't actually touch anything on the filesystem, but it's done often enough that it can come in handy
@@ -112,15 +108,19 @@ class File {
     static bool getDirectoryEntries(std::string_view toEnumerate, DirContents types,
                                     std::vector<std::string> &utf8NamesOut) noexcept;
 
-    // same, with what the listing itself knows about each entry, so callers don't have to stat every entry by path
-    // again. symlinks count as what they point at. the type is always free; withMetadata fills in mtime/size, which
-    // is free on windows, one syscall per few hundred entries on macos, and one fstatat per entry elsewhere
-    struct DirEntry {
-        std::string name;
+    // what the filesystem knows about a path. symlinks count as what they point at
+    struct Stat {
         FILETYPE type{FILETYPE::NONE};  // FOLDER, FILE, or OTHER (fifos, sockets, ...; those are listed under FILES)
         i64 mtime{0};                   // unix timestamp in seconds, like getModificationTime()
         u32 mtime_nsec{0};              // its sub-second part (0 on filesystems without one)
         u64 size{0};                    // in bytes (files only)
+    };
+
+    // same, with what the listing itself knows about each entry, so callers don't have to stat every entry by path
+    // again. the type is always free; withMetadata fills in mtime/size, which is free on windows, one syscall per few
+    // hundred entries on macos, and one stat per entry elsewhere
+    struct DirEntry : Stat {
+        std::string name;
     };
     static bool getDirectoryEntries(std::string_view toEnumerate, DirContents types, std::vector<DirEntry> &entriesOut,
                                     bool withMetadata = true) noexcept;
@@ -136,9 +136,9 @@ class File {
     // passthrough to "_wfopen" on Windows, "fopen" otherwise
     [[nodiscard]] static FILE *fopen_c(Mc::cstr_view utf8filename, const char *modes) noexcept;
 
-    // stat64, via the win32 file attributes on Windows (mode/size/times only; the timestamps convert straight from
+    // returns 0, or -1 with errno set. via the win32 file attributes on Windows (the timestamps convert straight from
     // utc there, matching what getDirectoryEntries reports)
-    [[nodiscard]] static int stat_c(Mc::cstr_view utf8filename, struct stat64 *buffer) noexcept;
+    [[nodiscard]] static int stat_c(Mc::cstr_view utf8filename, Stat *buffer) noexcept;
 
     // whether both paths lead to one existing file, e.g. through a link, or in another case where case doesn't count
     [[nodiscard]] static bool isSameFile(std::string_view pathA, std::string_view pathB);
@@ -168,7 +168,7 @@ class File {
     // buffer for full file reading
     Mc::unique_ptr<u8[]> vFullBuffer;
 
-    struct stat64 fsstat{};
+    Stat fsstat{};
 
     MODE fileMode;
     bool bReady;
