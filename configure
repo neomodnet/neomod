@@ -740,7 +740,6 @@ LIBJPEG_PREFIX
 NASM
 SDL3_STATIC
 SDL3_PREFIX
-MIMALLOC_CPPDEFS
 BROTLI_LIBS
 BROTLI_CFLAGS
 SPDLOG_LIBS
@@ -18276,29 +18275,7 @@ printf '%s\n' "#define MCENGINE_PLATFORM_WINDOWS_MSVCRT 1" >>confdefs.h
 
 fi
 
-    # emulated thread locals allocate through malloc, which recurses once mimalloc redirects it (mimalloc-win-emulated-tls.patch)
-    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether $CC emulates thread locals" >&5
-printf %s "checking whether $CC emulates thread locals... " >&6; }
-    # without CFLAGS, since -flto makes -S emit no assembly
-    echo '__thread int x; int f(void) { return x; }' > conftest.c
-    if $CC -S -o conftest.s conftest.c >/dev/null 2>&1 && $GREP -q __emutls_get_address conftest.s
-then :
-
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
-printf '%s\n' "yes" >&6; }
-        MIMALLOC_CPPDEFS="MI_WIN_EMULATED_TLS=1"
-
-else case e in #(
-  e)
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf '%s\n' "no" >&6; }
-     ;;
-esac
 fi
-    rm -f conftest.c conftest.s
-
-fi
-
 
 if test "x$have_sdl3" != "xyes"
 then :

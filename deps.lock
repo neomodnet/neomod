@@ -11,10 +11,10 @@
 # every line is `NAME := value` or a comment on its own line, a comment after a value would end up in the value.
 # values may only use $(NAME) of an earlier line and $(subst from,to,text), the cmake and python readers support nothing else.
 
-SDL3_VERSION := e02f6860c2290c527e01edbcd0647add4863ab33
+SDL3_VERSION := 1c9049e0e89b8492e4d90af4fe588eef1250c393
 SDL3_MIN_VERSION := 3.4.0
 SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
-SDL3_SHA256 := fdfc778f2e34ceacffbd16a2fb7fd2bd8dc9744241a7404068469416abd3874f
+SDL3_SHA256 := 2d224b0e1bb2b09c965b927c71526d532933593cf563a135b3bd6e87f0d634fa
 
 BROTLI_VERSION := 1.2.1
 BROTLI_MIN_VERSION := 1.1.0
@@ -26,10 +26,10 @@ FREETYPE2_MIN_VERSION := 2.10.2
 FREETYPE2_URL := https://downloads.sourceforge.net/project/freetype/freetype2/$(FREETYPE2_VERSION)/freetype-$(FREETYPE2_VERSION).tar.gz https://download.savannah.gnu.org/releases/freetype/freetype-$(FREETYPE2_VERSION).tar.gz
 FREETYPE2_SHA256 := 9186627467a616d9a9e3e574748ac0c45fa77398e6364edef3041a8ba8d92f64
 
-LIBJPEG_VERSION := 3.2.1
+LIBJPEG_VERSION := 3.2.2
 LIBJPEG_MIN_VERSION := 3.0.0
 LIBJPEG_URL := https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$(LIBJPEG_VERSION)/libjpeg-turbo-$(LIBJPEG_VERSION).tar.gz
-LIBJPEG_SHA256 := c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f
+LIBJPEG_SHA256 := 6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a
 
 LIBPNG_VERSION := 1.6.59
 LIBPNG_MIN_VERSION := 1.6.38
@@ -52,10 +52,10 @@ BZIP2_CMAKE_VERSION := 1ea1ac188ad4b9cb662e3f8314673c63df95a589
 BZIP2_CMAKE_URL := https://github.com/libarchive/bzip2/archive/$(BZIP2_CMAKE_VERSION).tar.gz
 BZIP2_CMAKE_SHA256 := 72f86f175ebeb5972c2824987ec4ae00c62a96e14768954e189efdc4aac24294
 
-FMT_VERSION := 146888b730afcff6b6f8411e8e0e0d65917b7a81
+FMT_VERSION := 427452b47f22ca267dae6604044d1d3ae63ee3d0
 FMT_MIN_VERSION := 11.0.0
 FMT_URL := https://github.com/fmtlib/fmt/archive/$(FMT_VERSION).tar.gz
-FMT_SHA256 := 40347d8be0ca8e0b21b91af8d4d91bed7d425e2b696ec7db2feb999aab25f9a0
+FMT_SHA256 := ec031df12c045fb579944c2e3658efd3d06f53952cfa0dd46b435ca047249cc1
 
 LZMA_VERSION := 5.8.5
 LZMA_MIN_VERSION := 5.4.7
@@ -67,10 +67,10 @@ LIBICONV_MIN_VERSION := 1.17
 LIBICONV_URL := https://ftp.gnu.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz https://mirrors.kernel.org/gnu/libiconv/libiconv-$(LIBICONV_VERSION).tar.gz
 LIBICONV_SHA256 := 9a06844846d664d7122161700c10a64480d7c7bcead3091925a785b38c91edab
 
-LIBARCHIVE_VERSION := 3.8.11
+LIBARCHIVE_VERSION := 3.8.12
 LIBARCHIVE_MIN_VERSION := 3.6.2
 LIBARCHIVE_URL := https://github.com/libarchive/libarchive/releases/download/v$(LIBARCHIVE_VERSION)/libarchive-$(LIBARCHIVE_VERSION).tar.gz
-LIBARCHIVE_SHA256 := 900fe9fc7237c2b04f090f3c3648de8fe597525771f5035016537ce2d667d12b
+LIBARCHIVE_SHA256 := 6f7a14d9988277aa115ef9b6c83a4aaae8e0ff0aa5861ed1e743dbd81f4d7454
 
 CURL_VERSION := 8.24.0
 # due to websocket things, only very recent curl works
@@ -90,15 +90,15 @@ ZSTD_URL := https://github.com/facebook/zstd/releases/download/v$(ZSTD_VERSION)/
 ZSTD_SHA256 := 2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8
 
 # built alongside curl, for HTTP/2 support
-NGHTTP2_VERSION := 1.71.0
+NGHTTP2_VERSION := 1.72.0
 NGHTTP2_URL := https://github.com/nghttp2/nghttp2/releases/download/v$(NGHTTP2_VERSION)/nghttp2-$(NGHTTP2_VERSION).tar.xz
-NGHTTP2_SHA256 := c0f55121d88650e4b9227aec28cebaf664d2417ca60fe70be0f8d38829f52116
+NGHTTP2_SHA256 := 19c0d906518f5bdd83d15a682380c5feada51af719ba80060d0d8b770ee7ef6e
 
 # git mirror
-MPG123_VERSION := 548611a86a49
+MPG123_VERSION := c7e837baeb98
 MPG123_MIN_VERSION := 1.30.0
 MPG123_URL := https://github.com/madebr/mpg123/archive/$(MPG123_VERSION).tar.gz
-MPG123_SHA256 := d290d5d00e5abe9cf4dd260fec4e321b2ac68593c871f2b1accefb5dba793693
+MPG123_SHA256 := 2dde0adf25c06858968e5e2e2b21fe5ac9d28ea39696b27620dc8b8fd8a79606
 
 SPDLOG_VERSION := 1.17.0
 SPDLOG_MIN_VERSION := 1.15.0
@@ -111,10 +111,10 @@ NSYNC_URL := https://github.com/google/nsync/archive/refs/tags/$(NSYNC_VERSION).
 NSYNC_SHA256 := 883a0b3f8ffc1950670425df3453c127c1a3f6ed997719ca1bbe7f474235b6cc
 
 # fast and correct utf conversion utilities
-SIMDUTF_VERSION := 9.5.1
+SIMDUTF_VERSION := 9.6.0
 SIMDUTF_MIN_VERSION := 9.2.0
 SIMDUTF_URL := https://github.com/simdutf/simdutf/archive/refs/tags/v$(SIMDUTF_VERSION).tar.gz
-SIMDUTF_SHA256 := c04207d091ad016f2b770f54b27987b9180e4dc303e758b990e7573d28eefa0d
+SIMDUTF_SHA256 := ed3d1a58a617bd377ee146bc55aed914cd87c6cecfffa2304ba34717199ca276
 
 # regex support that doesn't have exceptions FORCED enabled
 CTRE_VERSION := 62b060684d57
@@ -129,9 +129,9 @@ SOLOUD_VERSION := 96d3aeb471fba6d16f7705b12387c4075f834056
 SOLOUD_URL := https://github.com/neomodnet/neoloud/archive/$(SOLOUD_VERSION).tar.gz
 SOLOUD_SHA256 := ee1724fbdc6842db78467858cd5a38fba9934ed66e051ce9a2fb754477dd95bf
 
-MIMALLOC_VERSION := v3.7.2
+MIMALLOC_VERSION := v3.7.3
 MIMALLOC_URL := https://github.com/microsoft/mimalloc/archive/$(MIMALLOC_VERSION).tar.gz
-MIMALLOC_SHA256 := 17dc88504eeb6afd06608fb3ee9ded73e1b482a8a606fbccf195a0fd3200b7eb
+MIMALLOC_SHA256 := c588f4c202a6e009258125f163b4964a435aa2c9abc0f158de2a7c8d2682e684
 
 # used for soloud (misc. audio formats) and extra image format loading
 FFMPEG_VERSION := 9.0.2
@@ -180,6 +180,6 @@ CACERT_URL := https://curl.se/ca/cacert-$(CACERT_VERSION).pem
 CACERT_SHA256 := e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12
 
 # HLSL compiler for the SDL_gpu shaders of mingw builds (a new version also needs the date in the file name changed)
-DXC_VERSION := 1.8.2505.1
-DXC_URL := https://github.com/microsoft/DirectXShaderCompiler/releases/download/v$(DXC_VERSION)/linux_dxc_2025_07_14.x86_64.tar.gz
-DXC_SHA256 := f2213da1fc99dc8778c8823078e16ba97c7f80f86a1d4520ab1adf4b462bc48c
+DXC_VERSION := 1.10.2611
+DXC_URL := https://github.com/microsoft/DirectXShaderCompiler/releases/download/v$(DXC_VERSION)/linux_dxc_2026_11_25.x86_x64.tar.gz
+DXC_SHA256 := 71ee050836a94a9086dd8dfae37c7aa82e7bec55743f4601c3c38d6fb648f005

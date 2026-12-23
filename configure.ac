@@ -1987,20 +1987,7 @@ AS_IF([test "$SYSNAME" = "windows"], [
     AS_IF([test "x$msvcrt_build" = "xyes"], [
         AC_DEFINE([MCENGINE_PLATFORM_WINDOWS_MSVCRT], [1], [Defined if building against the MSVCRT library instead of UCRT.])
     ])
-
-    # emulated thread locals allocate through malloc, which recurses once mimalloc redirects it (mimalloc-win-emulated-tls.patch)
-    AC_MSG_CHECKING([whether $CC emulates thread locals])
-    # without CFLAGS, since -flto makes -S emit no assembly
-    echo '__thread int x; int f(void) { return x; }' > conftest.c
-    AS_IF([$CC -S -o conftest.s conftest.c >/dev/null 2>&1 && $GREP -q __emutls_get_address conftest.s], [
-        AC_MSG_RESULT([yes])
-        MIMALLOC_CPPDEFS="MI_WIN_EMULATED_TLS=1"
-    ], [
-        AC_MSG_RESULT([no])
-    ])
-    rm -f conftest.c conftest.s
 ])
-AC_SUBST([MIMALLOC_CPPDEFS])
 
 AS_IF([test "x$have_sdl3" != "xyes"], [have_sdl3="build from source"])
 SDL3_PREFIX="${DEPS_PREFIX}"

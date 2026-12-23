@@ -255,7 +255,6 @@ $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMA
 	$(TAR) xf $(DEPS_CACHE)/mimalloc-$(MIMALLOC_VERSION).tar.gz -C $(DEPS_PREFIX)/mimalloc --strip-components=1 && \
 	cd $(DEPS_PREFIX)/mimalloc && \
 	patch -Np1<$(BUILD_MISCDIR)/mimalloc-munlock-before-decommit.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/mimalloc-win-emulated-tls.patch && \
 	$(MKDIR_P) $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 	cd $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 	$(call cmake_configure,-Wno-array-bounds,-xc++ -Wno-array-bounds,$(WINPTHREAD_LDFLAGS) -xnone) -S ../.. -B . \
@@ -266,10 +265,8 @@ $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMA
 		-D MI_USE_CXX=ON \
 		-D MI_BUILD_SHARED=ON \
 		-D MI_BUILD_TESTS=OFF \
-		$(if $(filter linux%,$(host_os)),,-DMI_WIN_USE_FIXED_TLS=ON) \
 		$(if $(ENABLE_ASAN),-DMI_LOCAL_DYNAMIC_TLS=ON -DMI_TRACK_ASAN=ON -DMI_DEBUG_UBSAN=ON,) \
 		-D MI_INSTALL_TOPLEVEL=ON \
-		-D MI_EXTRA_CPPDEFS="$(MIMALLOC_CPPDEFS)" \
 		-D MI_BUILD_OBJECT=ON && \
 	$(CMAKE) --build . "$(CMAKEPAROPT)" && \
 	$(CMAKE) --install .
