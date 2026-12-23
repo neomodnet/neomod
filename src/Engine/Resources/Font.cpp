@@ -595,6 +595,12 @@ void McFontImpl::drawString(std::string_view text, std::optional<TextFX> effects
         // the extra 1px margin accounts for bilinear filtering interpolating across the padding boundary
         constexpr float maxOutlinePx = (static_cast<float>(TextureAtlas::ATLAS_PADDING) - 1.f) / 2.f;
         effects->outline_px = Mc::min(effects->outline_px, maxOutlinePx);
+
+        // an outline that's thick for the size of the text looks harsh, so it gets fainter instead
+        constexpr float opaqueOutlinesPerEm = 40.f;
+        const float emPx = static_cast<float>(m_iFontSize * m_iFontDPI) / 72.f;
+        const float opacity = Mc::min(1.f, emPx / (effects->outline_px * opaqueOutlinesPerEm));
+        effects->col_outline.setA(effects->col_outline.Af() * opacity);
     }
 
     // compute directional expansion for shadow/outline effects.

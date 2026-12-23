@@ -12,6 +12,7 @@ class Graphics;
 
 // text effects: an outline by default, or a shadow offset to the bottom right (e.g. for bitmap fonts).
 // both fade with the alpha of the text. sizes are in pixels at 96 DPI, and scale with the DPI of the font.
+// the thicker an outline is for the size of the text, the fainter it's drawn.
 struct TextFX {
     Color col_text{rgb(255, 255, 255)};
     Color col_shadow{argb(0, 0, 0, 0)};  // disabled by default (alpha=0)

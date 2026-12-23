@@ -38,19 +38,21 @@ void main() {
         }
     }
 
-    // outline: 8-tap max (alpha only)
+    // outline: max of 8 taps on a circle (alpha only)
     float outlineA = 0.0;
     if (fu.col_outline.a > 0.0) {
         vec2 ox = vec2(fu.params.z, 0.0);
         vec2 oy = vec2(0.0, fu.params.w);
+        vec2 dx = ox * 0.7071;
+        vec2 dy = oy * 0.7071;
         outlineA = max(outlineA, texture(tex0, fragTexcoord + ox).a);
         outlineA = max(outlineA, texture(tex0, fragTexcoord - ox).a);
         outlineA = max(outlineA, texture(tex0, fragTexcoord + oy).a);
         outlineA = max(outlineA, texture(tex0, fragTexcoord - oy).a);
-        outlineA = max(outlineA, texture(tex0, fragTexcoord + ox + oy).a);
-        outlineA = max(outlineA, texture(tex0, fragTexcoord + ox - oy).a);
-        outlineA = max(outlineA, texture(tex0, fragTexcoord - ox + oy).a);
-        outlineA = max(outlineA, texture(tex0, fragTexcoord - ox - oy).a);
+        outlineA = max(outlineA, texture(tex0, fragTexcoord + dx + dy).a);
+        outlineA = max(outlineA, texture(tex0, fragTexcoord + dx - dy).a);
+        outlineA = max(outlineA, texture(tex0, fragTexcoord - dx + dy).a);
+        outlineA = max(outlineA, texture(tex0, fragTexcoord - dx - dy).a);
     }
 
     // composite back-to-front: outline -> shadow -> text (premultiplied alpha)
