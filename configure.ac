@@ -1160,16 +1160,6 @@ AC_SUBST([SYSNAME])
 AC_SUBST([DLLEXT])
 AC_SUBST([LIBPREFIX])
 
-# BSD cp (macOS/*BSD default) doesn't support -u, so prefer GNU coreutils cp (gcp) if available.
-AS_CASE(["$build_os"],
-    [darwin*|*bsd*], [
-        AS_IF([command -v gcp >/dev/null 2>&1],
-            [: "${CP_INSTALL:=gcp -Pu}"],
-            [: "${CP_INSTALL:=cp -P}"])
-    ])
-: "${CP_INSTALL:=cp -Pu}"
-AC_SUBST([CP_INSTALL])
-
 # don't omit frame pointers, it's not worth it on 64-bit, and having them makes profiling/debugging better
 AS_IF([test "$host_cpu" != "i686" && test -z "$WASM_CC"], [
     # -mcmodel=small is not supported on arm64/darwin, and a library loaded later can't reach the program data with it
@@ -1913,9 +1903,6 @@ AS_IF([test "x$use_dx11" = "xyes"], [
 # the Makefile includes it)
 eval "$($SED -n "s/^\([[A-Z0-9_]]*_MIN_VERSION\) *:= *\(.*\)$/\1='\2'/p" "$srcdir/deps.lock")"
 
-AC_SUBST([SOLOUD_PREFIX],[$DEPS_PREFIX])
-AC_SUBST([MIMALLOC_PREFIX],[$DEPS_PREFIX])
-
 AS_IF([test "$SYSNAME" = "linux"], [
     AS_IF([test "x$enable_system_deps" != "xno" && test "$with_networking" = "yes"], [
         PKG_CHECK_AUTO([CURL], [libcurl >= $CURL_MIN_VERSION], [have_curl=yes], [have_curl=no])
@@ -1990,11 +1977,9 @@ AS_IF([test "$SYSNAME" = "windows"], [
 ])
 
 AS_IF([test "x$have_sdl3" != "xyes"], [have_sdl3="build from source"])
-SDL3_PREFIX="${DEPS_PREFIX}"
 AS_IF([test "$STATICBUILD" = "yes" && test -z "$FORCE_SDL_DYNAMIC"], [
     SDL3_STATIC=1
 ])
-AC_SUBST([SDL3_PREFIX])
 AC_SUBST([SDL3_STATIC])
 
 AS_IF([test "x$with_libjpeg" != "xno"], [
@@ -2007,40 +1992,14 @@ AS_IF([test "x$with_libjpeg" != "xno"], [
     have_libjpeg="not used"
 ])
 
-LIBJPEG_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([LIBJPEG_PREFIX])
-
 AS_IF([test "x$have_libpng" != "xyes"], [have_libpng="build from source"])
-LIBPNG_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([LIBPNG_PREFIX])
-
 AS_IF([test "x$have_bzip2" != "xyes"], [have_bzip2="build from source"])
-BZIP2_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([BZIP2_PREFIX])
-
 AS_IF([test "x$have_zlib" != "xyes"], [have_zlib="build from source"])
-ZLIB_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([ZLIB_PREFIX])
-
 AS_IF([test "x$have_freetype2" != "xyes"], [have_freetype2="build from source"])
-FREETYPE2_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([FREETYPE2_PREFIX])
-
 AS_IF([test "x$have_brotli" != "xyes"], [have_brotli="build from source"])
-BROTLI_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([BROTLI_PREFIX])
-
 AS_IF([test "x$have_fmt" != "xyes"], [have_fmt="build from source"])
-FMT_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([FMT_PREFIX])
-
 AS_IF([test "x$have_liblzma" != "xyes"], [have_liblzma="build from source"])
-LZMA_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([LZMA_PREFIX])
-
 AS_IF([test "x$have_libarchive" != "xyes"], [have_libarchive="build from source"])
-LIBARCHIVE_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([LIBARCHIVE_PREFIX])
 
 LIBICONV_PREFIX=
 AS_IF([test -n "$WASM_CC"], [
@@ -2054,12 +2013,7 @@ AC_SUBST([LIBICONV_PREFIX])
 AC_DEFINE([USE_LIBICONV], [1], [Defined if libiconv is directly available.])
 
 AS_IF([test "x$have_simdutf" != "xyes"], [have_simdutf="build from source"])
-SIMDUTF_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([SIMDUTF_PREFIX])
-
 AS_IF([test "x$have_ctre" != "xyes"], [have_ctre="build from source"])
-CTRE_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([CTRE_PREFIX])
 
 AS_IF([test "x$have_curl" != "xyes"], [
     AS_IF([test "$with_networking" = "no" || test -n "$WASM_CC"], [
@@ -2072,8 +2026,6 @@ AS_IF([test "x$have_curl" != "xyes"], [
         have_openssl="build from source"
     ])
 ])
-CURL_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([CURL_PREFIX])
 
 # if we are building curl (with OpenSSL), we don't need libcrypto from the system
 AS_IF([test "x$have_curl" = "xbuild from source" || test "x$have_openssl" = "xyes"], [
@@ -2085,16 +2037,9 @@ AS_IF([test "$with_soloud" = "yes"], [
 ], [
     have_mpg123="not required"
 ])
-MPG123_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([MPG123_PREFIX])
 
 AS_IF([test "x$have_spdlog" != "xyes"], [have_spdlog="build from source"])
-SPDLOG_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([SPDLOG_PREFIX])
-
 AS_IF([test "x$have_nsync" != "xyes" && test "x$with_nsync" != "xno"], [have_nsync="build from source"])
-NSYNC_PREFIX="${DEPS_PREFIX}"
-AC_SUBST([NSYNC_PREFIX])
 
 AM_CONDITIONAL([BUILD_SDL3], [test "x$have_sdl3" != "xyes"])
 AM_CONDITIONAL([BUILD_LIBJPEG], [test "x$have_libjpeg" = "xbuild from source"])
@@ -2168,7 +2113,6 @@ for _dll in $_runtime_dlls; do
 done
 
 AC_SUBST([WINSHARED_DLLS])
-AM_CONDITIONAL([WINSHARED_DLLS_NEEDED], [test -n "$WINSHARED_DLLS"])
 AM_CONDITIONAL([BUILD_WINPTHREAD_NOVERSION],
     [test "$host_os" = "mingw32" && test "x$enable_static" = "xyes" && test "x$closed_program" = "xyes"])
 

@@ -638,8 +638,6 @@ BUILD_TESTS_FALSE
 BUILD_TESTS_TRUE
 BUILD_WINPTHREAD_NOVERSION_FALSE
 BUILD_WINPTHREAD_NOVERSION_TRUE
-WINSHARED_DLLS_NEEDED_FALSE
-WINSHARED_DLLS_NEEDED_TRUE
 WINSHARED_DLLS
 BUILD_PCH_FALSE
 BUILD_PCH_TRUE
@@ -721,25 +719,9 @@ BUILD_LIBJPEG_FALSE
 BUILD_LIBJPEG_TRUE
 BUILD_SDL3_FALSE
 BUILD_SDL3_TRUE
-NSYNC_PREFIX
-SPDLOG_PREFIX
-MPG123_PREFIX
-CURL_PREFIX
-CTRE_PREFIX
-SIMDUTF_PREFIX
 LIBICONV_PREFIX
-LIBARCHIVE_PREFIX
-LZMA_PREFIX
-FMT_PREFIX
-BROTLI_PREFIX
-FREETYPE2_PREFIX
-ZLIB_PREFIX
-BZIP2_PREFIX
-LIBPNG_PREFIX
-LIBJPEG_PREFIX
 NASM
 SDL3_STATIC
-SDL3_PREFIX
 BROTLI_LIBS
 BROTLI_CFLAGS
 SPDLOG_LIBS
@@ -776,8 +758,6 @@ SDL3_LIBS
 SDL3_CFLAGS
 CURL_LIBS
 CURL_CFLAGS
-MIMALLOC_PREFIX
-SOLOUD_PREFIX
 VKD3D_LIBS
 VKD3D_CFLAGS
 D3D11_LIBS
@@ -823,7 +803,6 @@ CXXFLAGS_EXTRA
 HOST_EXPORTS_EXCLUDE
 MODULE_LIBS
 MODULE_LDFLAGS
-CP_INSTALL
 LIBPREFIX
 DLLEXT
 SYSNAME
@@ -9901,24 +9880,6 @@ CMAKEPAROPT="--parallel $CPU_COUNT"
 
 
 
-# BSD cp (macOS/*BSD default) doesn't support -u, so prefer GNU coreutils cp (gcp) if available.
-case "$build_os" in #(
-  darwin*|*bsd*) :
-
-        if command -v gcp >/dev/null 2>&1
-then :
-  : "${CP_INSTALL:=gcp -Pu}"
-else case e in #(
-  e) : "${CP_INSTALL:=cp -P}" ;;
-esac
-fi
-     ;; #(
-  *) :
-     ;;
-esac
-: "${CP_INSTALL:=cp -Pu}"
-
-
 # don't omit frame pointers, it's not worth it on 64-bit, and having them makes profiling/debugging better
 if test "$host_cpu" != "i686" && test -z "$WASM_CC"
 then :
@@ -15231,11 +15192,6 @@ fi
 # the Makefile includes it)
 eval "$($SED -n "s/^\([A-Z0-9_]*_MIN_VERSION\) *:= *\(.*\)$/\1='\2'/p" "$srcdir/deps.lock")"
 
-SOLOUD_PREFIX=$DEPS_PREFIX
-
-MIMALLOC_PREFIX=$DEPS_PREFIX
-
-
 if test "$SYSNAME" = "linux"
 then :
 
@@ -18281,14 +18237,12 @@ if test "x$have_sdl3" != "xyes"
 then :
   have_sdl3="build from source"
 fi
-SDL3_PREFIX="${DEPS_PREFIX}"
 if test "$STATICBUILD" = "yes" && test -z "$FORCE_SDL_DYNAMIC"
 then :
 
     SDL3_STATIC=1
 
 fi
-
 
 
 if test "x$with_libjpeg" != "xno"
@@ -18359,64 +18313,38 @@ else case e in #(
 esac
 fi
 
-LIBJPEG_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_libpng" != "xyes"
 then :
   have_libpng="build from source"
 fi
-LIBPNG_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_bzip2" != "xyes"
 then :
   have_bzip2="build from source"
 fi
-BZIP2_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_zlib" != "xyes"
 then :
   have_zlib="build from source"
 fi
-ZLIB_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_freetype2" != "xyes"
 then :
   have_freetype2="build from source"
 fi
-FREETYPE2_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_brotli" != "xyes"
 then :
   have_brotli="build from source"
 fi
-BROTLI_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_fmt" != "xyes"
 then :
   have_fmt="build from source"
 fi
-FMT_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_liblzma" != "xyes"
 then :
   have_liblzma="build from source"
 fi
-LZMA_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_libarchive" != "xyes"
 then :
   have_libarchive="build from source"
 fi
-LIBARCHIVE_PREFIX="${DEPS_PREFIX}"
-
 
 LIBICONV_PREFIX=
 if test -n "$WASM_CC"
@@ -18441,15 +18369,10 @@ if test "x$have_simdutf" != "xyes"
 then :
   have_simdutf="build from source"
 fi
-SIMDUTF_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_ctre" != "xyes"
 then :
   have_ctre="build from source"
 fi
-CTRE_PREFIX="${DEPS_PREFIX}"
-
 
 if test "x$have_curl" != "xyes"
 then :
@@ -18471,8 +18394,6 @@ esac
 fi
 
 fi
-CURL_PREFIX="${DEPS_PREFIX}"
-
 
 # if we are building curl (with OpenSSL), we don't need libcrypto from the system
 if test "x$have_curl" = "xbuild from source" || test "x$have_openssl" = "xyes"
@@ -18498,22 +18419,15 @@ else case e in #(
  ;;
 esac
 fi
-MPG123_PREFIX="${DEPS_PREFIX}"
-
 
 if test "x$have_spdlog" != "xyes"
 then :
   have_spdlog="build from source"
 fi
-SPDLOG_PREFIX="${DEPS_PREFIX}"
-
-
 if test "x$have_nsync" != "xyes" && test "x$with_nsync" != "xno"
 then :
   have_nsync="build from source"
 fi
-NSYNC_PREFIX="${DEPS_PREFIX}"
-
 
  if test "x$have_sdl3" != "xyes"; then
   BUILD_SDL3_TRUE=
@@ -18888,14 +18802,6 @@ fi
 done
 
 
- if test -n "$WINSHARED_DLLS"; then
-  WINSHARED_DLLS_NEEDED_TRUE=
-  WINSHARED_DLLS_NEEDED_FALSE='#'
-else
-  WINSHARED_DLLS_NEEDED_TRUE='#'
-  WINSHARED_DLLS_NEEDED_FALSE=
-fi
-
  if test "$host_os" = "mingw32" && test "x$enable_static" = "xyes" && test "x$closed_program" = "xyes"; then
   BUILD_WINPTHREAD_NOVERSION_TRUE=
   BUILD_WINPTHREAD_NOVERSION_FALSE='#'
@@ -19212,10 +19118,6 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${BUILD_PCH_TRUE}" && test -z "${BUILD_PCH_FALSE}"; then
   as_fn_error $? "conditional \"BUILD_PCH\" was never defined.
-Usually this means the macro was only invoked conditionally." "$LINENO" 5
-fi
-if test -z "${WINSHARED_DLLS_NEEDED_TRUE}" && test -z "${WINSHARED_DLLS_NEEDED_FALSE}"; then
-  as_fn_error $? "conditional \"WINSHARED_DLLS_NEEDED\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${BUILD_WINPTHREAD_NOVERSION_TRUE}" && test -z "${BUILD_WINPTHREAD_NOVERSION_FALSE}"; then

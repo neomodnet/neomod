@@ -226,8 +226,23 @@ $(DEPS_PREFIX)/%.built:
 LT_GNU_LD_CACHE := $(if $(filter darwin%,$(host_os)),,lt_cv_prog_gnu_ld=yes)
 LT_WITH_GNU_LD := $(if $(filter darwin%,$(host_os)),,--with-gnu-ld)
 
+# $(1): library names, as for -l. the shared libraries that the linker finds for them, not other versions of them
+if WIN_PLATFORM
+linker_name = $(DEPS_PREFIX)/lib/lib$(1)$(DLLEXT).a
+shared_lib_files = $(foreach lib,$(1),$(DEPS_PREFIX)/bin/$(or $(shell $(DLLTOOL) -I $(call linker_name,$(lib))),lib$(lib)$(DLLEXT)))
+else
+# with all of the symlinks to them
+linker_name = $(DEPS_PREFIX)/lib/lib$(1)$(DLLEXT)
+shared_lib_files = $(foreach lib,$(1),$(call linker_name,$(lib)) $\
+	$(shell find -L $(DEPS_PREFIX)/lib -maxdepth 1 -samefile $(call linker_name,$(lib))))
+endif
+
 # accumulated by each dependency's build block below, used by stamp-install-sharedlibs
 INSTALL_LIB_DEPS =
+# what the program is linked with, the blocks only add what the link line doesn't have
+INSTALL_LIB_FILES = $(WINSHARED_DLLS) $(call shared_lib_files,$\
+	$(foreach lib,$(patsubst -l%,%,$(filter -l%,$(neomod_LDFLAGS))),$(if $(wildcard $(call linker_name,$(lib))),$(lib))))
+FFMPEG_LIB_FILES =
 
 # curl has a bunch of extra stuff, so put it in its own directory
 # defines: CACERT_INCDIR; CACERT_DOWNLOAD_DEP
@@ -243,11 +258,16 @@ MIMALLOC_OBJ :=
 MIMALLOC_OVERRIDE_DEP := $(DEPS_PREFIX)/mimalloc/mimalloc_new_delete.cpp
 $(MIMALLOC_OVERRIDE_DEP): $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built
 	@$(MKDIR_P) $(@D) && ( printf '%s\n%s\n%s' "#include \"mimalloc-new-delete.h\"" "extern \"C\" { __declspec(dllimport) bool mi_redirect_enable(void); }" "void __attribute__((used)) *pmi_redirect_enable = (void*)&mi_redirect_enable;" ) > $(MIMALLOC_OVERRIDE_DEP)
+INSTALL_LIB_FILES += $(DEPS_PREFIX)/bin/$(MIMALLOC_REDIRECT_DLL_NAME).dll
 else
 MIMALLOC_REDIRECT_DLL_NAME :=
 MIMALLOC_DYNAMIC_LIBS :=
 MIMALLOC_OBJ := $(DEPS_PREFIX)/lib/mimalloc$(if $(ENABLE_ASAN),-asan-debug,$(if $(ENABLE_DEBUG),-debug,)).o
 MIMALLOC_OVERRIDE_DEP :=
+if LINUX_PLATFORM
+# only for LD_PRELOAD, to also override the allocations of other libraries
+INSTALL_LIB_FILES += $(call shared_lib_files,$(basename $(notdir $(MIMALLOC_OBJ))))
+endif
 endif
 $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMALLOC_VERSION).tar.gz $(DEPS_PREFIX)/winpthread-noversion.built
 	rm -rf $(DEPS_PREFIX)/mimalloc
@@ -408,6 +428,8 @@ $(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built: $(DEPS_CACHE)/$(F
 	$(MAKE_PFX) $(MAKE) install
 	touch $@
 INSTALL_LIB_DEPS += $(DEPS_PREFIX)/ffmpeg-$(FFMPEG_VERSION)-$(FFMPEG_EPOCH).built
+# the ones that SoLoud loads
+FFMPEG_LIB_FILES += $(call shared_lib_files,avformat avcodec avutil swresample)
 endif # USE_FFMPEG
 
 $(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built: $(DEPS_CACHE)/SoLoud-$(SOLOUD_VERSION).tar.gz $(SOLOUD_FFMPEG_DEP) $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built
@@ -436,14 +458,14 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_VERSION).built: $(DEPS_CACHE)/rapidjson-$(R
 if USE_BASS
 AUDIO_CFLAGS += -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bass/include -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassfx/include -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassmix/include \
 				-I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassloud/include
-BASS_INSTALL_LIBS := $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bass$(DLLEXT) \
+INSTALL_LIB_FILES += $(DEPS_CACHE)/bass-$(BASS_VERSION)/bass/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bass$(DLLEXT) \
 					$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassflac/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bassflac$(DLLEXT) \
 					$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassfx/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bass_fx$(DLLEXT) \
 					$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassmix/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bassmix$(DLLEXT) \
 					$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassloud/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bassloud$(DLLEXT)
 if WIN_PLATFORM
 AUDIO_CFLAGS += -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/bassasio/include -I$(DEPS_CACHE)/bass-$(BASS_VERSION)/basswasapi/include
-BASS_INSTALL_LIBS += $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassasio/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bassasio$(DLLEXT) \
+INSTALL_LIB_FILES += $(DEPS_CACHE)/bass-$(BASS_VERSION)/bassasio/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)bassasio$(DLLEXT) \
 					$(DEPS_CACHE)/bass-$(BASS_VERSION)/basswasapi/lib/$(SYSNAME)/$(host_cpu)/$(LIBPREFIX)basswasapi$(DLLEXT)
 endif # WIN_PLATFORM
 $(DEPS_PREFIX)/bass-$(BASS_VERSION).built: $(DEPS_CACHE)/bass-$(BASS_VERSION)-$(SYSNAME).source
@@ -1303,8 +1325,6 @@ LIBDEST = lib/
 endif
 endif
 
-# more conditionals for each individual dependency depending on whether they were built locally, and also if they were built shared
-# if they're external or built statically we don't need to do anything
 # use stamp files for incremental installs so that we only re-run the necessary steps
 
 INSTALL_STAMPS =
@@ -1366,74 +1386,16 @@ install-shaders: $(SHADER_GEN_STAMP) | install-dirs
 	done
 
 # --- shared libraries ---
+# the stamp lists what was installed, for the next run to remove
 stamp-install-sharedlibs: $(INSTALL_LIB_DEPS) | install-dirs
-if BUILD_MIMALLOC
-if WIN_PLATFORM
-	@$(CP_INSTALL) "$(DEPS_PREFIX)/bin/mimalloc.dll" "$(DEPS_PREFIX)/bin/$(MIMALLOC_REDIRECT_DLL_NAME).dll" "$(DESTDIR)$(bindir)/$(LIBDEST)"
-else
-	@find $(DEPS_PREFIX)/lib/ -iname '*mimalloc*''.so*' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'
-endif
-endif
-if WIN_PLATFORM
-if WINSHARED_DLLS_NEEDED
-	@$(CP_INSTALL) $(WINSHARED_DLLS) "$(DESTDIR)$(bindir)/$(LIBDEST)"
-endif
-endif
-if USE_BASS
-	@$(CP_INSTALL) $(BASS_INSTALL_LIBS) "$(DESTDIR)$(bindir)/$(LIBDEST)"
-endif
-if USE_SOLOUD
-	$(if $(STATICBUILD),,@$(CP_INSTALL) "$(SOLOUD_PREFIX)/lib"/*$(LIBPREFIX)soloud*$(DLLEXT)* "$(DESTDIR)$(bindir)/$(LIBDEST)")
-if USE_FFMPEG
-	@find $(DEPS_PREFIX)/lib $(DEPS_PREFIX)/bin '(' -name '*avutil*' -o -name '*avcodec*' -o -name '*avformat*' -o -name '*swresample*' -o -name '*swscale*' ')' -a '(' -name '*'$(DLLEXT) -o -name '*.so.*' ')' -exec $(CP_INSTALL) '{}' "$(DESTDIR)$(bindir)/$(FFMPEG_DEST)" ';' 2>/dev/null || true
-endif
-if BUILD_MPG123
-	$(if $(STATICBUILD),,@`find $(MPG123_PREFIX) -not -path '*.dSYM/*' '(' -iname '*mpg*'$(DLLEXT) -o -iname '*mpg*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-endif
-if BUILD_SDL3
-	$(if $(SDL3_STATIC),,@`find $(SDL3_PREFIX) -not -path '*.dSYM/*' '(' -iname '*SDL3*'$(DLLEXT) -o -iname '*SDL3*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_LIBJPEG
-	$(if $(STATICBUILD),,@`find $(LIBJPEG_PREFIX) -not -path '*.dSYM/*' '(' -iname '*libjpeg[.-]*'$(DLLEXT) -o -iname '*libjpeg*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-	$(if $(STATICBUILD),,@`find $(LIBJPEG_PREFIX) -not -path '*.dSYM/*' '(' -iname '*libturbojpeg[.-]*'$(DLLEXT) -o -iname '*libturbojpeg''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_LIBPNG
-	$(if $(STATICBUILD),,@`find $(LIBPNG_PREFIX) -not -path '*.dSYM/*' '(' -iname '*libpng*'$(DLLEXT) -o -iname '*libpng*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_BZIP2
-	$(if $(STATICBUILD),,@`find $(BZIP2_PREFIX) -not -path '*.dSYM/*' '(' -iname '*bz2*'$(DLLEXT) -o -iname '*bz2*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_ZLIB
-	$(if $(STATICBUILD),,@`find $(ZLIB_PREFIX) -not -path '*.dSYM/*' '(' -iname '*libz[.-]*'$(DLLEXT) -o -iname '*libz*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_BROTLI
-	$(if $(STATICBUILD),,@`find $(BROTLI_PREFIX) -not -path '*.dSYM/*' '(' -iname '*brotlicommon*'$(DLLEXT) -o -iname '*brotlicommon*''.so.*' -o -iname '*brotlidec*'$(DLLEXT) -o -iname '*brotlidec*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_FREETYPE2
-	$(if $(STATICBUILD),,@`find $(FREETYPE2_PREFIX) -not -path '*.dSYM/*' '(' -iname '*freetype*'$(DLLEXT) -o -iname '*freetype*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_FMT
-	$(if $(STATICBUILD),,@`find $(FMT_PREFIX) -not -path '*.dSYM/*' '(' -iname '*fmt*'$(DLLEXT) -o -iname '*fmt*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_NSYNC
-	$(if $(STATICBUILD),,@`find $(NSYNC_PREFIX) -not -path '*.dSYM/*' '(' -iname '*nsync*'$(DLLEXT) -o -iname '*nsync*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_LZMA
-	$(if $(STATICBUILD),,@`find $(LZMA_PREFIX) -not -path '*.dSYM/*' '(' -iname '*lzma*'$(DLLEXT) -o -iname '*lzma*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_SIMDUTF
-	$(if $(STATICBUILD),,@`find $(SIMDUTF_PREFIX) -not -path '*.dSYM/*' '(' -iname '*simdutf*'$(DLLEXT) -o -iname '*simdutf*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_LIBARCHIVE
-	$(if $(STATICBUILD),,@`find $(LIBARCHIVE_PREFIX) -not -path '*.dSYM/*' '(' -iname '*archive*'$(DLLEXT) -o -iname '*archive*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
-if BUILD_LIBICONV
-	$(if $(STATICBUILD),,@`find $(LIBICONV_PREFIX) -not -path '*.dSYM/*' '(' -iname '*iconv*'$(DLLEXT) -o -iname '*iconv*''.so.*' ')' -exec $(CP_INSTALL) '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)" ';'`)
-endif
 	@# copy the .dSYM bundles already during dependency builds (TODO: some are missing, like cmake-based builds and ffmpeg)
-	$(if $(STATICBUILD),,@find $(DEPS_PREFIX) -name '*$(DLLEXT).dSYM' -type d -prune -exec $(CP_INSTALL) -R '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)/" ';' 2>/dev/null || true)
-	@touch $@
+	$(if $(STATICBUILD),,@find $(DEPS_PREFIX) -name '*$(DLLEXT).dSYM' -type d -prune -exec cp -PR '{''}' "$(DESTDIR)$(bindir)/$(LIBDEST)/" ';' 2>/dev/null || true)
+	@libs="$(sort $(INSTALL_LIB_FILES))"; ffmpeg_libs="$(sort $(FFMPEG_LIB_FILES))"; \
+	test ! -f $@ || while read -r lib; do rm -f "$(DESTDIR)$(bindir)/$$lib"; done < $@; \
+	{ test -z "$$libs" || cp -P $$libs "$(DESTDIR)$(bindir)/$(LIBDEST)"; } && \
+	{ test -z "$$ffmpeg_libs" || cp -P $$ffmpeg_libs "$(DESTDIR)$(bindir)/$(FFMPEG_DEST)"; } && \
+	{ for lib in $$libs; do echo "$(LIBDEST)$${lib##*/}"; done; \
+	  for lib in $$ffmpeg_libs; do echo "$(FFMPEG_DEST)$${lib##*/}"; done; } > $@
 
 INSTALL_STAMPS += stamp-install-sharedlibs
 
