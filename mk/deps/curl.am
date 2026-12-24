@@ -28,7 +28,7 @@ $(if $(filter i686,$(host_cpu)),linux-x86,linux-$(host_cpu))))
 OPENSSL_EC_FLAG := $(if $(filter x86_64 aarch64,$(host_cpu)),enable-ec_nistp_64_gcc_128,)
 
 # only the app needs libcrypto primitives and only curl needs libssl, so strip everything else
-# (-fPIC because the static libs also get linked into shared libarchive in non-static builds)
+# (-fPIC because openssl only uses it by itself for shared libs)
 # -Os appended (overrides the release -O3) to match the old static-curl prebuilts: the crypto
 # hot paths are perlasm and ignore -O, while -O3(+LTO) here costs ~1MB of final binary size
 $(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built: $(DEPS_CACHE)/openssl-$(OPENSSL_VERSION).tar.gz
@@ -36,10 +36,10 @@ $(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built: $(DEPS_CACHE)/openssl-$(OPENSSL
 	$(MKDIR_P) $(DEPS_PREFIX)/openssl $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/openssl-$(OPENSSL_VERSION).tar.gz -C $(DEPS_PREFIX)/openssl --strip-components=1 && \
 	cd $(DEPS_PREFIX)/openssl && \
-	RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" \
+	RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" $(if $(filter windows,$(SYSNAME)),RC="$(WINDRES)") \
 	CFLAGS="$(CFLAGS) -Os" CXXFLAGS="$(CXXFLAGS) -Os" LDFLAGS="$(LDFLAGS)" \
 	$(CONFIGURE_PFX) ./Configure $(OPENSSL_TARGET) --prefix="$(DEPS_PREFIX)" --libdir=lib --openssldir="$(DEPS_PREFIX)/ssl" \
-		no-shared threads no-tests no-apps no-docs no-module no-comp no-legacy \
+		$(if $(STATICBUILD),no-shared,shared) threads no-tests no-apps no-docs no-module no-comp no-legacy \
 		$(OPENSSL_EC_FLAG) $(if $(filter windows,$(SYSNAME)),,-fPIC) && \
 	$(MAKE_PFX) $(MAKE) && \
 	$(MAKE_PFX) $(MAKE) install_sw
@@ -52,8 +52,8 @@ $(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built: $(DEPS_CACHE)/zstd-$(ZSTD_VERSION).ta
 	$(TAR) xf $(DEPS_CACHE)/zstd-$(ZSTD_VERSION).tar.gz -C $(DEPS_PREFIX)/zstd --strip-components=1 && \
 	cd $(DEPS_PREFIX)/zstd && \
 	$(cmake_configure) -S build/cmake -B build/cmake/out \
-		-D ZSTD_BUILD_STATIC=ON \
-		-D ZSTD_BUILD_SHARED=OFF \
+		-D ZSTD_BUILD_STATIC=$(if $(STATICBUILD),ON,OFF) \
+		-D ZSTD_BUILD_SHARED=$(if $(STATICBUILD),OFF,ON) \
 		-D ZSTD_BUILD_PROGRAMS=OFF \
 		-D ZSTD_BUILD_TESTS=OFF \
 		-D ZSTD_LEGACY_SUPPORT=OFF && \
@@ -61,6 +61,9 @@ $(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built: $(DEPS_CACHE)/zstd-$(ZSTD_VERSION).ta
 	$(CMAKE) --install build/cmake/out
 	$(PKG_CONFIG) --exists --print-errors libzstd
 	touch $@
+
+# its header defaults to dllimport on windows
+NGHTTP2_STATIC_DEFINE := $(if $(STATICBUILD),-DNGHTTP2_STATICLIB)
 
 # http/2 frame layer for curl, lib-only (skips the apps and their extra deps)
 $(DEPS_PREFIX)/nghttp2-$(NGHTTP2_VERSION).built: $(DEPS_CACHE)/nghttp2-$(NGHTTP2_VERSION).tar.xz
@@ -70,9 +73,10 @@ $(DEPS_PREFIX)/nghttp2-$(NGHTTP2_VERSION).built: $(DEPS_CACHE)/nghttp2-$(NGHTTP2
 	cd $(DEPS_PREFIX)/nghttp2/build && \
 	PKG_CONFIG="$(PKG_CONFIG)" \
 	$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
-		--enable-lib-only --enable-static --disable-shared $(LT_WITH_GNU_LD) \
+		--enable-lib-only $(LT_WITH_GNU_LD) \
+		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
 		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" \
-		CFLAGS="$(CFLAGS) -Os -DNGHTTP2_STATICLIB" CXXFLAGS="$(CXXFLAGS) -Os -DNGHTTP2_STATICLIB" LDFLAGS="$(LDFLAGS)" && \
+		CFLAGS="$(CFLAGS) -Os $(NGHTTP2_STATIC_DEFINE)" CXXFLAGS="$(CXXFLAGS) -Os $(NGHTTP2_STATIC_DEFINE)" LDFLAGS="$(LDFLAGS)" && \
 	$(MAKE_PFX) $(MAKE) && \
 	$(MAKE_PFX) $(MAKE) install
 	$(PKG_CONFIG) --exists --print-errors libnghttp2
@@ -84,7 +88,6 @@ $(DEPS_PREFIX)/nghttp2-$(NGHTTP2_VERSION).built: $(DEPS_CACHE)/nghttp2-$(NGHTTP2
 # mime for score submission, verbose for the debug callback, zlib/brotli/zstd content decoding
 # (all three libs are in-tree anyway, and NetworkHandler sets CURLOPT_ACCEPT_ENCODING);
 # proxy support kept for users behind one
-# (-DNGHTTP2_STATICLIB: our nghttp2 is static-only, and its header defaults to dllimport on windows)
 $(DEPS_PREFIX)/curl-$(CURL_VERSION).built: $(DEPS_CACHE)/curl-$(CURL_VERSION).tar.xz $(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built \
 											$(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built \
 											$(DEPS_PREFIX)/brotli-$(BROTLI_VERSION).built $(DEPS_PREFIX)/nghttp2-$(NGHTTP2_VERSION).built
@@ -94,7 +97,7 @@ $(DEPS_PREFIX)/curl-$(CURL_VERSION).built: $(DEPS_CACHE)/curl-$(CURL_VERSION).ta
 	cd $(DEPS_PREFIX)/curl/build && \
 	PKG_CONFIG="$(PKG_CONFIG)" \
 	$(CONFIGURE_PFX) ../configure $(LT_GNU_LD_CACHE) --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
-		--enable-static --disable-shared $(LT_WITH_GNU_LD) \
+		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) $(LT_WITH_GNU_LD) \
 		--with-openssl --with-zlib --with-brotli --with-zstd --with-nghttp2 \
 		$(if $(filter macos,$(SYSNAME)),--with-apple-sectrust) \
 		--without-libpsl --without-libidn2 --without-libgsasl \
@@ -107,20 +110,20 @@ $(DEPS_PREFIX)/curl-$(CURL_VERSION).built: $(DEPS_CACHE)/curl-$(CURL_VERSION).ta
 		--disable-docs --disable-manual \
 		--without-ca-bundle --without-ca-path --without-ca-fallback \
 		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" \
-		CFLAGS="$(CFLAGS) -Os -DNGHTTP2_STATICLIB" CXXFLAGS="$(CXXFLAGS) -Os" LDFLAGS="$(LDFLAGS)" && \
+		CFLAGS="$(CFLAGS) -Os $(NGHTTP2_STATIC_DEFINE)" CXXFLAGS="$(CXXFLAGS) -Os" LDFLAGS="$(LDFLAGS)" && \
 	$(MAKE_PFX) $(MAKE) -C lib && \
 	$(MAKE_PFX) $(MAKE) -C lib install && \
 	$(MAKE_PFX) $(MAKE) -C include install && \
 	$(MAKE_PFX) $(MAKE) install-pkgconfigDATA
 	$(PKG_CONFIG) --exists --print-errors libcurl
 	touch $@
+INSTALL_LIB_DEPS += $(DEPS_PREFIX)/curl-$(CURL_VERSION).built
 
-CURL_CFLAGS += -DWITH_GZFILEOP -DCURL_STATICLIB -DNGHTTP2_STATICLIB $(shell $(PKG_CONFIG) --cflags libcurl)
-# explicit --static because libcurl/openssl are always built static here, even when the
-# other deps are shared (the wrapper only adds --static for fully static builds)
+CURL_CFLAGS += -DWITH_GZFILEOP $(if $(STATICBUILD),-DCURL_STATICLIB) $(NGHTTP2_STATIC_DEFINE) $(shell $(PKG_CONFIG) --cflags libcurl)
+# explicit --static to have what curl depends on in the link line, shared or not (INSTALL_LIB_FILES needs it there)
 CURL_LIBS += $(shell $(PKG_CONFIG) --static --libs libcurl)
 OPENSSL_CFLAGS += -I$(DEPS_PREFIX)/include $(shell $(PKG_CONFIG) --cflags openssl)
-OPENSSL_LIBS += -L$(DEPS_PREFIX)/lib $(shell $(PKG_CONFIG) --static --libs openssl)
+OPENSSL_LIBS += -L$(DEPS_PREFIX)/lib $(shell $(PKG_CONFIG) --libs openssl)
 
 else # from host
 CURL_CFLAGS += $(OPENSSL_CFLAGS)
