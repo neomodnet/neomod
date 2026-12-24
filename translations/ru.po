@@ -5192,13 +5192,13 @@ msgstr "Нажмите, чтобы скачать"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {}:{:02d} BPM: {} Objects: {}"
-msgstr "Длина: {}:{:02d} BPM: {} Объекты: {}"
+msgid "Length: {:02d}:{:02d} BPM: {} Objects: {}"
+msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {}:{:02d} BPM: {}-{} ({}) Objects: {}"
-msgstr "Длина: {}:{:02d} BPM: {}-{} ({}) Объекты: {}"
+msgid "Length: {:02d}:{:02d} BPM: {}-{} ({}) Objects: {}"
+msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format

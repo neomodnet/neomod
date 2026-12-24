@@ -5190,13 +5190,13 @@ msgstr "İndirmek için tıkla"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {}:{:02d} BPM: {} Objects: {}"
-msgstr "Süre: {}:{:02d} BPM: {} Nesne: {}"
+msgid "Length: {:02d}:{:02d} BPM: {} Objects: {}"
+msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {}:{:02d} BPM: {}-{} ({}) Objects: {}"
-msgstr "Süre: {}:{:02d} BPM: {}-{} ({}) Nesne: {}"
+msgid "Length: {:02d}:{:02d} BPM: {}-{} ({}) Objects: {}"
+msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format

@@ -5190,13 +5190,13 @@ msgstr "Натисніть, щоб завантажити"
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {}:{:02d} BPM: {} Objects: {}"
-msgstr "Тривалість: {}:{:02d} BPM: {} Об'єктів: {}"
+msgid "Length: {:02d}:{:02d} BPM: {} Objects: {}"
+msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format
-msgid "Length: {}:{:02d} BPM: {}-{} ({}) Objects: {}"
-msgstr "Тривалість: {}:{:02d} BPM: {}-{} ({}) Об'єктів: {}"
+msgid "Length: {:02d}:{:02d} BPM: {}-{} ({}) Objects: {}"
+msgstr ""
 
 #: src/App/Neomod/SongBrowser/InfoLabel.cpp
 #, c++-format

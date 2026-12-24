@@ -245,9 +245,9 @@ std::string InfoLabel::buildSongInfoString() {
 
     const i32 numObjects = map->getNumObjects();
     if(map->getMinBPM() == map->getMaxBPM()) {
-        return tformat("Length: {}:{:02d} BPM: {} Objects: {}", minutes, seconds, maxBPM, numObjects);
+        return tformat("Length: {:02d}:{:02d} BPM: {} Objects: {}", minutes, seconds, maxBPM, numObjects);
     } else {
-        return tformat("Length: {}:{:02d} BPM: {}-{} ({}) Objects: {}", minutes, seconds, minBPM, maxBPM, mostCommonBPM,
+        return tformat("Length: {:02d}:{:02d} BPM: {}-{} ({}) Objects: {}", minutes, seconds, minBPM, maxBPM, mostCommonBPM,
                        numObjects);
     }
 }
