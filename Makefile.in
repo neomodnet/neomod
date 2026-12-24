@@ -2082,9 +2082,9 @@ CTRE_SHA256 := 73dc2918f77a9ad08ef62a82f7c9e3ee21d20064679cc072b88ed315d8363861
 # the rest is always built from source when used
 
 # neoloud fork
-SOLOUD_VERSION := e6834a2881f2fa453678c4a7c532be3d72bf5c04
+SOLOUD_VERSION := e46dbcefe3a39eef3b44e00904381ae7b3b8b24f
 SOLOUD_URL := https://github.com/neomodnet/neoloud/archive/$(SOLOUD_VERSION).tar.gz
-SOLOUD_SHA256 := d0215654be8a12c62d546cc1a1759f87e71d309f62330ae944ed06a1348b71dc
+SOLOUD_SHA256 := 0b68ce185e8b29998211aa790eaeffa7b7a28b0921ea2c399964335afc10ab85
 MIMALLOC_VERSION := v3.7.3
 MIMALLOC_URL := https://github.com/microsoft/mimalloc/archive/$(MIMALLOC_VERSION).tar.gz
 MIMALLOC_SHA256 := c588f4c202a6e009258125f163b4964a435aa2c9abc0f158de2a7c8d2682e684
@@ -11217,7 +11217,6 @@ $(CACERT_INCDIR)/cacert.pem:
 @USE_SOLOUD_TRUE@		-D SOLOUD_WITH_ASIO=$(if $(filter mingw%,$(host_os)),ON,OFF) && \
 @USE_SOLOUD_TRUE@	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
 @USE_SOLOUD_TRUE@	$(CMAKE) --install build
-@USE_SOLOUD_TRUE@	$(call import_dll_data,soloud_file.h,s|^class DiskFile|class __declspec(dllimport) DiskFile|)
 @USE_SOLOUD_TRUE@	$(PKG_CONFIG) --env-only --modversion --print-errors soloud # since we never accept system SoLoud, use --modversion instead of --exists to find sdl3/mpg123 from the system
 @USE_SOLOUD_TRUE@	touch $@
 
