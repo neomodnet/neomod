@@ -93,6 +93,14 @@ msgstr "Ліцензії"
 msgid "Couldn't save accounts."
 msgstr "Не вдалося зберегти облікові записи."
 
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with custom shaders"
+msgstr "Результат не буде надіслано з користувацькими шейдерами"
+
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with current mods/settings"
+msgstr "Результат не буде надіслано з поточними модами/налаштуваннями"
+
 #: src/App/Neomod/BanchoLeaderboard.cpp
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Global"

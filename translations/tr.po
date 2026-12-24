@@ -93,6 +93,14 @@ msgstr "Lisanslar"
 msgid "Couldn't save accounts."
 msgstr "Hesaplar kaydedilemedi."
 
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with custom shaders"
+msgstr "Özel shader'larla skor gönderilmeyecek"
+
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with current mods/settings"
+msgstr "Mevcut modlarla/ayarlarla skor gönderilmeyecek"
+
 #: src/App/Neomod/BanchoLeaderboard.cpp
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Global"

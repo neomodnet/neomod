@@ -19,7 +19,7 @@ class Shader : public Resource {
     // the default one if there is none.
     // prefix, extension: those of the files that pack_shaders.py generates for the renderer
     Shader(std::string_view name, std::string_view prefix, std::string_view extension);
-    ~Shader() override = default;
+    ~Shader() override;
 
     virtual void enable() = 0;
     virtual void disable() = 0;
@@ -89,9 +89,13 @@ class Shader : public Resource {
 
     [[nodiscard]] std::string getFileName(std::string_view stage) const;
 
+    // keeps count in cv::shaders_custom
+    void setCustom(bool custom);
+
     std::string m_vertexStage;  // like VK_default_v
     std::string m_fragmentStage;
     std::string_view m_extension;
     u32 m_loadCount{0};
     bool m_defaultVertexShader;
+    bool m_custom{false};  // loaded from a file that differs from what the executable embeds
 };

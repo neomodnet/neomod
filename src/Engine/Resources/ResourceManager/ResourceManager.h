@@ -101,7 +101,7 @@ class ResourceManager final {
     Shader *createShaderAuto(std::string_view shaderBasename, bool showError = true);
 
     // recompiles the shaders with these names (separated by commas), or all of them, from the files of
-    // `make install-shaders`. only in debug builds, others have nothing new to load
+    // `make install-shaders` if there are any
     void reloadShaders(std::string_view names = {});
 
     // rendertargets

@@ -129,6 +129,15 @@ void Osu::globalOnConVarChange(const ConVar &cvar) {
         osu->map_iface->is_submittable = false;
     }
 
+    // so does a custom shader that gets loaded during gameplay
+    if(&cvar == &cv::shaders_custom && osu->map_iface && osu->map_iface->is_submittable) {
+        osu->map_iface->is_submittable = false;
+        if(osu->isInPlayMode() && osu->map_iface->getKind() == BeatmapInterface::PlayKind::PLAY &&
+           BanchoState::can_submit_scores()) {
+            BanchoState::check_and_notify_nonsubmittable();
+        }
+    }
+
     if(cvar.isFlagSet(cv::GAMEPLAY)) {
         // Regardless of the editor, changing GAMEPLAY cvars in the middle of a map
         // will result in an invalid replay. Set it as cheated so the score isn't saved.

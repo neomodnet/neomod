@@ -7,7 +7,6 @@
 
 #include "Shader.h"
 
-#include "BaseEnvironment.h"
 #include "ConVar.h"
 #include "File.h"
 #include "Logging.h"
@@ -32,6 +31,15 @@ Shader::Shader(std::string_view name, std::string_view prefix, std::string_view 
     this->setName(name);
 }
 
+Shader::~Shader() { this->setCustom(false); }
+
+void Shader::setCustom(bool custom) {
+    if(custom == m_custom) return;
+    m_custom = custom;
+    // (a CONSTANT convar takes no writes, its value is its default)
+    cv::shaders_custom.setDefaultDouble(cv::shaders_custom.getDouble() + (custom ? 1 : -1));
+}
+
 void Shader::init() {
     m_lastMVP = initCachedMVP;
     m_loadCount++;
@@ -50,31 +58,28 @@ void Shader::init() {
     const std::string_view vertexEmbedded = ALL_BINMAP.at(m_vertexStage + "sh");
     const std::string_view fragmentEmbedded = ALL_BINMAP.at(m_fragmentStage + "sh");
 
-    // not in release builds, where swapping out e.g. the flashlight would be too easy
-    if constexpr(Env::cfg(BUILD::DEBUG)) {
-        const auto modified = [](const std::string &path) {
-            File::Stat st;
-            return File::stat_c(path, &st) == 0 ? std::pair{st.mtime, st.mtime_nsec} : std::pair{i64{0}, u32{0}};
-        };
-        // only once, since the next build can be installed over a running one
-        static const auto executableModified = modified(Mc::Paths::exe());
+    const auto modified = [](const std::string &path) {
+        File::Stat st;
+        return File::stat_c(path, &st) == 0 ? std::pair{st.mtime, st.mtime_nsec} : std::pair{i64{0}, u32{0}};
+    };
+    // only once, since the next build can be installed over a running one
+    static const auto executableModified = modified(Mc::Paths::exe());
 
-        // files from before the executable are older than what it embeds
-        const auto read = [&](std::string_view stage) -> std::string {
-            std::string path = fmt::format("{}/{}", Mc::Paths::shaders(), this->getFileName(stage));
-            if(File::existsCaseInsensitive(path) != File::FILETYPE::FILE) return {};  // (like usesFile())
-            return modified(path) > executableModified ? File(path).readToString() : std::string{};
-        };
-        const std::string vertexFile = read(m_vertexStage);
-        const std::string fragmentFile = read(m_fragmentStage);
-        if(!vertexFile.empty() || !fragmentFile.empty()) {
-            if(load(vertexFile.empty() ? vertexEmbedded : vertexFile,
-                    fragmentFile.empty() ? fragmentEmbedded : fragmentFile, Mc::Paths::shaders()))
-                return;
-        }
-    }
+    // files from before the executable are older than what it embeds
+    const auto read = [&](std::string_view stage) -> std::string {
+        std::string path = fmt::format("{}/{}", Mc::Paths::shaders(), this->getFileName(stage));
+        if(File::existsCaseInsensitive(path) != File::FILETYPE::FILE) return {};  // (like usesFile())
+        return modified(path) > executableModified ? File(path).readToString() : std::string{};
+    };
+    const std::string vertexFile = read(m_vertexStage);
+    const std::string fragmentFile = read(m_fragmentStage);
+    const std::string_view vertexShader = vertexFile.empty() ? vertexEmbedded : vertexFile;
+    const std::string_view fragmentShader = fragmentFile.empty() ? fragmentEmbedded : fragmentFile;
 
-    load(vertexEmbedded, fragmentEmbedded, "embedded");
+    const bool custom = (vertexShader != vertexEmbedded || fragmentShader != fragmentEmbedded) &&
+                        load(vertexShader, fragmentShader, Mc::Paths::shaders());
+    if(!custom) load(vertexEmbedded, fragmentEmbedded, "embedded");
+    this->setCustom(custom);
 }
 
 std::string Shader::getFileName(std::string_view stage) const { return fmt::format("{}.{}", stage, m_extension); }

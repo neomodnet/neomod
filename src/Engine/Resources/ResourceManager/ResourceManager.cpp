@@ -23,7 +23,6 @@
 
 #include "App.h"
 #include "AsyncResourceLoader.h"
-#include "BaseEnvironment.h"
 #include "ConVar.h"
 #include "DirectoryWatcher.h"
 #include "Registration.h"
@@ -189,19 +188,17 @@ struct ResourceManagerImpl final {
     std::vector<bool> nextLoadUnmanagedStack;
     std::atomic<bool> bNextLoadAsync{false};
 
-    // debug builds pick up `make install-shaders` while running
+    // picks up `make install-shaders` while running
     Mc::Registration shadersWatch;
 };
 
 ResourceManager::ResourceManager() : pImpl() /* create implementation */ {
-    if constexpr(Env::cfg(BUILD::DEBUG)) {
-        pImpl->shadersWatch =
-            directoryWatcher->watch_directory(Mc::Paths::shaders(), [this](const FileChangeEvent &ev) -> void {
-                for(const Shader *shader : pImpl->vShaders) {
-                    if(shader->usesFile(ev.path)) this->reloadShaders(shader->getName());
-                }
-            });
-    }
+    pImpl->shadersWatch =
+        directoryWatcher->watch_directory(Mc::Paths::shaders(), [this](const FileChangeEvent &ev) -> void {
+            for(const Shader *shader : pImpl->vShaders) {
+                if(shader->usesFile(ev.path)) this->reloadShaders(shader->getName());
+            }
+        });
 }
 
 ResourceManager::~ResourceManager() {
@@ -527,11 +524,6 @@ Shader *ResourceManager::createShaderAuto(std::string_view shaderBasename, bool 
 }
 
 void ResourceManager::reloadShaders(std::string_view names) {
-    if constexpr(!Env::cfg(BUILD::DEBUG)) {
-        debugLog("only debug builds can reload shaders");
-        return;
-    }
-
     std::vector<Resource *> shaders;
     if(names.empty()) {
         shaders.assign(pImpl->vShaders.begin(), pImpl->vShaders.end());

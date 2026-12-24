@@ -93,6 +93,14 @@ msgstr "Lisensi"
 msgid "Couldn't save accounts."
 msgstr "Tidak dapat menyimpan akun."
 
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with custom shaders"
+msgstr "Skor tidak akan dikirim dengan shader kustom"
+
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with current mods/settings"
+msgstr "Skor tidak akan dikirim dengan mod/pengaturan saat ini"
+
 #: src/App/Neomod/BanchoLeaderboard.cpp
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Global"

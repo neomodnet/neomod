@@ -1331,7 +1331,7 @@ install-dirs:
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)fonts"
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)materials"
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)materials/default"
-	$(if $(ENABLE_DEBUG),$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)shaders")
+	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)shaders"
 if !MACOS_PLATFORM
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/screenshots"
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/cfg"
@@ -1349,11 +1349,10 @@ stamp-install-assets: $(ASSET_FILES) | install-dirs
 INSTALL_STAMPS += stamp-install-assets
 
 # --- generated shaders ---
-# to try out changes to them without a build: debug builds load the files that are newer than the executable over the
-# embedded ones, also while running (see Shader::init()). only copies what changed since the executable was installed and
-# isn't there yet, so that a running game only reloads that
-install-shaders: $(if $(ENABLE_DEBUG),$(SHADER_GEN_STAMP)) | install-dirs
-	@test -n "$(ENABLE_DEBUG)" || { echo "$@: only --enable-debug builds load shaders from files" >&2; exit 1; }
+# to try out changes to them without a build: the game loads the files that are newer than the executable over the
+# embedded ones, also while running (see Shader::init()), but doesn't submit scores with them. only copies what changed
+# since the executable was installed and isn't there yet, so that a running game only reloads that
+install-shaders: $(SHADER_GEN_STAMP) | install-dirs
 	@exe="$(DESTDIR)$(bindir)/neomod$(EXEEXT)"; \
 	files=$$(find $$($(SED) -n 's/^[^#].* : //p' $(SDLGPU_SHADER_MANIFEST) $(DX11_SHADER_MANIFEST) $(GL_SHADER_MANIFEST)) \
 		-newer "$$exe") || exit 1; \

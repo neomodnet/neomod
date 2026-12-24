@@ -386,13 +386,13 @@ install(FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION bin OPTIONAL)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/../../assets/materials DESTINATION bin)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/../../assets/fonts DESTINATION bin)
 
-# `cmake --build <build dir>/neomod --target install-shaders` puts the generated shaders where debug builds load them
+# `cmake --build <build dir>/neomod --target install-shaders` puts the generated shaders where the game loads them
 # from, also while running (see install-shaders in Makefile.am)
 add_custom_target(install-shaders
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${SHADER_GEN_DIR} ${CMAKE_INSTALL_PREFIX}/bin/shaders
     DEPENDS ${DX11_SHADER_MANIFEST} ${SDLGPU_SHADER_MANIFEST} ${GL_SHADER_MANIFEST}
 )
-install(DIRECTORY DESTINATION bin/shaders CONFIGURATIONS Debug)
+install(DIRECTORY DESTINATION bin/shaders)
 
 # Install BASS DLLs
 install(FILES

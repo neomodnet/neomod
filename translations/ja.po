@@ -95,6 +95,14 @@ msgstr "ライセンス"
 msgid "Couldn't save accounts."
 msgstr "アカウントを保存できませんでした。"
 
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with custom shaders"
+msgstr "カスタムシェーダーを使用しているため、スコアは送信されません"
+
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with current mods/settings"
+msgstr "現在のモッド/設定では、スコアは送信されません"
+
 #: src/App/Neomod/BanchoLeaderboard.cpp
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Global"

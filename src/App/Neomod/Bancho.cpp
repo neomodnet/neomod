@@ -24,6 +24,7 @@
 #include "Lobby.h"
 #include "NeomodUrl.h"
 #include "crypto.h"
+#include "i18n.h"
 #include "NetworkHandler.h"
 #include "NotificationOverlay.h"
 #include "OptionsOverlay.h"
@@ -206,6 +207,7 @@ void BanchoState::initialize_neomod_server_session() {
 
 bool BanchoState::are_settings_submittable() {
     if(!cvars().areProtectedCvarsDefault()) return false;
+    if(cv::shaders_custom.getBool()) return false;
 
     // Also check for non-vanilla mod combinations here while we're at it
     // We don't want to submit target scores, even though it's allowed in multiplayer
@@ -229,8 +231,9 @@ void BanchoState::check_and_notify_nonsubmittable() {
         BanchoState::nonsubmittable_notification_clicked = false;
     } else if(!BanchoState::nonsubmittable_notification_clicked) {
         ui->getNotificationOverlay()
-            ->addToast("Score will not submit with current mods/settings", ToastClr::ERROR,
-                       []() -> void { BanchoState::nonsubmittable_notification_clicked = true; })
+            ->addToast(cv::shaders_custom.getBool() ? _("Score will not submit with custom shaders")
+                                                    : _("Score will not submit with current mods/settings"),
+                       ToastClr::ERROR, []() -> void { BanchoState::nonsubmittable_notification_clicked = true; })
             .detach();
     }
 }

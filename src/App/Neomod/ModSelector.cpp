@@ -613,6 +613,7 @@ void ModSelector::tick() {
                                             !BanchoState::are_settings_submittable());
     if(this->nonSubmittableWarning->isVisible() && this->nonSubmittableWarning->isMouseInside()) {
         auto nonSubmittableCvars = cvars().getNonDefaultProtectedCvars();
+        if(cv::shaders_custom.getBool()) nonSubmittableCvars.push_back(&cv::shaders_custom);
         if(!nonSubmittableCvars.empty()) {
             TooltipOverlay *ttoverlay = ui->getTooltipOverlay();
             ttoverlay->begin();

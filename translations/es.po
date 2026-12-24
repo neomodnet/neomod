@@ -93,6 +93,14 @@ msgstr "Licencias"
 msgid "Couldn't save accounts."
 msgstr "No se pudieron guardar las cuentas."
 
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with custom shaders"
+msgstr "La puntuación no se enviará con shaders personalizados"
+
+#: src/App/Neomod/Bancho.cpp
+msgid "Score will not submit with current mods/settings"
+msgstr "La puntuación no se enviará con los mods/ajustes actuales"
+
 #: src/App/Neomod/BanchoLeaderboard.cpp
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Global"

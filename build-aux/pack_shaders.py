@@ -12,7 +12,7 @@
 #                   (desktop: GLSL 1.10, es: GLSL ES 1.00)
 # All generated GLSL/HLSL/MSL/DXIL are derived, not authored.
 #
-# To try out an edited shader, run `make install-shaders` in a debug build dir: a running game reloads them by itself
+# To try out an edited shader, run `make install-shaders` in the build dir: a running game reloads them by itself
 # (or on Ctrl+Alt+R / the shaders_reload command). A new shader or uniform needs a build, like any code that uses it.
 #
 # What the backends rely on in a canonical shader (Vulkan GLSL 450):

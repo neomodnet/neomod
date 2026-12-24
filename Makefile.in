@@ -11141,7 +11141,6 @@ $(CACERT_INCDIR)/cacert.pem:
 @BUILD_SDL3_TRUE@	OBJCFLAGS="$(OBJCFLAGS)" \
 @BUILD_SDL3_TRUE@	$(call cmake_configure,-Wno-error=incompatible-pointer-types -DUSE_XINPUT2_KEYBOARD=1,,$(if $(SDL3_STATIC),,$(SDL3_EXTRALIBS))) \
 @BUILD_SDL3_TRUE@		-S . -B build \
-@BUILD_SDL3_TRUE@		$(if $(ENABLE_ASAN),-DSDL_ASAN=ON,) \
 @BUILD_SDL3_TRUE@		-D SDL_SHARED="$(if $(SDL3_STATIC),OFF,ON)" \
 @BUILD_SDL3_TRUE@		-D SDL_STATIC="$(if $(SDL3_STATIC),ON,OFF)" \
 @BUILD_SDL3_TRUE@		-D CMAKE_EXPORT_COMPILE_COMMANDS=ON \
@@ -11616,7 +11615,7 @@ compile-commands:
 @WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)fonts"
 @WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)materials"
 @WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)materials/default"
-@WASM_PLATFORM_FALSE@	$(if $(ENABLE_DEBUG),$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)shaders")
+@WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)shaders"
 @MACOS_PLATFORM_FALSE@@WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/screenshots"
 @MACOS_PLATFORM_FALSE@@WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/cfg"
 
@@ -11627,11 +11626,10 @@ compile-commands:
 @WASM_PLATFORM_FALSE@	@touch $@
 
 # --- generated shaders ---
-# to try out changes to them without a build: debug builds load the files that are newer than the executable over the
-# embedded ones, also while running (see Shader::init()). only copies what changed since the executable was installed and
-# isn't there yet, so that a running game only reloads that
-@WASM_PLATFORM_FALSE@install-shaders: $(if $(ENABLE_DEBUG),$(SHADER_GEN_STAMP)) | install-dirs
-@WASM_PLATFORM_FALSE@	@test -n "$(ENABLE_DEBUG)" || { echo "$@: only --enable-debug builds load shaders from files" >&2; exit 1; }
+# to try out changes to them without a build: the game loads the files that are newer than the executable over the
+# embedded ones, also while running (see Shader::init()), but doesn't submit scores with them. only copies what changed
+# since the executable was installed and isn't there yet, so that a running game only reloads that
+@WASM_PLATFORM_FALSE@install-shaders: $(SHADER_GEN_STAMP) | install-dirs
 @WASM_PLATFORM_FALSE@	@exe="$(DESTDIR)$(bindir)/neomod$(EXEEXT)"; \
 @WASM_PLATFORM_FALSE@	files=$$(find $$($(SED) -n 's/^[^#].* : //p' $(SDLGPU_SHADER_MANIFEST) $(DX11_SHADER_MANIFEST) $(GL_SHADER_MANIFEST)) \
 @WASM_PLATFORM_FALSE@		-newer "$$exe") || exit 1; \

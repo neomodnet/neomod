@@ -224,6 +224,8 @@ CONVAR(debug_rm, false, CLIENT);
 CONVAR(debug_rt, false, CLIENT | SERVER | PROTECTED | GAMEPLAY,
        "draws all rendertargets with a translucent green background");
 CONVAR(debug_shaders, false, CLIENT | PROTECTED | GAMEPLAY);
+// not PROTECTED, or the protection lock would hide it (using a convar for this is a bit of a hack but results in the most code reuse)
+CONVAR(shaders_custom, 0, CONSTANT, "how many of the loaded shaders differ from the embedded ones");
 CONVAR(debug_vprof, false, CLIENT | SERVER);
 CONVAR(debug_opengl, false, CLIENT | PROTECTED | GAMEPLAY);
 CONVAR(debug_snd, false, CLIENT | NOSAVE);
