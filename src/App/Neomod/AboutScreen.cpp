@@ -404,6 +404,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed "hud_scoreboard_offset_y_percent" not doing anything)",
         R"(- Fixed in-game scoreboard text always being white with a high background dim)",
         R"(- Fixed the default skin's spinner metre showing up in skins with their own spinner)",
+        R"(- Fixed bugged key repeats with fcitx5 on Wayland)",
         R"(- Replaced text shadows with outlines)",
         R"(- Made message boxes and the startup settings use the modern dialog style on Windows)",
         R"(- Reduced memory usage and stutter when showing many different characters (e.g. Japanese song titles))",

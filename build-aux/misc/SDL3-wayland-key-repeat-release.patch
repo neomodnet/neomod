@@ -1,0 +1,22 @@
+From: William Horvath <william@horvath.blog>
+Subject: [PATCH] wayland: Don't replay a whole key hold when the key is released
+
+---
+--- a/src/video/wayland/SDL_waylandevents.c
++++ b/src/video/wayland/SDL_waylandevents.c
+@@ -2360,9 +2360,13 @@
+              * Compute time based on the Wayland time, as it reports when the release event happened.
+              * Using SDL_GetTicks would be wrong, as it would report when the release event is processed,
+              * which may be off if the application hasn't pumped events for a while.
++             *
++             * The time since the press was processed is still the upper limit: input methods that repeat keys
++             * themselves can send every press with the timestamp of the first one.
+              */
+-            const Uint64 elapsed = SDL_MS_TO_NS(time - seat->keyboard.repeat.wl_press_time_ms);
+-            keyboard_repeat_handle(&seat->keyboard.repeat, elapsed);
++            const Uint64 wl_elapsed = SDL_MS_TO_NS(time - seat->keyboard.repeat.wl_press_time_ms);
++            const Uint64 sdl_elapsed = SDL_GetTicksNS() - seat->keyboard.repeat.sdl_press_time_ns;
++            keyboard_repeat_handle(&seat->keyboard.repeat, SDL_min(wl_elapsed, sdl_elapsed));
+             seat->keyboard.repeat.key = 0;
+         }
+         keyboard_input_get_text(text, seat, key, false, &handled_by_ime);

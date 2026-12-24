@@ -11134,6 +11134,7 @@ $(CACERT_INCDIR)/cacert.pem:
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR14048-emscripten-clipboard.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-block-after-present.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-tablet-cursor-visibility.patch && \
+@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-key-repeat-release.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-fullscreen.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-terminating-quit.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-cocoa-Add-IOHID-based-mouse-raw-input-path.patch && \
