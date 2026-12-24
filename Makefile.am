@@ -500,15 +500,16 @@ if BUILD_BZIP2
 BZIP2_CFLAGS += $(shell $(PKG_CONFIG) --cflags bzip2)
 BZIP2_LIBS += $(shell $(PKG_CONFIG) --libs bzip2)
 $(DEPS_PREFIX)/bzip2-$(BZIP2_VERSION).built: $(DEPS_CACHE)/bzip2-$(BZIP2_VERSION).tar.gz
-	rm -rf $(DEPS_PREFIX)/bzip2
+	rm -rf $(DEPS_PREFIX)/bzip2 $(DEPS_PREFIX)/lib/pkgconfig/bzip2.pc
 	$(MKDIR_P) $(DEPS_PREFIX)/bzip2/build $(DEPS_PREFIX)/lib/pkgconfig $(DEPS_PREFIX)/include
 	$(TAR) xf $(DEPS_CACHE)/bzip2-$(BZIP2_VERSION).tar.gz -C $(DEPS_PREFIX)/bzip2 --strip-components=1 && \
 	cd $(DEPS_PREFIX)/bzip2 && \
 	$(if $(STATICBUILD),true,$(if $(filter mingw%,$(host_os)),cp $(BUILD_MISCDIR)/libbz2-Makefile-mingw ./,$(if $(filter darwin%,$(host_os)),cp $(BUILD_MISCDIR)/libbz2-Makefile-macos ./,true))) && \
 	$(MAKE_PFX) $(MAKE) PREFIX="$(DEPS_PREFIX)" RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" CFLAGS="$(CFLAGS) $(if $(STATICBUILD),,-fPIC)" CXXFLAGS="$(CXXFLAGS)" LDFLAGS="$(LDFLAGS) $(if $(STATICBUILD),,-fPIC)" \
 		$(if $(STATICBUILD),"libbz2.a",$(if $(filter mingw%,$(host_os)),-f libbz2-Makefile-mingw install,$(if $(filter darwin%,$(host_os)),-f libbz2-Makefile-macos,-f Makefile-libbz2_so))) && \
+	$(if $(STATICBUILD)$(filter-out linux%,$(host_os)),true,ln -sf libbz2.so.1.0 libbz2.so) && \
 	cp -f bzlib.h $(DEPS_PREFIX)/include/ && \
-	test -f $(DEPS_PREFIX)/lib/pkgconfig/bzip2.pc || { cp -f $(if $(STATICBUILD),"libbz2.a",libbz2*$(DLLEXT)*) $(DEPS_PREFIX)/lib/ && \
+	test -f $(DEPS_PREFIX)/lib/pkgconfig/bzip2.pc || { cp -Pf $(if $(STATICBUILD),"libbz2.a",libbz2*$(DLLEXT)*) $(DEPS_PREFIX)/lib/ && \
 	$(MKDIR_P) "$(DEPS_PREFIX)/lib/pkgconfig" && \
 	( echo 'prefix=$(DEPS_PREFIX)'; \
 	  echo 'exec_prefix=$${prefix}'; \
