@@ -1674,10 +1674,15 @@ void drawSpinnerObject(const PlayfieldView &view, HitObjects &objects, uSz index
             drawSprite(skin->i_spinner_circle, center, spinnerScale / skin->i_spinner_circle.scale(), s.drawRot);
         }
 
+        // the default metre only goes with the default disc
+        const bool drawMetre =
+            fromSkin(skin->i_spinner_metre) || (skin->i_spinner_metre != MISSING_TEXTURE &&
+                                                !fromSkin(skin->i_spinner_bg) && !fromSkin(skin->i_spinner_circle));
+
         // the metre fills up from the bottom in 10 whole bars spread over its top 692 (1x) pixels, the rest below
         // is always visible. the next bar blinks in randomly (more often the closer it is to filling up), and the top
         // bar keeps blinking at 100%, unless SpinnerNoBlink is set.
-        if(skin->i_spinner_metre != MISSING_TEXTURE) {
+        if(drawMetre) {
             const bool blink =
                 madeProgress && !objects.finished[index] && !skin->o_spinner_no_blink && !cv::avoid_flashes.getBool();
             i32 progress = (i32)(clampedRatio * 100.f);
