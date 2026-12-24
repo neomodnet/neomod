@@ -11616,6 +11616,7 @@ compile-commands:
 @WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)fonts"
 @WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)materials"
 @WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)materials/default"
+@WASM_PLATFORM_FALSE@	$(if $(ENABLE_DEBUG),$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)shaders")
 @MACOS_PLATFORM_FALSE@@WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/screenshots"
 @MACOS_PLATFORM_FALSE@@WASM_PLATFORM_FALSE@	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/cfg"
 
@@ -11624,6 +11625,22 @@ compile-commands:
 @WASM_PLATFORM_FALSE@	find $(srcdir)/$(ASSETS_DIR)/materials -mindepth 1 -maxdepth 1 -type f -exec cp -f '{''}' "$(DESTDIR)$(bindir)/$(ASSETDEST)materials" ';'
 @WASM_PLATFORM_FALSE@	find $(srcdir)/$(ASSETS_DIR)/materials/default -mindepth 1 -maxdepth 1 -type f -exec cp -f '{''}' "$(DESTDIR)$(bindir)/$(ASSETDEST)materials/default" ';'
 @WASM_PLATFORM_FALSE@	@touch $@
+
+# --- generated shaders ---
+# to try out changes to them without a build: debug builds load the files that are newer than the executable over the
+# embedded ones, also while running (see Shader::init()). only copies what changed since the executable was installed and
+# isn't there yet, so that a running game only reloads that
+@WASM_PLATFORM_FALSE@install-shaders: $(if $(ENABLE_DEBUG),$(SHADER_GEN_STAMP)) | install-dirs
+@WASM_PLATFORM_FALSE@	@test -n "$(ENABLE_DEBUG)" || { echo "$@: only --enable-debug builds load shaders from files" >&2; exit 1; }
+@WASM_PLATFORM_FALSE@	@exe="$(DESTDIR)$(bindir)/neomod$(EXEEXT)"; \
+@WASM_PLATFORM_FALSE@	files=$$(find $$($(SED) -n 's/^[^#].* : //p' $(SDLGPU_SHADER_MANIFEST) $(DX11_SHADER_MANIFEST) $(GL_SHADER_MANIFEST)) \
+@WASM_PLATFORM_FALSE@		-newer "$$exe") || exit 1; \
+@WASM_PLATFORM_FALSE@	for file in $$files; do \
+@WASM_PLATFORM_FALSE@		dest="$(DESTDIR)$(bindir)/$(ASSETDEST)shaders/$${file##*/}"; \
+@WASM_PLATFORM_FALSE@		test "$$dest" -nt "$$exe" && cmp -s "$$file" "$$dest" && continue; \
+@WASM_PLATFORM_FALSE@		echo "  INSTALL  $$dest"; \
+@WASM_PLATFORM_FALSE@		$(INSTALL) -m 644 "$$file" "$$dest" || exit 1; \
+@WASM_PLATFORM_FALSE@	done
 
 # --- shared libraries ---
 @WASM_PLATFORM_FALSE@stamp-install-sharedlibs: $(INSTALL_LIB_DEPS) | install-dirs
@@ -11822,7 +11839,7 @@ clean-deps:
 
 clean-dep-cache:
 	rm -rf $(DEPS_CACHE)
-.PHONY: clean-deps clean-dep-cache install-libs install-dirs compile-commands neomodjs FORCE
+.PHONY: clean-deps clean-dep-cache install-libs install-dirs install-shaders compile-commands neomodjs FORCE
 
 maintainer-clean-local: clean-deps clean-dep-cache
 

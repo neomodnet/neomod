@@ -3,15 +3,22 @@
 #include "Resource.h"
 #include "Matrices_fwd.h"
 #include "Color.h"
+#include "types.h"
 
 #include <vector>
 #include <cstring>
 #include <array>
+#include <optional>
+#include <string>
+#include <string_view>
 
 class Shader : public Resource {
     NOCOPY_NOMOVE(Shader)
    public:
-    Shader() : Resource(SHADER) {}
+    // name: which fragment shader it is, VK_<name>_f.glsl in assets/shaders. its vertex shader is VK_<name>_v.glsl, or
+    // the default one if there is none.
+    // prefix, extension: those of the files that pack_shaders.py generates for the renderer
+    Shader(std::string_view name, std::string_view prefix, std::string_view extension);
     ~Shader() override = default;
 
     virtual void enable() = 0;
@@ -34,13 +41,25 @@ class Shader : public Resource {
     // cache seems to have a ~21% hit rate in practice
     void setMVP(const Matrix4 &mvp);
 
+    // goes up with every load, which clears the uniforms
+    [[nodiscard]] u32 getLoadCount() const { return m_loadCount; }
+
+    [[nodiscard]] bool usesDefaultVertexShader() const { return m_defaultVertexShader; }
+
+    // whether a file is one of its two stages, going by the name alone
+    [[nodiscard]] bool usesFile(std::string_view path) const;
+
     Shader *asShader() final { return this; }
     [[nodiscard]] const Shader *asShader() const final { return this; }
 
    protected:
-    void init() override = 0;
+    void init() override;
     void initAsync() override { this->setAsyncReady(true); }
     void destroy() override = 0;
+
+    // creates the shader from its generated code, which is gone afterwards. returns what went wrong if it fails, for
+    // init() to report; destroy() cleans up then
+    virtual std::optional<std::string> compile(std::string_view vertexShader, std::string_view fragmentShader) = 0;
 
     enum UniformType : unsigned char {
         UNI_1F,
@@ -67,4 +86,12 @@ class Shader : public Resource {
     };
     // clang-format on
     std::array<float, 16> m_lastMVP{initCachedMVP};
+
+    [[nodiscard]] std::string getFileName(std::string_view stage) const;
+
+    std::string m_vertexStage;  // like VK_default_v
+    std::string m_fragmentStage;
+    std::string_view m_extension;
+    u32 m_loadCount{0};
+    bool m_defaultVertexShader;
 };

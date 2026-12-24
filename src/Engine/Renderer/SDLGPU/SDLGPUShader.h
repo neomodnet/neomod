@@ -19,6 +19,7 @@
 #include "Hashing.h"
 #include "types.h"
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -36,8 +37,7 @@ class SDLGPUShader final : public Shader {
 
    private:
     friend SDLGPUInterface;
-    SDLGPUShader(SDLGPUInterface *gpu, SDL_GPUDevice *device, std::string_view vertexShaderPack,
-                 std::string_view fragmentShaderPack);
+    SDLGPUShader(SDLGPUInterface *gpu, SDL_GPUDevice *device, std::string_view name);
 
    public:
     SDLGPUShader() = delete;
@@ -49,12 +49,9 @@ class SDLGPUShader final : public Shader {
     // for SDLGPUInterface
     [[nodiscard]] SDL_GPUShader *getVertexShader() const { return m_gpuVertexShader; }
     [[nodiscard]] SDL_GPUShader *getFragmentShader() const { return m_gpuFragmentShader; }
-    [[nodiscard]] bool hasSameVertexStage(const SDLGPUShader &other) const {
-        return m_sVsh.data() == other.m_sVsh.data();
-    }
 
    protected:
-    void init() override;
+    std::optional<std::string> compile(std::string_view vertexShaderPack, std::string_view fragmentShaderPack) override;
     void destroy() override;
 
    private:
@@ -93,17 +90,16 @@ class SDLGPUShader final : public Shader {
     void writeUniform(std::string_view name, UniformType type, const void *const data, u32 dataSize) override;
 
    private:
-    // parse a .shdpk shader pack, extracting GLSL source and the best-matching binary for the device
-    static bool parseShaderPack(SDL_GPUDevice *device, const u8 *data, size_t dataSize, std::string_view *glslOut,
-                                std::vector<u8> &binaryOut, SDL_GPUShaderFormat &formatOut);
+    // parse a .shdpk shader pack, extracting GLSL source and the best-matching binary for the device. returns what is
+    // wrong with it if it can't be used
+    static std::optional<std::string> parseShaderPack(SDL_GPUDevice *device, const u8 *data, size_t dataSize,
+                                                      std::string_view *glslOut, std::vector<u8> &binaryOut,
+                                                      SDL_GPUShaderFormat &formatOut);
 
     static std::vector<UniformBlock> parseUniformBlocks(std::string_view glsl);
 
     SDLGPUInterface *m_gpu;
     SDL_GPUDevice *m_device;
-
-    std::string_view m_sVsh;
-    std::string_view m_sFsh;
 
     // the shader that was active before enable() (null = the default ones), which disable() makes active again
     SDLGPUShader *m_lastActiveShader{nullptr};

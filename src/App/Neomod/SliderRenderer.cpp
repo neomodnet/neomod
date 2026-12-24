@@ -526,6 +526,8 @@ struct UniformCache {
     Color lastBodyColor{};
 
     bool needsConfigUpdate{true};  // for convar-based uniforms
+
+    u32 shaderLoad{0};  // which load of the shader has them (see Shader::getLoadCount())
 };
 
 static CONSTINIT UniformCache s_uniformCache{};
@@ -727,6 +729,8 @@ void composite(const Entry &entry) {
 
     s_COMPOSITE_SHADER->enable();
     {
+        if(const u32 load = s_COMPOSITE_SHADER->getLoadCount(); s_uniformCache.shaderLoad != load)
+            s_uniformCache = {.shaderLoad = load};
         update_shader_config_uniforms(s_COMPOSITE_SHADER);
         update_shader_color_uniforms(s_COMPOSITE_SHADER, borderColor, bodyColor);
         s_COMPOSITE_SHADER->setUniform1f("alphaMultiplier", alpha);

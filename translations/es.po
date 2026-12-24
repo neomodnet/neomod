@@ -5615,6 +5615,16 @@ msgstr "Precisión: {:.2f}%"
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."
 msgstr "El almacenamiento del navegador está lleno, no se pueden guardar los cambios. Elimina algunos beatmaps para liberar espacio."
 
+#: src/Engine/Resources/ResourceManager/ResourceManager.cpp
+msgid "Shader Error"
+msgstr "Error de shader"
+
+#: src/Engine/Resources/ResourceManager/ResourceManager.cpp
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't load {}, see the log for details."
+msgstr "No se pudo cargar {}, consulta el registro para más detalles."
+
 #: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
 #, c++-format
 msgid "Couldn't open any audio output ({})."
@@ -5628,11 +5638,6 @@ msgstr "No se pudo abrir el dispositivo de salida \"{}\" ({}), se usará el disp
 #: src/Engine/Sound/SoundBackend.cpp
 msgid "No sound"
 msgstr "Sin sonido"
-
-#: src/Engine/Sound/SoundEngine.cpp
-#, c++-format
-msgid "Couldn't load {}, see the log for details."
-msgstr "No se pudo cargar {}, consulta el registro para más detalles."
 
 #: src/Engine/Sound/SoundEngine.cpp
 msgid "Sound Error"

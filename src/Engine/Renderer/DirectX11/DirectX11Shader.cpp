@@ -13,11 +13,13 @@
 
 #include "DirectX11Shader.h"
 
+#include "CStrView.h"
 #include "ConVar.h"
 #include "Engine.h"
 #include "Logging.h"
 #include "Matrices.h"
 #include "Algorithms.h"
+#include "SString.h"
 
 #include "DirectX11Interface.h"
 
@@ -100,22 +102,21 @@ SIZE_T getBlobBufferSize(ID3DBlob *blob) {
     return d3dblob->lpVtbl->GetBufferSize(d3dblob);
 }
 
-void releaseBlob(ID3DBlob *blob) {
-    if(blob != nullptr) {
-        auto *d3dblob = (D3D_Blob *)blob;
+struct Blob {
+    NOCOPY_NOMOVE(Blob)
+   public:
+    Blob() = default;
+    ~Blob() {
+        if(this->ptr == nullptr) return;
+        auto *d3dblob = (D3D_Blob *)this->ptr;
         d3dblob->lpVtbl->Release(d3dblob);
     }
-}
+    ID3DBlob *ptr{nullptr};
+};
 
 }  // namespace
 
-DirectX11Shader::DirectX11Shader(std::string_view vertexShader, std::string_view fragmentShader)
-    : Shader(), sVsh(vertexShader), sFsh(fragmentShader) {}
-
-void DirectX11Shader::init() {
-    // the generated HLSL carries no metadata; D3DReflect (in compile()) discovers the input layout + cbuffers
-    this->setReady(compile(this->sVsh, this->sFsh));
-}
+DirectX11Shader::DirectX11Shader(std::string_view name) : Shader(name, "DX11", "hlsl") {}
 
 void DirectX11Shader::destroy() {
     if(auto *dx11 = static_cast<DirectX11Interface *>(g); dx11 != nullptr) dx11->clearActiveShader(this);
@@ -319,16 +320,14 @@ bool DirectX11Shader::loadLibs() {
     return true;
 }
 
-bool DirectX11Shader::reflectConstantBuffers(ID3DBlob *blob, Stage stage) {
+std::optional<std::string> DirectX11Shader::reflectConstantBuffers(ID3DBlob *blob, Stage stage) {
     auto *dx11 = static_cast<DirectX11Interface *>(g);
 
     D3D_Reflection *refl = nullptr;
-    if(FAILED(s_d3dReflectFunc(getBlobBufferPointer(blob), getBlobBufferSize(blob), s_IID_ID3D11ShaderReflection,
-                               reinterpret_cast<void **>(&refl))) ||
-       refl == nullptr) {
-        engine->showMessageError("DirectX11Shader Error", "D3DReflect() failed!");
-        return false;
-    }
+    if(const HRESULT hr = s_d3dReflectFunc(getBlobBufferPointer(blob), getBlobBufferSize(blob),
+                                           s_IID_ID3D11ShaderReflection, reinterpret_cast<void **>(&refl));
+       FAILED(hr) || refl == nullptr)
+        return fmt::format("D3DReflect() failed for the constant buffers ({:#x})", (u32)hr);
 
     D3D11_SHADER_DESC shaderDesc;
     refl->lpVtbl->GetDesc(refl, &shaderDesc);
@@ -385,12 +384,12 @@ bool DirectX11Shader::reflectConstantBuffers(ID3DBlob *blob, Stage stage) {
             bufferDesc.StructureByteStride = 0;
         }
         ID3D11Buffer *buffer = nullptr;
-        if(FAILED(dx11->getDevice()->CreateBuffer(&bufferDesc, nullptr, &buffer)) || buffer == nullptr) {
+        if(const HRESULT hr = dx11->getDevice()->CreateBuffer(&bufferDesc, nullptr, &buffer);
+           FAILED(hr) || buffer == nullptr) {
+            std::string error = fmt::format("CreateBuffer() failed for constant buffer \"{}\" ({:#x})",
+                                            bufDesc.Name != nullptr ? bufDesc.Name : "?", (u32)hr);
             refl->lpVtbl->Release(refl);
-            engine->showMessageError(
-                "DirectX11Shader Error",
-                fmt::format("Couldn't CreateBuffer() for \"{}\"!", bufDesc.Name != nullptr ? bufDesc.Name : "?"));
-            return false;
+            return error;
         }
 
         cb.buffer = buffer;
@@ -402,90 +401,55 @@ bool DirectX11Shader::reflectConstantBuffers(ID3DBlob *blob, Stage stage) {
     }
 
     refl->lpVtbl->Release(refl);
-    return true;
+    return std::nullopt;
 }
 
-bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fragmentShader) {
-    if(vertexShader.empty() || fragmentShader.empty()) return false;
-
+// the generated HLSL carries no metadata; D3DReflect discovers the input layout + cbuffers
+std::optional<std::string> DirectX11Shader::compile(std::string_view vertexShader, std::string_view fragmentShader) {
     auto *dx11 = static_cast<DirectX11Interface *>(g);
 
     const char *vsProfile =
         (dx11->getDevice()->GetFeatureLevel() >= D3D_FEATURE_LEVEL::D3D_FEATURE_LEVEL_11_0 ? "vs_5_0" : "vs_4_0");
     const char *psProfile =
         (dx11->getDevice()->GetFeatureLevel() >= D3D_FEATURE_LEVEL::D3D_FEATURE_LEVEL_11_0 ? "ps_5_0" : "ps_4_0");
-    // spirv-cross emits the entry point as "main" for both stages
-    const char *vsEntryPoint = "main";
-    const char *psEntryPoint = "main";
-
     UINT flags = 0;
 
     if(cv::debug_shaders.getBool()) flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
 
-    ID3DBlob *vs = nullptr;
-    ID3DBlob *ps = nullptr;
-    ID3DBlob *vsError = nullptr;
-    ID3DBlob *psError = nullptr;
+    const auto compileStage = [&](Mc::cstr_view stage, std::string_view code, const char *profile,
+                                  Blob &blob) -> std::optional<std::string> {
+        Blob messages;
+        // spirv-cross emits the entry point as "main" for both stages
+        const HRESULT hr = s_d3dCompileFunc(code.data(), code.size(), stage.c_str(), nullptr /*defines*/, nullptr,
+                                            "main", profile, flags, 0, &blob.ptr, &messages.ptr);
+        std::string_view log;
+        if(messages.ptr != nullptr) log = SString::trimmed((const char *)getBlobBufferPointer(messages.ptr));
+        if(FAILED(hr) || blob.ptr == nullptr)
+            return fmt::format("{} shader: D3DCompile() failed ({:#x}): {}\n{}", stage, (u32)hr, log, code);
+        if(!log.empty()) logIfCV(debug_shaders, "{} {} shader: {}", this->getName(), stage, log);
+        return std::nullopt;
+    };
 
-    HRESULT hr1{S_OK}, hr2{S_OK};
+    Blob vs, ps;
+    if(auto error = compileStage("vertex", vertexShader, vsProfile, vs)) return error;
+    if(auto error = compileStage("pixel", fragmentShader, psProfile, ps)) return error;
 
-    debugLog("DirectX11Shader: D3DCompile()-ing vertex shader ...");
-    hr1 = s_d3dCompileFunc(vertexShader.data(), vertexShader.size(), "VS_SOURCE", nullptr /*defines*/, nullptr,
-                           vsEntryPoint, vsProfile, flags, 0, &vs, &vsError);
-
-    debugLog("DirectX11Shader: D3DCompile()-ing pixel shader ...");
-    hr2 = s_d3dCompileFunc(fragmentShader.data(), fragmentShader.size(), "PS_SOURCE", nullptr /*defines*/, nullptr,
-                           psEntryPoint, psProfile, flags, 0, &ps, &psError);
-
-    // check compilation results
-    if(FAILED(hr1) || FAILED(hr2) || vs == nullptr || ps == nullptr) {
-        if(vsError != nullptr) {
-            debugLog("DirectX11Shader Vertex Shader Error: \n{:s}", (const char *)getBlobBufferPointer(vsError));
-            releaseBlob(vsError);
-            debugLog("");
-        }
-
-        if(psError != nullptr) {
-            debugLog("DirectX11Shader Pixel Shader Error: \n{:s}", (const char *)getBlobBufferPointer(psError));
-            releaseBlob(psError);
-            debugLog("");
-        }
-
-        // clean up on failure
-        releaseBlob(vs);
-        releaseBlob(ps);
-
-        engine->showMessageError("DirectX11Shader Error", "Couldn't D3DCompile()! Check the log for details.");
-        return false;
-    }
-
-    // create vertex shader
-    debugLog("DirectX11Shader: CreateVertexShader({}) ...", getBlobBufferSize(vs));
-    hr1 = dx11->getDevice()->CreateVertexShader(getBlobBufferPointer(vs), getBlobBufferSize(vs), nullptr, &this->vs);
-
-    // create pixel shader
-    debugLog("DirectX11Shader: CreatePixelShader({}) ...", getBlobBufferSize(ps));
-    hr2 = dx11->getDevice()->CreatePixelShader(getBlobBufferPointer(ps), getBlobBufferSize(ps), nullptr, &this->ps);
-
-    if(FAILED(hr1) || FAILED(hr2)) {
-        releaseBlob(vs);
-        releaseBlob(ps);
-
-        engine->showMessageError("DirectX11Shader Error", "Couldn't CreateVertexShader()/CreatePixelShader()!");
-        return false;
-    }
+    if(const HRESULT hr = dx11->getDevice()->CreateVertexShader(getBlobBufferPointer(vs.ptr), getBlobBufferSize(vs.ptr),
+                                                                nullptr, &this->vs);
+       FAILED(hr))
+        return fmt::format("CreateVertexShader() failed ({:#x})", (u32)hr);
+    if(const HRESULT hr = dx11->getDevice()->CreatePixelShader(getBlobBufferPointer(ps.ptr), getBlobBufferSize(ps.ptr),
+                                                               nullptr, &this->ps);
+       FAILED(hr))
+        return fmt::format("CreatePixelShader() failed ({:#x})", (u32)hr);
 
     // build the input layout from vertex-shader reflection
     {
         D3D_Reflection *vsRefl = nullptr;
-        if(FAILED(s_d3dReflectFunc(getBlobBufferPointer(vs), getBlobBufferSize(vs), s_IID_ID3D11ShaderReflection,
-                                   reinterpret_cast<void **>(&vsRefl))) ||
-           vsRefl == nullptr) {
-            releaseBlob(vs);
-            releaseBlob(ps);
-            engine->showMessageError("DirectX11Shader Error", "D3DReflect() failed for the input layout!");
-            return false;
-        }
+        if(const HRESULT hr = s_d3dReflectFunc(getBlobBufferPointer(vs.ptr), getBlobBufferSize(vs.ptr),
+                                               s_IID_ID3D11ShaderReflection, reinterpret_cast<void **>(&vsRefl));
+           FAILED(hr) || vsRefl == nullptr)
+            return fmt::format("D3DReflect() failed for the input layout ({:#x})", (u32)hr);
 
         D3D11_SHADER_DESC sd;
         vsRefl->lpVtbl->GetDesc(vsRefl, &sd);
@@ -495,12 +459,12 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
         elements.reserve(sd.InputParameters);
         semanticNames.reserve(sd.InputParameters);
 
-        bool ok = true;
+        std::optional<std::string> error;
         UINT offset = 0;
         for(UINT i = 0; i < sd.InputParameters; i++) {
             D3D11_SIGNATURE_PARAMETER_DESC p;
-            if(FAILED(vsRefl->lpVtbl->GetInputParameterDesc(vsRefl, i, &p))) {
-                ok = false;
+            if(const HRESULT hr = vsRefl->lpVtbl->GetInputParameterDesc(vsRefl, i, &p); FAILED(hr)) {
+                error = fmt::format("GetInputParameterDesc() failed for vertex input {} ({:#x})", i, (u32)hr);
                 break;
             }
 
@@ -528,11 +492,9 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
                 }
             }
             if(dxgiFormat == DXGI_FORMAT_UNKNOWN) {
-                engine->showMessageError(
-                    "DirectX11Shader Error",
-                    fmt::format(R"(Unsupported vertex input "{}" (mask {}, componentType {}))",
-                                p.SemanticName != nullptr ? p.SemanticName : "?", (int)p.Mask, (int)p.ComponentType));
-                ok = false;
+                error =
+                    fmt::format(R"(unsupported vertex input "{}" (mask {}, componentType {}))",
+                                p.SemanticName != nullptr ? p.SemanticName : "?", (int)p.Mask, (int)p.ComponentType);
                 break;
             }
 
@@ -554,16 +516,12 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
 
         vsRefl->lpVtbl->Release(vsRefl);
 
-        if(!ok || elements.empty()) {
-            releaseBlob(vs);
-            releaseBlob(ps);
-            if(ok && elements.empty())
-                engine->showMessageError("DirectX11Shader Error", "Vertex shader has no input parameters!");
-            return false;
-        }
+        if(error) return error;
+        if(elements.empty()) return "the vertex shader has no inputs";
 
-        hr1 = dx11->getDevice()->CreateInputLayout(&elements[0], (UINT)elements.size(), getBlobBufferPointer(vs),
-                                                   getBlobBufferSize(vs), &this->inputLayout);
+        HRESULT hr =
+            dx11->getDevice()->CreateInputLayout(&elements[0], (UINT)elements.size(), getBlobBufferPointer(vs.ptr),
+                                                 getBlobBufferSize(vs.ptr), &this->inputLayout);
 
         // the same with the color once per instance from the start of the second vertex buffer, for draws that give
         // every vertex the same color
@@ -574,25 +532,15 @@ bool DirectX11Shader::compile(std::string_view vertexShader, std::string_view fr
             element.InputSlotClass = D3D11_INPUT_PER_INSTANCE_DATA;
             element.InstanceDataStepRate = 1;
         }
-        if(SUCCEEDED(hr1))
-            hr1 = dx11->getDevice()->CreateInputLayout(&elements[0], (UINT)elements.size(), getBlobBufferPointer(vs),
-                                                       getBlobBufferSize(vs), &this->constantColorInputLayout);
-    }
-
-    if(FAILED(hr1)) {
-        releaseBlob(vs);
-        releaseBlob(ps);
-        engine->showMessageError("DirectX11Shader Error", "Couldn't CreateInputLayout()!");
-        return false;
+        if(SUCCEEDED(hr))
+            hr = dx11->getDevice()->CreateInputLayout(&elements[0], (UINT)elements.size(), getBlobBufferPointer(vs.ptr),
+                                                      getBlobBufferSize(vs.ptr), &this->constantColorInputLayout);
+        if(FAILED(hr)) return fmt::format("CreateInputLayout() failed ({:#x})", (u32)hr);
     }
 
     // reflect the per-stage constant buffers (vertex set=1 / fragment set=3 -> register(b0) each)
-    const bool reflected = reflectConstantBuffers(vs, Stage::VERTEX) && reflectConstantBuffers(ps, Stage::PIXEL);
-
-    releaseBlob(vs);
-    releaseBlob(ps);
-
-    return reflected;
+    if(auto error = reflectConstantBuffers(vs.ptr, Stage::VERTEX)) return error;
+    return reflectConstantBuffers(ps.ptr, Stage::PIXEL);
 }
 
 #endif

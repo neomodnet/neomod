@@ -64,7 +64,6 @@
 #include "RichPresence.h"
 #include "RoomScreen.h"
 #include "Screenshot.h"
-#include "Shader.h"
 #include "Skin.h"
 #include "SkinArchive.h"
 #include "MapExporter.h"
@@ -868,9 +867,7 @@ void Osu::onKeyDown(KeyboardEvent &key) {
     if(keyboard->isAltDown() && keyboard->isControlDown() && key == KEY_R) {
         // only non-repeat keypresses
         if(!key.isRepeat()) {
-            for(const char *name : {"slider", "cursortrail"}) {
-                if(Shader *shader = resourceManager->getShader(name)) shader->reload();
-            }
+            resourceManager->reloadShaders();
         }
         key.consume();
     }

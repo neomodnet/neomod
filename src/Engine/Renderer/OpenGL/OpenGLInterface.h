@@ -84,7 +84,7 @@ class OpenGLInterface final : public Graphics {
     Image *createImage(std::string filePath, bool mipmapped) override;
     Image *createImage(i32 width, i32 height, bool mipmapped) override;
     RenderTarget *createRenderTarget(int x, int y, int width, int height, MultisampleType multiSampleType) override;
-    Shader *createShaderFromSource(std::string_view vertexShader, std::string_view fragmentShader) override;
+    Shader *createShader(std::string_view name) override;
     VertexArrayObject *createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                bool keepInSystemMemory) override;
 
@@ -140,8 +140,8 @@ class OpenGLInterface final : public Graphics {
     OpenGLShader *activeShader{nullptr};
 
     // the default shaders, by whether the draw is textured. separate programs, since untextured draws would pay for
-    // the texture read of a shared one even behind a branch
-    std::array<Mc::unique_ptr<OpenGLShader>, 2> defaultShaders;
+    // the texture read of a shared one even behind a branch. owned by the resource manager
+    std::array<OpenGLShader *, 2> defaultShaders{};
 
     // tracked by name: a deleted program keeps it while bound, so no new program can get it behind this
     GLuint boundProgram{0};

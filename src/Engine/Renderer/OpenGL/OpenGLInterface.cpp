@@ -14,6 +14,7 @@
 #include "LaunchArgs.h"
 #include "Logging.h"
 #include "Matrices.h"
+#include "ResourceManager.h"
 #include "VertexArrayObject.h"
 #include "Algorithms.h"
 
@@ -25,7 +26,6 @@
 #include "OpenGLSync.h"
 #include "OpenGLVertexArrayObject.h"
 
-#include "binary_embed.h"
 #include "Graphics_private.h"
 
 #include <SDL3/SDL_video.h>
@@ -264,7 +264,9 @@ OpenGLInterface::OpenGLInterface(SDL_Window *window)
 {}
 
 OpenGLInterface::~OpenGLInterface() {
-    for(auto &shader : this->defaultShaders) shader.reset();
+    // on shutdown, the resource manager is gone before this and took them along
+    if(resourceManager != nullptr)
+        for(auto *shader : this->defaultShaders) resourceManager->destroyResource(shader);
     if(this->streamBuffer != 0) glDeleteBuffers(1, &this->streamBuffer);
     if(this->transparentTexture != 0) glDeleteTextures(1, &this->transparentTexture);
     for(const BlockIndexBuffer &indices : this->blockIndexBuffers) glDeleteBuffers(1, &indices.buffer);
@@ -323,20 +325,11 @@ bool OpenGLInterface::init() {
 
     // create the default shaders, which draw everything that doesn't enable its own. the current color reaches them
     // as the vertex color (see setVertexInputs())
-    const std::string_view vertexShader{reinterpret_cast<const char *>(GL_default_vsh), (uSz)GL_default_vsh_size};
-    const std::array<std::string_view, 2> fragmentShaders{
-        std::string_view{reinterpret_cast<const char *>(GL_default_untextured_fsh),
-                         (uSz)GL_default_untextured_fsh_size},
-        std::string_view{reinterpret_cast<const char *>(GL_default_textured_fsh), (uSz)GL_default_textured_fsh_size}};
     for(size_t textured = 0; textured < 2; textured++) {
-        auto &shader = this->defaultShaders[textured];
-        shader.reset(
-            static_cast<OpenGLShader *>(this->createShaderFromSource(vertexShader, fragmentShaders[textured])));
-        shader->load();
-        if(!shader->isReady()) {
-            debugLog("Failed to create the default shaders");
-            return false;
-        }
+        auto *&shader = this->defaultShaders[textured];
+        shader = static_cast<OpenGLShader *>(resourceManager->createShaderAuto(
+            textured ? "default_textured" : "default_untextured", /*showError=*/false));
+        if(!shader->isReady()) return false;
     }
 
     return true;
@@ -567,7 +560,7 @@ void OpenGLInterface::setVertexInputs(const std::array<VertexSource, NUM_VERTEX_
 
     // uniform writes only reach the bound program, so the shader catches up on the transform here. a shader that
     // never draws with one doesn't get it uploaded (and setMVP() skips an unchanged one)
-    OpenGLShader *shader = this->activeShader != nullptr ? this->activeShader : this->defaultShaders[textured].get();
+    OpenGLShader *shader = this->activeShader != nullptr ? this->activeShader : this->defaultShaders[textured];
     this->useProgram(shader->getProgram());
     shader->setMVP(m_data->MP);
 }
@@ -855,9 +848,7 @@ RenderTarget *OpenGLInterface::createRenderTarget(int x, int y, int width, int h
     return new OpenGLRenderTarget(x, y, width, height, multiSampleType);
 }
 
-Shader *OpenGLInterface::createShaderFromSource(std::string_view vertexShader, std::string_view fragmentShader) {
-    return new OpenGLShader(vertexShader, fragmentShader);
-}
+Shader *OpenGLInterface::createShader(std::string_view name) { return new OpenGLShader(name); }
 
 VertexArrayObject *OpenGLInterface::createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                             bool keepInSystemMemory) {

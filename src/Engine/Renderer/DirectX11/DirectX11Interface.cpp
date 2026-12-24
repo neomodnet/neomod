@@ -36,8 +36,6 @@
 #include "DirectX11Shader.h"
 #include "DirectX11VertexArrayObject.h"
 
-#include "binary_embed.h"
-
 #include <array>
 #include <bit>
 #include <cstring>
@@ -202,20 +200,11 @@ bool DirectX11Interface::init() {
     this->deviceContext->OMSetBlendState(this->blendState, nullptr, D3D11_DEFAULT_SAMPLE_MASK);
 
     // create the default shaders, which draw everything that doesn't enable its own
-    const std::string_view vertexShader{reinterpret_cast<const char *>(DX11_default_vsh), (uSz)DX11_default_vsh_size};
-    const std::array<std::string_view, 2> pixelShaders{
-        std::string_view{reinterpret_cast<const char *>(DX11_default_untextured_fsh),
-                         (uSz)DX11_default_untextured_fsh_size},
-        std::string_view{reinterpret_cast<const char *>(DX11_default_textured_fsh),
-                         (uSz)DX11_default_textured_fsh_size}};
     for(size_t textured = 0; textured < 2; textured++) {
-        auto &shader = this->defaultShaders[textured];
-        shader.reset(static_cast<DirectX11Shader *>(createShaderFromSource(vertexShader, pixelShaders[textured])));
-        shader->load();
-        if(!shader->isReady()) {
-            debugLog("DirectX11Interface: Failed to create the default shaders!");
-            return false;
-        }
+        auto *&shader = this->defaultShaders[textured];
+        shader = static_cast<DirectX11Shader *>(resourceManager->createShaderAuto(
+            textured ? "default_textured" : "default_untextured", /*showError=*/false));
+        if(!shader->isReady()) return false;
     }
 
     if(FAILED(this->device->CreateBuffer(&this->vertexBufferDesc, nullptr, &this->vertexBuffer))) {
@@ -314,7 +303,9 @@ DirectX11Interface::~DirectX11Interface() {
 
     if(this->swapChain) this->swapChain->SetFullscreenState(FALSE, nullptr);
 
-    for(auto &shader : this->defaultShaders) shader.reset();
+    // on shutdown, the resource manager is gone before this and took them along
+    if(resourceManager != nullptr)
+        for(auto *shader : this->defaultShaders) resourceManager->destroyResource(shader);
 
     if(this->vertexBuffer) this->vertexBuffer->Release();
     if(this->constantColorBuffer) this->constantColorBuffer->Release();
@@ -366,7 +357,7 @@ void DirectX11Interface::beginScene() {
     const int numDrawCallsPrevFrame = this->iStatsNumDrawCalls;
     this->iStatsNumDrawCalls = 0;
     if(vprof && vprof->isEnabled()) {
-        int numActiveShaders = (int)this->defaultShaders.size();
+        int numActiveShaders = 0;
         for(const Resource *shader : resourceManager->getShaders()) {
             const auto *dx11Shader = static_cast<const DirectX11Shader *>(shader);
             if(dx11Shader->getStatsNumConstantBufferUploadsPerFrameEngineFrameCount() == (engine->getFrameCount() - 1))
@@ -376,9 +367,6 @@ void DirectX11Interface::beginScene() {
         int shaderCounter = 0;
         vprof->addInfoBladeEngineTextLine(fmt::format("Draw Calls: {}", numDrawCallsPrevFrame));
         vprof->addInfoBladeEngineTextLine(fmt::format("Active Shaders: {}", numActiveShaders));
-        for(const auto &shader : this->defaultShaders)
-            vprof->addInfoBladeEngineTextLine(fmt::format("shader[{}]: default: {}c", shaderCounter++,
-                                                          (int)shader->getStatsNumConstantBufferUploadsPerFrame()));
         for(const Resource *shader : resourceManager->getShaders()) {
             const auto *dx11Shader = static_cast<const DirectX11Shader *>(shader);
             if(dx11Shader->getStatsNumConstantBufferUploadsPerFrameEngineFrameCount() == (engine->getFrameCount() - 1))
@@ -533,7 +521,7 @@ void DirectX11Interface::drawVAO(VertexArrayObject *vao) {
 }
 
 void DirectX11Interface::prepareDraw(bool textured, bool constantColor) {
-    DirectX11Shader *shader = this->activeShader != nullptr ? this->activeShader : this->defaultShaders[textured].get();
+    DirectX11Shader *shader = this->activeShader != nullptr ? this->activeShader : this->defaultShaders[textured];
     if(shader != this->boundShader || constantColor != this->bBoundConstantColor) {
         shader->bind(constantColor);
         this->boundShader = shader;
@@ -949,9 +937,7 @@ RenderTarget *DirectX11Interface::createRenderTarget(int x, int y, int width, in
     return new DirectX11RenderTarget(x, y, width, height, multiSampleType);
 }
 
-Shader *DirectX11Interface::createShaderFromSource(std::string_view vertexShader, std::string_view fragmentShader) {
-    return new DirectX11Shader(vertexShader, fragmentShader);
-}
+Shader *DirectX11Interface::createShader(std::string_view name) { return new DirectX11Shader(name); }
 
 VertexArrayObject *DirectX11Interface::createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                                bool keepInSystemMemory) {

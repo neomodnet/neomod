@@ -239,8 +239,7 @@ class Graphics {
     virtual Image *createImage(std::string filePath, bool mipmapped) = 0;
     virtual Image *createImage(i32 width, i32 height, bool mipmapped) = 0;
     virtual RenderTarget *createRenderTarget(int x, int y, int width, int height, MultisampleType multiSampleType) = 0;
-    // the sources aren't copied: they have to outlive the shader (e.g. embedded data), which compiles from them on load
-    virtual Shader *createShaderFromSource(std::string_view vertexShader, std::string_view fragmentShader) = 0;
+    virtual Shader *createShader(std::string_view name) = 0;  // (see the Shader constructor)
     virtual VertexArrayObject *createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                        bool keepInSystemMemory) = 0;
 

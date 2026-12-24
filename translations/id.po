@@ -5615,6 +5615,16 @@ msgstr "Akurasi: {:.2f}%"
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."
 msgstr "Penyimpanan browser penuh, perubahan tidak dapat disimpan. Hapus beberapa beatmap untuk mengosongkan ruang."
 
+#: src/Engine/Resources/ResourceManager/ResourceManager.cpp
+msgid "Shader Error"
+msgstr "Kesalahan Shader"
+
+#: src/Engine/Resources/ResourceManager/ResourceManager.cpp
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't load {}, see the log for details."
+msgstr "Tidak dapat memuat {}, lihat log untuk detailnya."
+
 #: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
 #, c++-format
 msgid "Couldn't open any audio output ({})."
@@ -5628,11 +5638,6 @@ msgstr "Tidak dapat membuka perangkat output \"{}\" ({}), menggunakan perangkat 
 #: src/Engine/Sound/SoundBackend.cpp
 msgid "No sound"
 msgstr "Tanpa suara"
-
-#: src/Engine/Sound/SoundEngine.cpp
-#, c++-format
-msgid "Couldn't load {}, see the log for details."
-msgstr "Tidak dapat memuat {}, lihat log untuk detailnya."
 
 #: src/Engine/Sound/SoundEngine.cpp
 msgid "Sound Error"

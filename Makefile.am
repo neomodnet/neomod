@@ -308,7 +308,6 @@ $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).ta
 	OBJCFLAGS="$(OBJCFLAGS)" \
 	$(call cmake_configure,-Wno-error=incompatible-pointer-types -DUSE_XINPUT2_KEYBOARD=1,,$(if $(SDL3_STATIC),,$(SDL3_EXTRALIBS))) \
 		-S . -B build \
-		$(if $(ENABLE_ASAN),-DSDL_ASAN=ON,) \
 		-D SDL_SHARED="$(if $(SDL3_STATIC),OFF,ON)" \
 		-D SDL_STATIC="$(if $(SDL3_STATIC),ON,OFF)" \
 		-D CMAKE_EXPORT_COMPILE_COMMANDS=ON \
@@ -1332,6 +1331,7 @@ install-dirs:
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)fonts"
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)materials"
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)materials/default"
+	$(if $(ENABLE_DEBUG),$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/$(ASSETDEST)shaders")
 if !MACOS_PLATFORM
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/screenshots"
 	$(INSTALL) -dm 755 "$(DESTDIR)$(bindir)/cfg"
@@ -1347,6 +1347,22 @@ stamp-install-assets: $(ASSET_FILES) | install-dirs
 	@touch $@
 
 INSTALL_STAMPS += stamp-install-assets
+
+# --- generated shaders ---
+# to try out changes to them without a build: debug builds load the files that are newer than the executable over the
+# embedded ones, also while running (see Shader::init()). only copies what changed since the executable was installed and
+# isn't there yet, so that a running game only reloads that
+install-shaders: $(if $(ENABLE_DEBUG),$(SHADER_GEN_STAMP)) | install-dirs
+	@test -n "$(ENABLE_DEBUG)" || { echo "$@: only --enable-debug builds load shaders from files" >&2; exit 1; }
+	@exe="$(DESTDIR)$(bindir)/neomod$(EXEEXT)"; \
+	files=$$(find $$($(SED) -n 's/^[^#].* : //p' $(SDLGPU_SHADER_MANIFEST) $(DX11_SHADER_MANIFEST) $(GL_SHADER_MANIFEST)) \
+		-newer "$$exe") || exit 1; \
+	for file in $$files; do \
+		dest="$(DESTDIR)$(bindir)/$(ASSETDEST)shaders/$${file##*/}"; \
+		test "$$dest" -nt "$$exe" && cmp -s "$$file" "$$dest" && continue; \
+		echo "  INSTALL  $$dest"; \
+		$(INSTALL) -m 644 "$$file" "$$dest" || exit 1; \
+	done
 
 # --- shared libraries ---
 stamp-install-sharedlibs: $(INSTALL_LIB_DEPS) | install-dirs
@@ -1607,7 +1623,7 @@ clean-deps:
 
 clean-dep-cache:
 	rm -rf $(DEPS_CACHE)
-.PHONY: clean-deps clean-dep-cache install-libs install-dirs compile-commands neomodjs FORCE
+.PHONY: clean-deps clean-dep-cache install-libs install-dirs install-shaders compile-commands neomodjs FORCE
 
 maintainer-clean-local: clean-deps clean-dep-cache
 

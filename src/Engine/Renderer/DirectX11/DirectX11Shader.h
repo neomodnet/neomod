@@ -18,6 +18,8 @@
 #include "Hashing.h"
 
 #include <cstdint>
+#include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -63,7 +65,7 @@ class DirectX11Shader final : public Shader {
     NOCOPY_NOMOVE(DirectX11Shader);
 
    public:
-    DirectX11Shader(std::string_view vertexShader, std::string_view fragmentShader);
+    DirectX11Shader(std::string_view name);
     ~DirectX11Shader() override { destroy(); }
 
     void enable() override;
@@ -103,19 +105,16 @@ class DirectX11Shader final : public Shader {
     };
 
    protected:
-    void init() override;
+    std::optional<std::string> compile(std::string_view vertexShader, std::string_view fragmentShader) override;
     void destroy() override;
 
-    bool compile(std::string_view vertexShader, std::string_view fragmentShader);
     // reflect a compiled blob's constant buffers into this->constantBuffers + uniformLocationCache (+ create the
-    // GPU buffers and record them in vs/psBuffers by register slot). returns false on a hard error.
-    bool reflectConstantBuffers(ID3DBlob *blob, Stage stage);
+    // GPU buffers and record them in vs/psBuffers by register slot). returns what went wrong, like compile()
+    std::optional<std::string> reflectConstantBuffers(ID3DBlob *blob, Stage stage);
 
     void writeUniform(std::string_view name, UniformType type, const void *const data, unsigned int dataSize) override;
 
    private:
-    std::string_view sVsh, sFsh;
-
     ID3D11VertexShader *vs{nullptr};
     ID3D11PixelShader *ps{nullptr};
     ID3D11InputLayout *inputLayout{nullptr};

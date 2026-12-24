@@ -7,21 +7,27 @@
 #include "OpenGLInterface.h"
 
 #include "ConVar.h"
-#include "Engine.h"
 #include "Logging.h"
 #include "Matrices.h"
+#include "SString.h"
 
 #include <charconv>
 
-OpenGLShader::OpenGLShader(std::string_view vertexShader, std::string_view fragmentShader)
-    : Shader(), sVsh(vertexShader), sFsh(fragmentShader) {}
-
-void OpenGLShader::init() {
-    this->setReady(this->compile(this->sVsh, this->sFsh));
-    if(!this->isReady()) {
-        debugLog("name: {:s}\nVSH:\n{:s}\nFSH:\n{:s}", this->sName, this->sVsh, this->sFsh);
-    }
+namespace {
+// what the driver has to say about compiling a shader or linking a program
+std::string get_info_log(GLuint object, auto &&getParameter, auto &&getInfoLog) {
+    GLint length = 0;
+    getParameter(object, GL_INFO_LOG_LENGTH, &length);
+    if(length <= 0) return {};
+    std::string log(static_cast<size_t>(length), '\0');
+    getInfoLog(object, length, &length, log.data());
+    log.resize(static_cast<size_t>(length));
+    SString::trim_inplace(log);
+    return log;
 }
+}  // namespace
+
+OpenGLShader::OpenGLShader(std::string_view name) : Shader(name, "GL", "glsl") {}
 
 void OpenGLShader::destroy() {
     // draws go through the default shaders again
@@ -105,33 +111,33 @@ void OpenGLShader::writeUniform(std::string_view name, UniformType type, const v
     }
 }
 
-bool OpenGLShader::compile(std::string_view vertexShader, std::string_view fragmentShader) {
-    // compile shaders
-    debugLog("Compiling vertex source ...");
-    this->iVertexShader = createShaderFromString(vertexShader, GL_VERTEX_SHADER);
-    debugLog("Compiling fragment source ...");
-    this->iFragmentShader = createShaderFromString(fragmentShader, GL_FRAGMENT_SHADER);
+std::optional<std::string> OpenGLShader::compile(std::string_view vertexShader, std::string_view fragmentShader) {
+    struct Stage {
+        std::string_view name;
+        GLenum type;
+        std::string_view code;
+        unsigned int &shader;
+    };
+    for(const Stage &stage : {Stage{"vertex", GL_VERTEX_SHADER, vertexShader, this->iVertexShader},
+                              Stage{"fragment", GL_FRAGMENT_SHADER, fragmentShader, this->iFragmentShader}}) {
+        stage.shader = glCreateShader(stage.type);
+        if(stage.shader == 0) return fmt::format("{} shader: glCreateShader() failed", stage.name);
 
-    const bool showDebugPopup = cv::debug_shaders.getBool() || Env::cfg(BUILD::DEBUG);
-    if(this->iVertexShader == 0 || this->iFragmentShader == 0) {
-        if(showDebugPopup) {
-            engine->showMessageError("OpenGLShader Error", "Couldn't createShader()");
-        } else {
-            debugLog("Couldn't createShader()");
-        }
-        return false;
+        const char *code = stage.code.data();
+        const auto codeLength = static_cast<GLint>(stage.code.size());
+        glShaderSource(stage.shader, 1, &code, &codeLength);
+        glCompileShader(stage.shader);
+
+        GLint compiled = GL_FALSE;
+        glGetShaderiv(stage.shader, GL_COMPILE_STATUS, &compiled);
+        const std::string log = get_info_log(stage.shader, glGetShaderiv, glGetShaderInfoLog);
+        if(compiled == GL_FALSE) return fmt::format("{} shader: {}\n{}", stage.name, log, stage.code);
+        if(!log.empty()) logIfCV(debug_shaders, "{} {} shader: {}", this->getName(), stage.name, log);
     }
 
     // create program
     this->iProgram = glCreateProgram();
-    if(this->iProgram == 0) {
-        if(showDebugPopup) {
-            engine->showMessageError("OpenGLShader Error", "Couldn't glCreateProgram()");
-        } else {
-            debugLog("Couldn't glCreateProgram()");
-        }
-        return false;
-    }
+    if(this->iProgram == 0) return "glCreateProgram() failed";
 
     // attach
     glAttachShader(this->iProgram, this->iVertexShader);
@@ -147,14 +153,9 @@ bool OpenGLShader::compile(std::string_view vertexShader, std::string_view fragm
 
     GLint linked = GL_FALSE;
     glGetProgramiv(this->iProgram, GL_LINK_STATUS, &linked);
-    if(linked == GL_FALSE) {
-        if(showDebugPopup) {
-            engine->showMessageError("OpenGLShader Error", "Couldn't glLinkProgram()");
-        } else {
-            debugLog("Couldn't glLinkProgram()");
-        }
-        return false;
-    }
+    const std::string log = get_info_log(this->iProgram, glGetProgramiv, glGetProgramInfoLog);
+    if(linked == GL_FALSE) return fmt::format("linking: {}\n{}\n{}", log, vertexShader, fragmentShader);
+    if(!log.empty()) logIfCV(debug_shaders, "{} linking: {}", this->getName(), log);
 
     // the canonical uniform blocks are plain structs in these dialects, so their members are named like "fu.col";
     // store them under the member name so lookups match the engine's setUniform("col") names
@@ -192,44 +193,7 @@ bool OpenGLShader::compile(std::string_view vertexShader, std::string_view fragm
     }
     if(prevProgram != -1) glUseProgram(static_cast<GLuint>(prevProgram));
 
-    return true;
-}
-
-unsigned int OpenGLShader::createShaderFromString(std::string_view shaderSource, unsigned int shaderType) {
-    const GLuint shader = glCreateShader(shaderType);
-
-    if(shader == 0) {
-        engine->showMessageError("OpenGLShader Error", "Couldn't glCreateShader()");
-        return 0;
-    }
-
-    // compile shader
-    const char *shaderSourceChar = shaderSource.data();
-    const auto shaderSourceLength = static_cast<GLint>(shaderSource.size());
-    glShaderSource(shader, 1, &shaderSourceChar, &shaderSourceLength);
-    glCompileShader(shader);
-
-    GLint compiled = GL_FALSE;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
-    if(compiled == GL_FALSE) {
-        debugLog("------------------OpenGLShader Compile Error------------------");
-
-        GLint logLength = 0;
-        glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &logLength);
-        if(logLength > 0) {
-            std::string errorLog(static_cast<size_t>(logLength), '\0');
-            glGetShaderInfoLog(shader, logLength, &logLength, errorLog.data());
-            logRaw(errorLog);
-        }
-
-        debugLog("--------------------------------------------------------------");
-
-        engine->showMessageError("OpenGLShader Error", "Couldn't glShaderSource() or glCompileShader()");
-        glDeleteShader(shader);
-        return 0;
-    }
-
-    return shader;
+    return std::nullopt;
 }
 
 #endif

@@ -11,12 +11,14 @@
 
 #include "Hashing.h"
 
+#include <optional>
+#include <string>
 #include <string_view>
 
 class OpenGLShader final : public Shader {
     NOCOPY_NOMOVE(OpenGLShader)
    public:
-    OpenGLShader(std::string_view vertexShader, std::string_view fragmentShader);
+    OpenGLShader(std::string_view name);
     ~OpenGLShader() override { destroy(); }
 
     void enable() override;
@@ -25,18 +27,12 @@ class OpenGLShader final : public Shader {
     [[nodiscard]] inline unsigned int getProgram() const { return this->iProgram; }
 
    protected:
-    void init() override;
+    std::optional<std::string> compile(std::string_view vertexShader, std::string_view fragmentShader) override;
     void destroy() override;
 
     void writeUniform(std::string_view name, UniformType type, const void *const data, unsigned int dataSize) override;
 
    private:
-    bool compile(std::string_view vertexShader, std::string_view fragmentShader);
-    unsigned int createShaderFromString(std::string_view shaderSource, unsigned int shaderType);
-
-    std::string_view sVsh;
-    std::string_view sFsh;
-
     unsigned int iVertexShader{0};
     unsigned int iFragmentShader{0};
     unsigned int iProgram{0};

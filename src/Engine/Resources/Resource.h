@@ -161,8 +161,8 @@ class Resource {
         std::unreachable();
     }
 
-   private:
-    // used by resourcemanager
+   protected:
+    // used by resourcemanager, and by resources that are created by name
     void setName(std::string_view name);
 };
 

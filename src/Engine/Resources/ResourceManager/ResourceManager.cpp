@@ -23,15 +23,17 @@
 
 #include "App.h"
 #include "AsyncResourceLoader.h"
+#include "BaseEnvironment.h"
 #include "ConVar.h"
+#include "DirectoryWatcher.h"
+#include "Registration.h"
 #include "Resource.h"
 #include "Engine.h"
 #include "Logging.h"
-#include "Environment.h"
 #include "Paths.h"
 #include "Graphics.h"
-
-#include "binary_embed.h"
+#include "SString.h"
+#include "i18n.h"
 
 #include <utility>
 
@@ -186,9 +188,22 @@ struct ResourceManagerImpl final {
     Sync::shared_mutex managedLoadMutex;
     std::vector<bool> nextLoadUnmanagedStack;
     std::atomic<bool> bNextLoadAsync{false};
+
+    // debug builds pick up `make install-shaders` while running
+    Mc::Registration shadersWatch;
 };
 
-ResourceManager::ResourceManager() : pImpl() /* create implementation */ {}
+ResourceManager::ResourceManager() : pImpl() /* create implementation */ {
+    if constexpr(Env::cfg(BUILD::DEBUG)) {
+        pImpl->shadersWatch =
+            directoryWatcher->watch_directory(Mc::Paths::shaders(), [this](const FileChangeEvent &ev) -> void {
+                for(const Shader *shader : pImpl->vShaders) {
+                    if(shader->usesFile(ev.path)) this->reloadShaders(shader->getName());
+                }
+            });
+    }
+}
+
 ResourceManager::~ResourceManager() {
     // release all not-currently-being-loaded resources
     destroyResources();
@@ -495,28 +510,41 @@ Sound *ResourceManager::loadSoundAbs(std::string filepath, const std::string &re
     return snd;
 }
 
-Shader *ResourceManager::createShaderAuto(std::string_view shaderBasename) {
+Shader *ResourceManager::createShaderAuto(std::string_view shaderBasename, bool showError) {
     auto *shader = pImpl->checkIfExistsAndHandle<Shader>(shaderBasename);
     if(shader != nullptr) return shader;
 
     // create instance and load it
-    if(!env->usingNullGraphics()) {
-        const std::string_view pfx = env->usingDX11() ? "DX11" : env->usingSDLGPU() ? "VK" : "GL";
-        // without a vertex shader of its own, it goes with the default one
-        const std::string vsh = fmt::format("{}_{}_vsh", pfx, shaderBasename);
-        const std::string fsh = fmt::format("{}_{}_fsh", pfx, shaderBasename);
-        assert(ALL_BINMAP.contains(fsh));
-        shader = g->createShaderFromSource(
-            ALL_BINMAP.at(ALL_BINMAP.contains(vsh) ? vsh : fmt::format("{}_default_vsh", pfx)), ALL_BINMAP.at(fsh));
-    } else {
-        // nullgraphics has no shaders, but just create a dummy shader
-        shader = g->createShaderFromSource({}, {});
-    }
-
-    pImpl->setResourceName(shader, shaderBasename);
+    shader = g->createShader(shaderBasename);
     loadResource(shader, true);
 
+    if(showError && !shader->isReady()) {
+        engine->showMessageError(_("Shader Error"),
+                                 tformat("Couldn't load {}, see the log for details.", shaderBasename));
+    }
+
     return shader;
+}
+
+void ResourceManager::reloadShaders(std::string_view names) {
+    if constexpr(!Env::cfg(BUILD::DEBUG)) {
+        debugLog("only debug builds can reload shaders");
+        return;
+    }
+
+    std::vector<Resource *> shaders;
+    if(names.empty()) {
+        shaders.assign(pImpl->vShaders.begin(), pImpl->vShaders.end());
+    } else {
+        for(const std::string_view part : SString::split(names, ',')) {
+            const std::string_view name = SString::trimmed(part);
+            if(Shader *shader = this->getShader(name))
+                shaders.push_back(shader);
+            else
+                debugLog("no shader named \"{}\" is loaded", name);
+        }
+    }
+    for(Resource *shader : shaders) this->reloadResource(shader);
 }
 
 RenderTarget *ResourceManager::createRenderTarget(int x, int y, int width, int height,

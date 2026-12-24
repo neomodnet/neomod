@@ -27,11 +27,17 @@ class NullRenderTarget final : public RenderTarget {
 
 class NullShader final : public Shader {
    public:
+    NullShader(std::string_view name) : Shader(name, {}, {}) {}
+
     void enable() override {}
     void disable() override {}
 
    protected:
     void init() override { this->setReady(true); }
+    std::optional<std::string> compile(std::string_view /*vertexShader*/,
+                                       std::string_view /*fragmentShader*/) override {
+        return std::nullopt;
+    }
     void destroy() override {}
     void writeUniform(std::string_view /*name*/, UniformType /*type*/, const void *const /*data*/,
                       unsigned int /*dataSize*/) override {}
@@ -66,9 +72,7 @@ RenderTarget *NullGraphics::createRenderTarget(int x, int y, int width, int heig
     return new NullRenderTarget(x, y, width, height, msType);
 }
 
-Shader *NullGraphics::createShaderFromSource(std::string_view /*vertexShader*/, std::string_view /*fragmentShader*/) {
-    return new NullShader();
-}
+Shader *NullGraphics::createShader(std::string_view name) { return new NullShader(name); }
 
 VertexArrayObject *NullGraphics::createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                          bool keepInSystemMemory) {

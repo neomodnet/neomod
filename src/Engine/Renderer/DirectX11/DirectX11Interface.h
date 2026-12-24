@@ -118,7 +118,7 @@ class DirectX11Interface final : public Graphics {
     Image *createImage(std::string filePath, bool mipmapped) override;
     Image *createImage(int width, int height, bool mipmapped) override;
     RenderTarget *createRenderTarget(int x, int y, int width, int height, MultisampleType multiSampleType) override;
-    Shader *createShaderFromSource(std::string_view vertexShader, std::string_view fragmentShader) override;
+    Shader *createShader(std::string_view name) override;
     VertexArrayObject *createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                bool keepInSystemMemory) override;
 
@@ -274,8 +274,8 @@ class DirectX11Interface final : public Graphics {
     ID3D11BlendState *blendState{nullptr};
 
     // the default shaders, by whether the draw is textured. separate shaders, since untextured draws would pay for the
-    // texture read of a shared one even behind a branch
-    std::array<Mc::unique_ptr<DirectX11Shader>, 2> defaultShaders;
+    // texture read of a shared one even behind a branch. owned by the resource manager
+    std::array<DirectX11Shader *, 2> defaultShaders{};
 
     // the shader on the device context, and whether with its constant color input layout
     DirectX11Shader *boundShader{nullptr};

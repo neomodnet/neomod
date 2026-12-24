@@ -22,6 +22,7 @@ const std::string &exe_dir();    // the folder containing the executable
 const std::string &assets();     // root of the bundled assets
 const std::string &fonts();      // <assets>/fonts
 const std::string &materials();  // <assets>/materials
+const std::string &shaders();    // <assets>/shaders (only debug builds read it, see `make install-shaders`)
 const std::string &libs();       // dynamically loaded libraries (bass, ffmpeg, ...)
 
 // per-user (writable)

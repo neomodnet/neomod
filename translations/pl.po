@@ -5617,6 +5617,16 @@ msgstr "Celność: {:.2f}%"
 msgid "The browser storage is full, changes can't be saved. Delete some beatmaps to free up space."
 msgstr "Pamięć przeglądarki jest pełna, nie można zapisać zmian. Usuń kilka beatmap, aby zwolnić miejsce."
 
+#: src/Engine/Resources/ResourceManager/ResourceManager.cpp
+msgid "Shader Error"
+msgstr "Błąd shadera"
+
+#: src/Engine/Resources/ResourceManager/ResourceManager.cpp
+#: src/Engine/Sound/SoundEngine.cpp
+#, c++-format
+msgid "Couldn't load {}, see the log for details."
+msgstr "Nie udało się załadować {}, szczegóły w logu."
+
 #: src/Engine/Sound/SoLoud/SoLoudBackend.cpp
 #, c++-format
 msgid "Couldn't open any audio output ({})."
@@ -5630,11 +5640,6 @@ msgstr "Nie udało się otworzyć urządzenia wyjściowego \"{}\" ({}), zamiast 
 #: src/Engine/Sound/SoundBackend.cpp
 msgid "No sound"
 msgstr "Brak dźwięku"
-
-#: src/Engine/Sound/SoundEngine.cpp
-#, c++-format
-msgid "Couldn't load {}, see the log for details."
-msgstr "Nie udało się załadować {}, szczegóły w logu."
 
 #: src/Engine/Sound/SoundEngine.cpp
 msgid "Sound Error"

@@ -11,6 +11,7 @@
 #include "Engine.h"
 #include "SString.h"
 #include "Graphics.h"
+#include "ResourceManager.h"
 
 #include "binary_embed.h"
 

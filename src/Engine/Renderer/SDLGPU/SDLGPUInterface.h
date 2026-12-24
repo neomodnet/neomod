@@ -114,7 +114,7 @@ class SDLGPUInterface final : public Graphics {
     Image *createImage(std::string filePath, bool mipmapped) override;
     Image *createImage(i32 width, i32 height, bool mipmapped) override;
     RenderTarget *createRenderTarget(int x, int y, int width, int height, MultisampleType msType) override;
-    Shader *createShaderFromSource(std::string_view vertexShader, std::string_view fragmentShader) override;
+    Shader *createShader(std::string_view name) override;
     VertexArrayObject *createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                bool keepInSystemMemory) override;
 
@@ -156,6 +156,7 @@ class SDLGPUInterface final : public Graphics {
     // makes draws go through this shader, or through the default shaders if null
     void setActiveShader(SDLGPUShader *shader);
     [[nodiscard]] inline SDLGPUShader *getActiveShader() const { return m_activeShader; }
+    // for a shader about to release its handles: neither the state nor a pipeline keeps using it
     void clearActiveShader(SDLGPUShader *shader);
 
     // shared upload transfer buffer pool (any thread may acquire/release, acquired buffers are always idle)
@@ -232,8 +233,8 @@ class SDLGPUInterface final : public Graphics {
     SDLGPUShader *m_activeShader{nullptr};
 
     // the default shaders, by whether the draw is textured. separate pipelines, since untextured draws would pay for
-    // the texture read of a shared one even behind a branch
-    std::array<Mc::unique_ptr<SDLGPUShader>, 2> m_defaultShaders;
+    // the texture read of a shared one even behind a branch. owned by the resource manager
+    std::array<SDLGPUShader *, 2> m_defaultShaders{};
 
     // pipeline cache (keyed by state)
     struct PipelineKey {

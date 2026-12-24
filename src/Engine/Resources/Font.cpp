@@ -649,7 +649,7 @@ void McFontImpl::drawString(std::string_view text, std::optional<TextFX> effects
         s_textFXShader = resourceManager->createShaderAuto("textfx");
         if(!s_textShader || !s_textShader->isReady() || !s_textFXShader || !s_textFXShader->isReady()) {
             s_textShadersBroken = true;
-            engine->showMessageError("Font Error", "Text shaders failed to load, fancy text won't work!");
+            debugLog("ERROR: text shaders failed to load, fancy text won't work!");
         }
     }
 
@@ -1299,8 +1299,8 @@ FT_Face McFontImpl::getFontFaceForGlyph(char32_t ch) {
 
     // for likely emoji codepoints, prefer the color emoji face over other fallbacks
     if(s_sharedEmojiFace) {
-        const bool isLikelyEmoji = ch >= 0x1F000 || (ch >= 0x2600 && ch <= 0x27BF) || (ch >= 0x2300 && ch <= 0x23FF) ||
-                                   ch == 0x20E3;
+        const bool isLikelyEmoji =
+            ch >= 0x1F000 || (ch >= 0x2600 && ch <= 0x27BF) || (ch >= 0x2300 && ch <= 0x23FF) || ch == 0x20E3;
         if(isLikelyEmoji) {
             glyphIndex = FT_Get_Char_Index(s_sharedEmojiFace, ch);
             if(glyphIndex != 0) return s_sharedEmojiFace;

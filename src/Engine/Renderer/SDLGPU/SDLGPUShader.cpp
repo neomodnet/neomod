@@ -29,38 +29,28 @@
 #include <charconv>
 #include <cstring>
 
-SDLGPUShader::SDLGPUShader(SDLGPUInterface *gpu, SDL_GPUDevice *device, std::string_view vertexShaderPack,
-                           std::string_view fragmentShaderPack)
-    : Shader(), m_gpu(gpu), m_device(device), m_sVsh(vertexShaderPack), m_sFsh(fragmentShaderPack) {}
+SDLGPUShader::SDLGPUShader(SDLGPUInterface *gpu, SDL_GPUDevice *device, std::string_view name)
+    : Shader(name, "VK", "shdpk"), m_gpu(gpu), m_device(device) {}
 
-void SDLGPUShader::init() {
-    if(!m_device || !m_gpu) {  // should not happen
-        debugLog("SDLGPUShader: no GPU/device context");
-        this->setReady(false);
-        return;
-    }
+std::optional<std::string> SDLGPUShader::compile(std::string_view vertexShaderPack,
+                                                 std::string_view fragmentShaderPack) {
+    if(!m_device || !m_gpu) return "no GPU/device context";  // should not happen
 
     // parse vertex shader pack
     std::string_view vshGlsl;
     std::vector<u8> vshBinary;
     SDL_GPUShaderFormat vshFormat;  // NOLINT(cppcoreguidelines-init-variables)
-    if(!parseShaderPack(m_device, reinterpret_cast<const u8 *>(m_sVsh.data()), m_sVsh.size(), &vshGlsl, vshBinary,
-                        vshFormat)) {
-        debugLog("SDLGPUShader: failed to parse vertex shader pack");
-        this->setReady(false);
-        return;
-    }
+    if(const auto error = parseShaderPack(m_device, reinterpret_cast<const u8 *>(vertexShaderPack.data()),
+                                          vertexShaderPack.size(), &vshGlsl, vshBinary, vshFormat))
+        return "vertex shader pack: " + *error;
 
     // parse fragment shader pack
     std::string_view fshGlsl;
     std::vector<u8> fshBinary;
     SDL_GPUShaderFormat fshFormat;  // NOLINT(cppcoreguidelines-init-variables)
-    if(!parseShaderPack(m_device, reinterpret_cast<const u8 *>(m_sFsh.data()), m_sFsh.size(), &fshGlsl, fshBinary,
-                        fshFormat)) {
-        debugLog("SDLGPUShader: failed to parse fragment shader pack");
-        this->setReady(false);
-        return;
-    }
+    if(const auto error = parseShaderPack(m_device, reinterpret_cast<const u8 *>(fragmentShaderPack.data()),
+                                          fragmentShaderPack.size(), &fshGlsl, fshBinary, fshFormat))
+        return "fragment shader pack: " + *error;
 
     {
         // parse uniform blocks from both GLSL sources
@@ -70,7 +60,7 @@ void SDLGPUShader::init() {
     }
 
     if(m_uniformBlocks.empty()) {
-        debugLog("SDLGPUShader WARNING: parsed no uniform blocks from shaders!");
+        debugLog("WARNING: found no uniform blocks in shader {}", this->getName());
     }
 
     // count samplers and uniform buffers from GLSL decorations
@@ -129,15 +119,11 @@ void SDLGPUShader::init() {
     };
 
     m_gpuVertexShader = SDL_CreateGPUShader(m_device, &vertInfo);
+    if(!m_gpuVertexShader) return fmt::format("vertex shader: {}", SDL_GetError());
     m_gpuFragmentShader = SDL_CreateGPUShader(m_device, &fragInfo);
+    if(!m_gpuFragmentShader) return fmt::format("fragment shader: {}", SDL_GetError());
 
-    if(!m_gpuVertexShader || !m_gpuFragmentShader) {
-        debugLog("SDLGPUShader: failed to create GPU shaders: {}", SDL_GetError());
-        this->setReady(false);
-        return;
-    }
-
-    this->setReady(true);
+    return std::nullopt;
 }
 
 void SDLGPUShader::destroy() {
@@ -214,17 +200,18 @@ void SDLGPUShader::writeUniform(std::string_view name, [[maybe_unused]] UniformT
 
 // shader pack parsing
 
-bool SDLGPUShader::parseShaderPack(SDL_GPUDevice *device, const u8 *data, size_t dataSize, std::string_view *glslOut,
-                                   std::vector<u8> &binaryOut, SDL_GPUShaderFormat &formatOut) {
-    if(dataSize < 12 || std::memcmp(data, "SGSH", 4) != 0) return false;
+std::optional<std::string> SDLGPUShader::parseShaderPack(SDL_GPUDevice *device, const u8 *data, size_t dataSize,
+                                                         std::string_view *glslOut, std::vector<u8> &binaryOut,
+                                                         SDL_GPUShaderFormat &formatOut) {
+    if(dataSize < 12 || std::memcmp(data, "SGSH", 4) != 0) return "not a shader pack";
 
     u32 version;  // NOLINT(cppcoreguidelines-init-variables)
     std::memcpy(&version, data + 4, 4);
-    if(version != 1) return false;
+    if(version != 1) return fmt::format("unknown version {}", version);
 
     u32 numSections;  // NOLINT(cppcoreguidelines-init-variables)
     std::memcpy(&numSections, data + 8, 4);
-    if(dataSize < 12 + numSections * 12) return false;
+    if(dataSize < 12 + u64{numSections} * 12) return "truncated";
 
     std::vector<ShaderPackSection> sections(numSections);
     for(uSz i = 0; i < numSections; i++) {
@@ -239,13 +226,13 @@ bool SDLGPUShader::parseShaderPack(SDL_GPUDevice *device, const u8 *data, size_t
         bool foundGlsl = false;
         for(const auto &sec : sections) {
             if(sec.format == FMT_GLSL) {
-                if(sec.offset + sec.size > dataSize) return false;
+                if(u64{sec.offset} + sec.size > dataSize) return "truncated";
                 *glslOut = {reinterpret_cast<const char *>(data) + sec.offset, sec.size};
                 foundGlsl = true;
                 break;
             }
         }
-        if(!foundGlsl) return false;
+        if(!foundGlsl) return "no GLSL section";
     }
 
     // query supported formats and pick best match
@@ -265,7 +252,7 @@ bool SDLGPUShader::parseShaderPack(SDL_GPUDevice *device, const u8 *data, size_t
         if(!(supportedFormats & prio.gpuFmt)) continue;
         for(const auto &sec : sections) {
             if(sec.format == prio.packFmt) {
-                if(sec.offset + sec.size > dataSize) return false;
+                if(u64{sec.offset} + sec.size > dataSize) return "truncated";
                 // copied, since SPIR-V has to be 4-byte aligned and pack sections aren't
                 binaryOut.assign(data + sec.offset, data + sec.offset + sec.size);
                 formatOut = prio.gpuFmt;
@@ -276,12 +263,9 @@ bool SDLGPUShader::parseShaderPack(SDL_GPUDevice *device, const u8 *data, size_t
         if(foundBinary) break;
     }
 
-    if(!foundBinary) {
-        debugLog("SDLGPUShader: no compatible binary format found in shader pack");
-        return false;
-    }
+    if(!foundBinary) return fmt::format("no section for {}", SDL_GetGPUDeviceDriver(device));
 
-    return true;
+    return std::nullopt;
 }
 
 // GLSL uniform block parsing

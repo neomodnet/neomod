@@ -25,6 +25,11 @@ struct dummyGraphics {
 };
 dummyGraphics *g;
 
+struct dummyResourceManager {
+    inline void reloadShaders(std::string_view /*names*/) { ; }
+};
+dummyResourceManager *resourceManager;
+
 namespace Console {
 extern void execConfigFile(std::string_view /*filename*/);
 extern void clearLog();
@@ -125,6 +130,9 @@ CONVAR(minimize, CLIENT, CFUNC(_minimize));
 CONVAR(printsize, CLIENT, CFUNC(_printsize));
 CONVAR(resizable_toggle, CLIENT, CFUNC(_toggleresizable));
 CONVAR(restart, CLIENT, CFUNC(_restart));
+CONVAR(shaders_reload, CLIENT | NOLOAD | NOSAVE,
+       "recompile all shaders, or only some: \"shaders_reload text,cursortrail\"",
+       [](std::string_view names) -> void { resourceManager ? resourceManager->reloadShaders(names) : (void)0; });
 CONVAR(showconsolebox);  // callback set in Engine
 CONVAR(snd_restart);
 CONVAR(take_screenshot, CLIENT | NOLOAD | NOSAVE,

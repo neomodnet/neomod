@@ -30,7 +30,7 @@ namespace Mc::Paths {
 
 namespace {
 struct Dirs {
-    std::string exe, exe_dir, assets, fonts, materials, libs;
+    std::string exe, exe_dir, assets, fonts, materials, shaders, libs;
     std::string data, cfg, maps, skins, replays, screenshots, exports, editor, db, cache, logs;
 } s_dirs;
 
@@ -161,6 +161,7 @@ void init() {
 
     s_dirs.fonts = s_dirs.assets + "/fonts";
     s_dirs.materials = s_dirs.assets + "/materials";
+    s_dirs.shaders = s_dirs.assets + "/shaders";
 
     s_dirs.cfg = s_dirs.data + "/cfg";
     s_dirs.maps = s_dirs.data + "/maps";
@@ -202,6 +203,7 @@ const std::string &exe_dir() { return s_dirs.exe_dir; }
 const std::string &assets() { return s_dirs.assets; }
 const std::string &fonts() { return s_dirs.fonts; }
 const std::string &materials() { return s_dirs.materials; }
+const std::string &shaders() { return s_dirs.shaders; }
 const std::string &libs() { return s_dirs.libs; }
 
 const std::string &data() { return s_dirs.data; }

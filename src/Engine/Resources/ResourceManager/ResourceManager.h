@@ -95,9 +95,14 @@ class ResourceManager final {
                         bool overlayable = false, bool loop = false);
 
     // shaders
-    // automatically loads opengl/dx11 vertex and fragment shaders
+    // automatically loads the vertex and fragment shaders for the renderer (see the Shader constructor)
     // sets the resource name to the shaderBasename as well
-    Shader *createShaderAuto(std::string_view shaderBasename);
+    // showError: whether to tell the player if it can't be used (the log has the reason either way)
+    Shader *createShaderAuto(std::string_view shaderBasename, bool showError = true);
+
+    // recompiles the shaders with these names (separated by commas), or all of them, from the files of
+    // `make install-shaders`. only in debug builds, others have nothing new to load
+    void reloadShaders(std::string_view names = {});
 
     // rendertargets
     RenderTarget *createRenderTarget(int x, int y, int width, int height,

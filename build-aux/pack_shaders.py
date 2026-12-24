@@ -12,6 +12,9 @@
 #                   (desktop: GLSL 1.10, es: GLSL ES 1.00)
 # All generated GLSL/HLSL/MSL/DXIL are derived, not authored.
 #
+# To try out an edited shader, run `make install-shaders` in a debug build dir: a running game reloads them by itself
+# (or on Ctrl+Alt+R / the shaders_reload command). A new shader or uniform needs a build, like any code that uses it.
+#
 # What the backends rely on in a canonical shader (Vulkan GLSL 450):
 #   - vertex inputs are declared in full and named exactly
 #       layout(location = 0) in vec3 inPos; layout(location = 1) in vec4 inCol; layout(location = 2) in vec2 inTex;
@@ -55,6 +58,17 @@ FMT_DXIL = 2
 FMT_MSL = 3
 
 
+def write_if_changed(path, data):
+    """Write data (bytes), unless the file has it already. make install-shaders goes by the time an output changed."""
+    if os.path.exists(path):
+        with open(path, 'rb') as f:
+            if f.read() == data:
+                return
+    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    with open(path, 'wb') as f:
+        f.write(data)
+
+
 def write_shdpk(output_path, sections):
     """Write a .shdpk file from a list of (format_tag, data_bytes) tuples."""
     num_sections = len(sections)
@@ -65,15 +79,9 @@ def write_shdpk(output_path, sections):
         section_info.append((fmt_tag, offset, len(data)))
         offset += len(data)
 
-    os.makedirs(os.path.dirname(output_path) or '.', exist_ok=True)
-    with open(output_path, 'wb') as f:
-        f.write(MAGIC)
-        f.write(struct.pack('<I', VERSION))
-        f.write(struct.pack('<I', num_sections))
-        for fmt_tag, data_offset, data_size in section_info:
-            f.write(struct.pack('<III', fmt_tag, data_offset, data_size))
-        for _, data in sections:
-            f.write(data)
+    header = MAGIC + struct.pack('<II', VERSION, num_sections)
+    header += b''.join(struct.pack('<III', *info) for info in section_info)
+    write_if_changed(output_path, header + b''.join(data for _, data in sections))
 
 
 def compile_hlsl(dxc, hlsl_path, dxil_path, stage):
@@ -113,13 +121,13 @@ def compile_glsl(glslc, glsl_path, spv_path, stage):
 
 def transpile_hlsl(spirv_cross, spv_path, hlsl_path, shader_model):
     """Transpile SPIR-V to HLSL via spirv-cross. Returns True on success."""
-    os.makedirs(os.path.dirname(hlsl_path) or '.', exist_ok=True)
-    cmd = [spirv_cross, spv_path, '--hlsl', '--shader-model', shader_model, '--output', hlsl_path]
+    cmd = [spirv_cross, spv_path, '--hlsl', '--shader-model', shader_model]
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
         print(f'spirv-cross (HLSL) failed for {spv_path}:', file=sys.stderr)
         print(result.stderr, file=sys.stderr)
         return False
+    write_if_changed(hlsl_path, result.stdout.encode())
     return True
 
 
@@ -154,8 +162,7 @@ GL_VARYING_LOCATIONS = 8
 
 def transpile_glsl(spirv_cross, spv_path, glsl_path, dialect, stage):
     """Transpile SPIR-V to OpenGL GLSL via spirv-cross. Returns True on success."""
-    os.makedirs(os.path.dirname(glsl_path) or '.', exist_ok=True)
-    cmd = [spirv_cross, spv_path, *GL_DIALECT_FLAGS[dialect], '--output', glsl_path]
+    cmd = [spirv_cross, spv_path, *GL_DIALECT_FLAGS[dialect]]
     for location in range(GL_VARYING_LOCATIONS):
         cmd += ['--rename-interface-variable', 'out' if stage == 'v' else 'in', str(location), f'v{location}']
     result = subprocess.run(cmd, capture_output=True, text=True)
@@ -166,12 +173,12 @@ def transpile_glsl(spirv_cross, spv_path, glsl_path, dialect, stage):
 
     # an input named otherwise gets no fixed location, so the backend would never feed it
     if stage == 'v':
-        with open(glsl_path, 'r') as f:
-            inputs = re.findall(r'^attribute\b[^;]*\b(\w+)\s*;', f.read(), re.MULTILINE)
+        inputs = re.findall(r'^attribute\b[^;]*\b(\w+)\s*;', result.stdout, re.MULTILINE)
         if unknown := [name for name in inputs if name not in GL_VERTEX_INPUTS]:
             print(f'{spv_path}: vertex inputs must be named {"/".join(GL_VERTEX_INPUTS)}, found: {", ".join(unknown)}',
                   file=sys.stderr)
             return False
+    write_if_changed(glsl_path, result.stdout.encode())
     return True
 
 

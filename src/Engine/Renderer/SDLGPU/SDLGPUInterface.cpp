@@ -28,6 +28,7 @@
 #include "Font.h"
 #include "VertexArrayObject.h"
 #include "Environment.h"
+#include "ResourceManager.h"
 #include "VisualProfiler.h"
 #include "ContainerRanges.h"
 #include "Startup.h"
@@ -35,8 +36,6 @@
 #include "Thread.h"
 
 #include "Graphics_private.h"
-
-#include "binary_embed.h"
 
 #include <array>
 #include <cstddef>
@@ -89,7 +88,9 @@ SDLGPUInterface::~SDLGPUInterface() {
         if(m_backbuffer) SDL_ReleaseGPUTexture(m_device, m_backbuffer);
         if(m_dummySampler) SDL_ReleaseGPUSampler(m_device, m_dummySampler);
         if(m_dummyTexture) SDL_ReleaseGPUTexture(m_device, m_dummyTexture);
-        for(auto &shader : m_defaultShaders) shader.reset();
+        // on shutdown, the resource manager is gone before this and took them along
+        if(resourceManager)
+            for(auto *shader : m_defaultShaders) resourceManager->destroyResource(shader);
 
         SDL_ReleaseWindowFromGPUDevice(m_device, m_window);
         SDL_DestroyGPUDevice(m_device);
@@ -225,20 +226,11 @@ bool SDLGPUInterface::init() {
     }
 
     // create the default shaders, which draw everything that doesn't enable its own
-    const std::string_view vertexShader{reinterpret_cast<const char *>(VK_default_vsh), (uSz)VK_default_vsh_size};
-    const std::array<std::string_view, 2> fragmentShaders{
-        std::string_view{reinterpret_cast<const char *>(VK_default_untextured_fsh),
-                         (uSz)VK_default_untextured_fsh_size},
-        std::string_view{reinterpret_cast<const char *>(VK_default_textured_fsh), (uSz)VK_default_textured_fsh_size}};
     for(size_t textured = 0; textured < 2; textured++) {
-        auto &shader = m_defaultShaders[textured];
-        shader.reset(static_cast<SDLGPUShader *>(createShaderFromSource(vertexShader, fragmentShaders[textured])));
-        shader->loadAsync();
-        shader->load();
-        if(!shader->isReady()) {
-            debugLog("SDLGPUInterface: Failed to create the default shaders");
-            return false;
-        }
+        auto *&shader = m_defaultShaders[textured];
+        shader = static_cast<SDLGPUShader *>(resourceManager->createShaderAuto(
+            textured ? "default_textured" : "default_untextured", /*showError=*/false));
+        if(!shader->isReady()) return false;
     }
 
     // create the vertex and index buffers for immediate draws, plus the transfer buffers that fill them
@@ -518,7 +510,8 @@ void SDLGPUInterface::createPipeline() {
 
     m_currentPipeline = SDL_CreateGPUGraphicsPipeline(m_device, &pipelineInfo);
     if(!m_currentPipeline) {
-        debugLog("SDLGPUInterface: Failed to create graphics pipeline: {}", SDL_GetError());
+        debugLog("SDLGPUInterface: Failed to create graphics pipeline for shader {}: {}", m_pipelineShader->getName(),
+                 SDL_GetError());
     } else {
         m_pipelineCache.emplace(key, m_currentPipeline);
     }
@@ -762,10 +755,10 @@ void SDLGPUInterface::drawVAO(VertexArrayObject *vao) {
 
     // positions are pre-transformed on the cpu for 2d (affine) transforms through the default vertex shader, so that
     // its mvp can stay the identity, which is what lets consecutive draws merge in recordDraw()
-    SDLGPUShader *shader = m_activeShader != nullptr ? m_activeShader : m_defaultShaders[hasTexcoords].get();
+    SDLGPUShader *shader = m_activeShader != nullptr ? m_activeShader : m_defaultShaders[hasTexcoords];
     const float *mp = m_data->MP.get();  // column-major
-    const bool preTransform = shader->hasSameVertexStage(*m_defaultShaders[0]) && mp[3] == 0.f && mp[7] == 0.f &&
-                              mp[11] == 0.f && mp[15] == 1.f;
+    const bool preTransform =
+        shader->usesDefaultVertexShader() && mp[3] == 0.f && mp[7] == 0.f && mp[11] == 0.f && mp[15] == 1.f;
     shader->setMVP(preTransform ? Matrix4{} : m_data->MP);
     rebuildPipeline(shader, primitiveToSDLGPUPrimitive(outPrimitive), false);
 
@@ -890,7 +883,7 @@ void SDLGPUInterface::recordBakedDraw(SDL_GPUBuffer *buffer, u32 first, u32 coun
     }
 
     // baked vertices are in model space, so the shader needs the real mvp
-    SDLGPUShader *shader = m_activeShader != nullptr ? m_activeShader : m_defaultShaders[textured].get();
+    SDLGPUShader *shader = m_activeShader != nullptr ? m_activeShader : m_defaultShaders[textured];
     shader->setMVP(m_data->MP);
     rebuildPipeline(shader, primitiveToSDLGPUPrimitive(primitive), !colored);
 
@@ -1646,6 +1639,14 @@ void SDLGPUInterface::clearActiveShader(SDLGPUShader *shader) {
     if(m_activeShader == shader) m_activeShader = nullptr;
     // a shader created at the same address must not get the current pipeline
     if(m_pipelineShader == shader) m_pipelineShader = nullptr;
+    // nor may one that gets the same handles find the pipelines of this one
+    std::erase_if(m_pipelineCache, [&](const auto &entry) {
+        const auto &[key, pipeline] = entry;
+        if(key.vertexShader != shader->getVertexShader() && key.fragmentShader != shader->getFragmentShader())
+            return false;
+        SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
+        return true;
+    });
 }
 
 void SDLGPUInterface::setActiveShader(SDLGPUShader *shader) { m_activeShader = shader; }
@@ -1664,9 +1665,7 @@ RenderTarget *SDLGPUInterface::createRenderTarget(int x, int y, int width, int h
     return new SDLGPURenderTarget(this, m_device, x, y, width, height, msType);
 }
 
-Shader *SDLGPUInterface::createShaderFromSource(std::string_view vertexShader, std::string_view fragmentShader) {
-    return new SDLGPUShader(this, m_device, vertexShader, fragmentShader);
-}
+Shader *SDLGPUInterface::createShader(std::string_view name) { return new SDLGPUShader(this, m_device, name); }
 
 VertexArrayObject *SDLGPUInterface::createVertexArrayObject(DrawPrimitive primitive, DrawUsageType usage,
                                                             bool keepInSystemMemory) {
