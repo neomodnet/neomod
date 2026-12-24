@@ -54,7 +54,7 @@ SoundEngine::SoundEngine() {
     const Type first =
         Env::cfg(AUD::BASS) && (!Env::cfg(AUD::SOLOUD) || Mc::Startup::get().preferBASS) ? Type::BASS : Type::SOLOUD;
     for(const Type type : {first, first == Type::BASS ? Type::SOLOUD : Type::BASS}) {
-        if((this->backend = (this->backends[static_cast<size_t>(type)] = makeBackend(type)).get())) break;
+        if((this->backend = makeBackend(type))) break;
         if(type == first) {
             engine->showMessageError(_("Sound Error"), tformat("Couldn't load {}, see the log for details.",
                                                                type == Type::BASS ? "BASS" : "neoloud"));
@@ -62,9 +62,7 @@ SoundEngine::SoundEngine() {
     }
 }
 
-SoundEngine::SoundEngine(Type type) {
-    this->backend = (this->backends[static_cast<size_t>(type)] = makeBackend(type)).get();
-}
+SoundEngine::SoundEngine(Type type) : backend(makeBackend(type)) {}
 
 SoundEngine::~SoundEngine() {
     assert(this->sounds.empty() && "a Sound outlived the sound engine that made it");
@@ -166,11 +164,8 @@ void SoundEngine::reopen(Type type, bool keepDriverSettings) {
         this->openOutput(keepDriverSettings);
     } else {
         // (the previous one takes over again if the next one can't open anything)
-        SoundBackend *previous = std::exchange(this->backend, nullptr);
-        previous->close();
-        auto &next = this->backends[static_cast<size_t>(type)];
-        if(!next) next = makeBackend(type);
-        this->backend = next.get();
+        this->backend->close();
+        Mc::unique_ptr<SoundBackend> previous = std::exchange(this->backend, makeBackend(type));
         if(this->backend && this->openOutput(false)) {
             if(this->bStarted) {
                 this->hookBackendConVars(*previous, false);
@@ -182,7 +177,7 @@ void SoundEngine::reopen(Type type, bool keepDriverSettings) {
             debugLog("SoundEngine: couldn't switch to {}, staying with {}", failed, previous->getEngineValue());
             app->showNotification(
                 {tformat("Couldn't switch the audio engine to {}.", engineName(failed)), NotificationPreset::ERROR});
-            this->backend = previous;
+            this->backend = std::move(previous);
             cv::snd_engine.setValue(this->backend->getEngineValue(), false);
             cv::snd_output_device.setValue(this->backend->getCurrentDevice().name, false);
             this->openOutput(false);
