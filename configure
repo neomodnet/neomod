@@ -9903,6 +9903,32 @@ fi
 
 fi
 
+# gcc before 17 doesn't align the stack for AVX on 64-bit windows (gcc bug 54412) and has no option that does, so avoid the
+# instructions that need it
+if test "$SYSNAME" = "windows" && test "$host_cpu" = "x86_64"
+then :
+
+    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the stack gets aligned for AVX" >&5
+printf %s "checking whether the stack gets aligned for AVX... " >&6; }
+    echo 'typedef int v __attribute__((vector_size(32))); void g(v); void f(v *p) { g(*p); }' > conftest.c
+    if $CC -O2 -mavx -S -o - conftest.c 2>/dev/null | $GREP -q 'and.*\$-32'
+then :
+
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+printf '%s\n' "yes" >&6; }
+
+else case e in #(
+  e)
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+        COMMON_FLAGS="$COMMON_FLAGS -Wa,-muse-unaligned-vector-move"
+     ;;
+esac
+fi
+    rm -f conftest.c
+
+fi
+
 # glibc < 2.34 ignores _TIME_BITS but keeps it defined, and nsync then passes a 32-bit timespec to futex_time64
 { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether _TIME_BITS=64 makes time_t 64-bit" >&5
 printf %s "checking whether _TIME_BITS=64 makes time_t 64-bit... " >&6; }

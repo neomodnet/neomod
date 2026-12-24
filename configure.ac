@@ -1174,6 +1174,20 @@ AS_IF([test "$host_cpu" != "i686" && test -z "$WASM_CC"], [
     COMMON_FLAGS="$COMMON_FLAGS -fno-omit-frame-pointer -momit-leaf-frame-pointer"
 ])
 
+# gcc before 17 doesn't align the stack for AVX on 64-bit windows (gcc bug 54412) and has no option that does, so avoid the
+# instructions that need it
+AS_IF([test "$SYSNAME" = "windows" && test "$host_cpu" = "x86_64"], [
+    AC_MSG_CHECKING([whether the stack gets aligned for AVX])
+    echo 'typedef int v __attribute__((vector_size(32))); void g(v); void f(v *p) { g(*p); }' > conftest.c
+    AS_IF([$CC -O2 -mavx -S -o - conftest.c 2>/dev/null | $GREP -q 'and.*\$-32'], [
+        AC_MSG_RESULT([yes])
+    ], [
+        AC_MSG_RESULT([no])
+        COMMON_FLAGS="$COMMON_FLAGS -Wa,-muse-unaligned-vector-move"
+    ])
+    rm -f conftest.c
+])
+
 # glibc < 2.34 ignores _TIME_BITS but keeps it defined, and nsync then passes a 32-bit timespec to futex_time64
 AC_MSG_CHECKING([whether _TIME_BITS=64 makes time_t 64-bit])
 AC_LANG_PUSH([C])
