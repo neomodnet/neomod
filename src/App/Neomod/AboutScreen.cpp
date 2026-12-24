@@ -385,8 +385,15 @@ void AboutScreen::onBack() { ui->setScreen(ui->getMainMenuBase()); }
 void AboutScreen::buildChangelog() {
     std::vector<CHANGELOG> changelogs;
 
+    CHANGELOG v45_06;
+    v45_06.title = "45.06 (" CHANGELOG_TIMESTAMP ")";
+    v45_06.changes = {
+        R"()",
+    };
+    changelogs.push_back(std::move(v45_06));
+
     CHANGELOG v45_05;
-    v45_05.title = "45.05 (" CHANGELOG_TIMESTAMP ")";
+    v45_05.title = "45.05 (2026-12-24)";
     v45_05.changes = {
         R"(- The audio engine (neoloud/BASS) can now be switched without restarting the game)",
         R"(- Added more main menu tips)",
