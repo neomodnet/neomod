@@ -1,3 +1,14 @@
+--- a/builds/exports.mk
++++ b/builds/exports.mk
+@@ -40,7 +40,7 @@
+   endif
+ 
+   # The list of public headers we're going to parse.
+-  PUBLIC_HEADERS := $(filter-out $(PUBLIC_DIR)/ftmac.h, \
++  PUBLIC_HEADERS := $(filter-out $(PUBLIC_DIR)/ftmac.h $(PUBLIC_DIR)/ftbzip2.h $(PUBLIC_DIR)/ftlzw.h, \
+                                  $(wildcard $(PUBLIC_DIR)/*.h))
+   ifneq ($(ftmac_c),)
+     PUBLIC_HEADERS += $(PUBLIC_DIR)/ftmac.h
 --- a/include/freetype/config/ftmodule.h
 +++ b/include/freetype/config/ftmodule.h
 @@ -12,23 +12,12 @@

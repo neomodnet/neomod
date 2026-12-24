@@ -224,6 +224,8 @@ $(DEPS_PREFIX)/%.built:
 # macos/darwin isn't gnu-ld
 # TODO: support/compatibility for this should be checked in configure!
 LT_GNU_LD_CACHE := $(if $(filter darwin%,$(host_os)),,lt_cv_prog_gnu_ld=yes)
+# libtool doesn't recognize all mingw libraries, and only builds static ones that depend on them otherwise
+LT_GNU_LD_CACHE += $(if $(filter mingw%,$(host_os)),lt_cv_deplibs_check_method=pass_all)
 LT_WITH_GNU_LD := $(if $(filter darwin%,$(host_os)),,--with-gnu-ld)
 
 # $(1): library names, as for -l. the shared libraries that the linker finds for them, not other versions of them
@@ -236,6 +238,10 @@ linker_name = $(DEPS_PREFIX)/lib/lib$(1)$(DLLEXT)
 shared_lib_files = $(foreach lib,$(1),$(call linker_name,$(lib)) $\
 	$(shell find -L $(DEPS_PREFIX)/lib -maxdepth 1 -samefile $(call linker_name,$(lib))))
 endif
+
+# $(1): header, $(2): sed command that declares the data of a dll in it as dllimport, see --disable-auto-import in
+# configure.ac. a class with inline constructors counts as data, because of its vtable
+import_dll_data = $(if $(STATICBUILD)$(filter-out windows,$(SYSNAME)),,$(SED) -i '$(2)' $(DEPS_PREFIX)/include/$(1))
 
 # accumulated by each dependency's build block below, used by stamp-install-sharedlibs
 INSTALL_LIB_DEPS =
@@ -441,6 +447,7 @@ $(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built: $(DEPS_CACHE)/SoLoud-$(SOLOUD_VER
 		-D SOLOUD_WITH_ASIO=$(if $(filter mingw%,$(host_os)),ON,OFF) && \
 	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
 	$(CMAKE) --install build
+	$(call import_dll_data,soloud_file.h,s|^class DiskFile|class __declspec(dllimport) DiskFile|)
 	$(PKG_CONFIG) --env-only --modversion --print-errors soloud # since we never accept system SoLoud, use --modversion instead of --exists to find sdl3/mpg123 from the system
 	touch $@
 
@@ -559,12 +566,13 @@ $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built: $(DEPS_CACHE)/zlib-$(ZLIB_VERSION).ta
 	$(SED) -i -e 's|AR=.*libtool.*|true # patched out: &|g' -e 's|ARFLAGS="-o"|ARFLAGS="rc"|' configure && \
 	cd build && \
 		PKG_CONFIG="$(PKG_CONFIG)" \
-		$(if $(filter win%,$(host_os)),uname=mingw CHOST=$(host),) \
+		$(if $(filter mingw%,$(host_os)),uname=mingw CHOST=$(host),) \
 		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" \
 		CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" LDFLAGS="$(LDFLAGS)" \
 			$(CONFIGURE_PFX) ../configure --zlib-compat --prefix="$(DEPS_PREFIX)" $(if $(STATICBUILD),--static,) \
 				$(if $(WASM_CC),--without-optimizations,) && \
 	$(MAKE_PFX) $(MAKE) install && \
+	$(if $(STATICBUILD)$(filter-out mingw%,$(host_os)),true,mv $(DEPS_PREFIX)/bin/libz.dll.a $(DEPS_PREFIX)/lib/) && \
 	$(SED) -i 's|sharedlibdir=.*|sharedlibdir=$${libdir}|' $(DEPS_PREFIX)/lib/pkgconfig/zlib.pc && \
 	$(PKG_CONFIG) --exists --print-errors zlib
 	touch $@
@@ -643,14 +651,16 @@ $(DEPS_PREFIX)/nsync-$(NSYNC_VERSION)-$(NSYNC_EPOCH).built: $(DEPS_CACHE)/nsync-
 	$(SED) -i 's|Windows.h|windows.h|' platform/win32/atomic.h && \
 	$(SED) -i 's|Windows.h|windows.h|' platform/win32/platform_c++11_os.h && \
 	$(SED) -i 's|#include <chrono>|#include <condition_variable>|' public/nsync_time_internal.h && \
-	$(SED) -i -e 's|.*"/TP".*||' -e 's|install (TARGETS nsync EXPORT nsync|\0 OPTIONAL|' CMakeLists.txt && \
+	$(SED) -i -e 's|.*"/TP".*||' -e 's|install (TARGETS nsync EXPORT nsync|\0 OPTIONAL|' \
+		-e 's|LIBRARY DESTINATION|RUNTIME DESTINATION bin \0|' CMakeLists.txt && \
 	mv BUILD BUILD.bazel 2>/dev/null || true && \
 	$(call cmake_configure,,-xc++,-xnone) -S . -B build \
 		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 		-DNSYNC_ENABLE_TESTS=OFF && \
 	$(CMAKE) --build build "$(CMAKEPAROPT)" --target nsync_cpp && \
 	$(CMAKE) --install build && \
-	test -f $(DEPS_PREFIX)/include/nsync.h && test -f $(DEPS_PREFIX)/lib/libnsync_cpp$(if $(STATICBUILD),.*a,$(DLLEXT))
+	test -f $(DEPS_PREFIX)/include/nsync.h && test -f $(if $(STATICBUILD),$(DEPS_PREFIX)/lib/libnsync_cpp.*a,$(call linker_name,nsync_cpp))
+	$(call import_dll_data,nsync_time.h,s|^extern const|extern __declspec(dllimport) const|)
 	touch $@
 INSTALL_LIB_DEPS += $(DEPS_PREFIX)/nsync-$(NSYNC_VERSION)-$(NSYNC_EPOCH).built
 endif # BUILD_NSYNC
@@ -716,7 +726,7 @@ $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built: $(DEPS_PREFIX)/brotli-$(BROT
 	patch -Np1<$(BUILD_MISCDIR)/freetype-win.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/freetype-sfnt-only.patch && \
 	PKG_CONFIG="$(PKG_CONFIG)" \
-		$(CONFIGURE_PFX) ./configure $(LT_GNU_LD_CACHE) ac_cv_header_hvf_Scaler_h=no --host=$(host) --prefix="$(DEPS_PREFIX)" \
+		$(CONFIGURE_PFX) ./configure $(LT_GNU_LD_CACHE) ac_cv_header_hvf_Scaler_h=no --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
 		--with-zlib=yes --with-bzip2=no --with-png=yes --with-harfbuzz=no --with-brotli=yes --with-librsvg=no \
 		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
 		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" \
@@ -1288,7 +1298,7 @@ neomod_SOURCES += $(MIMALLOC_OVERRIDE_DEP)
 neomod_resource.o: $(srcdir)/$(ASSETS_DIR)/resource.rc $(srcdir)/$(ASSETS_DIR)/neomod.manifest $(srcdir)/$(ASSETS_DIR)/icon.ico
 	$(WINDRES) -I $(srcdir)/$(ASSETS_DIR) -i $(srcdir)/$(ASSETS_DIR)/resource.rc -o neomod_resource.o
 
-neomod_LDADD = neomod_resource.o $(WINPTHREAD_LDFLAGS)
+neomod_LDADD = neomod_resource.o $(WINPTHREAD_LDFLAGS) -lole32
 endif
 
 # `make compile-commands`: build the objects with CC/CXX replaced by gen_compdb.py, which records each compilation in a

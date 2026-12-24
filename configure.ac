@@ -1165,6 +1165,11 @@ AS_IF([test "$host_cpu" != "i686" && test -z "$WASM_CC"], [
     # -mcmodel=small is not supported on arm64/darwin, and a library loaded later can't reach the program data with it
     AS_IF([test "$SYSNAME" != "macos" && test "x$closed_program" = "xyes"], [
         COMMON_FLAGS="$COMMON_FLAGS -mcmodel=small"
+        # with gcc, neither can the program reach the data of a DLL unless it's declared as dllimport (import_dll_data in
+        # Makefile.am), so make that a link error instead of a crash at startup
+        AS_IF([test "$SYSNAME" = "windows" && test -z "$LLVMMINGW" && test "x$enable_static" = "xno"], [
+            LDFLAGS="$LDFLAGS -Wl,--disable-auto-import"
+        ])
     ])
     COMMON_FLAGS="$COMMON_FLAGS -fno-omit-frame-pointer -momit-leaf-frame-pointer"
 ])
@@ -1697,8 +1702,8 @@ AS_IF([test "x$enable_harden" != "xno"], [
     AX_CHECK_LINK_FLAG([-Wl,--as-needed -Wl,--no-copy-dt-needed-entries], [
         LDFLAGS="$LDFLAGS -Wl,--as-needed -Wl,--no-copy-dt-needed-entries"
     ])
-    AS_IF([test "$host_os" = "mingw32" && test -z "$LLVMMINGW" && test "x$closed_program" = "xyes"], [
-        # otherwise libssp-0.dll is needed (an open program installs it with the rest of the runtime)
+    AS_IF([test "$host_os" = "mingw32" && test -z "$LLVMMINGW" && test "x$enable_static" = "xyes" && test "x$closed_program" = "xyes"], [
+        # otherwise libssp-0.dll is needed, which is then installed with the rest of the runtime
         AX_CHECK_LINK_FLAG([-Wl,--whole-archive,-Bstatic -l:libssp.a -Wl,--no-whole-archive,-Bdynamic], [
             LDFLAGS="$LDFLAGS -Wl,--whole-archive,-Bstatic -l:libssp.a -Wl,--no-whole-archive,-Bdynamic"
         ])
@@ -2089,15 +2094,15 @@ AM_CONDITIONAL([RUN_DSYMUTIL], [test "$SYSNAME" = "macos" && test -n "$DSYMUTIL"
 AM_CONDITIONAL([BUILDING_IN_CI], [test "$CI" = "true"])
 AM_CONDITIONAL([BUILD_PCH], [test "$using_pch" = "yes"])
 
-# runtime dlls to install next to the program: winpthread for --disable-static, and for an open program the whole
-# runtime, which it shares with the editor library (C++ runtime and unwinder, winpthread, and the gcc ssp)
+# runtime dlls to install next to the program: winpthread and the gcc ssp unless they're linked in (static builds), and
+# for an open program also the C++ runtime and unwinder, which it shares with the editor library
 _runtime_dlls=
-AS_IF([test "$SYSNAME" = "windows" && test "x$closed_program" = "xno"], [
-    AS_IF([test -n "$LLVMMINGW"], [_runtime_dlls="libc++.dll libunwind.dll"], [_runtime_dlls="libstdc++-6.dll libgcc_s_seh-1.dll"])
-    _runtime_dlls="$_runtime_dlls libwinpthread-1.dll"
-    AS_IF([test -z "$LLVMMINGW" && test "x$hardened_build" = "xyes"], [_runtime_dlls="$_runtime_dlls libssp-0.dll"])
-], [test "$SYSNAME" = "windows" && test "x$enable_static" != "xyes"], [
+AS_IF([test "$SYSNAME" = "windows" && { test "x$enable_static" != "xyes" || test "x$closed_program" = "xno"; }], [
     _runtime_dlls="libwinpthread-1.dll"
+    AS_IF([test -z "$LLVMMINGW" && test "x$hardened_build" = "xyes"], [_runtime_dlls="$_runtime_dlls libssp-0.dll"])
+    AS_IF([test "x$closed_program" = "xno"], [
+        AS_IF([test -n "$LLVMMINGW"], [_runtime_dlls="$_runtime_dlls libc++.dll libunwind.dll"], [_runtime_dlls="$_runtime_dlls libstdc++-6.dll libgcc_s_seh-1.dll"])
+    ])
 ])
 WINSHARED_DLLS=
 for _dll in $_runtime_dlls; do

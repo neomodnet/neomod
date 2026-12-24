@@ -2166,7 +2166,10 @@ FFMPEG_TARBALL := ffmpeg-$(FFMPEG_VERSION).tar.xz
 
 # macos/darwin isn't gnu-ld
 # TODO: support/compatibility for this should be checked in configure!
-LT_GNU_LD_CACHE := $(if $(filter darwin%,$(host_os)),,lt_cv_prog_gnu_ld=yes)
+# libtool doesn't recognize all mingw libraries, and only builds static ones that depend on them otherwise
+LT_GNU_LD_CACHE := $(if $(filter \
+	darwin%,$(host_os)),,lt_cv_prog_gnu_ld=yes) $(if $(filter \
+	mingw%,$(host_os)),lt_cv_deplibs_check_method=pass_all)
 LT_WITH_GNU_LD := $(if $(filter darwin%,$(host_os)),,--with-gnu-ld)
 # with all of the symlinks to them
 @WIN_PLATFORM_FALSE@linker_name = $(DEPS_PREFIX)/lib/lib$(1)$(DLLEXT)
@@ -2177,6 +2180,10 @@ LT_WITH_GNU_LD := $(if $(filter darwin%,$(host_os)),,--with-gnu-ld)
 @WIN_PLATFORM_FALSE@	$(shell find -L $(DEPS_PREFIX)/lib -maxdepth 1 -samefile $(call linker_name,$(lib))))
 
 @WIN_PLATFORM_TRUE@shared_lib_files = $(foreach lib,$(1),$(DEPS_PREFIX)/bin/$(or $(shell $(DLLTOOL) -I $(call linker_name,$(lib))),lib$(lib)$(DLLEXT)))
+
+# $(1): header, $(2): sed command that declares the data of a dll in it as dllimport, see --disable-auto-import in
+# configure.ac. a class with inline constructors counts as data, because of its vtable
+import_dll_data = $(if $(STATICBUILD)$(filter-out windows,$(SYSNAME)),,$(SED) -i '$(2)' $(DEPS_PREFIX)/include/$(1))
 
 # accumulated by each dependency's build block below, used by stamp-install-sharedlibs
 INSTALL_LIB_DEPS = $(am__append_1) $(am__append_10) $(am__append_14) \
@@ -2535,7 +2542,7 @@ EXTRA_neomod_DEPENDENCIES := $(WASM_POLYFILL_DEP) $(am__append_83)
 @WASM_PLATFORM_TRUE@	-sIMPORTED_MEMORY=1 -sINITIAL_MEMORY=64MB -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -Wno-pthreads-mem-growth \
 @WASM_PLATFORM_TRUE@	-sINCOMING_MODULE_JS_API=wasmMemory,onAbort,print,printErr
 
-@WIN_PLATFORM_TRUE@neomod_LDADD = neomod_resource.o $(WINPTHREAD_LDFLAGS)
+@WIN_PLATFORM_TRUE@neomod_LDADD = neomod_resource.o $(WINPTHREAD_LDFLAGS) -lole32
 
 # `make compile-commands`: build the objects with CC/CXX replaced by gen_compdb.py, which records each compilation in a
 # <object>.compdb fragment (kept, so later runs only build what is new; objects without one are removed first), then
@@ -11210,6 +11217,7 @@ $(CACERT_INCDIR)/cacert.pem:
 @USE_SOLOUD_TRUE@		-D SOLOUD_WITH_ASIO=$(if $(filter mingw%,$(host_os)),ON,OFF) && \
 @USE_SOLOUD_TRUE@	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
 @USE_SOLOUD_TRUE@	$(CMAKE) --install build
+@USE_SOLOUD_TRUE@	$(call import_dll_data,soloud_file.h,s|^class DiskFile|class __declspec(dllimport) DiskFile|)
 @USE_SOLOUD_TRUE@	$(PKG_CONFIG) --env-only --modversion --print-errors soloud # since we never accept system SoLoud, use --modversion instead of --exists to find sdl3/mpg123 from the system
 @USE_SOLOUD_TRUE@	touch $@
 
@@ -11287,12 +11295,13 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_VERSION).built: $(DEPS_CACHE)/rapidjson-$(R
 @BUILD_ZLIB_TRUE@	$(SED) -i -e 's|AR=.*libtool.*|true # patched out: &|g' -e 's|ARFLAGS="-o"|ARFLAGS="rc"|' configure && \
 @BUILD_ZLIB_TRUE@	cd build && \
 @BUILD_ZLIB_TRUE@		PKG_CONFIG="$(PKG_CONFIG)" \
-@BUILD_ZLIB_TRUE@		$(if $(filter win%,$(host_os)),uname=mingw CHOST=$(host),) \
+@BUILD_ZLIB_TRUE@		$(if $(filter mingw%,$(host_os)),uname=mingw CHOST=$(host),) \
 @BUILD_ZLIB_TRUE@		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" \
 @BUILD_ZLIB_TRUE@		CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" LDFLAGS="$(LDFLAGS)" \
 @BUILD_ZLIB_TRUE@			$(CONFIGURE_PFX) ../configure --zlib-compat --prefix="$(DEPS_PREFIX)" $(if $(STATICBUILD),--static,) \
 @BUILD_ZLIB_TRUE@				$(if $(WASM_CC),--without-optimizations,) && \
 @BUILD_ZLIB_TRUE@	$(MAKE_PFX) $(MAKE) install && \
+@BUILD_ZLIB_TRUE@	$(if $(STATICBUILD)$(filter-out mingw%,$(host_os)),true,mv $(DEPS_PREFIX)/bin/libz.dll.a $(DEPS_PREFIX)/lib/) && \
 @BUILD_ZLIB_TRUE@	$(SED) -i 's|sharedlibdir=.*|sharedlibdir=$${libdir}|' $(DEPS_PREFIX)/lib/pkgconfig/zlib.pc && \
 @BUILD_ZLIB_TRUE@	$(PKG_CONFIG) --exists --print-errors zlib
 @BUILD_ZLIB_TRUE@	touch $@
@@ -11336,14 +11345,16 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_VERSION).built: $(DEPS_CACHE)/rapidjson-$(R
 @BUILD_NSYNC_TRUE@	$(SED) -i 's|Windows.h|windows.h|' platform/win32/atomic.h && \
 @BUILD_NSYNC_TRUE@	$(SED) -i 's|Windows.h|windows.h|' platform/win32/platform_c++11_os.h && \
 @BUILD_NSYNC_TRUE@	$(SED) -i 's|#include <chrono>|#include <condition_variable>|' public/nsync_time_internal.h && \
-@BUILD_NSYNC_TRUE@	$(SED) -i -e 's|.*"/TP".*||' -e 's|install (TARGETS nsync EXPORT nsync|\0 OPTIONAL|' CMakeLists.txt && \
+@BUILD_NSYNC_TRUE@	$(SED) -i -e 's|.*"/TP".*||' -e 's|install (TARGETS nsync EXPORT nsync|\0 OPTIONAL|' \
+@BUILD_NSYNC_TRUE@		-e 's|LIBRARY DESTINATION|RUNTIME DESTINATION bin \0|' CMakeLists.txt && \
 @BUILD_NSYNC_TRUE@	mv BUILD BUILD.bazel 2>/dev/null || true && \
 @BUILD_NSYNC_TRUE@	$(call cmake_configure,,-xc++,-xnone) -S . -B build \
 @BUILD_NSYNC_TRUE@		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 @BUILD_NSYNC_TRUE@		-DNSYNC_ENABLE_TESTS=OFF && \
 @BUILD_NSYNC_TRUE@	$(CMAKE) --build build "$(CMAKEPAROPT)" --target nsync_cpp && \
 @BUILD_NSYNC_TRUE@	$(CMAKE) --install build && \
-@BUILD_NSYNC_TRUE@	test -f $(DEPS_PREFIX)/include/nsync.h && test -f $(DEPS_PREFIX)/lib/libnsync_cpp$(if $(STATICBUILD),.*a,$(DLLEXT))
+@BUILD_NSYNC_TRUE@	test -f $(DEPS_PREFIX)/include/nsync.h && test -f $(if $(STATICBUILD),$(DEPS_PREFIX)/lib/libnsync_cpp.*a,$(call linker_name,nsync_cpp))
+@BUILD_NSYNC_TRUE@	$(call import_dll_data,nsync_time.h,s|^extern const|extern __declspec(dllimport) const|)
 @BUILD_NSYNC_TRUE@	touch $@
 @BUILD_BROTLI_TRUE@@BUILD_FREETYPE2_TRUE@$(DEPS_PREFIX)/brotli-$(BROTLI_VERSION).built: $(DEPS_CACHE)/brotli-$(BROTLI_VERSION).tar.gz
 @BUILD_BROTLI_TRUE@@BUILD_FREETYPE2_TRUE@	rm -rf $(DEPS_PREFIX)/brotli
@@ -11394,7 +11405,7 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_VERSION).built: $(DEPS_CACHE)/rapidjson-$(R
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	patch -Np1<$(BUILD_MISCDIR)/freetype-win.patch && \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	patch -Np1<$(BUILD_MISCDIR)/freetype-sfnt-only.patch && \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	PKG_CONFIG="$(PKG_CONFIG)" \
-@BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@		$(CONFIGURE_PFX) ./configure $(LT_GNU_LD_CACHE) ac_cv_header_hvf_Scaler_h=no --host=$(host) --prefix="$(DEPS_PREFIX)" \
+@BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@		$(CONFIGURE_PFX) ./configure $(LT_GNU_LD_CACHE) ac_cv_header_hvf_Scaler_h=no --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@		--with-zlib=yes --with-bzip2=no --with-png=yes --with-harfbuzz=no --with-brotli=yes --with-librsvg=no \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@		RANLIB="$(RANLIB)" AR="$(AR)" CC="$(CC)" CXX="$(CXX)" LD="$(LD)" CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" \

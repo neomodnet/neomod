@@ -9889,6 +9889,14 @@ then :
 then :
 
         COMMON_FLAGS="$COMMON_FLAGS -mcmodel=small"
+        # with gcc, neither can the program reach the data of a DLL unless it's declared as dllimport (import_dll_data in
+        # Makefile.am), so make that a link error instead of a crash at startup
+        if test "$SYSNAME" = "windows" && test -z "$LLVMMINGW" && test "x$enable_static" = "xno"
+then :
+
+            LDFLAGS="$LDFLAGS -Wl,--disable-auto-import"
+
+fi
 
 fi
     COMMON_FLAGS="$COMMON_FLAGS -fno-omit-frame-pointer -momit-leaf-frame-pointer"
@@ -12884,10 +12892,10 @@ else case e in #(
 esac
 fi
 
-    if test "$host_os" = "mingw32" && test -z "$LLVMMINGW" && test "x$closed_program" = "xyes"
+    if test "$host_os" = "mingw32" && test -z "$LLVMMINGW" && test "x$enable_static" = "xyes" && test "x$closed_program" = "xyes"
 then :
 
-        # otherwise libssp-0.dll is needed (an open program installs it with the rest of the runtime)
+        # otherwise libssp-0.dll is needed, which is then installed with the rest of the runtime
         { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -Wl,--whole-archive,-Bstatic -l:libssp.a -Wl,--no-whole-archive,-Bdynamic" >&5
 printf %s "checking whether the linker accepts -Wl,--whole-archive,-Bstatic -l:libssp.a -Wl,--no-whole-archive,-Bdynamic... " >&6; }
 if test ${ax_cv_check_ldflags___Wl___whole_archive__Bstatic__l_libssp_a__Wl___no_whole_archive__Bdynamic+y}
@@ -18757,29 +18765,29 @@ else
 fi
 
 
-# runtime dlls to install next to the program: winpthread for --disable-static, and for an open program the whole
-# runtime, which it shares with the editor library (C++ runtime and unwinder, winpthread, and the gcc ssp)
+# runtime dlls to install next to the program: winpthread and the gcc ssp unless they're linked in (static builds), and
+# for an open program also the C++ runtime and unwinder, which it shares with the editor library
 _runtime_dlls=
-if test "$SYSNAME" = "windows" && test "x$closed_program" = "xno"
+if test "$SYSNAME" = "windows" && { test "x$enable_static" != "xyes" || test "x$closed_program" = "xno"; }
 then :
 
-    if test -n "$LLVMMINGW"
-then :
-  _runtime_dlls="libc++.dll libunwind.dll"
-else case e in #(
-  e) _runtime_dlls="libstdc++-6.dll libgcc_s_seh-1.dll" ;;
-esac
-fi
-    _runtime_dlls="$_runtime_dlls libwinpthread-1.dll"
+    _runtime_dlls="libwinpthread-1.dll"
     if test -z "$LLVMMINGW" && test "x$hardened_build" = "xyes"
 then :
   _runtime_dlls="$_runtime_dlls libssp-0.dll"
 fi
-
-elif test "$SYSNAME" = "windows" && test "x$enable_static" != "xyes"
+    if test "x$closed_program" = "xno"
 then :
 
-    _runtime_dlls="libwinpthread-1.dll"
+        if test -n "$LLVMMINGW"
+then :
+  _runtime_dlls="$_runtime_dlls libc++.dll libunwind.dll"
+else case e in #(
+  e) _runtime_dlls="$_runtime_dlls libstdc++-6.dll libgcc_s_seh-1.dll" ;;
+esac
+fi
+
+fi
 
 fi
 WINSHARED_DLLS=
