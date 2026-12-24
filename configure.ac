@@ -1604,6 +1604,10 @@ AS_IF([test "x$enable_lto" != "xno"], [
                         LDFLAGS="$LDFLAGS -Wl,-cache_path_lto,$PWD/.ltocache-clang"
                     ])
                 ])
+                # a full build takes up to ~800MB (on macOS, less elsewhere)
+                AX_CHECK_LINK_FLAG([-Wl,--thinlto-cache-policy=cache_size_bytes=1g], [
+                    LDFLAGS="$LDFLAGS -Wl,--thinlto-cache-policy=cache_size_bytes=1g"
+                ])
             ])
             # fix lto on macOS breaking dsymutil/debug info
             # TODO: should probably be in /tmp?
@@ -1619,10 +1623,11 @@ AS_IF([test "x$enable_lto" != "xno"], [
             LDFLAGS="$LDFLAGS -flto=auto -fno-fat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
             AS_IF([test -z "$MSYS2_BUILD"], [
                 mkdir -p $PWD/.ltocache-gcc
-                AX_CHECK_LINK_FLAG([-flto-incremental=$PWD/.ltocache-gcc], [
-                    CXXFLAGS="$CXXFLAGS -flto-incremental=$PWD/.ltocache-gcc"
-                    CFLAGS="$CFLAGS -flto-incremental=$PWD/.ltocache-gcc"
-                    LDFLAGS="$LDFLAGS -flto-incremental=$PWD/.ltocache-gcc"
+                # the size is in entries (up to ~2MB each), a full build takes ~400
+                AX_CHECK_LINK_FLAG([-flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512], [
+                    CXXFLAGS="$CXXFLAGS -flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512"
+                    CFLAGS="$CFLAGS -flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512"
+                    LDFLAGS="$LDFLAGS -flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512"
                 ])
             ])
         ])

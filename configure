@@ -12060,6 +12060,51 @@ fi
 esac
 fi
 
+                # a full build takes up to ~800MB (on macOS, less elsewhere)
+                { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -Wl,--thinlto-cache-policy=cache_size_bytes=1g" >&5
+printf %s "checking whether the linker accepts -Wl,--thinlto-cache-policy=cache_size_bytes=1g... " >&6; }
+if test ${ax_cv_check_ldflags___Wl___thinlto_cache_policy_cache_size_bytes_1g+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+  ax_check_save_flags=$LDFLAGS
+  LDFLAGS="$LDFLAGS  -Wl,--thinlto-cache-policy=cache_size_bytes=1g"
+  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_cxx_try_link "$LINENO"
+then :
+  ax_cv_check_ldflags___Wl___thinlto_cache_policy_cache_size_bytes_1g=yes
+else case e in #(
+  e) ax_cv_check_ldflags___Wl___thinlto_cache_policy_cache_size_bytes_1g=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam \
+    conftest$ac_exeext conftest.$ac_ext
+  LDFLAGS=$ax_check_save_flags ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_ldflags___Wl___thinlto_cache_policy_cache_size_bytes_1g" >&5
+printf '%s\n' "$ax_cv_check_ldflags___Wl___thinlto_cache_policy_cache_size_bytes_1g" >&6; }
+if test "x$ax_cv_check_ldflags___Wl___thinlto_cache_policy_cache_size_bytes_1g" = xyes
+then :
+
+                    LDFLAGS="$LDFLAGS -Wl,--thinlto-cache-policy=cache_size_bytes=1g"
+
+else case e in #(
+  e) : ;;
+esac
+fi
+
 
 fi
             # fix lto on macOS breaking dsymutil/debug info
@@ -12162,16 +12207,17 @@ then :
 then :
 
                 mkdir -p $PWD/.ltocache-gcc
-                as_CACHEVAR=`printf '%s\n' "ax_cv_check_ldflags__-flto-incremental=$PWD/.ltocache-gcc" | sed "$as_sed_sh"`
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -flto-incremental=$PWD/.ltocache-gcc" >&5
-printf %s "checking whether the linker accepts -flto-incremental=$PWD/.ltocache-gcc... " >&6; }
+                # the size is in entries (up to ~2MB each), a full build takes ~400
+                as_CACHEVAR=`printf '%s\n' "ax_cv_check_ldflags__-flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512" | sed "$as_sed_sh"`
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512" >&5
+printf %s "checking whether the linker accepts -flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512... " >&6; }
 if eval test \${$as_CACHEVAR+y}
 then :
   printf %s "(cached) " >&6
 else case e in #(
   e)
   ax_check_save_flags=$LDFLAGS
-  LDFLAGS="$LDFLAGS  -flto-incremental=$PWD/.ltocache-gcc"
+  LDFLAGS="$LDFLAGS  -flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512"
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
@@ -12201,9 +12247,9 @@ printf '%s\n' "$ac_res" >&6; }
 if eval test \"x\$"$as_CACHEVAR"\" = x"yes"
 then :
 
-                    CXXFLAGS="$CXXFLAGS -flto-incremental=$PWD/.ltocache-gcc"
-                    CFLAGS="$CFLAGS -flto-incremental=$PWD/.ltocache-gcc"
-                    LDFLAGS="$LDFLAGS -flto-incremental=$PWD/.ltocache-gcc"
+                    CXXFLAGS="$CXXFLAGS -flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512"
+                    CFLAGS="$CFLAGS -flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512"
+                    LDFLAGS="$LDFLAGS -flto-incremental=$PWD/.ltocache-gcc -flto-incremental-cache-size=512"
 
 else case e in #(
   e) : ;;
