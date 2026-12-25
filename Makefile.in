@@ -11482,11 +11482,6 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_VERSION).built: $(DEPS_CACHE)/rapidjson-$(R
 @BUILD_LIBICONV_TRUE@	$(MAKE_PFX) $(MAKE) install
 @BUILD_LIBICONV_TRUE@	ls $(DEPS_PREFIX)/lib/*iconv$(if $(STATICBUILD),.a,$(DLLEXT))* >/dev/null
 @BUILD_LIBICONV_TRUE@	touch $@
-# gettext records a static-only libiconv by absolute path in libarchive's global LIBS, and emscripten's
-# libtool then bakes that whole .a into the static libarchive.a (a nested archive that corrupts it). rewrite
-# LIBS to the -l form; iconv is still linked via libarchive_la_LIBADD = $(LTLIBICONV).
-# ACLs and extended attributes are left out, since archives are never extracted to disk.
-# crypto libraries are left out too, zip only needs them for encrypted entries.
 @BUILD_LIBARCHIVE_TRUE@$(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-$(LIBARCHIVE_VERSION).tar.gz \
 @BUILD_LIBARCHIVE_TRUE@											$(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built \
 @BUILD_LIBARCHIVE_TRUE@											$(DEPS_PREFIX)/bzip2-$(BZIP2_VERSION).built $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built \
