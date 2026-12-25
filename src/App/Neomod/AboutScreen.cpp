@@ -388,7 +388,7 @@ void AboutScreen::buildChangelog() {
     CHANGELOG v45_06;
     v45_06.title = "45.06 (" CHANGELOG_TIMESTAMP ")";
     v45_06.changes = {
-        R"()",
+        R"(- Fixed the cursor jumping when lifting the pen with raw input enabled on sway)",
     };
     changelogs.push_back(std::move(v45_06));
 

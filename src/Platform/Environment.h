@@ -483,7 +483,6 @@ class Environment {
     void onDebugDrawHardwareCursorChange(float newValue);
 
     bool m_bRawKB;
-    bool m_bWinKeyDisabled;
 
     // cached SDL properties for text input
     std::array<SDL_PropertiesID, 3> m_textInputProps{};

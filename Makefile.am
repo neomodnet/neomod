@@ -328,6 +328,8 @@ $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).ta
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-block-after-present.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-tablet-cursor-visibility.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-key-repeat-release.patch && \
+	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR17049-wayland-locked-absolute-warp.patch && \
+	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR17050-wayland-destroytablet-typo.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-fullscreen.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-terminating-quit.patch && \
 	patch -Np1<$(BUILD_MISCDIR)/SDL3-cocoa-Add-IOHID-based-mouse-raw-input-path.patch && \

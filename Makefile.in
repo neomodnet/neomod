@@ -1977,10 +1977,10 @@ CLEANFILES = $(EMBED_OUTPUT) $(EMBED_HEADER) $(EMBED_DEPFILE) \
 	$(TRANSLATIONS_HEADER) $(TRANSLATIONS_LOCALE_MANIFEST) \
 	$(MO_FILES) $(am__append_70) $(am__append_71) $(am__append_83) \
 	$(am__append_85) $(am__append_88)
-SDL3_VERSION := 1c9049e0e89b8492e4d90af4fe588eef1250c393
+SDL3_VERSION := 4bfd37513cc099f79cda9b8cf3617351b3daf185
 SDL3_MIN_VERSION := 3.4.0
 SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
-SDL3_SHA256 := 2d224b0e1bb2b09c965b927c71526d532933593cf563a135b3bd6e87f0d634fa
+SDL3_SHA256 := b547a35087d44b49fb5e1c6473e3b9afc1db49675fa183307d150b3938a2addd
 BROTLI_VERSION := 1.2.1
 BROTLI_MIN_VERSION := 1.1.0
 BROTLI_URL := https://github.com/google/brotli/archive/refs/tags/v$(BROTLI_VERSION).tar.gz
@@ -11141,6 +11141,8 @@ $(CACERT_INCDIR)/cacert.pem:
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-block-after-present.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-tablet-cursor-visibility.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-key-repeat-release.patch && \
+@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR17049-wayland-locked-absolute-warp.patch && \
+@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR17050-wayland-destroytablet-typo.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-fullscreen.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-terminating-quit.patch && \
 @BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-cocoa-Add-IOHID-based-mouse-raw-input-path.patch && \

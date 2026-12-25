@@ -169,9 +169,8 @@ Environment::Environment(const Mc::AppDescriptor &appDesc)
     m_bIsKMSDRM = (m_sdldriver == "kmsdrm");
     m_bIsWayland = (m_sdldriver == "wayland");
 
+    // the hint might already be set from the startup environment, so respect that here (1)
     m_bRawKB = SDL_GetHintBoolean(SDL_HINT_WINDOWS_RAW_KEYBOARD, false);
-    // the hints might already be set from the startup environment, so respect that here (1)
-    m_bWinKeyDisabled = m_bRawKB ? SDL_GetHintBoolean(SDL_HINT_WINDOWS_RAW_KEYBOARD_EXCLUDE_HOTKEYS, false) : false;
 
     // the first renderer to try (see SDLMain::initialize())
     m_renderer = Mc::Startup::get().renderers.front();
@@ -1551,9 +1550,6 @@ void Environment::setRawKeyboardInput(bool raw) {
     m_bRawKB = raw;
 
     SDL_SetHint(SDL_HINT_WINDOWS_RAW_KEYBOARD, raw ? "1" : "0");
-
-    // different code paths for enabled/disabled, so update that here
-    setWindowsKeyDisabled(m_bWinKeyDisabled);
 }
 
 bool Environment::isCursorVisible() const { return SDL_CursorVisible(); }
@@ -1694,24 +1690,7 @@ std::string Environment::keyCodeToString(KEYCODE keyCode) const {
     }
 }
 
-bool Environment::setWindowsKeyDisabled(bool disable) {
-    m_bWinKeyDisabled = disable;
-    if constexpr(!Env::cfg(OS::WINDOWS)) {
-        // grabbing keyboard is the only way to do this outside of windows
-        m_bWinKeyDisabled = SDL_SetWindowKeyboardGrab(m_window, disable) && disable;
-    } else {
-        SDL_SetHint(SDL_HINT_WINDOWS_RAW_KEYBOARD_EXCLUDE_HOTKEYS, disable ? "1" : "0");
-        if(m_bRawKB) {
-            // always ungrab keyboard if we're using raw keyboard input (causes strange issues and isn't required)
-            SDL_SetWindowKeyboardGrab(m_window, false);
-        } else {
-            // if we're not using raw input, grab the keyboard to disable windows keys
-            m_bWinKeyDisabled = SDL_SetWindowKeyboardGrab(m_window, disable) && disable;
-        }
-    }
-
-    return m_bWinKeyDisabled;
-}
+bool Environment::setWindowsKeyDisabled(bool disable) { return SDL_SetWindowKeyboardGrab(m_window, disable); }
 
 void Environment::startTextInput(TextInputType type, bool screenKeyboard) {
     // read on every start (an environment variable still wins over this)
