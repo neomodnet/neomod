@@ -851,17 +851,15 @@ endif # BUILD_LIBICONV
 
 if BUILD_LIBARCHIVE
 
-# NOTE: if we build openssl, then this assumes we also have zstd libs (both are built alongside curl)
 LIBARCHIVE_CFLAGS += $(shell $(PKG_CONFIG) --cflags libarchive) $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)
 LIBARCHIVE_LIBS += $(shell $(PKG_CONFIG) --libs libarchive)
-# libarchive takes its hashes from CommonCrypto on macOS and from CNG on windows, and only waits for OpenSSL on linux.
-LIBARCHIVE_SYSTEM_CRYPTO := $(filter macos windows,$(SYSNAME))
-LIBARCHIVE_OPENSSL_DEP := $(if $(filter linux,$(SYSNAME)),$(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built)
-# gettext records a static-only libiconv by absolute path in libarchive's global LIBS, and emscripten's
-# libtool then bakes that whole .a into the static libarchive.a (a nested archive that corrupts it). rewrite
-# LIBS to the -l form; iconv is still linked via libarchive_la_LIBADD = $(LTLIBICONV).
-# ACLs and extended attributes are left out, since archives are never extracted to disk.
-$(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-$(LIBARCHIVE_VERSION).tar.gz $(LIBARCHIVE_OPENSSL_DEP) \
+# zstd is only built alongside curl
+if BUILD_CURL
+LIBARCHIVE_ZSTD := --with-zstd
+else
+LIBARCHIVE_ZSTD := --without-zstd
+endif
+$(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-$(LIBARCHIVE_VERSION).tar.gz \
 											$(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built $(DEPS_PREFIX)/liblzma-$(LZMA_VERSION).built \
 											$(DEPS_PREFIX)/bzip2-$(BZIP2_VERSION).built $(DEPS_PREFIX)/zlib-$(ZLIB_VERSION).built \
 											$(DEPS_PREFIX)/libiconv-$(LIBICONV_VERSION).built
@@ -877,13 +875,12 @@ $(DEPS_PREFIX)/libarchive-$(LIBARCHIVE_VERSION).built: $(DEPS_CACHE)/libarchive-
 		$(if $(STATICBUILD),--enable-static --disable-shared,--enable-shared --disable-static) \
 		--disable-tools --disable-tests $(LT_WITH_GNU_LD) --disable-bsdtar --disable-bsdcat --disable-bsdcpio \
 		--disable-bsdunzip --without-xml2 --without-expat --disable-acl --disable-xattr \
-		$(if $(LIBARCHIVE_SYSTEM_CRYPTO),--without-openssl --with-zstd,$(if $(strip $(OPENSSL_CFLAGS)),--with-openssl --with-zstd,--without-openssl --without-zstd)) \
-		--without-nettle --without-mbedtls --without-lzo2 --without-lz4 --with-iconv \
+		--without-openssl --without-md --without-nettle --without-mbedtls --without-lzo2 --without-lz4 --with-iconv \
 		$(if $(LIBICONV_PREFIX),--with-libiconv-prefix="$(LIBICONV_PREFIX)",--without-libiconv-prefix) \
-		--without-libb2 --with-lzma --with-zlib --with-bz2lib \
+		--without-libb2 --with-lzma --with-zlib --with-bz2lib $(LIBARCHIVE_ZSTD) \
 		CC="$(CC)" RANLIB="$(RANLIB)" AR="$(AR)" CXX="$(CXX)" LD="$(LD)" \
-		CFLAGS="$(CFLAGS) -I$(DEPS_PREFIX)/include $(if $(LIBARCHIVE_SYSTEM_CRYPTO),,$(OPENSSL_CFLAGS)) $(LZMA_CFLAGS) $(BZIP2_CFLAGS) $(ZLIB_CFLAGS) -D_POSIX_C_SOURCE $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)" \
-		LDFLAGS="$(LDFLAGS) -L$(DEPS_PREFIX)/lib $(if $(LIBARCHIVE_SYSTEM_CRYPTO),,$(OPENSSL_LIBS)) $(LZMA_LIBS) $(BZIP2_LIBS) $(ZLIB_LIBS)" && \
+		CFLAGS="$(CFLAGS) -I$(DEPS_PREFIX)/include $(LZMA_CFLAGS) $(BZIP2_CFLAGS) $(ZLIB_CFLAGS) -D_POSIX_C_SOURCE $(if $(STATICBUILD),-DLIBARCHIVE_STATIC,)" \
+		LDFLAGS="$(LDFLAGS) -L$(DEPS_PREFIX)/lib $(LZMA_LIBS) $(BZIP2_LIBS) $(ZLIB_LIBS)" && \
 	$(MAKE_PFX) $(MAKE) && \
 	$(MAKE_PFX) $(MAKE) install
 	$(PKG_CONFIG) --exists --print-errors libarchive
