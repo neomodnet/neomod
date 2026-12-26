@@ -46,6 +46,11 @@ OUT_DIR = TESTS_DIR / "out"
 DATA_DIR = OUT_DIR / "data"
 # a script that runs longer than this hangs
 TIMEOUT_SECS = 300
+# the renderer "Automatic" comes to on this host (r_renderer's value, the options' name for it), which scripts write as
+# {renderer} and {renderer_name}
+RENDERER, RENDERER_NAME = {"darwin": ("metal", "Metal"), "win32": ("direct3d12", "Direct3D 12")}.get(
+    sys.platform, ("vulkan", "Vulkan")
+)
 
 
 def find_binary(explicit):
@@ -255,6 +260,9 @@ def seed_datadir(datadir):
     # the engine gui (console) follows the host display scale unless high dpi is off
     (datadir / "cfg").mkdir()
     (datadir / "cfg" / "engine.cfg").write_bytes(b"language en\nwin_highdpi 0\n")
+    # without an osu.cfg the first start imports the settings and collections of the host's McOsu and osu!stable, and
+    # without a folder in it the menu music (and a database load before the script sets one) comes from the host's maps
+    (datadir / "cfg" / "osu.cfg").write_bytes(b"osu_folder uitest_osu_folder\n")
 
 
 def provision_fixtures(bindir):
@@ -330,6 +338,7 @@ def run_one(name, binary, bindir, record):
     # the data dir. ui_validate_ticks: every screen must be ticked every frame (debug builds). the
     # script starts once the startup skin is loaded, which otherwise lands at any frame (and lays out again)
     text = script.read_text(encoding="utf-8")
+    text = text.replace("{renderer}", RENDERER).replace("{renderer_name}", RENDERER_NAME)
     directives = script_directives(text)
     datadir = DATA_DIR / name
     shutil.rmtree(datadir, ignore_errors=True)

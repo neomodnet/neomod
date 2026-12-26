@@ -3,7 +3,7 @@
 # the save is async (read old cfg -> write), hence the waits for the file i/o around it; the final
 # options_save_on_back 0 keeps the exit path from saving again.
 # uitest-file: cfg/engine.cfg|// engine settings|win_processpriority 0
-# uitest-file: cfg/osu.cfg|win_processpriority 1
+# uitest-file: cfg/osu.cfg|osu_folder uitest_osu_folder|win_processpriority 1
 # uitest-log: 1 win_processpriority is a startup setting
 # uitest-cfg: engine.cfg|win_processpriority 0
 # uitest-cfg: win_processpriority -

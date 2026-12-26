@@ -58,6 +58,7 @@ static ConVar ui_screens_cmd("ui_screens", CLIENT | NOLOAD | NOSAVE);
 static ConVar ui_dump_cmd("ui_dump", CLIENT | NOLOAD | NOSAVE);
 static ConVar ui_assert_cmd("ui_assert", CLIENT | NOLOAD | NOSAVE);
 static ConVar ui_wait_cmd("ui_wait", CLIENT | NOLOAD | NOSAVE);
+static ConVar ui_mouse_to_cmd("ui_mouse_to", CLIENT | NOLOAD | NOSAVE);
 static ConVar ui_prompt_cmd("ui_prompt", CLIENT | NOLOAD | NOSAVE);
 static ConVar debug_fake_online_cmd("debug_fake_online", CLIENT | NOLOAD | NOSAVE);
 static ConVar debug_fake_room_cmd("debug_fake_room", CLIENT | NOLOAD | NOSAVE);
@@ -103,6 +104,17 @@ CBaseUIElement *findElementByName(CBaseUIElement *e, std::string_view name) {
     return nullptr;
 }
 }  // namespace
+
+CBaseUIElement *UIDebug::findElement(std::string_view name) const {
+    if(CBaseUIElement *screen = this->findScreenByName(SString::to_lower(name))) return screen;
+    for(auto *screen : m_ui->screens) {
+        if(auto *found = findElementByName(screen, name)) return found;
+    }
+    for(auto *overlay : m_ui->extra_overlays) {
+        if(auto *found = findElementByName(overlay, name)) return found;
+    }
+    return findElementByName(engine->getGUI(), name);
+}
 
 void UIDebug::debugDumpScreens() {
     logRaw("==== UI SCREENS frame={} ====", engine->getFrameCount());
@@ -360,11 +372,10 @@ UIDebug::Check UIDebug::check(std::string_view args) const {
                 fmt::format("convar {} expected='{}' actual='{}'", parts[1], parts[2], actualVal)};
     }
 
-    const std::string lowerName = SString::to_lower(parts[1]);
     const bool expected = Parsing::strto<int>(parts[2]) != 0;
 
     if(pred == "screen_active"sv) {
-        UIScreen *screen = this->findScreenByName(lowerName);
+        UIScreen *screen = this->findScreenByName(SString::to_lower(parts[1]));
         if(!screen) {
             return {false, fmt::format("screen_active {} (unknown screen)", parts[1])};
         }
@@ -373,19 +384,7 @@ UIDebug::Check UIDebug::check(std::string_view args) const {
                 fmt::format("screen_active {} expected={:d} actual={:d}", parts[1], expected, actual)};
     }
 
-    // screens can be addressed by table name, everything else by element name (case-sensitive)
-    CBaseUIElement *elem = this->findScreenByName(lowerName);
-    if(!elem) {
-        for(auto *screen : m_ui->screens) {
-            if((elem = findElementByName(screen, parts[1])) != nullptr) break;
-        }
-    }
-    if(!elem) {
-        for(auto *overlay : m_ui->extra_overlays) {
-            if((elem = findElementByName(overlay, parts[1])) != nullptr) break;
-        }
-    }
-    if(!elem) elem = findElementByName(engine->getGUI(), parts[1]);
+    CBaseUIElement *elem = this->findElement(parts[1]);
 
     if(pred == "exists"sv) {
         const bool actual = (elem != nullptr);
@@ -484,6 +483,17 @@ void UIDebug::debugWait(std::string_view args) {
         30.);
 }
 
+void UIDebug::debugMouseTo(std::string_view elementName) {
+    // ui_mouse_to <name> (the rest of the line): mouse_to the middle of an element, for one whose place depends on the
+    // build or the host
+    CBaseUIElement *elem = this->findElement(elementName);
+    if(!elem || !elem->isVisible()) {
+        logRaw("UITEST FAIL ui_mouse_to {} ({})", elementName, elem ? "not visible" : "element not found");
+        return;
+    }
+    mouse->setPos(elem->getRect().getCenter());
+}
+
 void UIDebug::debugPrompt(std::string_view msg) {
     // scripted stand-in for the (online-only) real prompt() callers; logs the response for trace asserts
     m_prompt = m_ui->promptoverlay->prompt(std::string{msg}, SA::MakeDelegate([](std::string_view response) -> void {
@@ -553,6 +563,7 @@ UIDebug::UIDebug(UI *ui_parent) : m_ui(ui_parent) {
     cv::ui_dump_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugDumpElements>(this));
     cv::ui_assert_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugAssert>(this));
     cv::ui_wait_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugWait>(this));
+    cv::ui_mouse_to_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugMouseTo>(this));
     cv::ui_prompt_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugPrompt>(this));
     cv::debug_fake_online_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugFakeOnline>(this));
     cv::debug_fake_room_cmd.setCallback(SA::MakeDelegate<&UIDebug::debugFakeRoom>(this));
@@ -563,10 +574,10 @@ UIDebug::UIDebug(UI *ui_parent) : m_ui(ui_parent) {
 }
 
 UIDebug::~UIDebug() {
-    for(ConVar *cmd : {&cv::set_active_ui_screen, &cv::ui_screens_cmd, &cv::ui_dump_cmd, &cv::ui_assert_cmd,
-                       &cv::ui_wait_cmd, &cv::ui_prompt_cmd, &cv::debug_fake_online_cmd, &cv::debug_fake_room_cmd,
-                       &cv::debug_focus_cmd, &cv::debug_drop_cmd, &cv::debug_test_play_cmd,
-                       &cv::debug_chat_message_cmd}) {
+    for(ConVar *cmd :
+        {&cv::set_active_ui_screen, &cv::ui_screens_cmd, &cv::ui_dump_cmd, &cv::ui_assert_cmd, &cv::ui_wait_cmd,
+         &cv::ui_mouse_to_cmd, &cv::ui_prompt_cmd, &cv::debug_fake_online_cmd, &cv::debug_fake_room_cmd,
+         &cv::debug_focus_cmd, &cv::debug_drop_cmd, &cv::debug_test_play_cmd, &cv::debug_chat_message_cmd}) {
         cmd->removeAllCallbacks();
     }
 }

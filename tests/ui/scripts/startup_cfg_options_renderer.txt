@@ -19,15 +19,15 @@ set_active_ui_screen optionsoverlay
 @wait 20
 sendtext renderer
 @wait 20
-ui_assert text r_renderer Automatic (Metal)
-# "Select Renderer", then its list (Automatic, Metal, OpenGL): OpenGL (the first toast)
+ui_assert text r_renderer Automatic ({renderer_name})
+# "Select Renderer", then OpenGL in its list, which is as long as the build has renderers (the first toast)
 mouse_to 256 378
 @wait 2
 mouse_down
 mouse_up
 @wait 10
 ui_assert visible options_contextmenu 1
-mouse_to 256 437
+ui_mouse_to OpenGL
 @wait 2
 mouse_down
 mouse_up
@@ -40,32 +40,32 @@ mouse_to 256 378
 mouse_down
 mouse_up
 @wait 10
-mouse_to 256 377
+ui_mouse_to Automatic
 @wait 2
 mouse_down
 mouse_up
 @wait 10
 ui_assert convar r_renderer auto
-# Metal is what runs: no toast either
+# the one that runs: no toast either
 mouse_to 256 378
 @wait 2
 mouse_down
 mouse_up
 @wait 10
-mouse_to 256 407
+ui_mouse_to {renderer_name}
 @wait 2
 mouse_down
 mouse_up
 @wait 10
-ui_assert convar r_renderer metal
-ui_assert text r_renderer Metal
+ui_assert convar r_renderer {renderer}
+ui_assert text r_renderer {renderer_name}
 # OpenGL again (the second toast)
 mouse_to 256 378
 @wait 2
 mouse_down
 mouse_up
 @wait 10
-mouse_to 256 437
+ui_mouse_to OpenGL
 @wait 2
 mouse_down
 mouse_up

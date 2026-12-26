@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 
+class CBaseUIElement;
 class UIScreen;
 struct UI;
 
@@ -24,6 +25,7 @@ class UIDebug final {
     void debugDumpElements(std::string_view screenName);
     void debugAssert(std::string_view args);
     void debugWait(std::string_view args);
+    void debugMouseTo(std::string_view elementName);
     void debugPrompt(std::string_view msg);
     void debugFakeOnline(std::string_view arg);
     void debugFakeRoom(std::string_view arg);
@@ -39,6 +41,8 @@ class UIDebug final {
         std::string what;
     };
     [[nodiscard]] Check check(std::string_view args) const;
+    // screens go by their table name, everything else by its element name (case-sensitive)
+    [[nodiscard]] CBaseUIElement* findElement(std::string_view name) const;
 
     UI* m_ui;
     Mc::Registration m_prompt;
