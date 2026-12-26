@@ -5,6 +5,7 @@
 #include "Environment.h"
 #include "KeyboardEvent.h"
 #include "KeyboardListener.h"
+#include "RingBuffer.h"
 #include "TextInput.h"
 #include "Timing.h"
 #include "UniString.h"
@@ -30,6 +31,7 @@ struct OSEvent {
 }  // namespace
 
 struct Keyboard::KeyboardImpl {
+    void dispatchNextEvent();
     void dispatchKeyDown(KeyboardEvent event);
     void dispatchKeyUp(KeyboardEvent event);
     void deliverText(OSEvent &ev);
@@ -37,7 +39,7 @@ struct Keyboard::KeyboardImpl {
 
     std::vector<KeyboardListener *> listeners;
 
-    std::vector<OSEvent> eventQueue;
+    Mc::RingBuffer<OSEvent> eventQueue;
 
     // global keyboard modifier state as of the last keydown/up event
     KEYMOD modstate{};
@@ -65,44 +67,54 @@ struct Keyboard::KeyboardImpl {
     std::vector<SCANCODE> imeKeys;
 };
 
-Keyboard::Keyboard() : m_impl() { m_impl->eventQueue.reserve(8); }
+Keyboard::Keyboard() : m_impl() {}
 Keyboard::~Keyboard() = default;
 
 void Keyboard::draw() {}
 
 void Keyboard::update() {
     auto &impl = *m_impl;
-    for(auto &event : impl.eventQueue) {
-        switch(event.type) {
-            using enum OSEvent::Type;
-            case KEY_DOWN:
-                impl.modstate = event.mods;
-                // while the IME composes, the keys are its own (a repeat belongs to whoever got the press)
-                if(!impl.composition.text.empty()) {
-                    if(!event.isRepeat) impl.imeKeys.push_back(event.scancode);
-                    break;
-                }
-                std::erase(impl.imeKeys, event.scancode);
-                impl.fromIme = false;
-                impl.dispatchKeyDown({event.scancode, event.keycode, event.timestamp, event.mods, event.isRepeat});
-                break;
+    while(!impl.eventQueue.empty()) impl.dispatchNextEvent();
+}
 
-            case KEY_UP:
-                impl.modstate = event.mods;
-                if(std::erase(impl.imeKeys, event.scancode) > 0) break;
-                impl.dispatchKeyUp({event.scancode, event.keycode, event.timestamp, event.mods, event.isRepeat});
-                break;
+void Keyboard::dispatchUntil(u64 timestamp) {
+    auto &impl = *m_impl;
+    while(!impl.eventQueue.empty() && impl.eventQueue.front().timestamp < timestamp) impl.dispatchNextEvent();
+}
 
-            case TEXT:
-                impl.deliverText(event);
-                break;
+void Keyboard::KeyboardImpl::dispatchNextEvent() {
+    // (a listener may queue more)
+    OSEvent event = std::move(this->eventQueue.front());
+    this->eventQueue.pop_front();
 
-            case EDITING:
-                impl.setComposition(event);
+    switch(event.type) {
+        using enum OSEvent::Type;
+        case KEY_DOWN:
+            this->modstate = event.mods;
+            // while the IME composes, the keys are its own (a repeat belongs to whoever got the press)
+            if(!this->composition.text.empty()) {
+                if(!event.isRepeat) this->imeKeys.push_back(event.scancode);
                 break;
-        }
+            }
+            std::erase(this->imeKeys, event.scancode);
+            this->fromIme = false;
+            this->dispatchKeyDown({event.scancode, event.keycode, event.timestamp, event.mods, event.isRepeat});
+            break;
+
+        case KEY_UP:
+            this->modstate = event.mods;
+            if(std::erase(this->imeKeys, event.scancode) > 0) break;
+            this->dispatchKeyUp({event.scancode, event.keycode, event.timestamp, event.mods, event.isRepeat});
+            break;
+
+        case TEXT:
+            this->deliverText(event);
+            break;
+
+        case EDITING:
+            this->setComposition(event);
+            break;
     }
-    impl.eventQueue.clear();
 }
 
 void Keyboard::onKeyEvent(u64 timestamp, u32 /*keyboardID*/, KEYCODE layoutDependentKeycode,

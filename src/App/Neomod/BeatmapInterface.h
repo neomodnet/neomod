@@ -334,8 +334,8 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
 
     void unloadObjects();
 
-    // the replay coords the judge gets for the cursor at cursorPos (screen px)
-    [[nodiscard]] vec2 cursor2ReplayCoords(vec2 cursorPos) const;
+    // where the judge gets the cursor now (replay coords)
+    [[nodiscard]] vec2 getReplayCursorPos() const;
     void step(f64 frametime);
     void stopObjectSounds();
 
@@ -368,7 +368,7 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     i32 iLastNightcoreBeatTime{std::numeric_limits<i32>::min()};
 
     struct KeyEvent {
-        Click click;  // when and where (screen px)
+        Click click;  // when and where
         u8 keys;      // the keys held after it
         u8 clickKey;  // the key it clicks with (0: none)
     };

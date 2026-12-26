@@ -392,7 +392,11 @@ void AboutScreen::buildChangelog() {
         R"(  - Disabled if you've already set a global offset, go to Options > Audio > Automatic offset to try it)",
         R"(  - On BASS, uses the same offset as osu!lazer (Windows only))",
         R"(- Merged the scaled and unscaled offset options into one universal offset)",
-        R"(- Fixed the cursor jumping when lifting the pen with raw input enabled on sway)",
+        R"(- Input enhancements:)",
+        R"(  - Implemented sub-frame aiming accounting (clicks/keys now use the cursor position from exactly when they happened))",
+        R"(  - Enabled "Raw keyboard input" by default on Windows)",
+        R"(  - Fixed FPoSu clicks not using the exact crosshair position)",
+        R"(  - Fixed the cursor jumping when lifting the pen with raw input enabled on sway)",
     };
     changelogs.push_back(std::move(v45_06));
 

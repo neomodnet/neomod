@@ -1,0 +1,370 @@
+Subject: [PATCH] unix: Convert X11 and Wayland event times to SDL ticks by the age of the event
+
+X11: raw motion and wheel events passed the server time (milliseconds) as nanoseconds, and everything else was stamped
+with the time it was pumped.
+
+Wayland: the offset from the event clock (CLOCK_MONOTONIC) to SDL ticks (CLOCK_MONOTONIC_RAW) only ever shrank, so
+timestamps fell behind by the drift between the two, and every synthesized key repeat put it out of place.
+---
+diff --git a/src/timer/SDL_timer_c.h b/src/timer/SDL_timer_c.h
+index 332cc05..0db9377 100644
+--- a/src/timer/SDL_timer_c.h
++++ b/src/timer/SDL_timer_c.h
+@@ -36,4 +36,13 @@ extern void SDL_QuitTimers(void);
+ 
+ extern void SDL_SYS_DelayNS(Uint64 ns);
+ 
++#ifdef SDL_TIMER_UNIX
++/* Convert the time of an input event from CLOCK_MONOTONIC to SDL ticks, using how long ago it happened.
++ * SDL ticks may come from a clock that runs at a slightly different rate, so an offset between the two goes stale.
++ * If the time can't be from that clock (or is 0, for unknown), this returns the current time.
++ */
++extern Uint64 SDL_GetTicksFromMonotonicNS(Uint64 event_ns);
++extern Uint64 SDL_GetTicksFromMonotonicMS(Uint32 event_ms); // for 32-bit times, which wrap around every 49.7 days
++#endif
++
+ #endif // SDL_timer_c_h_
+diff --git a/src/timer/unix/SDL_systimer.c b/src/timer/unix/SDL_systimer.c
+index 714a2c4..b18561e 100644
+--- a/src/timer/unix/SDL_systimer.c
++++ b/src/timer/unix/SDL_systimer.c
+@@ -127,6 +127,44 @@ Uint64 SDL_GetPerformanceFrequency(void)
+     return SDL_US_PER_SECOND;
+ }
+ 
++// Events older than this have a time from some other clock
++#define MAX_EVENT_AGE_NS SDL_SECONDS_TO_NS(60)
++
++static Uint64 GetMonotonicNS(void)
++{
++#ifdef HAVE_CLOCK_GETTIME
++    struct timespec now;
++    if (clock_gettime(CLOCK_MONOTONIC, &now) == 0) {
++        return (Uint64)now.tv_sec * SDL_NS_PER_SECOND + now.tv_nsec;
++    }
++#endif
++    return 0;
++}
++
++static Uint64 GetTicksFromEventAge(Uint64 age)
++{
++    const Uint64 now = SDL_GetTicksNS();
++
++    // The age of an event from the future wraps around, so it's too old as well
++    return (age <= MAX_EVENT_AGE_NS && age < now) ? (now - age) : now;
++}
++
++Uint64 SDL_GetTicksFromMonotonicNS(Uint64 event_ns)
++{
++    return GetTicksFromEventAge(GetMonotonicNS() - event_ns);
++}
++
++Uint64 SDL_GetTicksFromMonotonicMS(Uint32 event_ms)
++{
++    const Uint64 monotonic = GetMonotonicNS();
++    if (!event_ms || !monotonic) {
++        return SDL_GetTicksNS();
++    }
++
++    const Uint32 age_ms = (Uint32)SDL_NS_TO_MS(monotonic) - event_ms;
++    return GetTicksFromEventAge(SDL_MS_TO_NS(age_ms) + monotonic % SDL_NS_PER_MS);
++}
++
+ void SDL_SYS_DelayNS(Uint64 ns)
+ {
+     int was_error;
+diff --git a/src/video/wayland/SDL_waylandevents.c b/src/video/wayland/SDL_waylandevents.c
+index cb19689..61982ab 100644
+--- a/src/video/wayland/SDL_waylandevents.c
++++ b/src/video/wayland/SDL_waylandevents.c
+@@ -68,6 +68,7 @@
+ #endif
+ #include "../../events/SDL_keysym_to_scancode_c.h"
+ #include "../../events/imKStoUCS.h"
++#include "../../timer/SDL_timer_c.h"
+ #include <errno.h>
+ #include <sys/mman.h>
+ #include <unistd.h>
+@@ -93,10 +94,6 @@
+ // Focus clickthrough timeout
+ #define WAYLAND_FOCUS_CLICK_TIMEOUT_NS SDL_MS_TO_NS(10)
+ 
+-// Timer rollover detection thresholds
+-#define WAYLAND_TIMER_ROLLOVER_INTERVAL_LOW  (SDL_MAX_UINT32 / 16U)
+-#define WAYLAND_TIMER_ROLLOVER_INTERVAL_HIGH (WAYLAND_TIMER_ROLLOVER_INTERVAL_LOW * 15U)
+-
+ // Scoped function declarations
+ static void UpdateKeyboardGrab(Wayland_Seat *seat);
+ 
+@@ -206,73 +203,19 @@ static void GetScaledMouseRect(SDL_Window *window, SDL_Rect *scaled_rect)
+     scaled_rect->h = (int)SDL_ceil(window->mouse_rect.h / window_data->pointer_scale.y);
+ }
+ 
+-static Uint64 AdjustEventTimestampBase(Uint64 nsTimestamp)
+-{
+-    static Uint64 timestamp_offset = 0;
+-    const Uint64 now = SDL_GetTicksNS();
+-
+-    if (!timestamp_offset) {
+-        timestamp_offset = (now - nsTimestamp);
+-    }
+-    nsTimestamp += timestamp_offset;
+-
+-    if (nsTimestamp > now) {
+-        timestamp_offset -= (nsTimestamp - now);
+-        nsTimestamp = now;
+-    }
+-
+-    return nsTimestamp;
+-}
+-
+-/* This should only be called with 32-bit millisecond timestamps received in Wayland events!
+- * No synthetic or high-res timestamps, as they can corrupt the rollover offset!
+- */
+-static Uint64 EventTimestampMSToNS(Uint32 wl_timestamp_ms)
+-{
+-    static Uint64 timestamp_offset = 0;
+-    static Uint32 last = 0;
+-    Uint64 timestamp = SDL_MS_TO_NS(wl_timestamp_ms) + timestamp_offset;
+-
+-    if (wl_timestamp_ms >= last) {
+-        if (timestamp_offset && last < WAYLAND_TIMER_ROLLOVER_INTERVAL_LOW && wl_timestamp_ms > WAYLAND_TIMER_ROLLOVER_INTERVAL_HIGH) {
+-            // A time that crossed backwards across zero was received. Subtract the increased time base offset.
+-            timestamp -= SDL_MS_TO_NS(SDL_UINT64_C(0x100000000));
+-        } else {
+-            last = wl_timestamp_ms;
+-        }
+-    } else {
+-        /* Only increment the base time offset if the timer actually crossed forward across 0,
+-         * and not if this is just a timestamp from a slightly older event.
+-         */
+-        if (wl_timestamp_ms < WAYLAND_TIMER_ROLLOVER_INTERVAL_LOW && last > WAYLAND_TIMER_ROLLOVER_INTERVAL_HIGH) {
+-            timestamp_offset += SDL_MS_TO_NS(SDL_UINT64_C(0x100000000));
+-            timestamp += SDL_MS_TO_NS(SDL_UINT64_C(0x100000000));
+-            last = wl_timestamp_ms;
+-        }
+-    }
+-
+-    return timestamp;
+-}
+-
+-/* Even if high-res timestamps are available, the millisecond timestamps are still processed
+- * to accumulate the rollover offset if needed later.
+- */
+ static Uint64 GetKeyboardTimestamp(Wayland_Seat *seat, Uint32 wl_timestamp_ms)
+ {
+-    const Uint64 adjustedTimestampNS = EventTimestampMSToNS(wl_timestamp_ms);
+-    return AdjustEventTimestampBase(seat->keyboard.timestamps ? seat->keyboard.highres_timestamp_ns : adjustedTimestampNS);
++    return seat->keyboard.timestamps ? SDL_GetTicksFromMonotonicNS(seat->keyboard.highres_timestamp_ns) : SDL_GetTicksFromMonotonicMS(wl_timestamp_ms);
+ }
+ 
+ static Uint64 GetPointerTimestamp(Wayland_Seat *seat, Uint32 wl_timestamp_ms)
+ {
+-    const Uint64 adjustedTimestampNS = EventTimestampMSToNS(wl_timestamp_ms);
+-    return AdjustEventTimestampBase(seat->pointer.timestamps ? seat->pointer.highres_timestamp_ns : adjustedTimestampNS);
++    return seat->pointer.timestamps ? SDL_GetTicksFromMonotonicNS(seat->pointer.highres_timestamp_ns) : SDL_GetTicksFromMonotonicMS(wl_timestamp_ms);
+ }
+ 
+ static Uint64 GetTouchTimestamp(Wayland_Seat *seat, Uint32 wl_timestamp_ms)
+ {
+-    const Uint64 adjustedTimestampNS = EventTimestampMSToNS(wl_timestamp_ms);
+-    return AdjustEventTimestampBase(seat->touch.timestamps ? seat->touch.highres_timestamp_ns : adjustedTimestampNS);
++    return seat->touch.timestamps ? SDL_GetTicksFromMonotonicNS(seat->touch.highres_timestamp_ns) : SDL_GetTicksFromMonotonicMS(wl_timestamp_ms);
+ }
+ 
+ static void input_timestamp_listener(void *data, struct zwp_input_timestamps_v1 *zwp_input_timestamps_v1,
+@@ -462,7 +405,7 @@ static void keyboard_repeat_handle(Wayland_KeyboardRepeat *repeat_info, Uint64 e
+     while (elapsed >= repeat_info->next_repeat_ns) {
+         if (repeat_info->scancode != SDL_SCANCODE_UNKNOWN) {
+             const Uint64 timestamp = repeat_info->base_time_ns + repeat_info->next_repeat_ns;
+-            SDL_SendKeyboardKeyIgnoreModifiers(AdjustEventTimestampBase(timestamp), repeat_info->keyboard_id, repeat_info->key, repeat_info->scancode, true);
++            SDL_SendKeyboardKeyIgnoreModifiers(timestamp, repeat_info->keyboard_id, repeat_info->key, repeat_info->scancode, true);
+         }
+         if (repeat_info->text[0] && !(SDL_GetModState() & (SDL_KMOD_CTRL | SDL_KMOD_ALT))) {
+             SDL_SendKeyboardText(repeat_info->text);
+@@ -1423,7 +1366,7 @@ static void relative_pointer_handle_relative_motion(void *data,
+     seat->pointer.pending_frame.relative.dy = dy;
+     seat->pointer.pending_frame.relative.dx_unaccel = dx_unaccel;
+     seat->pointer.pending_frame.relative.dy_unaccel = dy_unaccel;
+-    seat->pointer.pending_frame.timestamp_ns = AdjustEventTimestampBase(SDL_US_TO_NS(((Uint64)time_hi << 32) | (Uint64)time_lo));
++    seat->pointer.pending_frame.timestamp_ns = SDL_GetTicksFromMonotonicNS(SDL_US_TO_NS(((Uint64)time_hi << 32) | (Uint64)time_lo));
+ 
+     if (wl_pointer_get_version(seat->pointer.wl_pointer) >= WL_POINTER_FRAME_SINCE_VERSION) {
+         seat->pointer.pending_frame.have_relative = true;
+@@ -3030,7 +2973,7 @@ static void tablet_tool_handle_frame(void *data, struct zwp_tablet_tool_v2 *tool
+         return;  // Not a pen we report on.
+     }
+ 
+-    const Uint64 timestamp = AdjustEventTimestampBase(EventTimestampMSToNS(time));
++    const Uint64 timestamp = SDL_GetTicksFromMonotonicMS(time);
+     SDL_Window *window = sdltool->focus ? sdltool->focus->sdlwindow : NULL;
+     const bool is_eraser = sdltool->info.subtype == SDL_PEN_TYPE_ERASER;
+ 
+diff --git a/src/video/wayland/SDL_waylandevents_c.h b/src/video/wayland/SDL_waylandevents_c.h
+index d8c5990..1aa2b3b 100644
+--- a/src/video/wayland/SDL_waylandevents_c.h
++++ b/src/video/wayland/SDL_waylandevents_c.h
+@@ -50,7 +50,7 @@ typedef struct Wayland_KeyboardRepeat
+     Uint32 scancode;          // Scancode of the repeating key
+     Uint32 keyboard_id;       // ID of the source keyboard
+     Uint32 wl_press_time_ms;  // Key press time as reported by the Wayland API in milliseconds
+-    Uint64 base_time_ns;      // Key press time as reported by the Wayland API in nanoseconds
++    Uint64 base_time_ns;      // Key press time in SDL ticks
+     Uint64 sdl_press_time_ns; // Key press time expressed in SDL ticks
+     Uint64 next_repeat_ns;    // Next repeat event in nanoseconds
+     char text[8];
+diff --git a/src/video/x11/SDL_x11events.c b/src/video/x11/SDL_x11events.c
+index 6efd133..c09f608 100644
+--- a/src/video/x11/SDL_x11events.c
++++ b/src/video/x11/SDL_x11events.c
+@@ -40,6 +40,7 @@
+ #include "../../events/SDL_events_c.h"
+ #include "../../events/SDL_mouse_c.h"
+ #include "../../events/SDL_touch_c.h"
++#include "../../timer/SDL_timer_c.h"
+ #include "../../core/linux/SDL_system_theme.h"
+ #include "../SDL_sysvideo.h"
+ 
+@@ -1074,8 +1075,8 @@ SDL_WindowData *X11_FindWindow(SDL_VideoData *videodata, Window window)
+ 
+ Uint64 X11_GetEventTimestamp(unsigned long time)
+ {
+-    // FIXME: Get the event time in the SDL tick time base
+-    return SDL_GetTicksNS();
++    // Server time is in milliseconds, and CurrentTime (0) if it's unknown
++    return SDL_GetTicksFromMonotonicMS((Uint32)time);
+ }
+ 
+ void X11_HandleKeyEvent(SDL_VideoDevice *_this, SDL_WindowData *windowdata, SDL_KeyboardID keyboardID, XEvent *xevent)
+@@ -1556,7 +1557,7 @@ static void X11_DispatchEvent(SDL_VideoDevice *_this, XEvent *xevent)
+ #endif
+ 
+         if (!mouse->relative_mode) {
+-            SDL_SendMouseMotion(0, data->window, SDL_GLOBAL_MOUSE_ID, false, (float)xevent->xcrossing.x, (float)xevent->xcrossing.y);
++            SDL_SendMouseMotion(X11_GetEventTimestamp(xevent->xcrossing.time), data->window, SDL_GLOBAL_MOUSE_ID, false, (float)xevent->xcrossing.x, (float)xevent->xcrossing.y);
+         }
+ 
+         // We ungrab in LeaveNotify, so we may need to grab again here, but not if captured, as the capture can be lost.
+@@ -1582,7 +1583,7 @@ static void X11_DispatchEvent(SDL_VideoDevice *_this, XEvent *xevent)
+         }
+ #endif
+         if (!SDL_GetMouse()->relative_mode) {
+-            SDL_SendMouseMotion(0, data->window, SDL_GLOBAL_MOUSE_ID, false, (float)xevent->xcrossing.x, (float)xevent->xcrossing.y);
++            SDL_SendMouseMotion(X11_GetEventTimestamp(xevent->xcrossing.time), data->window, SDL_GLOBAL_MOUSE_ID, false, (float)xevent->xcrossing.x, (float)xevent->xcrossing.y);
+         }
+ 
+         if (xevent->xcrossing.mode != NotifyGrab &&
+@@ -1962,7 +1963,7 @@ static void X11_DispatchEvent(SDL_VideoDevice *_this, XEvent *xevent)
+ #endif
+ 
+             X11_ProcessHitTest(_this, data, (float)xevent->xmotion.x, (float)xevent->xmotion.y, false);
+-            SDL_SendMouseMotion(0, data->window, SDL_GLOBAL_MOUSE_ID, false, (float)xevent->xmotion.x, (float)xevent->xmotion.y);
++            SDL_SendMouseMotion(X11_GetEventTimestamp(xevent->xmotion.time), data->window, SDL_GLOBAL_MOUSE_ID, false, (float)xevent->xmotion.x, (float)xevent->xmotion.y);
+         }
+     } break;
+ 
+diff --git a/src/video/x11/SDL_x11xinput2.c b/src/video/x11/SDL_x11xinput2.c
+index d18d56b..938a9f3 100644
+--- a/src/video/x11/SDL_x11xinput2.c
++++ b/src/video/x11/SDL_x11xinput2.c
+@@ -154,7 +154,7 @@ static void parse_relative_valuators(SDL_XInput2RelativeDevice *rel_dev, const X
+ 
+     // Relative mouse motion is delivered to the window with keyboard focus
+     if (mouse->relative_mode && SDL_GetKeyboardFocus()) {
+-        SDL_SendMouseMotion(rawev->time, mouse->focus, (SDL_MouseID)rawev->sourceid, true, (float)processed_coords[0], (float)processed_coords[1]);
++        SDL_SendMouseMotion(X11_GetEventTimestamp(rawev->time), mouse->focus, (SDL_MouseID)rawev->sourceid, true, (float)processed_coords[0], (float)processed_coords[1]);
+     }
+ }
+ 
+@@ -207,7 +207,7 @@ static void xinput2_parse_scrollable_valuators(SDL_XInput2ScrollableDevice *scro
+                     const double y = info->scroll_type == XIScrollTypeVertical ? delta : 0;
+ 
+                     SDL_Mouse *mouse = SDL_GetMouse();
+-                    SDL_SendMouseWheel(xev->time, mouse->focus, (SDL_MouseID)xev->sourceid, (float)-x, (float)y, direction);
++                    SDL_SendMouseWheel(X11_GetEventTimestamp(xev->time), mouse->focus, (SDL_MouseID)xev->sourceid, (float)-x, (float)y, direction);
+ 
+                     // A stop, or "lift-off" event is triggered by all active axes going to 0.
+                     bool send_stop = false;
+@@ -232,7 +232,7 @@ static void xinput2_parse_scrollable_valuators(SDL_XInput2ScrollableDevice *scro
+                     }
+ 
+                     if (send_stop) {
+-                        SDL_SendMouseWheelStop(xev->time, mouse->focus, (SDL_MouseID)xev->sourceid, direction);
++                        SDL_SendMouseWheelStop(X11_GetEventTimestamp(xev->time), mouse->focus, (SDL_MouseID)xev->sourceid, direction);
+                     }
+                 }
+                 info->prev_value = current_val;
+@@ -797,9 +797,9 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+             // Only report button event; if there was also pen movement / pressure changes, we expect an XI_Motion event first anyway.
+             SDL_Window *window = xinput2_get_sdlwindow(videodata, xev->event);
+             if (button == 1) { // button 1 is the pen tip
+-                SDL_SendPenTouch(0, pen->pen, window, pen->is_eraser, down);
++                SDL_SendPenTouch(X11_GetEventTimestamp(xev->time), pen->pen, window, pen->is_eraser, down);
+             } else {
+-                SDL_SendPenButton(0, pen->pen, window, button - 1, down);
++                SDL_SendPenButton(X11_GetEventTimestamp(xev->time), pen->pen, window, button - 1, down);
+             }
+         } else if (!pointer_emulated) {
+             // Otherwise assume a regular mouse
+@@ -852,6 +852,8 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+         bool pointer_emulated = false;
+ #endif
+ 
++        const Uint64 timestamp = X11_GetEventTimestamp(xev->time);
++
+         videodata->global_mouse_changed = true;
+ 
+         X11_PenHandle *pen = X11_FindPenByDeviceID(xev->sourceid);
+@@ -863,14 +865,14 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+             }
+ 
+             SDL_Window *window = xinput2_get_sdlwindow(videodata, xev->event);
+-            SDL_SendPenMotion(0, pen->pen, window, (float) xev->event_x, (float) xev->event_y);
++            SDL_SendPenMotion(timestamp, pen->pen, window, (float) xev->event_x, (float) xev->event_y);
+ 
+             float axes[SDL_PEN_AXIS_COUNT];
+             X11_PenAxesFromValuators(pen, xev->valuators.values, xev->valuators.mask, xev->valuators.mask_len, axes);
+ 
+             for (int i = 0; i < SDL_arraysize(axes); i++) {
+                 if (pen->valuator_for_axis[i] != SDL_X11_PEN_AXIS_VALUATOR_MISSING) {
+-                    SDL_SendPenAxis(0, pen->pen, window, (SDL_PenAxis) i, axes[i]);
++                    SDL_SendPenAxis(timestamp, pen->pen, window, (SDL_PenAxis) i, axes[i]);
+                 }
+             }
+         } else if (!pointer_emulated) {
+@@ -893,7 +895,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+                 SDL_Mouse *mouse = SDL_GetMouse();
+                 if (!mouse->relative_mode) {
+                         X11_ProcessHitTest(_this, window->internal, (float)xev->event_x, (float)xev->event_y, false);
+-                        SDL_SendMouseMotion(0, window, SDL_GLOBAL_MOUSE_ID, false, (float)xev->event_x, (float)xev->event_y);
++                        SDL_SendMouseMotion(timestamp, window, SDL_GLOBAL_MOUSE_ID, false, (float)xev->event_x, (float)xev->event_y);
+                 }
+             }
+         }
+@@ -907,7 +909,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+         ++xinput2_active_touch_count;
+         SDL_Window *window = xinput2_get_sdlwindow(videodata, xev->event);
+         xinput2_normalize_touch_coordinates(window, xev->event_x, xev->event_y, &x, &y);
+-        SDL_SendTouch(0, xev->sourceid, xev->detail, window, SDL_EVENT_FINGER_DOWN, x, y, 1.0);
++        SDL_SendTouch(X11_GetEventTimestamp(xev->time), xev->sourceid, xev->detail, window, SDL_EVENT_FINGER_DOWN, x, y, 1.0);
+     } break;
+ 
+     case XI_TouchEnd:
+@@ -919,7 +921,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+             xinput2_grabbed_touch_raised = true;
+         }
+         xinput2_normalize_touch_coordinates(window, xev->event_x, xev->event_y, &x, &y);
+-        SDL_SendTouch(0, xev->sourceid, xev->detail, window, SDL_EVENT_FINGER_UP, x, y, 1.0);
++        SDL_SendTouch(X11_GetEventTimestamp(xev->time), xev->sourceid, xev->detail, window, SDL_EVENT_FINGER_UP, x, y, 1.0);
+     } break;
+ 
+     case XI_TouchUpdate:
+@@ -928,7 +930,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+         float x, y;
+         SDL_Window *window = xinput2_get_sdlwindow(videodata, xev->event);
+         xinput2_normalize_touch_coordinates(window, xev->event_x, xev->event_y, &x, &y);
+-        SDL_SendTouchMotion(0, xev->sourceid, xev->detail, window, x, y, 1.0);
++        SDL_SendTouchMotion(X11_GetEventTimestamp(xev->time), xev->sourceid, xev->detail, window, x, y, 1.0);
+     } break;
+ #endif // SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_MULTITOUCH
+ 

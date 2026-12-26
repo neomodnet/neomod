@@ -1,0 +1,51 @@
+# FPoSu clicks go where the crosshair is while the key goes down: not where the 2d pointer is, and whatever the mouse
+# does before and after it within the same frame.
+# the play fixture (circles every 500 ms from 1000, see play_click_between_motion) near its end, where the circles are
+# within 30 px of the center. a press on one up to 400 ms early finishes it (as a miss), a press elsewhere doesn't.
+# the pen turns the camera by how far it moves: at 340 360 the crosshair is in the center, on the circles. at 640 360
+# the pen itself would be on them, but the crosshair is far to the right. assertion-only, the music runs on the wall clock.
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mod_nofail 1
+disable_mousebuttons 0
+mouse_to 340 360
+@wait 30
+osu_folder uitest_osu_folder_play
+set_active_ui_screen songbrowser
+@wait 300
+ui_wait map file play.osu
+debug_test_play 27500
+ui_wait play state playing
+mod_fposu 1
+@wait 3
+ui_assert mouse_at 640 360 1
+pen_to 640 360
+@wait 2
+ui_wait play finished 54
+# on the circle only while the key goes down
+pen_to 340 360
+sendkey Z
+pen_to 640 360
+@wait 1
+ui_assert play finished 55
+ui_wait play finished 56
+# on it before and after, but not while the key goes down
+pen_to 340 360
+pen_to 640 360
+sendkey Z
+pen_to 340 360
+@wait 1
+ui_assert mouse_at 640 360 1
+ui_assert play finished 56
+ui_wait play finished 57
+# the same with a button
+mouse_down right
+pen_to 640 360
+@wait 1
+ui_assert play finished 58
+mouse_up right
+exit

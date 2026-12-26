@@ -1,0 +1,56 @@
+# a key press uses the cursor position of its own time: what the pointer does before and after it within the same frame
+# doesn't matter, and a key and a button of one frame each have their own.
+# the play fixture: 60 circles in one place, every 500 ms from 1000, so they are one big stack: the first ones are
+# drawn at about 328 62, and each next one 5 px further right and down. a press on a circle up to 400 ms early finishes
+# it (as a miss), a press elsewhere doesn't. assertion-only, the music runs on the wall clock.
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mod_nofail 1
+disable_mousebuttons 0
+mouse_to 10 10
+@wait 30
+osu_folder uitest_osu_folder_play
+set_active_ui_screen songbrowser
+@wait 300
+ui_wait map file play.osu
+debug_test_play 1000
+ui_wait play finished 2
+# over the circle only while the key goes down
+pen_to 328 62
+sendkey Z
+pen_to 640 500
+@wait 1
+ui_assert mouse_at 640 500 0.001
+ui_assert play finished 3
+ui_wait play finished 4
+# over the circle before and after, but not while the key goes down
+pen_to 328 62
+pen_to 640 500
+sendkey Z
+pen_to 328 62
+@wait 1
+ui_assert mouse_at 328 62 0.001
+ui_assert play finished 4
+ui_wait play finished 5
+# the same with a button
+pen_to 328 62
+mouse_down right
+pen_to 640 500
+@wait 1
+ui_assert play finished 6
+mouse_up right
+ui_wait play finished 7
+# a key and a button in one frame, only the button is on the circle
+pen_to 640 500
+sendkey Z
+pen_to 328 62
+mouse_down right
+pen_to 640 500
+@wait 1
+ui_assert play finished 8
+mouse_up right
+exit

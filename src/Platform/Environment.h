@@ -414,6 +414,8 @@ class Environment {
 
     // the os mouse; pens only show up in it as macOS relative motion (SDL_HINT_PEN_MOUSE_EVENTS is off)
     CursorPosition consumeCursorPositionCache();
+    // from what sdl reports
+    [[nodiscard]] CursorPosition toCursorPosition(dvec2 rel, dvec2 abs) const;
 
     // the os cursor state the engine wants, in window pixels
     struct CursorState {
@@ -482,7 +484,7 @@ class Environment {
     void onPenInputChange(float newValue);
     void onDebugDrawHardwareCursorChange(float newValue);
 
-    bool m_bRawKB;
+    bool m_bRawKB{false};
 
     // cached SDL properties for text input
     std::array<SDL_PropertiesID, 3> m_textInputProps{};

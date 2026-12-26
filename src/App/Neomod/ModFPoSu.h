@@ -19,6 +19,9 @@ class ModFPoSu final {
 
     void draw();
     void update();
+    // turns the camera by the mouse motion since the last call and puts the cursor on the crosshair. update() does it
+    // every frame, input handlers call it for the crosshair at the time of their event (absolute mode doesn't need it)
+    void aim();
 
     void onResolutionChange(vec2 newResolution);
 

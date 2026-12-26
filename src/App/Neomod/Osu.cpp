@@ -973,7 +973,10 @@ void Osu::onKeyDown(KeyboardEvent &key) {
             const bool disabled = inGameplay && cv::disable_mousebuttons.getBool();
             pressed = !disabled;
         }
-        if(pressed) this->onGameplayKey(gameplayKeys, true, key.getTimestamp());
+        if(pressed) {
+            this->fposu->aim();
+            this->onGameplayKey(gameplayKeys, true, key.getTimestamp());
+        }
 
         // the key stays unconsumed during a failed play
         if(pressed && playing && !this->map_iface->hasFailed()) key.consume();
@@ -1151,6 +1154,7 @@ void Osu::onKeyUp(KeyboardEvent &key) {
     // clicks + smoke
     // held keys are updated even when not playing. key up events are never consumed
     if(const u8 gameplayKeys = gameplayKeysOf(key); gameplayKeys > 0) {
+        this->fposu->aim();
         this->onGameplayKey(gameplayKeys, false, key.getTimestamp());
     }
 

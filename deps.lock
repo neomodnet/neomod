@@ -11,10 +11,10 @@
 # every line is `NAME := value` or a comment on its own line, a comment after a value would end up in the value.
 # values may only use $(NAME) of an earlier line and $(subst from,to,text), the cmake and python readers support nothing else.
 
-SDL3_VERSION := 4bfd37513cc099f79cda9b8cf3617351b3daf185
+SDL3_VERSION := eba2cfc134d377a783d6f707b5f327df76e0e6ab
 SDL3_MIN_VERSION := 3.4.0
 SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
-SDL3_SHA256 := b547a35087d44b49fb5e1c6473e3b9afc1db49675fa183307d150b3938a2addd
+SDL3_SHA256 := 523d3cb62f09a985501561c9f80196aa1beee625587aa371eb5f512492c26beb
 
 BROTLI_VERSION := 1.2.1
 BROTLI_MIN_VERSION := 1.1.0

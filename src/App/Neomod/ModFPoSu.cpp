@@ -91,6 +91,8 @@ struct ModFPoSu::FPoSuImpl {
 
     float fEdgeDistance{0.f};
 
+    dvec2 vAimedDelta{0.};  // the part of the raw mouse motion of this frame that the camera turned by
+
     bool bZoomKeyDown{false};
     bool bZoomed{false};
     bool bKeyLeftDown{false};
@@ -264,9 +266,54 @@ void ModFPoSu::draw() {
     g->popViewport();
 }
 
+namespace {
+bool isAutoCursor() { return osu->getModAuto() || osu->getModAutopilot() || osu->getMapInterface()->isWatching(); }
+}  // namespace
+
+void ModFPoSu::aim() {
+    // (the camera follows the cursor in absolute mode, not the other way around)
+    if(!osu->isInPlayMode() || !cv::mod_fposu.getBool() || cv::fposu_absolute_mode.getBool() || isAutoCursor()) return;
+
+    // calculate mouse delta
+    const dvec2 frameDelta = mouse->getRawDelta();
+    dvec2 rawDelta = frameDelta - m_impl->vAimedDelta;
+    m_impl->vAimedDelta = frameDelta;
+
+    // apply fposu mouse sensitivity multiplier
+    const double countsPerCm = (double)cv::fposu_mouse_dpi.getInt() / 2.54;
+    const double cmPer360 = cv::fposu_mouse_cm_360.getDouble();
+    const double countsPer360 = cmPer360 * countsPerCm;
+    const double multiplier = 360.0 / countsPer360;
+    rawDelta *= multiplier;
+
+    // apply zoom_sensitivity_ratio if zoomed
+    if(m_impl->bZoomed && cv::fposu_zoom_sensitivity_ratio.getDouble() > 0.)
+        rawDelta *= (cv::fposu_zoom_fov.getDouble() / cv::fposu_fov.getDouble()) *
+                    cv::fposu_zoom_sensitivity_ratio.getDouble();  // see
+    // https://www.reddit.com/r/GlobalOffensive/comments/3vxkav/how_zoomed_sensitivity_works/
+
+    // update camera
+    if(rawDelta.x != 0.)
+        m_impl->camera.rotateY((float)(rawDelta.x * (cv::fposu_invert_horizontal.getBool() ? 1. : -1.)));
+    if(rawDelta.y != 0.) m_impl->camera.rotateX((float)(rawDelta.y * (cv::fposu_invert_vertical.getBool() ? 1. : -1.)));
+
+    // don't touch mouse pos if the os cursor is visible or we are unfocused
+    m_impl->bCrosshairIntersectsScreen = true;
+    if(!(env->isCursorVisible() || !env->isCursorInWindow() || !env->winFocused())) {
+        // calculate ray-mesh intersection and set new mouse pos
+        vec2 newMousePos = m_impl->intersectRayMesh(m_impl->camera.getPos(), m_impl->camera.getViewDirection());
+        if(newMousePos.x != 0.f || newMousePos.y != 0.f) {
+            m_impl->setMousePosCompensated(newMousePos);
+        } else {
+            m_impl->bCrosshairIntersectsScreen = false;
+        }
+    }
+}
+
 void ModFPoSu::update() {
     if(!osu->isInPlayMode() || !cv::mod_fposu.getBool()) {
         m_impl->handleInputOverrides(false);  // release overridden rawinput state
+        m_impl->vAimedDelta = dvec2{0.};
         return;
     }
 
@@ -322,56 +369,21 @@ void ModFPoSu::update() {
         }
     }
 
-    const bool isAutoCursor = (osu->getModAuto() || osu->getModAutopilot() || osu->getMapInterface()->isWatching());
-
-    m_impl->bCrosshairIntersectsScreen = true;
-    if(!cv::fposu_absolute_mode.getBool() && !isAutoCursor) {
-        // regular mouse position mode
-
-        // calculate mouse delta
-        dvec2 rawDelta = mouse->getRawDelta();
-
-        // apply fposu mouse sensitivity multiplier
-        const double countsPerCm = (double)cv::fposu_mouse_dpi.getInt() / 2.54;
-        const double cmPer360 = cv::fposu_mouse_cm_360.getDouble();
-        const double countsPer360 = cmPer360 * countsPerCm;
-        const double multiplier = 360.0 / countsPer360;
-        rawDelta *= multiplier;
-
-        // apply zoom_sensitivity_ratio if zoomed
-        if(m_impl->bZoomed && cv::fposu_zoom_sensitivity_ratio.getDouble() > 0.)
-            rawDelta *= (cv::fposu_zoom_fov.getDouble() / cv::fposu_fov.getDouble()) *
-                        cv::fposu_zoom_sensitivity_ratio.getDouble();  // see
-        // https://www.reddit.com/r/GlobalOffensive/comments/3vxkav/how_zoomed_sensitivity_works/
-
-        // update camera
-        if(rawDelta.x != 0.)
-            m_impl->camera.rotateY((float)(rawDelta.x * (cv::fposu_invert_horizontal.getBool() ? 1. : -1.)));
-        if(rawDelta.y != 0.)
-            m_impl->camera.rotateX((float)(rawDelta.y * (cv::fposu_invert_vertical.getBool() ? 1. : -1.)));
-
-        // don't touch mouse pos if the os cursor is visible or we are unfocused
-        if(!(env->isCursorVisible() || !env->isCursorInWindow() || !env->winFocused())) {
-            // calculate ray-mesh intersection and set new mouse pos
-            vec2 newMousePos = m_impl->intersectRayMesh(m_impl->camera.getPos(), m_impl->camera.getViewDirection());
-            if(newMousePos.x != 0.f || newMousePos.y != 0.f) {
-                m_impl->setMousePosCompensated(newMousePos);
-            } else {
-                m_impl->bCrosshairIntersectsScreen = false;
-            }
-        }
+    if(!isAutoCursor() && !cv::fposu_absolute_mode.getBool()) {
+        this->aim();
     } else {
         m_impl->handleInputOverrides(false);  // we don't need raw deltas for absolute mode
 
         // absolute mouse position mode (or auto)
         vec2 mousePos = mouse->getPos();
-        if(isAutoCursor && !osu->getMapInterface()->isPaused()) {
+        if(isAutoCursor() && !osu->getMapInterface()->isPaused()) {
             mousePos = osu->getMapInterface()->getCursorPos();
         }
 
         m_impl->bCrosshairIntersectsScreen = true;
         m_impl->camera.lookAt(m_impl->calculateUnProjectedVector(mousePos));
     }
+    m_impl->vAimedDelta = dvec2{0.};  // the mouse starts over with the next frame
 }
 
 void ModFPoSu::resetCamera() {

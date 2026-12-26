@@ -777,6 +777,12 @@ SDL_AppResult SDLMain::handleEvent(SDL_Event *event) {
             break;
 
         // mouse events
+        case SDL_EVENT_MOUSE_MOTION: {
+            const auto motion =
+                toCursorPosition({event->motion.xrel, event->motion.yrel}, {event->motion.x, event->motion.y});
+            mouse->onMotion(event->motion.timestamp, motion.rel, motion.abs);
+        } break;
+
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
         case SDL_EVENT_MOUSE_BUTTON_UP:
             mouse->onButtonChange({event->button.timestamp, (MouseButtonFlags)(1 << (event->button.button - 1)),
@@ -785,10 +791,11 @@ SDL_AppResult SDLMain::handleEvent(SDL_Event *event) {
 
         case SDL_EVENT_MOUSE_WHEEL:
             if(event->wheel.x != 0.f || event->wheel.integer_x != 0)
-                mouse->onWheelHorizontal(
-                    {static_cast<int>(std::lround(120.f * event->wheel.x)), event->wheel.integer_x});
+                mouse->onWheelHorizontal(event->wheel.timestamp, {static_cast<int>(std::lround(120.f * event->wheel.x)),
+                                                                  event->wheel.integer_x});
             if(event->wheel.y != 0.f || event->wheel.integer_y != 0)
-                mouse->onWheelVertical({static_cast<int>(std::lround(120.f * event->wheel.y)), event->wheel.integer_y});
+                mouse->onWheelVertical(event->wheel.timestamp,
+                                       {static_cast<int>(std::lround(120.f * event->wheel.y)), event->wheel.integer_y});
             break;
 
         // pens are absolute pointers whatever the mouse mode is (sdl's pen->mouse/touch emulation is off)
@@ -813,7 +820,7 @@ SDL_AppResult SDLMain::handleEvent(SDL_Event *event) {
             const vec2 pos = vec2{event->pmotion.x, event->pmotion.y} * getPixelDensity();
             // a pen over the window puts the pointer inside it too, sdl's window enter/leave events only follow the mouse
             if(McRect{vec2{}, getWindowSize()}.contains(pos)) m_bIsCursorInsideWindow = true;
-            mouse->onPosChange(pos);
+            mouse->onAbsoluteMotion(event->pmotion.timestamp, pos);
         } break;
 
         case SDL_EVENT_PEN_DOWN:
@@ -1222,8 +1229,6 @@ float SDLMain::queryDisplayHz() {
 
 void SDLMain::configureEvents() {
     // disable unused events
-    SDL_SetEventEnabled(SDL_EVENT_MOUSE_MOTION, false);
-
     // joystick
     SDL_SetEventEnabled(SDL_EVENT_JOYSTICK_AXIS_MOTION, false);
     SDL_SetEventEnabled(SDL_EVENT_JOYSTICK_BALL_MOTION, false);

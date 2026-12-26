@@ -28,6 +28,8 @@ class Keyboard final : public InputDevice {
     void reset() override;
     void draw() override;
     void update() override;
+    // dispatches what is queued from before timestamp, update() dispatches the rest
+    void dispatchUntil(u64 timestamp);
 
     MC_UNREVOCABLE void addListener(KeyboardListener *keyboardListener, bool insertOnTop = false);
     void removeListener(KeyboardListener *keyboardListener);

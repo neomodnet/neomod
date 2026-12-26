@@ -321,7 +321,7 @@ CONVAR(minimize_on_focus_lost_if_fullscreen, Env::cfg(OS::WINDOWS) ? true : fals
        CLIENT | SKINS | SERVER);  // buggy/unpredictable on other platforms
 CONVAR(mouse_raw_input, Env::cfg(OS::MAC) ? true : false,
        CLIENT | SKINS | SERVER);  // non-raw-input behaves horribly on macos
-CONVAR(keyboard_raw_input, false, CLIENT | SKINS | SERVER,
+CONVAR(keyboard_raw_input, true, CLIENT | SKINS | SERVER,
        "listen to keyboard input on a separate thread (Windows only)");
 CONVAR(mouse_sensitivity, 1.0f, CLIENT | SKINS | SERVER);
 CONVAR(pen_input, true, CLIENT | SKINS | SERVER, "support OTD Artist Mode and native tablet drivers' pen events");

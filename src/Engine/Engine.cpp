@@ -102,7 +102,8 @@ Engine::Engine() {
         this->runtime_assert(McFont::initSharedResources(), "FreeType failed to initialize!");
 
         // input devices
-        // put mouse before keyboard in inputDevices, so that mouse position is updated before relaying keyboard/mouse events
+        // put mouse before keyboard in inputDevices: Mouse::update() relays the events of both in order,
+        // and the keyboard events after the last mouse event need its final position
         mouse = new Mouse();
         this->runtime_assert(!!mouse, "Mouse failed to initialize!");
         this->inputDevices.push_back(mouse);

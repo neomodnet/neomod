@@ -169,8 +169,10 @@ Environment::Environment(const Mc::AppDescriptor &appDesc)
     m_bIsKMSDRM = (m_sdldriver == "kmsdrm");
     m_bIsWayland = (m_sdldriver == "wayland");
 
-    // the hint might already be set from the startup environment, so respect that here (1)
-    m_bRawKB = SDL_GetHintBoolean(SDL_HINT_WINDOWS_RAW_KEYBOARD, false);
+    // the hint might already be set from the startup environment, so respect that here
+    cv::keyboard_raw_input.setDefaultDouble(
+        SDL_GetHintBoolean(SDL_HINT_WINDOWS_RAW_KEYBOARD, cv::keyboard_raw_input.getBool()));
+    setRawKeyboardInput(cv::keyboard_raw_input.getBool());
 
     // the first renderer to try (see SDLMain::initialize())
     m_renderer = Mc::Startup::get().renderers.front();
@@ -178,7 +180,6 @@ Environment::Environment(const Mc::AppDescriptor &appDesc)
     // setup callbacks
     cv::debug_env.setCallback(SA::MakeDelegate<&Environment::onLogLevelChange>(this));
     cv::monitor.setCallback(SA::MakeDelegate<&Environment::onMonitorChange>(this));
-    cv::keyboard_raw_input.setValue(m_bRawKB);  // (2)
     cv::keyboard_raw_input.setCallback(SA::MakeDelegate<&Environment::onRawKeyboardChange>(this));
     cv::debug_draw_hardware_cursor.setCallback(SA::MakeDelegate<&Environment::onDebugDrawHardwareCursorChange>(this));
     cv::setenv.setCallback([](std::string_view args) -> void {
@@ -1871,17 +1872,13 @@ MouseButtonFlags Environment::getCurrentlyHeldMouseButtons() const {
     float dummyX{}, dummyY{};
     SDL_MouseButtonFlags sdlFlags = SDL_GetMouseState(&dummyX, &dummyY);
     if(sdlFlags == 0) {
-        // try relative mouse state (sanity 1)
-        sdlFlags = SDL_GetRelativeMouseState(&dummyX, &dummyY);
-    }
-    if(sdlFlags == 0) {
-        // try global mouse state (sanity 2) (these are only performed on focus in/out, so it's worth trying to check everything)
+        // try global mouse state (sanity) (these are only performed on focus in/out, so it's worth trying to check everything)
         sdlFlags = SDL_GetGlobalMouseState(&dummyX, &dummyY);
     }
-    if(sdlFlags > 0) {
-        return static_cast<MouseButtonFlags>(SDL_BUTTON_MASK(sdlFlags));
-    }
-    return {};
+    using enum MouseButtonFlags;
+    static_assert((u8)MF_LEFT == SDL_BUTTON_LMASK && (u8)MF_MIDDLE == SDL_BUTTON_MMASK &&
+                  (u8)MF_RIGHT == SDL_BUTTON_RMASK && (u8)MF_X1 == SDL_BUTTON_X1MASK && (u8)MF_X2 == SDL_BUTTON_X2MASK);
+    return static_cast<MouseButtonFlags>(sdlFlags & ((u8)MF_COUNT - 1));
 }
 
 KEYMOD Environment::getCurrentlyHeldKeyModifiers() const { return SDL_GetModState(); }
@@ -1901,16 +1898,17 @@ Environment::CursorPosition Environment::consumeCursorPositionCache() {
     SDL_GetRelativeMouseState(&xRel, &yRel);
     SDL_GetMouseState(&x, &y);
 
-    dvec2 newRel = {xRel, yRel};
-    dvec2 newAbs = {x, y};
+    return toCursorPosition({xRel, yRel}, {x, y});
+}
 
+Environment::CursorPosition Environment::toCursorPosition(dvec2 rel, dvec2 abs) const {
     const bool isRelative = isOSMouseInputRaw();
     if(!isRelative) {
         const float scaleFactor = getPixelDensity();
-        newAbs *= scaleFactor;
-        newRel *= scaleFactor;
+        abs *= scaleFactor;
+        rel *= scaleFactor;
     }
-    return CursorPosition{.rel = newRel, .abs = newAbs, .isRelativeMode = isRelative};
+    return CursorPosition{.rel = rel, .abs = abs, .isRelativeMode = isRelative};
 }
 
 void Environment::initCursors() {

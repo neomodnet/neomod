@@ -1,9 +1,11 @@
 // Copyright (c) 2015, PG & 2025, WH, All rights reserved.
 #include "Mouse.h"
 
+#include "ContainerRanges.h"
 #include "ConVar.h"
 #include "Engine.h"
 #include "Environment.h"
+#include "Keyboard.h"
 #include "MakeDelegateWrapper.h"
 #include "ResourceManager.h"
 #include "Logging.h"
@@ -105,65 +107,90 @@ void Mouse::drawDebug() {
 
 void Mouse::update() {
     this->buttonsPressedMask = {};
+    this->vRawDelta = {0.f, 0.f};
 
-    dvec2 newPos = this->vPosWithoutOffsets;
-    // vRawDelta doesn't include sensitivity or clipping, which is useful for fposu
-    dvec2 rawDelta{0.};
+    const auto [rel, abs, isRaw] = env->consumeCursorPositionCache();
+
+    const auto moveTo = [this](dvec2 newPos, bool isRawMotion, bool isAbsolutePointer) -> void {
+        // the os confines its own cursor, but neither raw motion nor absolute pointers
+        McRect clipRect;
+        bool doClip = false;
+        if((isAbsolutePointer || isRawMotion) && this->isCursorConfined()) {
+            clipRect = this->getAppViewport();
+            doClip = true;
+        } else if(isRawMotion && env->winFullscreened() && !env->isPointValid(env->getWindowPos() + vec2{newPos})) {
+            // quickfix to avoid flashing cursor along the edges of the window when unconfined + in raw input
+            clipRect = engine->getScreenRect();
+            doClip = true;
+        }
+        if(doClip) {
+            newPos.x = Mc::clamp<double>(newPos.x, clipRect.getMinX(), clipRect.getMaxX());
+            newPos.y = Mc::clamp<double>(newPos.y, clipRect.getMinY(), clipRect.getMaxY());
+        }
+        if(newPos != this->vPosWithoutOffsets) this->applyPos(newPos);
+    };
+    const auto moveAbsolutePointer = [&](dvec2 pos) -> void {
+        if(this->lastAbsolutePos) this->vRawDelta += vec2{pos - *this->lastAbsolutePos};
+        this->lastAbsolutePos = pos;
+        moveTo(pos, false, true);
+    };
+    const auto moveOSMouse = [&, isRaw = isRaw](dvec2 motion, dvec2 pos) -> void {
+        this->vRawDelta += vec2{motion};
+        if(vec::length(motion) > 0.) this->lastAbsolutePos.reset();
+        // only relative input (raw) can have sensitivity, and it moves in app pixels
+        if(isRaw) pos = this->vPosWithoutOffsets + motion * (double)this->fSensitivity / dvec2{this->vAppScale};
+        moveTo(pos, isRaw, false);
+    };
 
     // an absolute sample owns its frame: os motion alongside it is mostly the same pen again (macOS relative mode)
     const std::optional<dvec2> absolutePos = std::exchange(this->newAbsolutePos, std::nullopt);
-    const auto [rel, abs, isRaw] = env->consumeCursorPositionCache();
-    const bool hadMouseMotion = !absolutePos && vec::length(rel) > 0.;
-    const bool hadRawMotion = isRaw && hadMouseMotion;
-    if(absolutePos) {
-        if(this->lastAbsolutePos) rawDelta = *absolutePos - *this->lastAbsolutePos;
-        this->lastAbsolutePos = absolutePos;
-        newPos = *absolutePos;
-    } else if(hadMouseMotion) {
-        this->lastAbsolutePos.reset();
-        rawDelta = rel;
-        if(isRaw) {
-            // only relative input (raw) can have sensitivity, and it moves in app pixels
-            newPos += rel * (double)this->fSensitivity / dvec2{this->vAppScale};
-        } else {
-            newPos = abs;
-        }
-    }
+    const bool isAbsoluteFrame =
+        absolutePos || Mc::ranges::any_of(this->eventQueue, [](const FullEvent &event) -> bool {
+            return event.type == Type::ABSOLUTE_MOTION;
+        });
+    if(absolutePos) moveAbsolutePointer(*absolutePos);
 
-    // the os confines its own cursor, but neither raw motion nor absolute pointers
-    McRect clipRect;
-    bool doClip = false;
-    if((absolutePos || hadRawMotion) && this->isCursorConfined()) {
-        clipRect = this->getAppViewport();
-        doClip = true;
-    } else if(hadRawMotion && env->winFullscreened() && !env->isPointValid(env->getWindowPos() + vec2{newPos})) {
-        // quickfix to avoid flashing cursor along the edges of the window when unconfined + in raw input
-        clipRect = engine->getScreenRect();
-        doClip = true;
-    }
-    if(doClip) {
-        newPos.x = Mc::clamp<double>(newPos.x, clipRect.getMinX(), clipRect.getMaxX());
-        newPos.y = Mc::clamp<double>(newPos.y, clipRect.getMinY(), clipRect.getMaxY());
-    }
+    bool hadMotionEvents = false;
+    while(!this->eventQueue.empty()) {
+        // (a listener may queue more)
+        FullEvent event = this->eventQueue.front();
+        this->eventQueue.pop_front();
+        keyboard->dispatchUntil(event.timestamp);
 
-    this->vRawDelta = rawDelta;
-    if(newPos != this->vPosWithoutOffsets) this->applyPos(newPos);
-
-    // relay collected button/wheel events to listeners (after updating position)
-    for(auto &fullEvent : this->eventQueue) {
-        switch(fullEvent.type) {
+        switch(event.type) {
             case Type::BUTTON:
-                this->onButtonChange_internal(fullEvent.orig);
+                this->onButtonChange_internal(event.button);
                 break;
             case Type::WHEELV:
-                for(auto *listener : this->listeners) listener->onWheelVertical(fullEvent.wheel);
+                for(auto *listener : this->listeners) listener->onWheelVertical(event.wheel);
                 break;
             case Type::WHEELH:
-                for(auto *listener : this->listeners) listener->onWheelHorizontal(fullEvent.wheel);
+                for(auto *listener : this->listeners) listener->onWheelHorizontal(event.wheel);
+                break;
+            case Type::MOTION:
+                if(isAbsoluteFrame) break;
+                moveOSMouse(event.rel, event.pos);
+                hadMotionEvents = true;
+                break;
+            case Type::ABSOLUTE_MOTION:
+                moveAbsolutePointer(event.pos);
                 break;
         }
     }
-    this->eventQueue.clear();
+
+    // sdl sends no events for absolute motion while the window wants relative mode without having it (e.g. unfocused).
+    // but a raw input thread may also have added motion after the events were collected, so its event is still to come:
+    // polled motion only counts once the next update has no events either
+    const dvec2 unreportedRel = std::exchange(this->lastUnreportedRel, dvec2{0.});
+    if(!isAbsoluteFrame) {
+        if(!isRaw) {
+            // (the events already told about most of it)
+            if(vec::length(rel) > 0.) moveOSMouse(rel - dvec2{this->vRawDelta}, abs);
+        } else if(!hadMotionEvents) {
+            if(vec::length(unreportedRel) > 0.) moveOSMouse(unreportedRel, abs);
+            this->lastUnreportedRel = rel;
+        }
+    }
 
     // the os cursor state this frame calls for, the only place it changes
     const McRect viewport = this->getAppViewport();
@@ -178,6 +205,14 @@ void Mouse::update() {
     });
 }
 
+void Mouse::onMotion(u64 timestamp, dvec2 rel, dvec2 pos) {
+    this->eventQueue.emplace_back(FullEvent{.timestamp = timestamp, .type = Type::MOTION, .rel = rel, .pos = pos});
+}
+
+void Mouse::onAbsoluteMotion(u64 timestamp, dvec2 pos) {
+    this->eventQueue.emplace_back(FullEvent{.timestamp = timestamp, .type = Type::ABSOLUTE_MOTION, .pos = pos});
+}
+
 void Mouse::onPosChange(dvec2 pos) {
     this->newAbsolutePos = pos;
     this->applyPos(pos);
@@ -188,16 +223,16 @@ void Mouse::applyPos(dvec2 pos) {
     this->vPos = (vec2{pos} - this->appViewport.getMin()) * this->vAppScale;
 }
 
-void Mouse::onWheelVertical(WheelDelta wheel) {
-    this->eventQueue.emplace_back(FullEvent{.orig = {}, .wheel = wheel, .type = Type::WHEELV});
+void Mouse::onWheelVertical(u64 timestamp, WheelDelta wheel) {
+    this->eventQueue.emplace_back(FullEvent{.timestamp = timestamp, .type = Type::WHEELV, .wheel = wheel});
 }
 
-void Mouse::onWheelHorizontal(WheelDelta wheel) {
-    this->eventQueue.emplace_back(FullEvent{.orig = {}, .wheel = wheel, .type = Type::WHEELH});
+void Mouse::onWheelHorizontal(u64 timestamp, WheelDelta wheel) {
+    this->eventQueue.emplace_back(FullEvent{.timestamp = timestamp, .type = Type::WHEELH, .wheel = wheel});
 }
 
 void Mouse::onButtonChange(ButtonEvent ev) {
-    this->eventQueue.emplace_back(FullEvent{.orig = ev, .wheel = {}, .type = Type::BUTTON});
+    this->eventQueue.emplace_back(FullEvent{.timestamp = ev.timestamp, .type = Type::BUTTON, .button = ev});
 }
 
 void Mouse::onButtonChange_internal(ButtonEvent &ev) {

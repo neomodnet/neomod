@@ -267,8 +267,14 @@ void BeatmapInterface::onKey(GameplayKeys key_flag, bool down, u64 timestamp) {
 
     bool should_click = (!osu->getModAuto() && !osu->getModRelax()) || this->getMods().has(ModFlags::RelaxInputs);
 
-    // music position to be interped to next update (in update2())
-    Click click{.timestampNS = timestamp, .cursorPos = this->getCursorPos(), .musicPosMS = this->getJudgeMusicPos()};
+    const auto addKeyEvent = [&](bool clicks) -> void {
+        // music position to be interped to next update (in update2())
+        this->key_events.push_back(KeyEvent{.click = {.timestampNS = timestamp,
+                                                      .cursorPos = this->getReplayCursorPos(),
+                                                      .musicPosMS = this->getJudgeMusicPos()},
+                                            .keys = this->current_keys,
+                                            .clickKey = clicks ? (u8)key_flag : (u8)0});
+    };
 
     if(down) {  // pressed
         // this needs to be immediately updated here, to update state outside of early returns
@@ -311,8 +317,7 @@ void BeatmapInterface::onKey(GameplayKeys key_flag, bool down, u64 timestamp) {
         if(this->judge && this->judge->hasFailed()) return;
 
         this->lastPressedKey = key_flag;
-        this->key_events.push_back(
-            KeyEvent{.click = click, .keys = this->current_keys, .clickKey = should_click ? (u8)key_flag : (u8)0});
+        addKeyEvent(should_click);
     } else {  // released
         bool clicks = false;
         if(osu->getModDKS()) {
@@ -323,10 +328,7 @@ void BeatmapInterface::onKey(GameplayKeys key_flag, bool down, u64 timestamp) {
         // always allow released key to animate
         ui->getHUD()->animateInputOverlay(key_flag, false);
         this->current_keys &= ~key_flag;
-        if(osu->isInPlayMode()) {
-            this->key_events.push_back(
-                KeyEvent{.click = click, .keys = this->current_keys, .clickKey = clicks ? (u8)key_flag : (u8)0});
-        }
+        if(osu->isInPlayMode()) addKeyEvent(clicks);
     }
 }
 
@@ -1549,7 +1551,8 @@ void BeatmapInterface::draw() {
     if(cv::debug_draw_gameplay_clicks.getBool()) {
         for(auto &click : this->all_clicks) {
             g->setColor(rgba(0x0000ff, 0xbb));
-            g->fillRect(click.cursorPos.x - 2, click.cursorPos.y - 2, 4, 4);
+            const vec2 pos = this->replayCoords2Pixels(click.cursorPos);
+            g->fillRect(pos.x - 2, pos.y - 2, 4, 4);
         }
     }
 }
@@ -2081,11 +2084,11 @@ void BeatmapInterface::update2() {
                 Click &click = event.click;
 
                 // how long after the last music update did this click occur?
-                const u64 clickDeltaSinceLastUpdate = click.timestampNS - lastUpdateTime;
+                // (negative if it occurred during that update, too late to be a part of it)
+                const i64 clickDeltaSinceLastUpdate = (i64)(click.timestampNS - lastUpdateTime);
                 const f64 percent = Mc::clamp((f64)clickDeltaSinceLastUpdate / (f64)timeSinceLastUpdate, 0.0, 1.0);
 
                 // interpolate between the music position when click was captured and current music position
-                // TODO: aim-between-frames
                 click.musicPosMS = static_cast<i32>(
                     std::round(std::lerp((f64)click.musicPosMS, this->fCurMusicPosWithOffsets, percent)));
             }
@@ -2170,7 +2173,7 @@ void BeatmapInterface::update2() {
         const BasicSkinImage &smokeImage = this->getSkin()->i_cursor_smoke;
         const f32 puffWidth = (f32)smokeImage->getWidth() / smokeImage.scale() * 0.3125f * cv::smoke_scale.getFloat();
         this->smoke.update(current_frametime * 1000.0, this->current_keys & GameplayKeys::Smoke,
-                           this->cursor2ReplayCoords(this->getCursorPos()), puffWidth, 1.f / this->fScaleFactor);
+                           this->getReplayCursorPos(), puffWidth, 1.f / this->fScaleFactor);
     }
 
     if(this->storyboard) {
@@ -2375,26 +2378,26 @@ void BeatmapInterface::update2() {
     }
 }
 
-vec2 BeatmapInterface::cursor2ReplayCoords(vec2 cursorPos) const {
+vec2 BeatmapInterface::getReplayCursorPos() const {
     if(osu->getModAuto() || osu->getModAutopilot()) return this->judge->getAutoCursorPos();
-    return this->pixels2ReplayCoords(cv::mod_fps.getBool() ? this->getMousePos() : cursorPos);
+    // (the first person mod keeps the cursor in the center and moves the playfield instead)
+    return this->pixels2ReplayCoords(cv::mod_fps.getBool() ? this->getMousePos() : this->getCursorPos());
 }
 
 void BeatmapInterface::step(f64 frametime) {
     // judge clicks since last frame
     for(const auto &event : this->key_events) {
-        const vec2 pos = this->cursor2ReplayCoords(event.click.cursorPos);
         const Replay::Frame frame{.cur_music_pos = event.click.musicPosMS,
                                   .milliseconds_since_last_frame = 0,
-                                  .x = pos.x,
-                                  .y = pos.y,
+                                  .x = event.click.cursorPos.x,
+                                  .y = event.click.cursorPos.y,
                                   .key_flags = event.keys};
         this->judge->step(frame, 0.0, event.clickKey);
         this->write_frame(frame, true);
     }
 
     // judge cursor movement (or lack thereof)
-    const vec2 pos = this->cursor2ReplayCoords(this->getCursorPos());
+    const vec2 pos = this->getReplayCursorPos();
     const Replay::Frame frame{.cur_music_pos = this->getJudgeMusicPos(),
                               .milliseconds_since_last_frame = 0,
                               .x = pos.x,
