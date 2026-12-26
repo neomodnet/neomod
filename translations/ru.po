@@ -3258,24 +3258,20 @@ msgid "Offset adjustment"
 msgstr "Настройка смещения (Offset)"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scaled offset:"
-msgstr "Масштабируемое смещение:"
+msgid "Automatic offset"
+msgstr "Автоматическое смещение"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Behaves the same as \"Universal Offset\" in osu! (is multiplied by playback rate)."
-msgstr "Работает аналогично «Универсальному смещению» в osu! (умножается на текущую скорость воспроизведения)."
+msgid "Automatically adjust offset to match output device latency."
+msgstr "Автоматически подстраивает смещение под задержку устройства вывода."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unscaled offset:"
-msgstr "Абсолютное смещение:"
+msgid "Universal offset:"
+msgstr "Универсальное смещение:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid ""
-"\"Universal Offset\", but unaffected by rate adjustments.\n"
-"+15 unscaled offset is the same as using -15 local offset on every map."
-msgstr ""
-"«Универсальное смещение», на которое не влияет изменение скорости трека.\n"
-"Значение +15 здесь аналогично установке локального офсета -15 на абсолютно каждой карте."
+msgid "Decrease if you're hitting late, increase if you're hitting early."
+msgstr "Уменьшите, если нажимаете поздно, увеличьте, если нажимаете рано."
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Gameplay"

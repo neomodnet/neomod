@@ -388,6 +388,10 @@ void AboutScreen::buildChangelog() {
     CHANGELOG v45_06;
     v45_06.title = "45.06 (" CHANGELOG_TIMESTAMP ")";
     v45_06.changes = {
+        R"(- Added automatic audio device latency offset compensation on neoloud)",
+        R"(  - Disabled if you've already set a global offset, go to Options > Audio > Automatic offset to try it)",
+        R"(  - On BASS, uses the same offset as osu!lazer (Windows only))",
+        R"(- Merged the scaled and unscaled offset options into one universal offset)",
         R"(- Fixed the cursor jumping when lifting the pen with raw input enabled on sway)",
     };
     changelogs.push_back(std::move(v45_06));

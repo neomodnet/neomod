@@ -29,10 +29,16 @@ void Clock::reselect(DatabaseBeatmap &map) {
 }
 
 void Clock::update() {
-    this->previousTime = this->time;
+    this->previousSoundTime = this->soundTime;
     if(this->track) {
         this->track->update();
-        this->time = (i32)std::round(this->track->getTime() + this->getOffset());
+        // if the offset changes while paused (new output device or playback rate), seek the music to stay at the same time
+        const i32 offset = this->getOffset();
+        if(std::exchange(this->offset, offset) != offset && !this->track->isPlaying()) {
+            this->track->setPosition(this->time - offset);
+        }
+        this->time = (i32)std::round(this->track->getTime() + offset);
+        this->soundTime = this->time + (i32)std::round(this->track->getLatency());
     }
     this->seekFrame = std::exchange(this->seeked, false);
 }
@@ -54,7 +60,10 @@ void Clock::seek(i32 timeMS) {
     const u32 length = this->getLength();
     this->time = length > 0 ? Mc::clamp(timeMS, 0, (i32)length) : Mc::max(timeMS, 0);
     this->seeked = true;
-    if(this->track) this->track->setPosition(this->time - this->getOffset());
+    if(this->track) {
+        this->offset = this->getOffset();
+        this->track->setPosition(this->time - this->offset);
+    }
 }
 
 void Clock::setRate(f32 rate) {
@@ -63,6 +72,6 @@ void Clock::setRate(f32 rate) {
 }
 
 i32 Clock::getOffset() const {
-    // the offsets the map has belong to the player, not the map
-    return this->track->getOffset(nullptr, this->version);
+    // the offset settings of the player shouldn't affect how the map is timed
+    return this->track->getMappingOffset(this->version);
 }

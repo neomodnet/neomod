@@ -988,9 +988,11 @@ CONVAR(ui_scale_to_dpi_minimum_width, Env::cfg(OS::WASM) ? 0 : 2200, CLIENT | SK
 CONVAR(ui_top_ranks_max, 200, CLIENT | SKINS | SERVER,
        "maximum number of displayed scores, to keep the ui/scrollbar manageable");
 CONVAR(ui_window_shadow_radius, 13.0f, CLIENT | SKINS | SERVER);
-CONVAR(universal_offset, 0.0f, CLIENT, "rate-dependent offset for music (multiplied by playback speed)");
-CONVAR(universal_offset_norate, 0.0f, CLIENT, "rate-independent offset for music");
-CONVAR(universal_offset_hardcoded_blamepeppy, 0.0f, CLIENT, "this is in lazer");
+CONVAR(universal_offset, 0.0f, CLIENT, "offset for music (multiplied by playback speed)");
+CONVAR(
+    universal_offset_auto, true, CLIENT,
+    "adjust the offset automatically, based on the output latency (neoloud) or with the same values as lazer (BASS on "
+    "windows). universal_offset is added on top");
 CONVAR(use_ppv3, false, CLIENT | SKINS | SERVER, "use ppv3 instead of ppv2 (experimental)");
 CONVAR(user_draw_accuracy, true, CLIENT | SKINS | SERVER);
 CONVAR(user_draw_level, true, CLIENT | SKINS | SERVER);

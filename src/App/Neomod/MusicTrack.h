@@ -81,15 +81,26 @@ class MusicTrack final {
     [[nodiscard]] bool isSlowedDown() const { return this->slowdown < 1.f; }
     // the clock: this frame's time in ms, without offsets (the stream's position, smoothed by interpolate_music_pos)
     [[nodiscard]] f64 getTime() const { return this->time; }
-    // what to add to the time for a map's time: the universal offsets and the slow-rate compensation at the track's
-    // rate, the old-version one by the file format version (which the map's database record may not know), and with a
-    // map its local and online offsets
+    // add this to getTime() to get the current time in the map. combines the universal and automatic offsets, the ones for
+    // old file formats and slow playback rates, and the local and online offsets of `map` (which can be null).
+    // the version is a separate parameter because the database entry for the map might not have it
     [[nodiscard]] i32 getOffset(const DatabaseBeatmap *map, i32 version) const;
+    // the automatic part of getOffset(), or 0 if universal_offset_auto is off.
+    // this is based on the output latency for neoloud, and uses the same fixed values as lazer for BASS
+    [[nodiscard]] i32 getAutoOffset() const;
+    // use this instead of getOffset() when editing a map. it ignores the offset settings of the player, so that they don't
+    // affect how the map is timed (except for BASS, where they still apply)
+    [[nodiscard]] i32 getMappingOffset(i32 version) const;
+    // the output latency in ms, scaled by the playback rate (0 if unknown).
+    // sounds have to start this much earlier to be heard in sync with the music
+    [[nodiscard]] f64 getLatency() const;
     [[nodiscard]] u32 getLengthMS() const;
     [[nodiscard]] f64 getPositionPct() const;
     [[nodiscard]] f32 getSpeed() const { return this->speed; }
 
    private:
+    // how far the music position is ahead of the map time: the output latency, plus how early maps are usually timed
+    [[nodiscard]] i32 getTimingLead() const;
     // what a finished load still waits for, then the stream is set up and plays if asked to; whether it finished now
     bool finishLoad();
     // a stream that played to its end has no voice left (SoLoud) to seek: a new one, paused, with the track's rate

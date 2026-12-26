@@ -116,6 +116,20 @@ std::optional<unsigned int> SoLoudBackend::getOutputLatency() const {
     return latency;
 }
 
+std::optional<f64> SoLoudBackend::getPositionLeadMS() const {
+    if(!this->bReady) return std::nullopt;
+
+    unsigned int latency = 0, callback = 0;
+    if(soloud->getDeviceLatency(&latency, &callback) != SoLoud::SO_NO_ERROR) {
+        // assume two buffers if the backend doesn't report it
+        callback = soloud->getBackendBufferSize();
+        latency = callback * 2;
+    }
+
+    // the position jumps ahead by a full callback whenever one is mixed, which averages out to half of one
+    return 1000.0 * (latency + callback / 2.0) / soloud->getBackendSamplerate();
+}
+
 void SoLoudBackend::openDeviceControlPanel() {
     if(!this->bReady) return;
 

@@ -58,7 +58,10 @@ class SoundBackend {
     virtual void onFocusLost() {}
     virtual void setMasterVolume(float volume) = 0;
 
-    // for drivers that expose them (ASIO), see SoundEngine
+    // see SoundEngine. nullopt for libraries that already correct their positions for latency
+    [[nodiscard]] virtual std::optional<f64> getPositionLeadMS() const { return std::nullopt; }
+
+    // for drivers that expose them, see SoundEngine
     [[nodiscard]] virtual std::optional<OutputBufferLimits> getOutputBufferLimits() const { return std::nullopt; }
     [[nodiscard]] virtual std::optional<unsigned int> getOutputLatency() const { return std::nullopt; }
     virtual void openDeviceControlPanel() {}

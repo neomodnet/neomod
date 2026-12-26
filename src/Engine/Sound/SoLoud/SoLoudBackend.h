@@ -47,6 +47,7 @@ class SoLoudBackend final : public SoundBackend {
     // (main thread only: asio drivers refuse calls from any thread but the one that loaded them)
     [[nodiscard]] std::optional<OutputBufferLimits> getOutputBufferLimits() const override;
     [[nodiscard]] std::optional<unsigned int> getOutputLatency() const override;
+    [[nodiscard]] std::optional<f64> getPositionLeadMS() const override;
     void openDeviceControlPanel() override;
 
    private:

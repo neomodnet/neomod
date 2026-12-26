@@ -185,6 +185,21 @@ void run() {
         }
     }
 
+    if(version < 45.06 || buildstamp <= 2612260000) {
+        // the scaled and unscaled offsets were merged into a single universal offset.
+        // disable the automatic offset for anyone who already set one, so that their timing doesn't change
+        f32 offset = cv::universal_offset.getFloat();
+        if(const auto unscaled = cvars().takeKeptValue("universal_offset_norate")) {
+            offset += Parsing::strto<f32>(*unscaled);
+            shouldSave = true;
+        }
+        if(offset != 0.f) {
+            cv::universal_offset.setValue(offset);
+            cv::universal_offset_auto.setValue(false);
+            shouldSave = true;
+        }
+    }
+
     if(const auto backend = cvars().takeKeptValue("snd_soloud_backend")) {
         if(SString::contains_ncase(*backend, "sdl") && cv::snd_engine.isDefault()) {
             cv::snd_engine.setValue("neoloud-sdl");

@@ -96,8 +96,11 @@ class SoundEngine {
     [[nodiscard]] bool isASIO() const;
     // (main thread only: asio drivers refuse calls from any thread but the one that loaded them)
     [[nodiscard]] std::optional<OutputBufferLimits> getOutputBufferLimits() const;
-    // output latency of the current device in sample frames, for drivers that report it (ASIO)
+    // output latency of the current device in sample frames, if the driver reports it
     [[nodiscard]] std::optional<unsigned int> getOutputLatency() const;
+    // how far the position of a playing stream is ahead of what's currently audible, in real time (nullopt if unknown).
+    // this only changes with the output device. it's an estimate until the latency of a new device has been measured
+    [[nodiscard]] std::optional<f64> getPositionLeadMS() const;
     void openDeviceControlPanel();
 
     void setOutputDevice(const OUTPUT_DEVICE &device);

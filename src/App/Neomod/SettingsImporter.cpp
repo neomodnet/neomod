@@ -244,7 +244,11 @@ bool import_from_mcosu(std::string mcosu_path) {
 
     // "No conversion step?"
     // Yes, Console::execConfigFile already handles that
+    const f32 offset = cv::universal_offset.getFloat();
     Console::execConfigFile(cfg_path);
+
+    // McOsu usually needs a large offset outside of windows, which would be wrong here
+    if(!Env::cfg(OS::WINDOWS) && cv::universal_offset.getFloat() != offset) cv::universal_offset.setValue(offset);
 
     // HACK: Restore callbacks
     cv::skin_use_skin_hitsounds.setCallback([]() -> void { osu->reloadSkin(); });
@@ -375,9 +379,10 @@ bool import_from_osu_stable() {
             cv::skin_hd.setValue(!b);  // note the '!' (this is mirror of HighResolution setting)
         else if(Parsing::parse(line, "MouseSpeed", '=', &flt))
             cv::mouse_sensitivity.setValue(flt);
-        else if(Parsing::parse(line, "Offset", '=', &flt))
-            cv::universal_offset.setValue(flt);
-        else if(Parsing::parse(line, "ScoreMeterScale", '=', &flt))
+        else if(Parsing::parse(line, "Offset", '=', &flt)) {
+            // under wine, this mostly makes up for the latency of wine itself
+            if constexpr(Env::cfg(OS::WINDOWS)) cv::universal_offset.setValue(flt);
+        } else if(Parsing::parse(line, "ScoreMeterScale", '=', &flt))
             cv::hud_hiterrorbar_scale.setValue(flt);
         else if(Parsing::parse(line, "ScoreboardVisible", '=', &b)) {
             cv::draw_scoreboard.setValue(b);

@@ -3254,24 +3254,20 @@ msgid "Offset adjustment"
 msgstr "Décalage audio"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scaled offset:"
-msgstr "Décalage ajusté :"
+msgid "Automatic offset"
+msgstr "Décalage automatique"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Behaves the same as \"Universal Offset\" in osu! (is multiplied by playback rate)."
-msgstr "Se comporte comme \"Universal Offset\" dans osu! (multiplié par la vitesse de lecture)."
+msgid "Automatically adjust offset to match output device latency."
+msgstr "Ajuste automatiquement le décalage selon la latence du périphérique de sortie."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unscaled offset:"
-msgstr "Décalage brut :"
+msgid "Universal offset:"
+msgstr "Décalage universel :"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid ""
-"\"Universal Offset\", but unaffected by rate adjustments.\n"
-"+15 unscaled offset is the same as using -15 local offset on every map."
-msgstr ""
-"Comme \"Universal Offset\", mais non affecté par les ajustements de vitesse.\n"
-"+15 de décalage brut équivaut à utiliser -15 de décalage local sur chaque map."
+msgid "Decrease if you're hitting late, increase if you're hitting early."
+msgstr "Diminuez si vous tapez trop tard, augmentez si vous tapez trop tôt."
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Gameplay"

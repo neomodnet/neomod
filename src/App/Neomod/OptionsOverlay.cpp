@@ -1302,24 +1302,20 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     effectsVolumeSlider->setKeyDelta(0.01f);
 
     this->addSubSection(_("Offset adjustment"));
+    this->addCheckbox(_("Automatic offset"), _("Automatically adjust offset to match output device latency."),
+                      &cv::universal_offset_auto);
+    this->elemContainers.back()->render_condition = {
+        // BASS only has an automatic offset on windows
+        []() -> bool {
+            return Env::cfg(OS::WINDOWS) || (soundEngine && soundEngine->getType() == SoundEngine::Type::SOLOUD);
+        }};
     {
-        this->addSlider(_("Scaled offset:"), -300.0f, 300.0f, &cv::universal_offset)
+        this->addSlider(_("Universal offset:"), -300.0f, 300.0f, &cv::universal_offset)
             ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeIntMS>(this))
             ->setKeyDelta(1);
 
-        auto *label1 = static_cast<UILabel *>(this->elemContainers.back()->baseElems[0].get());
-        label1->setTooltipText(_("Behaves the same as \"Universal Offset\" in osu! (is multiplied by playback rate)."));
-    }
-
-    {
-        this->addSlider(_("Unscaled offset:"), -300.0f, 300.0f, &cv::universal_offset_norate)
-            ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChangeIntMS>(this))
-            ->setKeyDelta(1);
-
-        auto *label1 = static_cast<UILabel *>(this->elemContainers.back()->baseElems[0].get());
-        label1->setTooltipText(
-            _("\"Universal Offset\", but unaffected by rate adjustments.\n+15 unscaled offset is the same as using -15 "
-              "local offset on every map."));
+        auto *label = static_cast<UILabel *>(this->elemContainers.back()->baseElems[0].get());
+        label->setTooltipText(_("Decrease if you're hitting late, increase if you're hitting early."));
     }
 
     this->addSubSection(_("Gameplay"));

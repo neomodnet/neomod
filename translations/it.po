@@ -3256,24 +3256,20 @@ msgid "Offset adjustment"
 msgstr "Regolazione offset"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scaled offset:"
-msgstr "Offset scalato:"
+msgid "Automatic offset"
+msgstr "Offset automatico"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Behaves the same as \"Universal Offset\" in osu! (is multiplied by playback rate)."
-msgstr "Si comporta come \"Offset universale\" in osu! (viene moltiplicato per la velocità di riproduzione)."
+msgid "Automatically adjust offset to match output device latency."
+msgstr "Regola automaticamente l'offset in base alla latenza del dispositivo di uscita."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unscaled offset:"
-msgstr "Offset non scalato:"
+msgid "Universal offset:"
+msgstr "Offset universale:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid ""
-"\"Universal Offset\", but unaffected by rate adjustments.\n"
-"+15 unscaled offset is the same as using -15 local offset on every map."
-msgstr ""
-"\"Offset universale\", ma non influenzato dalle modifiche di velocità.\n"
-"+15 di offset non scalato equivale a usare -15 di offset locale su ogni mappa."
+msgid "Decrease if you're hitting late, increase if you're hitting early."
+msgstr "Diminuisci se colpisci in ritardo, aumenta se colpisci in anticipo."
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Gameplay"

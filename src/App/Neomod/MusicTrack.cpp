@@ -1,6 +1,7 @@
 // Copyright (c) 2026, WH, All rights reserved.
 #include "MusicTrack.h"
 
+#include "BaseEnvironment.h"
 #include "DatabaseBeatmap.h"
 #include "Logging.h"
 #include "MakeDelegateWrapper.h"
@@ -16,6 +17,36 @@
 #include <cassert>
 #include <cmath>
 #include <utility>
+
+namespace {
+// the default offset of the music compared to object positions
+// (median of a large sample of existing osu!stable beatmaps, half are within 5ms of this)
+constexpr f64 MAP_TIMING_LEAD_MS{23.0};
+
+// the fixed offsets that lazer uses for BASS, which it only has on windows (FramedBeatmapClock.updatePlatformOffset())
+f64 get_lazer_bass_offset_ms() {
+    if constexpr(!Env::cfg(OS::WINDOWS)) return 0.0;
+
+    // BASS_FX reports positions slightly behind the actual audio, depending on the time-stretch settings.
+    // with our settings, they're 6 ms further behind than in lazer
+    constexpr f64 behindLazerMS{6.0};
+    switch(soundEngine->getOutputDriverType()) {
+        case SoundEngine::OutputDriver::BASS:
+            return 15.0 + behindLazerMS;
+        case SoundEngine::OutputDriver::BASS_WASAPI:
+            // lazer always uses event callbacks, and doesn't subtract any latency from the position.
+            // we subtract the buffer size, so add it back for event callbacks, which don't use that buffer
+            return -10.0 + behindLazerMS +
+                   (cv::win_snd_wasapi_event_callbacks.getBool() ? cv::win_snd_wasapi_buffer_size.getDouble() * 1000.0
+                                                                 : 0.0);
+        case SoundEngine::OutputDriver::BASS_ASIO:
+            // lazer doesn't support ASIO, but WASAPI should be close enough since we subtract the latency for both
+            return -10.0 + behindLazerMS;
+        default:
+            return 0.0;
+    }
+}
+}  // namespace
 
 MusicTrack::MusicTrack() {
     this->deviceChangeListener =
@@ -294,7 +325,8 @@ void MusicTrack::setPosition(i32 ms) {
         if(this->stream->isPlaying()) soundEngine->pause(this->stream);
         return;
     }
-    this->enterSong(ms);
+    // offsets can put the end of the map past the end of the song, and seeking there does nothing
+    this->enterSong(Mc::min(ms, (i32)this->getLengthMS()));
 }
 
 void MusicTrack::setLoop(bool loop) {
@@ -338,9 +370,7 @@ bool MusicTrack::isFinished() const {
 }
 
 i32 MusicTrack::getOffset(const DatabaseBeatmap *map, i32 version) const {
-    i32 offset =
-        (i32)((cv::universal_offset.getFloat() + cv::universal_offset_hardcoded_blamepeppy.getFloat()) * this->speed) +
-        cv::universal_offset_norate.getInt();
+    i32 offset = (i32)(cv::universal_offset.getFloat() * this->speed) + this->getAutoOffset();
 
     // this is unnecessary with soloud, maybe necessary with bass
     if(soundEngine->getType() == SoundEngine::Type::BASS) {
@@ -352,6 +382,25 @@ i32 MusicTrack::getOffset(const DatabaseBeatmap *map, i32 version) const {
     if(map) offset -= map->getLocalOffset() + map->getOnlineOffset();
     return offset;
 }
+
+i32 MusicTrack::getAutoOffset() const {
+    if(!cv::universal_offset_auto.getBool()) return 0;
+    return soundEngine->getType() == SoundEngine::Type::BASS ? (i32)std::round(get_lazer_bass_offset_ms() * this->speed)
+                                                             : -this->getTimingLead();
+}
+
+i32 MusicTrack::getMappingOffset(i32 version) const {
+    // the editor in lazer applies the offset settings of the player, so do the same for BASS
+    if(soundEngine->getType() == SoundEngine::Type::BASS) return this->getOffset(nullptr, version);
+    return -this->getTimingLead() - (version < 5 ? cv::old_beatmap_offset.getInt() : 0);
+}
+
+i32 MusicTrack::getTimingLead() const {
+    // only the latency depends on the playback rate
+    return (i32)std::round(MAP_TIMING_LEAD_MS + this->getLatency());
+}
+
+f64 MusicTrack::getLatency() const { return soundEngine->getPositionLeadMS().value_or(0.0) * this->speed; }
 
 u32 MusicTrack::getLengthMS() const { return this->stream ? this->stream->getLengthMS() : 0; }
 

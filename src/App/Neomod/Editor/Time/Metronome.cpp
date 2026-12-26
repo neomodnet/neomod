@@ -50,8 +50,8 @@ Tick crossed(Mc::span<const TimingPoint> points, i32 from, i32 to) {
 
 void play(const Clock &clock, const Document &document) {
     const Skin *skin = osu->getSkin();
-    const i32 from = clock.getPreviousTime();
-    const i32 to = clock.getTime();
+    const i32 from = clock.getPreviousSoundTime();
+    const i32 to = clock.getSoundTime();
     if(!skin || !clock.isPlaying() || clock.isSeekFrame() || to - from > MAX_FRAME_MS) return;
     switch(crossed(document.getTimingPoints(), from, to)) {
         case Tick::NONE:

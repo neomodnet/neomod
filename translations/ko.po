@@ -3256,24 +3256,20 @@ msgid "Offset adjustment"
 msgstr "오프셋 조정"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scaled offset:"
-msgstr "배율 적용 오프셋:"
+msgid "Automatic offset"
+msgstr "자동 오프셋"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Behaves the same as \"Universal Offset\" in osu! (is multiplied by playback rate)."
-msgstr "osu!의 \"전역 오프셋\"과 같게 동작합니다 (재생 속도가 곱해짐)."
+msgid "Automatically adjust offset to match output device latency."
+msgstr "출력 장치의 지연에 맞춰 오프셋을 자동으로 조정합니다."
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unscaled offset:"
-msgstr "배율 미적용 오프셋:"
+msgid "Universal offset:"
+msgstr "전역 오프셋:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid ""
-"\"Universal Offset\", but unaffected by rate adjustments.\n"
-"+15 unscaled offset is the same as using -15 local offset on every map."
-msgstr ""
-"\"전역 오프셋\"이지만 속도 변경의 영향을 받지 않습니다.\n"
-"배율 미적용 오프셋 +15는 모든 맵에서 로컬 오프셋 -15를 쓰는 것과 같습니다."
+msgid "Decrease if you're hitting late, increase if you're hitting early."
+msgstr "늦게 치고 있다면 내리고, 일찍 치고 있다면 올리세요."
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Gameplay"

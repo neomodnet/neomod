@@ -3256,24 +3256,20 @@ msgid "Offset adjustment"
 msgstr "偏移调整"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Scaled offset:"
-msgstr "缩放偏移："
+msgid "Automatic offset"
+msgstr "自动偏移"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Behaves the same as \"Universal Offset\" in osu! (is multiplied by playback rate)."
-msgstr "与 osu! 中的 \"全局偏移\" 行为相同（会乘以播放速度）。"
+msgid "Automatically adjust offset to match output device latency."
+msgstr "根据输出设备的延迟自动调整偏移。"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid "Unscaled offset:"
-msgstr "非缩放偏移："
+msgid "Universal offset:"
+msgstr "全局偏移:"
 
 #: src/App/Neomod/OptionsOverlay.cpp
-msgid ""
-"\"Universal Offset\", but unaffected by rate adjustments.\n"
-"+15 unscaled offset is the same as using -15 local offset on every map."
-msgstr ""
-"\"全局偏移\"，但不受速度调整影响。\n"
-"+15 的非缩放偏移等同于在每张谱面上使用 -15 的本地偏移。"
+msgid "Decrease if you're hitting late, increase if you're hitting early."
+msgstr "如果击打偏晚则调低，如果击打偏早则调高。"
 
 #: src/App/Neomod/OptionsOverlay.cpp
 msgid "Gameplay"

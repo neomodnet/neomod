@@ -32,8 +32,8 @@ Playback::~Playback() { this->stop(); }
 
 void Playback::update(const Clock &clock, const MapObjects &objects, const Document &document) {
     const Skin *skin = osu->getSkin();
-    const i32 from = clock.getPreviousTime();
-    const i32 to = clock.getTime();
+    const i32 from = clock.getPreviousSoundTime();
+    const i32 to = clock.getSoundTime();
     if(!skin || !clock.isPlaying() || clock.isSeekFrame() || to < from || to - from > MAX_FRAME_MS) {
         this->stop();
         return;

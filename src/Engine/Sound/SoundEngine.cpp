@@ -300,6 +300,8 @@ std::optional<SoundEngine::OutputBufferLimits> SoundEngine::getOutputBufferLimit
 
 std::optional<unsigned int> SoundEngine::getOutputLatency() const { return this->backend->getOutputLatency(); }
 
+std::optional<f64> SoundEngine::getPositionLeadMS() const { return this->backend->getPositionLeadMS(); }
+
 void SoundEngine::openDeviceControlPanel() { this->backend->openDeviceControlPanel(); }
 
 void SoundEngine::setOutputDevice(const OUTPUT_DEVICE &device) {

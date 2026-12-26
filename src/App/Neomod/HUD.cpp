@@ -1650,13 +1650,11 @@ void HUD::drawStatistics(const HUDStats &s) {
         if(!bmi || !bmi->getBeatmap()) return "";
 
         const MusicTrack *music = osu->getMusicTrack();
-        const i32 uniUnscaled = cv::universal_offset_norate.getInt();
         const i32 local = bmi->getBeatmap()->getLocalOffset();
         const i32 online = bmi->getBeatmap()->getOnlineOffset();
-        return fmt::format("off: {}ms ((({}peppy+{}us)*{:.1f}spd)+{}uu-{}l-{}lo)",
+        return fmt::format("off: {}ms (({}u*{:.1f}spd)+{}auto-{}l-{}lo)",
                            music->getOffset(bmi->getBeatmap(), bmi->getJudge()->getMapVersion()),
-                           cv::universal_offset_hardcoded_blamepeppy.getFloat(), cv::universal_offset.getFloat(),
-                           music->getSpeed(), uniUnscaled, local, online);
+                           cv::universal_offset.getFloat(), music->getSpeed(), music->getAutoOffset(), local, online);
     };
 
     McFont *font = osu->getTitleFont();

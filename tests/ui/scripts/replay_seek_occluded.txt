@@ -8,6 +8,7 @@ mouse_raw_input 0
 mouse_sensitivity 1
 windowed_resolution 1280x720
 mod_nofail 1
+universal_offset_auto 0
 mouse_to 10 10
 @wait 30
 osu_folder uitest_osu_folder_play

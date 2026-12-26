@@ -29,7 +29,10 @@ class Clock {
     // reads the time for this frame; once a frame, before anything reads it
     void update();
     [[nodiscard]] i32 getTime() const { return this->time; }
-    [[nodiscard]] i32 getPreviousTime() const { return this->previousTime; }
+    // use these instead of getTime() to decide when to play a sound.
+    // they run ahead by the output latency, so that the sound is heard in sync with the music
+    [[nodiscard]] i32 getSoundTime() const { return this->soundTime; }
+    [[nodiscard]] i32 getPreviousSoundTime() const { return this->previousSoundTime; }
     // the time jumped since the last frame (a seek, not playback)
     [[nodiscard]] bool isSeekFrame() const { return this->seekFrame; }
     [[nodiscard]] bool isPlaying() const { return this->track && this->track->isPlaying(); }
@@ -52,7 +55,9 @@ class Clock {
     DatabaseBeatmap *map{nullptr};
     i32 version{14};
     i32 time{0};
-    i32 previousTime{0};
+    i32 soundTime{0};
+    i32 previousSoundTime{0};
+    i32 offset{0};  // the one used for the current time
     bool seeked{false};
     bool seekFrame{false};
     f32 rate{1.f};
