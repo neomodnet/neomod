@@ -179,6 +179,9 @@ void cleanup() {
     }
 
 #ifdef MCENGINE_PLATFORM_WINDOWS
+    // enumerating devices registers a notification client that lives in the dll, and only this unregisters it again.
+    // windows would call into the unloaded dll on the next device change otherwise
+    if(BASS_WASAPI_SetNotify) BASS_WASAPI_SetNotify(nullptr, nullptr);
     UNLOAD_LIB(basswasapi)
     UNLOAD_LIB(bassasio)
 #endif

@@ -190,6 +190,7 @@ using bass_EXTERN::WASAPIPROC;
     X(BASS_WASAPI_Init)          \
     X(BASS_WASAPI_Start)         \
     X(BASS_WASAPI_Free)          \
+    X(BASS_WASAPI_SetNotify)     \
     X(BASS_WASAPI_SetVolume)
 #else
 #define BASS_ASIO_FUNCTIONS(X)
