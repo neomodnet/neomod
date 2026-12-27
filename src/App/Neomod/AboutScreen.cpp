@@ -398,6 +398,7 @@ void AboutScreen::buildChangelog() {
         R"(  - Fixed FPoSu clicks not using the exact crosshair position)",
         R"(  - Fixed the cursor jumping when lifting the pen with raw input enabled on sway)",
         R"(- Fixed a crash after switching from BASS to neoloud and changing audio devices on Windows)",
+        R"(- Fixed some beatmap backgrounds being corrupted on OpenGL (Linux with Mesa drivers))",
     };
     changelogs.push_back(std::move(v45_06));
 

@@ -57,13 +57,14 @@ void OpenGLImage::init() {
         const int maxLevel = Mc::max(0, (int)std::floor(std::log2(Mc::max(width, height))) - 5);
 
         // the levels are allocated before level 0 is uploaded, and with the final level count set first.
-        // otherwise the driver reallocates the texture and copies level 0 synchronously
+        // otherwise the driver reallocates the texture and copies level 0 synchronously.
+        // level 0 has to come first: Mesa guesses its size from any other level, which is wrong for odd sizes,
+        // and the first blit below then ends up in a discarded texture
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, maxLevel);
-        for(int level = 1; level <= maxLevel; level++) {
+        for(int level = 0; level <= maxLevel; level++) {
             glTexImage2D(GL_TEXTURE_2D, level, GL_RGBA, Mc::max(1, width >> level), Mc::max(1, height >> level), 0,
                          GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
         }
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 
         // framebuffers to blit the mip levels (read, draw)
         std::array<GLuint, 2> framebuffers{};
