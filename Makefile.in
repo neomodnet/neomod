@@ -2078,9 +2078,9 @@ CTRE_SHA256 := 73dc2918f77a9ad08ef62a82f7c9e3ee21d20064679cc072b88ed315d8363861
 # the rest is always built from source when used
 
 # neoloud fork
-SOLOUD_VERSION := cb0e12784aed753c785e4fec543c0096747ff29e
+SOLOUD_VERSION := 1946f5e86eb5d7f0ee0fedab292efd3ec9227f94
 SOLOUD_URL := https://github.com/neomodnet/neoloud/archive/$(SOLOUD_VERSION).tar.gz
-SOLOUD_SHA256 := abfcdd76027345b120d55c7be78c53fde6f9b4d39ef91622d16db43c6b394efa
+SOLOUD_SHA256 := 485df2e81d25bc5f061a77870d59be4a315d0b4276dc5e18aee9459c3db01c1b
 MIMALLOC_VERSION := v3.7.3
 MIMALLOC_URL := https://github.com/microsoft/mimalloc/archive/$(MIMALLOC_VERSION).tar.gz
 MIMALLOC_SHA256 := c588f4c202a6e009258125f163b4964a435aa2c9abc0f158de2a7c8d2682e684
