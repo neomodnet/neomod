@@ -630,7 +630,8 @@ void SDLGPUInterface::beginScene() {
 }
 
 namespace cv {
-static ConVar r_gpu_block_immediate("r_gpu_block_immediate", true, CLIENT,
+// this loses too many frames on windows
+static ConVar r_gpu_block_immediate("r_gpu_block_immediate", false, CLIENT,
                                     "immediately wait for swapchain to be ready after present on SDL_gpu");
 }  // namespace cv
 
