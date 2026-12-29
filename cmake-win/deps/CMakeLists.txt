@@ -235,3 +235,12 @@ add_dep(ctre CMAKE_ARGS
 )
 
 add_dep(rapidjson HEADERS_ONLY)
+
+# only the object file is used, but its copy step needs the static library target too
+if(USE_MIMALLOC)
+    add_dep(mimalloc CMAKE_ARGS
+        -DMI_BUILD_SHARED=OFF
+        -DMI_BUILD_TESTS=OFF
+        -DMI_INSTALL_TOPLEVEL=ON
+    )
+endif()

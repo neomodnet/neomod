@@ -27,6 +27,9 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
 endif()
 
 option(DISABLE_NSYNC "use the std:: synchronization primitives instead of nsync" OFF)
+# mimalloc can't replace the allocator of the debug CRT
+include(CMakeDependentOption)
+cmake_dependent_option(USE_MIMALLOC "use mimalloc as the memory allocator" ON "NOT CMAKE_BUILD_TYPE STREQUAL Debug" OFF)
 
 include(${CMAKE_CURRENT_LIST_DIR}/tools.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/dependencies.cmake)
@@ -73,6 +76,7 @@ execute_process(
     COMMAND ${_msvc_env} ${CMAKE_COMMAND} -S "${CMAKE_CURRENT_LIST_DIR}/deps" -B "${DEPS_DIR}" ${_generator}
         -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
         -DDISABLE_NSYNC=${DISABLE_NSYNC}
+        -DUSE_MIMALLOC=${USE_MIMALLOC}
         -DNASM_EXECUTABLE=${NASM_EXECUTABLE}
         -DPATCH_EXECUTABLE=${PATCH_EXECUTABLE}
     COMMAND_ERROR_IS_FATAL ANY
@@ -326,6 +330,11 @@ target_link_libraries(neomod PRIVATE
 if(NOT DISABLE_NSYNC)
     target_link_libraries(neomod PRIVATE nsync_cpp)
     target_compile_definitions(neomod PRIVATE NSYNC_ATOMIC_CPP11 NSYNC_USE_CPP11_TIMEPOINT)
+endif()
+
+# an object file, so that its malloc and new/delete win over the ones in the CRT
+if(USE_MIMALLOC)
+    target_link_libraries(neomod PRIVATE ${DEPS_INSTALL_DIR}/lib/mimalloc.obj)
 endif()
 
 #
