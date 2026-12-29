@@ -88,9 +88,6 @@ class MusicTrack final {
     // the automatic part of getOffset(), or 0 if universal_offset_auto is off.
     // this is based on the output latency for neoloud, and uses the same fixed values as lazer for BASS
     [[nodiscard]] i32 getAutoOffset() const;
-    // use this instead of getOffset() when editing a map. it ignores the offset settings of the player, so that they don't
-    // affect how the map is timed (except for BASS, where they still apply)
-    [[nodiscard]] i32 getMappingOffset(i32 version) const;
     // the output latency in ms, scaled by the playback rate (0 if unknown).
     // sounds have to start this much earlier to be heard in sync with the music
     [[nodiscard]] f64 getLatency() const;
@@ -99,8 +96,6 @@ class MusicTrack final {
     [[nodiscard]] f32 getSpeed() const { return this->speed; }
 
    private:
-    // how far the music position is ahead of the map time: the output latency, plus how early maps are usually timed
-    [[nodiscard]] i32 getTimingLead() const;
     // what a finished load still waits for, then the stream is set up and plays if asked to; whether it finished now
     bool finishLoad();
     // a stream that played to its end has no voice left (SoLoud) to seek: a new one, paused, with the track's rate

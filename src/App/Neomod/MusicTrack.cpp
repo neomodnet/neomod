@@ -385,19 +385,10 @@ i32 MusicTrack::getOffset(const DatabaseBeatmap *map, i32 version) const {
 
 i32 MusicTrack::getAutoOffset() const {
     if(!cv::universal_offset_auto.getBool()) return 0;
-    return soundEngine->getType() == SoundEngine::Type::BASS ? (i32)std::round(get_lazer_bass_offset_ms() * this->speed)
-                                                             : -this->getTimingLead();
-}
-
-i32 MusicTrack::getMappingOffset(i32 version) const {
-    // the editor in lazer applies the offset settings of the player, so do the same for BASS
-    if(soundEngine->getType() == SoundEngine::Type::BASS) return this->getOffset(nullptr, version);
-    return -this->getTimingLead() - (version < 5 ? cv::old_beatmap_offset.getInt() : 0);
-}
-
-i32 MusicTrack::getTimingLead() const {
+    if(soundEngine->getType() == SoundEngine::Type::BASS)
+        return (i32)std::round(get_lazer_bass_offset_ms() * this->speed);
     // only the latency depends on the playback rate
-    return (i32)std::round(MAP_TIMING_LEAD_MS + this->getLatency());
+    return -(i32)std::round(MAP_TIMING_LEAD_MS + this->getLatency());
 }
 
 f64 MusicTrack::getLatency() const { return soundEngine->getPositionLeadMS().value_or(0.0) * this->speed; }

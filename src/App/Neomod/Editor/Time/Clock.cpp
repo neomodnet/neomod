@@ -71,7 +71,4 @@ void Clock::setRate(f32 rate) {
     if(this->track) this->track->setRate(this->rate, true);
 }
 
-i32 Clock::getOffset() const {
-    // the offset settings of the player shouldn't affect how the map is timed
-    return this->track->getMappingOffset(this->version);
-}
+i32 Clock::getOffset() const { return this->track->getOffset(this->map, this->version); }
