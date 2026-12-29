@@ -1533,7 +1533,8 @@ std::vector<std::string> findSystemFallbacks() {
     const std::array<SystemFontSpec, 6> wantedFonts{{
         {.faces = {L"Arial"}, .charset = ANSI_CHARSET},
         // Meiryo (Japanese), Yu Gothic as alternative (Meiryo is an optional language pack component on Win10+)
-        {.faces = {L"Meiryo", L"Yu Gothic"}, .charset = SHIFTJIS_CHARSET},
+        // the regular weight of Yu Gothic is too thin for small text
+        {.faces = {L"Meiryo", L"Yu Gothic Medium", L"Yu Gothic"}, .charset = SHIFTJIS_CHARSET},
         // Microsoft YaHei (Chinese)
         {.faces = {L"Microsoft YaHei"}, .charset = GB2312_CHARSET},
         // Malgun Gothic (Korean)

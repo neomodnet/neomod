@@ -401,6 +401,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed a crash after switching from BASS to neoloud and changing audio devices on Windows)",
         R"(- Fixed some beatmap backgrounds being corrupted on OpenGL (Linux with Mesa drivers))",
         R"(- Fixed some beatmaps with .ogg audio failing to load)",
+        R"(- Fixed Japanese text looking faint on Windows)",
     };
     changelogs.push_back(std::move(v45_06));
 
