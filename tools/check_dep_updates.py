@@ -402,7 +402,7 @@ def update(defs, requests):
         entry = name and name.removesuffix("_URL")
         if name and name.endswith("_URL") and f"{entry}_SHA256" in changes and f"{entry}_SHA256" not in defs:
             out.append(f"{entry}_SHA256 := {changes[entry + '_SHA256']}\n")
-    with open(LOCK, "w", encoding="utf-8") as f:
+    with open(LOCK, "w", encoding="utf-8", newline="\n") as f:
         f.writelines(out)
 
     for name, value in changes.items():

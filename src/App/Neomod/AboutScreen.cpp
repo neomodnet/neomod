@@ -392,6 +392,7 @@ void AboutScreen::buildChangelog() {
         R"(  - Disabled if you've already set a global offset, go to Options > Audio > Automatic offset to try it)",
         R"(  - On BASS, uses the same offset as osu!lazer (Windows only))",
         R"(- Merged the scaled and unscaled offset options into one universal offset)",
+        R"(- Decreased audio latency with the default Windows output backend (WASAPI shared))",
         R"(- Input enhancements:)",
         R"(  - Implemented sub-frame aiming accounting (clicks/keys now use the cursor position from exactly when they happened))",
         R"(  - Enabled "Raw keyboard input" by default on Windows)",

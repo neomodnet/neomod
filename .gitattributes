@@ -1,3 +1,6 @@
+# LF everywhere, also in windows checkouts
+* text=auto eol=lf
+
 [attr]generated gitlab-generated linguist-generated=true
 
 # patches must keep their line endings to apply

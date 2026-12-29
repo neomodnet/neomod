@@ -159,7 +159,7 @@ inline constexpr Language LANGUAGES[] = {
 def write_if_changed(path: Path, content: str) -> bool:
     if path.exists() and path.read_text(encoding="utf-8") == content:
         return False
-    path.write_text(content, encoding="utf-8")
+    path.write_bytes(content.encode("utf-8"))
     return True
 
 
@@ -289,7 +289,7 @@ finally:
     if temp_pot is not None and temp_pot.exists():
         temp_pot.unlink()
 
-translations_h_path.write_text(new_translations_h, encoding="utf-8")
+translations_h_path.write_bytes(new_translations_h.encode("utf-8"))
 
 # Generate or update language .po files to match latest strings. msgmerge writes to a
 # temp file (not in-place) so we can pipe through msgattrib and cmp-and-write the final
