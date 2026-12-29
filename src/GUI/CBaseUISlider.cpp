@@ -231,8 +231,6 @@ CBaseUISlider *CBaseUISlider::setBounds(float minValue, float maxValue) {
     this->fMinValue = minValue;
     this->fMaxValue = maxValue;
 
-    this->fKeyDelta = (this->fMaxValue - this->fMinValue) / 10.0f;
-
     return this;
 }
 

@@ -486,6 +486,10 @@ struct OptionsElement {
     float label1Width{0.f};
     float relSizeDPI{96.f};
 
+    // slider range before any overscale/underscale
+    float sliderMin{0.f};
+    float sliderMax{0.f};
+
     ElementType type;
     bool allowOverscale{false};
     bool allowUnderscale{false};
@@ -2467,13 +2471,13 @@ void OptionsOverlayImpl::updateLayout() {
                     if(element->baseElems.size() == 3) {
                         auto *sliderPointer = dynamic_cast<CBaseUISlider *>(element->baseElems[1].get());
                         if(sliderPointer != nullptr) {
-                            // allow users to overscale certain values via the console
-                            if(element->allowOverscale && element->cvar->getFloat() > sliderPointer->getMax())
-                                sliderPointer->setBounds(sliderPointer->getMin(), element->cvar->getFloat());
-
-                            // allow users to underscale certain values via the console
-                            if(element->allowUnderscale && element->cvar->getFloat() < sliderPointer->getMin())
-                                sliderPointer->setBounds(element->cvar->getFloat(), sliderPointer->getMax());
+                            // allow users to overscale/underscale certain values via the console
+                            if(element->allowOverscale || element->allowUnderscale) {
+                                const float value = element->cvar->getFloat();
+                                sliderPointer->setBounds(
+                                    element->allowUnderscale ? Mc::min(element->sliderMin, value) : element->sliderMin,
+                                    element->allowOverscale ? Mc::max(element->sliderMax, value) : element->sliderMax);
+                            }
 
                             sliderPointer->setValue(element->cvar->getFloat(), false);
                             sliderPointer->fireChangeCallback();
@@ -4043,6 +4047,7 @@ UISlider *OptionsOverlayImpl::addSlider(const std::string &text, float min, floa
     auto *slider = new UISlider(0, 0, 100, 50, text);
     slider->setAllowMouseWheel(false);
     slider->setBounds(min, max);
+    slider->setKeyDelta((max - min) / 10.f);
     slider->setLiveUpdate(true);
     slider->setValue(cvar->getFloat(), false);
     slider->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onSliderChange>(this));
@@ -4064,6 +4069,8 @@ UISlider *OptionsOverlayImpl::addSlider(const std::string &text, float min, floa
     OptionsElement *e = this->addElement(SLDR, {label1, slider, label2}, cvar, true);
     e->label1Width = label1Width;
     e->relSizeDPI = label1->getFont()->getDPI();
+    e->sliderMin = min;
+    e->sliderMax = max;
     e->allowOverscale = allowOverscale;
     e->allowUnderscale = allowUnderscale;
     return slider;
