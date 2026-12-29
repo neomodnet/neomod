@@ -1,5 +1,5 @@
 # MSVC build of neomod for debugging on windows, see buildwin64.bat. public releases are built with autotools.
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 
 include(${CMAKE_CURRENT_LIST_DIR}/common.cmake)
 
@@ -271,9 +271,13 @@ target_compile_definitions(neomod PRIVATE
     $<$<CONFIG:Debug>:_DEBUG>
 )
 
+# lets the debugger step over code from the dependencies
+target_compile_options(neomod PRIVATE "$<$<AND:$<CONFIG:Debug>,$<COMPILE_LANGUAGE:C,CXX>>:/JMC>")
+
 target_link_options(neomod PRIVATE
     $<$<CONFIG:Debug>:/DEBUG:FULL;/SUBSYSTEM:CONSOLE;/ENTRY:wmainCRTStartup;/INCREMENTAL;/FUNCTIONPADMIN;/OPT:NOREF;/OPT:NOICF>
-    $<$<CONFIG:Release>:/DEBUG:FULL;/SUBSYSTEM:WINDOWS;/ENTRY:wWinMainCRTStartup;/OPT:REF;/OPT:ICF>
+    $<$<NOT:$<CONFIG:Debug>>:/SUBSYSTEM:WINDOWS;/ENTRY:wWinMainCRTStartup;/INCREMENTAL:NO;/OPT:REF;/OPT:ICF>
+    $<$<CONFIG:RelWithDebInfo>:/DEBUG:FULL>
     /STACK:8388608 # 8MB default stack size
     /MANIFEST:NO # resource.rc has it
 )

@@ -45,13 +45,4 @@
 #endif
 #endif
 
-/* Compiler and feature detection */
-#if defined(_MSC_VER)
-#define COMPILER_MSVC 1
-#elif defined(__clang__)
-#define COMPILER_CLANG 1
-#elif defined(__GNUC__)
-#define COMPILER_GCC 1
-#endif
-
 #endif /* CONFIG_H */

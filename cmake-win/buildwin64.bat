@@ -9,7 +9,7 @@ if "%VSCMD_VER%"=="" (
     exit /b 1
 )
 
-set "BUILD_TYPE=Release"
+set "BUILD_TYPE=RelWithDebInfo"
 set "JOBS=%NUMBER_OF_PROCESSORS%"
 set "CLEAN="
 
@@ -17,6 +17,11 @@ set "CLEAN="
 if "%~1"=="" goto args_done
 if "%~1"=="--debug" (
     set "BUILD_TYPE=Debug"
+    shift
+    goto parse_args
+)
+if "%~1"=="--release" (
+    set "BUILD_TYPE=Release"
     shift
     goto parse_args
 )
@@ -40,7 +45,8 @@ if "%~1"=="--jobs" (
 if "%~1"=="--help" (
     echo Usage: buildwin64.bat [options]
     echo Options:
-    echo   --debug       Build debug configuration instead of release
+    echo   --debug       Build Debug instead of RelWithDebInfo
+    echo   --release     Build Release, without debug symbols
     echo   --clean       Clean build directory before building
     echo   --clean-cache Clean dependency cache
     echo   --jobs n      i.e. make -j

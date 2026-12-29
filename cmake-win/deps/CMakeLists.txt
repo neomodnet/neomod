@@ -1,5 +1,5 @@
 # builds the third-party libraries and installs them to <build dir>/install. neomod runs this while it is configured.
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 
 cmake_path(SET NEOMOD_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/../..")
 set(COMMON_SETTINGS "${NEOMOD_ROOT}/cmake-win/common.cmake")

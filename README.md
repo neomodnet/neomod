@@ -27,7 +27,7 @@ Also note: you can run the `make compile-commands` target from your build folder
 
 ---
 
-For debugging convenience, you can also do an **MSVC** build with **CMake** on **Windows**, by running `buildwin64.bat` (`--debug` for a debug build) in `cmake-win` from a Visual Studio developer command prompt. Besides Visual Studio with its C++ CMake tools, you'll need:
+For debugging convenience, you can also do an **MSVC** build with **CMake** on **Windows**, by running `buildwin64.bat` in `cmake-win` from a Visual Studio developer command prompt. Besides Visual Studio with its C++ CMake tools, you'll need:
 
 - [Python 3](https://www.python.org/downloads/windows/)
 - [Git for Windows](https://git-scm.com/download/win), also used for applying the dependency patches (`winget install Git.Git`)
