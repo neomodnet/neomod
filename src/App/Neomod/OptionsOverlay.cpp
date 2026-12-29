@@ -1112,9 +1112,7 @@ OptionsOverlayImpl::OptionsOverlayImpl(OptionsOverlay *parent) : parent(parent) 
     this->addSubSection(_("UI scaling"));
     this->addCheckbox(
             _("DPI scaling"),
-            fmt::format(
-                fmt::runtime(
-                    _("Automatically scale to the DPI of your display: {} DPI.\nScale factor = {} / 96 = {:.2g}x")),
+            tformat("Automatically scale to the DPI of your display: {} DPI.\nScale factor = {} / 96 = {:.2g}x",
                 env->getDPI(), env->getDPI(), env->getDPIScale()),
             &cv::ui_scale_to_dpi)
         ->setChangeCallback(SA::MakeDelegate<&OptionsOverlayImpl::onDPIScalingChange>(this));

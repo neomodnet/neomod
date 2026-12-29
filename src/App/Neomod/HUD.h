@@ -234,6 +234,8 @@ class HUD final : public UIScreen {
     f32 fCurFps{60.f};
     f32 fCurFpsSmooth{60.f};
     f32 fFpsUpdate{0.f};
+    f64 dSpikeFrameTime{0.};
+    f64 dSpikeEndTime{0.};
 
     // hit error bar
     Mc::RingBuffer<HITERROR> hiterrors;

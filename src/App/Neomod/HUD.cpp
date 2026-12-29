@@ -650,6 +650,10 @@ void HUD::drawCursorRipples() {
 void HUD::drawFps() {
     if(!cv::draw_fps.getBool()) return;
 
+    // a spike is slower than twice the refresh rate, and well above the usual frametime (for low fps caps)
+    const f64 frametime = engine->getFrameTime();
+    const f64 spike_threshold = Mc::max<f64>(0.5 * env->getDisplayRefreshTime(), 1.75 / this->fCurFps);
+
     if(cv::hud_fps_smoothing.getBool()) {
         const f32 smooth = pow(0.05, engine->getFrameTime());
         this->fCurFpsSmooth = smooth * this->fCurFpsSmooth + (1.0f - smooth) * (1.0f / engine->getFrameTime());
@@ -664,21 +668,18 @@ void HUD::drawFps() {
     McFont *font = engine->getDefaultFont();
     auto fps = this->fCurFps;
 
-    static double old_worst_frametime = 0.0;
-    static double new_worst_frametime = 0.0;
-    static double current_second = 0.0;
-    if(current_second + 1.0 > engine->getTime()) {
-        new_worst_frametime = Mc::max(new_worst_frametime, engine->getFrameTime());
-    } else {
-        old_worst_frametime = new_worst_frametime;
-        new_worst_frametime = 0.f;
-        current_second = engine->getTime();
+    // hold a spike for a second, unless a worse one comes
+    if(frametime > spike_threshold &&
+       (engine->getTime() >= this->dSpikeEndTime || frametime >= this->dSpikeFrameTime)) {
+        this->dSpikeFrameTime = frametime;
+        this->dSpikeEndTime = engine->getTime() + 1.0;
     }
+    const f64 shown_frametime = engine->getTime() < this->dSpikeEndTime ? this->dSpikeFrameTime : 1.0 / this->fCurFps;
 
     fps = std::round(fps);
     const std::string fpsString = fmt::format("{} fps", (i32)(fps));
 
-    const double frametime_ms = old_worst_frametime * 1000.0;
+    const double frametime_ms = shown_frametime * 1000.0;
     const std::string msString = fmt::format("{:.{}f} ms", frametime_ms, frametime_ms < 0.1 ? 2 : 1);
 
     const auto [margin, belowPadding] = HUD::getFpsCounterMargins();
@@ -716,9 +717,9 @@ void HUD::drawFps() {
     {
         Color msColor{};
 
-        if(old_worst_frametime <= yellow_refresh_time) {
+        if(shown_frametime <= yellow_refresh_time) {
             msColor = Colors::WHITE;
-        } else if(old_worst_frametime <= red_refresh_time) {
+        } else if(shown_frametime <= red_refresh_time) {
             msColor = rgb(0xdddd00);
         } else {
             const f32 pulse = std::abs(std::sin(engine->getTime() * 4));
