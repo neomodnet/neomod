@@ -20,6 +20,12 @@ set(CMAKE_INSTALL_LIBDIR lib CACHE STRING "")
 set(CMAKE_POLICY_DEFAULT_CMP0141 NEW CACHE STRING "")
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "" CACHE STRING "")
 
+# some dependencies ask for an old cmake, which would ignore CMAKE_INTERPROCEDURAL_OPTIMIZATION
+set(CMAKE_POLICY_DEFAULT_CMP0069 NEW CACHE STRING "")
+
+# speed up try compile for dependencies
+set(CMAKE_TRY_COMPILE_CONFIGURATION Release CACHE STRING "")
+
 # no exceptions
 set(_flags "/utf-8 /EHs-c- /D_HAS_EXCEPTIONS=0")
 set(CMAKE_C_FLAGS "${_flags}" CACHE STRING "")

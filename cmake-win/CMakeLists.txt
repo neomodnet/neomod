@@ -22,6 +22,12 @@ if(NOT MSVC)
     message(FATAL_ERROR "This CMake configuration is specifically for MSVC")
 endif()
 
+# link time optimization, off by default in debug builds to keep rebuilds quick
+if(NOT DEFINED CMAKE_INTERPROCEDURAL_OPTIMIZATION AND NOT CMAKE_BUILD_TYPE STREQUAL Debug)
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+endif()
+
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "${CMAKE_BINARY_DIR}/dist" CACHE PATH "" FORCE)
 endif()
@@ -75,6 +81,7 @@ message(STATUS "Building dependencies in ${DEPS_DIR}")
 execute_process(
     COMMAND ${_msvc_env} ${CMAKE_COMMAND} -S "${CMAKE_CURRENT_LIST_DIR}/deps" -B "${DEPS_DIR}" ${_generator}
         -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
+        -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=${CMAKE_INTERPROCEDURAL_OPTIMIZATION}
         -DDISABLE_NSYNC=${DISABLE_NSYNC}
         -DUSE_MIMALLOC=${USE_MIMALLOC}
         -DNASM_EXECUTABLE=${NASM_EXECUTABLE}
@@ -300,6 +307,16 @@ target_link_options(neomod PRIVATE
     /STACK:8388608 # 8MB default stack size
     /MANIFEST:NO # resource.rc has it
 )
+
+# relinking only redoes the code generation for what changed
+if(CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+        target_link_options(neomod PRIVATE "/lldltocache:${CMAKE_BINARY_DIR}/.ltocache" /lldltocachepolicy:cache_size_bytes=1g)
+    else()
+        # the visual studio generator already does this, cmake asks the others for a full /LTCG
+        set(CMAKE_CXX_LINK_OPTIONS_IPO /INCREMENTAL:NO /LTCG:INCREMENTAL)
+    endif()
+endif()
 
 target_link_libraries(neomod PRIVATE
     binary_embed_obj
