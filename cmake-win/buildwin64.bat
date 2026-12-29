@@ -25,6 +25,12 @@ if "%~1"=="--release" (
     shift
     goto parse_args
 )
+if "%~1"=="--clang" (
+    set "CC=clang-cl"
+    set "CXX=clang-cl"
+    shift
+    goto parse_args
+)
 if "%~1"=="--clean" (
     set "CLEAN=1"
     shift
@@ -47,6 +53,7 @@ if "%~1"=="--help" (
     echo Options:
     echo   --debug       Build Debug instead of RelWithDebInfo
     echo   --release     Build Release, without debug symbols
+    echo   --clang       Build with clang-cl, same as setting CC and CXX to it
     echo   --clean       Clean build directory before building
     echo   --clean-cache Clean dependency cache
     echo   --jobs n      i.e. make -j
@@ -58,8 +65,22 @@ echo Use --help for usage information
 exit /b 1
 :args_done
 
-set "BUILD_DIR=%cd%\build-msvc-%BUILD_TYPE%"
-set "INSTALL_DIR=%cd%\dist-%BUILD_TYPE%"
+:: the visual studio generator ignores CC and CXX, so clang-cl builds use ninja
+set "COMPILER=msvc"
+set "GENERATOR=-A x64"
+echo "%CXX%" | findstr /i /c:"clang-cl" >nul || goto compiler_done
+if not "%VSCMD_ARG_TGT_ARCH%"=="x64" (
+    echo Error: clang-cl builds need an x64 developer prompt
+    exit /b 1
+)
+set "COMPILER=clang"
+set "GENERATOR=-G Ninja"
+:: the clang that comes with visual studio isn't always in PATH
+where clang-cl >nul 2>nul || set "PATH=%PATH%;%VCINSTALLDIR%Tools\Llvm\x64\bin"
+:compiler_done
+
+set "BUILD_DIR=%cd%\build-%COMPILER%-%BUILD_TYPE%"
+set "INSTALL_DIR=%cd%\dist-%COMPILER%-%BUILD_TYPE%"
 set "CMAKE_BUILD_PARALLEL_LEVEL=%JOBS%"
 
 if defined CLEAN (
@@ -68,7 +89,7 @@ if defined CLEAN (
 )
 
 :: configuring also builds the dependencies
-cmake -S . -B "%BUILD_DIR%" -A x64 -DCMAKE_BUILD_TYPE=%BUILD_TYPE% -DCMAKE_INSTALL_PREFIX="%INSTALL_DIR%"
+cmake -S . -B "%BUILD_DIR%" %GENERATOR% -DCMAKE_BUILD_TYPE=%BUILD_TYPE% -DCMAKE_INSTALL_PREFIX="%INSTALL_DIR%"
 if errorlevel 1 (
     echo Configuration failed
     exit /b 1

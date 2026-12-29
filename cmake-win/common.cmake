@@ -16,17 +16,18 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STR
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "")
 set(CMAKE_INSTALL_LIBDIR lib CACHE STRING "")
 
-# debug info goes into the object files (/Z7), which ccache can cache
+# the flags below pick the debug info format, so cmake must not add its own
 set(CMAKE_POLICY_DEFAULT_CMP0141 NEW CACHE STRING "")
-set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>" CACHE STRING "")
+set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "" CACHE STRING "")
 
 # no exceptions
-set(_flags "/utf-8 /EHs-c- /D_HAS_EXCEPTIONS=0 /D_UNICODE /DUNICODE /MP")
+set(_flags "/utf-8 /EHs-c- /D_HAS_EXCEPTIONS=0")
 set(CMAKE_C_FLAGS "${_flags}" CACHE STRING "")
-set(CMAKE_CXX_FLAGS "${_flags} /Zc:preprocessor /Zc:__cplusplus /GR /DSOLOUD_NO_ASSERTS" CACHE STRING "")
+set(CMAKE_CXX_FLAGS "${_flags} /Zc:__cplusplus /GR /DSOLOUD_NO_ASSERTS" CACHE STRING "")
+# debug info goes into the object files (/Z7), which ccache can cache
 foreach(_lang C CXX)
-    set(CMAKE_${_lang}_FLAGS_DEBUG "/Od /RTC1" CACHE STRING "")
-    set(CMAKE_${_lang}_FLAGS_RELWITHDEBINFO "/O2 /Gw /DNDEBUG" CACHE STRING "")
+    set(CMAKE_${_lang}_FLAGS_DEBUG "/Z7 /Od /RTC1" CACHE STRING "")
+    set(CMAKE_${_lang}_FLAGS_RELWITHDEBINFO "/Z7 /O2 /Gw /DNDEBUG" CACHE STRING "")
     set(CMAKE_${_lang}_FLAGS_RELEASE "/O2 /Gw /DNDEBUG" CACHE STRING "")
 endforeach()
 

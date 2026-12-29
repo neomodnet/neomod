@@ -18,7 +18,7 @@ if [[ "${1:-}" = *debug* ]]; then BUILD_TYPE="Debug"; fi
 BUILD_TYPE="${BUILD_TYPE:-RelWithDebInfo}"
 
 BUILD_DIR=$PWD/build-msvc-"${BUILD_TYPE}"
-INSTALL_DIR=$PWD/dist-"${BUILD_TYPE}"
+INSTALL_DIR=$PWD/dist-msvc-"${BUILD_TYPE}"
 
 export CC=cl CXX=cl
 

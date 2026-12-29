@@ -58,16 +58,10 @@ inline bool isInt(float f) { return (f == static_cast<float>(static_cast<int>(f)
 #define REALLY_INLINE_BODY __attribute__((flatten))
 #define STRFTIME_FORMAT(fmt_index) __attribute__((format(strftime, fmt_index, 0)))
 
-#define CONSTINIT constinit
-
 #else
 #define likely(x) (x)
 #define unlikely(x) (x)
 #ifdef _MSC_VER
-
-// HACK: ignore "constinit" keyword since it basically doesn't work on MSVC
-#define CONSTINIT
-
 #define really_forceinline __forceinline
 #define neverinline __declspec(noinline)
 #else
@@ -76,6 +70,13 @@ inline bool isInt(float f) { return (f == static_cast<float>(static_cast<int>(f)
 #endif
 #define REALLY_INLINE_BODY
 #define STRFTIME_FORMAT(fmt_index)
+#endif
+
+// HACK: ignore "constinit" keyword since it basically doesn't work with the MSVC standard library
+#ifdef _MSC_VER
+#define CONSTINIT
+#else
+#define CONSTINIT constinit
 #endif
 
 // avoid always_inline for debug builds because it 1. slows down compilation and 2. makes debugging harder

@@ -3,6 +3,9 @@ cmake_minimum_required(VERSION 3.25)
 
 include(${CMAKE_CURRENT_LIST_DIR}/common.cmake)
 
+# for clangd and other tools, visual studio generators don't write it. has to be set before project()
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "")
+
 cmake_path(SET NEOMOD_ROOT NORMALIZE "${CMAKE_CURRENT_LIST_DIR}/..")
 
 # version and url come from configure.ac
@@ -52,11 +55,13 @@ if not "%VSCMD_ARG_TGT_ARCH%"=="x64" call "@CMAKE_GENERATOR_INSTANCE@/VC/Auxilia
     cmake_path(NATIVE_PATH _env_script _env_script)
     set(_msvc_env cmd /c call "${_env_script}")
     set(_generator -G Ninja -DCMAKE_MAKE_PROGRAM=${NINJA_EXECUTABLE})
-    set(ENV{CC} "${CMAKE_C_COMPILER}")
-    set(ENV{CXX} "${CMAKE_CXX_COMPILER}")
 else()
     set(_generator -G "${CMAKE_GENERATOR}")
 endif()
+
+# the dependencies use the same compiler
+set(ENV{CC} "${CMAKE_C_COMPILER}")
+set(ENV{CXX} "${CMAKE_CXX_COMPILER}")
 
 if(NOT DEFINED ENV{CMAKE_BUILD_PARALLEL_LEVEL})
     cmake_host_system_information(RESULT _cores QUERY NUMBER_OF_LOGICAL_CORES)
@@ -260,6 +265,9 @@ target_include_directories(neomod PRIVATE
 target_precompile_headers(neomod PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${NEOMOD_ROOT}/src/pch.h>")
 
 target_compile_definitions(neomod PRIVATE
+    # not for the dependencies, some of them break with these
+    _UNICODE
+    UNICODE
     FMT_USE_EXCEPTIONS=0
     _ENABLE_EXTENDED_ALIGNED_STORAGE
     LIBARCHIVE_STATIC
@@ -270,6 +278,13 @@ target_compile_definitions(neomod PRIVATE
     SPDLOG_UTF8_TO_WCHAR_CONSOLE
     $<$<CONFIG:Debug>:_DEBUG>
 )
+
+# msbuild compiles one file at a time without this
+if(CMAKE_GENERATOR MATCHES "^Visual Studio")
+    target_compile_options(neomod PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/MP>")
+endif()
+# the standard preprocessor, which not every compiler needs to be asked for
+target_compile_options(neomod PRIVATE "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/Zc:preprocessor>")
 
 # lets the debugger step over code from the dependencies
 target_compile_options(neomod PRIVATE "$<$<AND:$<CONFIG:Debug>,$<COMPILE_LANGUAGE:C,CXX>>:/JMC>")

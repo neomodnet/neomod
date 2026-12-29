@@ -23,7 +23,7 @@
 template <typename T, size_t RealImplSize, size_t BufferAlignment = 2 * sizeof(void *)>
 class StaticPImpl {
    private:
-#if defined(_MSC_VER) && !defined(__clang__)
+#ifdef _MSC_VER
 // a bunch of common stdlib things are annoyingly way bigger on msvc
 // so just use a flat 1.25x multiplier (since its not even a "real" platform we support)
 #define BLOAT_ACCOMODATION_MULTIPLIER 1.25
@@ -50,7 +50,7 @@ class StaticPImpl {
     [[nodiscard]] really_forceinline explicit StaticPImpl(Args &&...args) {
         static_assert(sizeof(T) <= PMUL_(RealImplSize));
         static_assert(alignof(T) <= BufferAlignment);
-        new(m_buffer) T(static_cast<Args&&>(args)...);
+        new(m_buffer) T(static_cast<Args &&>(args)...);
     }
 
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init, hicpp-member-init)
