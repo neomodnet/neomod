@@ -38,54 +38,12 @@ NtDelayExecution_t *pNtDelayExecution{nullptr};
 NtQueryTimerResolution_t *pNtQueryTimerResolution{nullptr};
 NtSetTimerResolution_t *pNtSetTimerResolution{nullptr};
 
-u64 s_actual_delay_amount{0};  // minimum time NtDelayExecution actually sleeps for in nanoseconds
+// how much longer than requested NtDelayExecution may sleep, in nanoseconds (the default is for wine)
+u64 s_max_oversleep_ns{100'000};
 bool s_use_ntdelayexec{false};
 bool s_force_use_sdl_sleep{false};
 
 bool s_sleeper_initialized{false};
-
-void measure_actual_ntdelayexecution_time() noexcept {
-    constexpr i32 num_samples = 3;  // 3 samples per delay amount
-    constexpr const auto test_delays =
-        std::array{500000ULL, 250000ULL, 100000ULL, 50000ULL, 10000ULL};  // 0.5ms to 0.01ms
-
-    u64 min_actual_sleep = UINT64_MAX;
-
-    for(const auto test_delay_ns : test_delays) {
-        u64 total_actual_sleep = 0;
-
-        for(i32 i = 0; i < num_samples; ++i) {
-            const u64 start_time = getTicksNS();
-
-            LARGE_INTEGER sleep_ticks{.QuadPart = -static_cast<LONGLONG>(test_delay_ns / 100LL)};
-            pNtDelayExecution(0, static_cast<PLARGE_INTEGER>(&sleep_ticks));
-
-            const u64 end_time = getTicksNS();
-
-            const u64 actual_delay = end_time - start_time;
-            total_actual_sleep += actual_delay;
-        }
-
-        const u64 avg_actual_sleep = total_actual_sleep / num_samples;
-        if(avg_actual_sleep < min_actual_sleep) {
-            // keep checking smaller sleeps
-            min_actual_sleep = avg_actual_sleep;
-        } else {
-            // break early, we hit the actual limit (anything smaller won't result in shorter actual sleeps)
-            break;
-        }
-    }
-
-    if(min_actual_sleep != UINT64_MAX) {
-        // add a small artificial overhead to be safe (prefer busy waiting instead of oversleeping)
-        s_actual_delay_amount = min_actual_sleep * 1.2;
-        // cap at 2ms
-        if(s_actual_delay_amount > 2000000) {
-            s_actual_delay_amount = 2000000;
-        }
-    }
-    // else if we failed, m_actualDelayAmount will == the timer resolution
-}
 
 void init_sleeper() {
     auto *ntdll_handle{reinterpret_cast<dynutils::lib_obj *>(GetModuleHandle(TEXT("ntdll.dll")))};
@@ -102,8 +60,10 @@ void init_sleeper() {
             if(pNtSetTimerResolution(min_res, TRUE, &actual_res) >= 0 && actual_res <= 10000) {
                 // only enable if we achieved <= 1ms resolution (10000 * 100ns units)
                 s_use_ntdelayexec = true;
-                s_actual_delay_amount = actual_res * 100ULL;
-                measure_actual_ntdelayexecution_time();
+                // windows only wakes up on timer ticks, wine reports a tick length but doesn't have any
+                if(!(RuntimePlatform::current() & RuntimePlatform::WIN_WINE)) {
+                    s_max_oversleep_ns = actual_res * 100ULL + 50'000;
+                }
             }
         }
     }
@@ -154,15 +114,10 @@ void sleep_ns_precise_internal(u64 ns) noexcept {
         return;
     }
 
-    // use NtDelayExecution for bulk delay, busy-wait for remainder
+    // wake up before the target even if the sleep takes as long as it can, then busy-wait for the remainder
     const u64 target_time = getTicksNS() + ns;
-    if(ns > s_actual_delay_amount) {
-        // get "remainder", time which the sleep resolution might not handle
-        // e.g. 0.51ms with 0.5ms minimum: NtDelayExecution for exactly 1 x 0.5ms = 0.5ms, busy wait for 0.01ms remainder
-        //      1.25ms with 0.5ms minimum: NtDelayExecution for exactly 2 x 0.5ms = 1ms, busy wait for 0.25ms remainder
-        const u64 bulk_delay = (ns / s_actual_delay_amount) * s_actual_delay_amount;
-
-        LARGE_INTEGER sleep_ticks{.QuadPart = -static_cast<LONGLONG>(bulk_delay / 100LL)};
+    if(ns > s_max_oversleep_ns) {
+        LARGE_INTEGER sleep_ticks{.QuadPart = -static_cast<LONGLONG>((ns - s_max_oversleep_ns) / 100LL)};
         pNtDelayExecution(0, static_cast<PLARGE_INTEGER>(&sleep_ticks));
     }
 
