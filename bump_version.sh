@@ -28,8 +28,6 @@ fi
 "${SEDCMD[@]}" "s/(\"FileVersion\", \")[0-9]+\.[0-9]+\.0\.0/\1$VERSION.0.0/" assets/resource.rc
 "${SEDCMD[@]}" "s/(\"ProductVersion\", \")[0-9]+\.[0-9]+/\1$VERSION/" assets/resource.rc
 
-"${SEDCMD[@]}" "2s/[0-9]+\.[0-9]+/$VERSION/" cmake-win/src/CMakeLists.txt
-
 "${SEDCMD[@]}" "2s/[0-9]+\.[0-9]+/$VERSION/" configure.ac
 autoconf
 

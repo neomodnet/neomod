@@ -1,5 +1,10 @@
 [attr]generated gitlab-generated linguist-generated=true
 
+# patches must keep their line endings to apply
+*.patch -text
+# cmd can miss labels in batch files with unix line endings
+*.bat text eol=crlf
+
 translations/neomod.pot generated
 translations/*.po generated
 

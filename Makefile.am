@@ -32,6 +32,9 @@ cmake_configure = PKG_CONFIG="$(PKG_CONFIG)" CC="$(CC)" CXX="$(CXX)" LDFLAGS="$(
 	$(CMAKE_CONF_PFX) $(CMAKE) $(CMAKE_DEP_FLAGS) \
 	-D CMAKE_C_FLAGS="$(CFLAGS) $(1)" -D CMAKE_CXX_FLAGS="$(CXXFLAGS) $(2)"
 
+# applies the patches that deps.lock lists for $(1), from inside its unpacked source
+apply_patches = $(foreach p,$($(1)_PATCHES),patch -Np1<$(BUILD_MISCDIR)/$(p) &&) true
+
 # always needed (if not on host)
 $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).tar.gz:
 	$(call fetch,SDL3)
@@ -280,7 +283,7 @@ $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMA
 	$(MKDIR_P) $(DEPS_PREFIX)/mimalloc $(DEPS_PREFIX)/lib && \
 	$(TAR) xf $(DEPS_CACHE)/mimalloc-$(MIMALLOC_VERSION).tar.gz -C $(DEPS_PREFIX)/mimalloc --strip-components=1 && \
 	cd $(DEPS_PREFIX)/mimalloc && \
-	patch -Np1<$(BUILD_MISCDIR)/mimalloc-munlock-before-decommit.patch && \
+	$(call apply_patches,MIMALLOC) && \
 	$(MKDIR_P) $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 	cd $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 	$(call cmake_configure,-Wno-array-bounds,-xc++ -Wno-array-bounds,$(WINPTHREAD_LDFLAGS) -xnone) -S ../.. -B . \
@@ -324,16 +327,7 @@ $(DEPS_PREFIX)/SDL3-$(SDL3_VERSION).built: $(DEPS_CACHE)/SDL3-$(SDL3_VERSION).ta
 	$(MKDIR_P) $(DEPS_PREFIX)/SDL3/build
 	cd $(DEPS_PREFIX)/SDL3 && \
 	$(if $(SDL3_STATIC),$(SED) -i -e 's|#ifdef SDL_DYNAMIC_API.*|#if 1|' -e 's|#error.*Nope.*|#define SDL_DYNAMIC_API 0|' src/dynapi/SDL_dynapi.h,true) && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR14048-emscripten-clipboard.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-block-after-present.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-tablet-cursor-visibility.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-key-repeat-release.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR17049-wayland-locked-absolute-warp.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-unix-event-timestamps.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-fullscreen.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-terminating-quit.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-cocoa-Add-IOHID-based-mouse-raw-input-path.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/SDL3-d3d12-swapchain-property.patch && \
+	$(call apply_patches,SDL3) && \
 	OBJCFLAGS="$(OBJCFLAGS)" \
 	$(call cmake_configure,-Wno-error=incompatible-pointer-types -DUSE_XINPUT2_KEYBOARD=1,,$(if $(SDL3_STATIC),,$(SDL3_EXTRALIBS))) \
 		-S . -B build \
@@ -377,7 +371,7 @@ $(DEPS_PREFIX)/mpg123-$(MPG123_VERSION).built: $(DEPS_CACHE)/mpg123-$(MPG123_VER
 	$(MKDIR_P) $(DEPS_PREFIX)/mpg123 $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/mpg123-$(MPG123_VERSION).tar.gz -C $(DEPS_PREFIX)/mpg123 --strip-components=1 && \
 	cd $(DEPS_PREFIX)/mpg123 && \
-	patch -Np1<$(BUILD_MISCDIR)/0001-libmpg123-initial-support-for-VBRI-tag-parsing.patch && \
+	$(call apply_patches,MPG123) && \
 	$(cmake_configure) -S ports/cmake -B build \
 		-D BUILD_LIBOUT123=OFF \
 		-D BUILD_PROGRAMS=OFF && \
@@ -698,7 +692,7 @@ $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built: $(DEPS_PREFIX)/brotli-$(BROT
 	$(MKDIR_P) $(DEPS_PREFIX)/freetype/build $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/freetype-$(FREETYPE2_VERSION).tar.gz -C $(DEPS_PREFIX)/freetype --strip-components=1 && \
 	cd $(DEPS_PREFIX)/freetype && \
-	patch -Np1<$(BUILD_MISCDIR)/freetype-sfnt-only.patch && \
+	$(call apply_patches,FREETYPE2) && \
 	$(cmake_configure) -S . -B build \
 		-D FT_DISABLE_HARFBUZZ=ON \
 		-D FT_REQUIRE_ZLIB=ON \
@@ -724,8 +718,7 @@ $(DEPS_PREFIX)/freetype-$(FREETYPE2_VERSION).built: $(DEPS_PREFIX)/brotli-$(BROT
 	$(TAR) xf $(DEPS_CACHE)/freetype-$(FREETYPE2_VERSION).tar.gz -C $(DEPS_PREFIX)/freetype --strip-components=1 && \
 	cd $(DEPS_PREFIX)/freetype && \
 	$(SED) -i 's|TOP_DIR :=.*||' builds/unix/unix-def.in && \
-	patch -Np1<$(BUILD_MISCDIR)/freetype-win.patch && \
-	patch -Np1<$(BUILD_MISCDIR)/freetype-sfnt-only.patch && \
+	$(call apply_patches,FREETYPE2) && \
 	PKG_CONFIG="$(PKG_CONFIG)" \
 		$(CONFIGURE_PFX) ./configure $(LT_GNU_LD_CACHE) ac_cv_header_hvf_Scaler_h=no --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
 		--with-zlib=yes --with-bzip2=no --with-png=yes --with-harfbuzz=no --with-brotli=yes --with-librsvg=no \

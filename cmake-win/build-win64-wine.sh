@@ -20,18 +20,12 @@ BUILD_TYPE="${BUILD_TYPE:-Release}"
 BUILD_DIR=$PWD/build-msvc-"${BUILD_TYPE}"
 INSTALL_DIR=$PWD/dist-"${BUILD_TYPE}"
 
-export PKG_CONFIG_PATH="${BUILD_DIR}/deps/install/lib/pkgconfig"
-export PKG_CONFIG_LIBDIR="${BUILD_DIR}/deps/install/lib/pkgconfig"
-export PKG_CONFIG="pkgconf --msvc-syntax"
-
 export CC=cl CXX=cl
 
 WINE="${WINE:-wine}"
 WINESERVER="${WINESERVER:-wineserver}"
 
 export WINEPREFIX=$PWD/.winepfx
-
-export WINEBUILD=1
 
 # mkdir -p "$WINEPREFIX/dosdevices/" # shorten paths
 # ln -s "$(realpath "$PWD"/../)" "$WINEPREFIX/dosdevices/d:" 2>/dev/null
@@ -47,30 +41,17 @@ doit() {
 	$WINESERVER -p # start a new server
 	$WINE wineboot # run a process to start up all background wine processes
 
+	# configuring also builds the dependencies
 	mkdir -p "$INSTALL_DIR" "$BUILD_DIR" &&
-		cmake -S . -B "$BUILD_DIR" -G "Unix Makefiles" \
-			-DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /EHs-c-" \
+		CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" cmake -S . -B "$BUILD_DIR" -G "Unix Makefiles" \
 			-DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
 			-DCMAKE_C_OUTPUT_EXTENSION=obj \
 			-DCMAKE_CXX_OUTPUT_EXTENSION=obj \
 			-DCMAKE_C_COMPILER="cl" \
 			-DCMAKE_CXX_COMPILER="cl" \
-			-DCMAKE_SYSTEM_NAME=Windows \
-			-DCMAKE_SYSTEM_PROCESSOR=AMD64 \
-			-DCMAKE_FIND_ROOT_PATH="${BUILD_DIR}/deps/install" \
-			-DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
-			-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
-			-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
-			-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY \
-			-DCMAKE_HOST_SYSTEM_PROCESSOR=AMD64 -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" -DWINEBUILD=ON &&
-
-		# Build the superbuild (dependencies + initial project configuration)
-		cmake --build "$BUILD_DIR" --config "$BUILD_TYPE" --parallel "$(nproc)"
-		# ignore errors, the above might break if source files were changed (they aren't dependency tracked)
-		# Now build the main project directly to ensure source changes are detected
-		cmake --build "$BUILD_DIR/neomod" --config "$BUILD_TYPE" --parallel "$(nproc)" &&
-		# and install it
-		cmake --install "$BUILD_DIR/neomod" --config "$BUILD_TYPE"
+			-DCMAKE_HOST_SYSTEM_PROCESSOR=AMD64 -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR" &&
+		cmake --build "$BUILD_DIR" --parallel "$(nproc)" &&
+		cmake --install "$BUILD_DIR"
 }
 
 trap exit_cleanup EXIT

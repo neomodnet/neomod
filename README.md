@@ -27,7 +27,11 @@ Also note: you can run the `make compile-commands` target from your build folder
 
 ---
 
-For debugging convenience, you can also do an **MSVC** build with **CMake** on **Windows**, by running `buildwin64.bat` in `cmake-win`. For this to work properly, a couple prerequisites you'll need:
+For debugging convenience, you can also do an **MSVC** build with **CMake** on **Windows**, by running `buildwin64.bat` (`--debug` for a debug build) in `cmake-win` from a Visual Studio developer command prompt. Besides Visual Studio with its C++ CMake tools, you'll need:
 
-- The [NASM](https://nasm.us/) assembler installed/in your PATH (it's searched for under `C:/Program Files/NASM` by default otherwise); used for bundling binary resources into the executable
-- You'll probably also need `python3` + `pip` set up on your system, so that a newer version of `pkg-config` can be installed (automatic if you have `pip`); used for building/finding dependencies before the main project is built
+- [Python 3](https://www.python.org/downloads/windows/)
+- [Git for Windows](https://git-scm.com/download/win), also used for applying the dependency patches (`winget install Git.Git`)
+- The [NASM](https://www.nasm.us/) assembler (`winget install NASM.NASM`)
+- The [Vulkan SDK](https://vulkan.lunarg.com/sdk/home#windows), for `glslc`, `spirv-cross` and `dxc` which generate the shaders (`winget install KhronosGroup.VulkanSDK`)
+
+Configuring also downloads and builds the dependencies, so the first run takes a while.

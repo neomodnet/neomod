@@ -1,4 +1,4 @@
-# Dependency versions, URLs and hashes come from deps.lock at the repository root, shared with the autotools build.
+# Dependency versions, URLs, hashes and patches come from deps.lock at the repository root, shared with the autotools build.
 
 # read deps.lock into variables of the same names (values only use $(NAME) and $(subst from,to,text), see deps.lock)
 set(DEPS_LOCK "${CMAKE_CURRENT_LIST_DIR}/../deps.lock")
@@ -20,15 +20,3 @@ foreach(_line IN LISTS _deps_lock_lines)
     endwhile()
     set(${_name} "${_value}")
 endforeach()
-
-# ExternalProject_Add for the deps.lock entry named like dep_name in upper case, downloaded into the shared cache
-function(add_external_project dep_name)
-    string(TOUPPER "${dep_name}" _dep)
-    separate_arguments(_urls UNIX_COMMAND "${${_dep}_URL}")
-    ExternalProject_Add(${dep_name}_external
-        URL ${_urls}
-        URL_HASH SHA256=${${_dep}_SHA256}
-        DOWNLOAD_DIR ${DEPS_CACHE}/${dep_name}
-        ${ARGN}
-    )
-endfunction()

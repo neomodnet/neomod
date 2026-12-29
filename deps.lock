@@ -7,6 +7,7 @@
 #   X_MIN_VERSION  oldest system library that --enable-system-deps accepts instead
 #   X_URL          urls of the same file, tried in order
 #   X_SHA256       hash of that file
+#   X_PATCHES      files in build-aux/misc that both builds apply to the source with `patch -p1`, in this order
 #
 # every line is `NAME := value` or a comment on its own line, a comment after a value would end up in the value.
 # values may only use $(NAME) of an earlier line and $(subst from,to,text), the cmake and python readers support nothing else.
@@ -15,6 +16,7 @@ SDL3_VERSION := eba2cfc134d377a783d6f707b5f327df76e0e6ab
 SDL3_MIN_VERSION := 3.4.0
 SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
 SDL3_SHA256 := 523d3cb62f09a985501561c9f80196aa1beee625587aa371eb5f512492c26beb
+SDL3_PATCHES := SDL3-PR14048-emscripten-clipboard.patch SDL3-block-after-present.patch SDL3-wayland-tablet-cursor-visibility.patch SDL3-wayland-key-repeat-release.patch SDL3-PR17049-wayland-locked-absolute-warp.patch SDL3-unix-event-timestamps.patch SDL3-emscripten-fullscreen.patch SDL3-emscripten-terminating-quit.patch SDL3-cocoa-Add-IOHID-based-mouse-raw-input-path.patch SDL3-d3d12-swapchain-property.patch
 
 BROTLI_VERSION := 1.2.1
 BROTLI_MIN_VERSION := 1.1.0
@@ -25,6 +27,7 @@ FREETYPE2_VERSION := 2.15.0
 FREETYPE2_MIN_VERSION := 2.10.2
 FREETYPE2_URL := https://downloads.sourceforge.net/project/freetype/freetype2/$(FREETYPE2_VERSION)/freetype-$(FREETYPE2_VERSION).tar.gz https://download.savannah.gnu.org/releases/freetype/freetype-$(FREETYPE2_VERSION).tar.gz
 FREETYPE2_SHA256 := 9186627467a616d9a9e3e574748ac0c45fa77398e6364edef3041a8ba8d92f64
+FREETYPE2_PATCHES := freetype-win.patch freetype-sfnt-only.patch
 
 LIBJPEG_VERSION := 3.2.2
 LIBJPEG_MIN_VERSION := 3.0.0
@@ -99,6 +102,7 @@ MPG123_VERSION := c7e837baeb98
 MPG123_MIN_VERSION := 1.30.0
 MPG123_URL := https://github.com/madebr/mpg123/archive/$(MPG123_VERSION).tar.gz
 MPG123_SHA256 := 2dde0adf25c06858968e5e2e2b21fe5ac9d28ea39696b27620dc8b8fd8a79606
+MPG123_PATCHES := 0001-libmpg123-initial-support-for-VBRI-tag-parsing.patch
 
 SPDLOG_VERSION := 1.17.0
 SPDLOG_MIN_VERSION := 1.15.0
@@ -132,6 +136,7 @@ SOLOUD_SHA256 := 485df2e81d25bc5f061a77870d59be4a315d0b4276dc5e18aee9459c3db01c1
 MIMALLOC_VERSION := v3.7.3
 MIMALLOC_URL := https://github.com/microsoft/mimalloc/archive/$(MIMALLOC_VERSION).tar.gz
 MIMALLOC_SHA256 := c588f4c202a6e009258125f163b4964a435aa2c9abc0f158de2a7c8d2682e684
+MIMALLOC_PATCHES := mimalloc-munlock-before-decommit.patch
 
 # used for soloud (misc. audio formats) and extra image format loading
 FFMPEG_VERSION := 9.0.2
