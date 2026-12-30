@@ -141,14 +141,14 @@ class UIContextMenuButton final : public CBaseUIButton {
     void updateInput(CBaseUIEventCtx &c) override;
 
     void onMouseInside() override;
-    void onMouseDownInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
+    void onMouseUpInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
 
     [[nodiscard]] inline int getID() const { return this->iID; }
 
     void setTooltipText(std::string_view text);
 
     using RemoveCallback = SA::delegate<void(UIContextMenuButton *)>;
-    void setRemoveCallback(RemoveCallback removeCallback) { this->removeCallback = std::move(removeCallback); }
+    void setRemoveCallback(RemoveCallback removeCallback) { this->removeCallback = removeCallback; }
 
    protected:
     void onClicked(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;

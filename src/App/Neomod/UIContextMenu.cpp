@@ -85,7 +85,8 @@ void UIContextMenuButton::updateInput(CBaseUIEventCtx &c) {
     }
 }
 
-void UIContextMenuButton::onMouseDownInside(MouseButtonFlags /*buttons*/) {
+void UIContextMenuButton::onMouseUpInside(MouseButtonFlags buttons) {
+    CBaseUIButton::onMouseUpInside(buttons);
     soundEngine->play(osu->getSkin()->s_click_button);
 }
 
