@@ -678,7 +678,7 @@ bool BeatmapInterface::start() {
 
     ui->hide();
     osu->updateConfineCursor();
-    osu->updateWindowsKeyDisable();
+    osu->updateKeyboardGrab();
 
     if(cv::mod_fposu.getBool() && cv::fposu_center_cursor_on_start.getBool() &&
        !(env->isCursorVisible() || !env->isCursorInWindow() || !env->winFocused())) {
@@ -936,7 +936,7 @@ void BeatmapInterface::stop(bool quit) {
         // back to the screen it was started from (see start()), closing what a screen switch closes
         ui->setScreen(ui->getActiveScreen());
         osu->updateConfineCursor();
-        osu->updateWindowsKeyDisable();
+        osu->updateKeyboardGrab();
     } else if(BanchoState::is_playing_a_multi_map()) {
         if(quit && !Osu::isKioskMode()) {
             osu->onPlayEnd(score, true);
@@ -1964,7 +1964,7 @@ void BeatmapInterface::update2() {
 
             // annoying place to put this, but update text input state after pressing continue
             // (for allowing consolebox optionsmenu chat etc. text input in the continue screen)
-            osu->updateWindowsKeyDisable();
+            osu->updateKeyboardGrab();
 
             // (before the lead-in, the music waits for it, see below)
             if(this->bLeadInStarted || !this->bIsWaiting) this->music.play();

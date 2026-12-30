@@ -313,6 +313,9 @@ class Environment {
     [[nodiscard]] std::string keyCodeToString(KEYCODE keyCode) const;
     bool setWindowsKeyDisabled(bool disable);
     void setRawKeyboardInput(bool raw);  // enable/disable OS-level rawinput
+    // stops the key messages windows sends next to raw keyboard input, handling them can stall a frame for milliseconds.
+    // text input still gets them
+    void setKeyMessagesDisabled(bool disable);
 
     [[nodiscard]] constexpr bool isOSKeyboardInputRaw() const { return Env::cfg(OS::WINDOWS) && m_bRawKB; }
     [[nodiscard]] constexpr bool isKeyboardInputGrabbed() const {

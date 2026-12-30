@@ -497,6 +497,9 @@ Osu::~Osu() {
         mouse->setRawInputOverride(false);
     }
 
+    env->setWindowsKeyDisabled(false);
+    env->setKeyMessagesDisabled(false);
+
     touch->removeListener(this);
 
     // (so the sound engine doesn't call into what's being destroyed below)
@@ -846,7 +849,7 @@ void Osu::updateMods() {
     }
 
     // handle windows key disable/enable
-    this->updateWindowsKeyDisable();
+    this->updateKeyboardGrab();
 }
 
 namespace {
@@ -1379,7 +1382,7 @@ void Osu::onPlayEnd(const FinishedScore &score, bool quit, bool just_played) {
     ui->getSongBrowser()->onPlayEnd(quit);
 
     this->updateConfineCursor();
-    this->updateWindowsKeyDisable();
+    this->updateKeyboardGrab();
 }
 
 float Osu::getDifficultyMultiplier() {
@@ -1652,7 +1655,7 @@ void Osu::updateMouseViewport() {
     logIf(cv::debug_mouse.getBool() || cv::debug_osu.getBool(), "viewport {}", viewport);
 }
 
-void Osu::updateWindowsKeyDisable() {
+void Osu::updateKeyboardGrab() {
     if(!this->UIReady()) return;
 
     const bool isPlayerPlaying = (env->winFocused() && !env->winMinimized()) && this->isInPlayMode() &&
@@ -1664,6 +1667,7 @@ void Osu::updateWindowsKeyDisable() {
     logIfCV(debug_osu, "{} windows key", disable ? "disabling" : "enabling");
 
     env->setWindowsKeyDisabled(disable);
+    env->setKeyMessagesDisabled(isPlayerPlaying);
 }
 
 void Osu::onWindowedResolutionChanged(std::string_view args) {
@@ -1753,7 +1757,7 @@ void Osu::doChangeFocus(bool focused) {
 
     // grab/ungrab cursor+keyboard
     this->updateConfineCursor();
-    this->updateWindowsKeyDisable();
+    this->updateKeyboardGrab();
 }
 
 void Osu::onMinimized() {

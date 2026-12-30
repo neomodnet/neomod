@@ -379,7 +379,7 @@ CBaseUIContainer *PauseOverlay::setVisible(bool visible) {
     if(this->bVisible) this->updateLayout();
 
     osu->updateConfineCursor();
-    osu->updateWindowsKeyDisable();
+    osu->updateKeyboardGrab();
 
     if(this->bVisible != wasVisible) {
         this->fDimAnim.set(

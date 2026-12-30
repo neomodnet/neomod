@@ -255,7 +255,7 @@ class Osu final : public App, public MouseListener, public TouchListener {
     void updateCursorVisibility();
     void updateConfineCursor();
     void updateMouseViewport();
-    void updateWindowsKeyDisable();
+    void updateKeyboardGrab();
 
     void rebuildRenderTargets();
     void reloadFonts();

@@ -1553,6 +1553,13 @@ void Environment::setRawKeyboardInput(bool raw) {
     SDL_SetHint(SDL_HINT_WINDOWS_RAW_KEYBOARD, raw ? "1" : "0");
 }
 
+void Environment::setKeyMessagesDisabled(bool disable) {
+    if constexpr(!Env::cfg(OS::WINDOWS)) return;
+
+    // from SDL3-windows-raw-keyboard-nolegacy.patch
+    SDL_SetHint("SDL_WINDOWS_RAW_KEYBOARD_NOLEGACY", disable ? "1" : "0");
+}
+
 bool Environment::isCursorVisible() const { return SDL_CursorVisible(); }
 
 bool Environment::isOSMouseInputRaw() const { return m_window && SDL_GetWindowRelativeMouseMode(m_window); }

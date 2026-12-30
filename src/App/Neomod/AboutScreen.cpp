@@ -396,6 +396,7 @@ void AboutScreen::buildChangelog() {
         R"(- Input enhancements:)",
         R"(  - Implemented sub-frame aiming accounting (clicks/keys now use the cursor position from exactly when they happened))",
         R"(  - Enabled "Raw keyboard input" by default on Windows)",
+        R"(  - Fixed lag spikes when pressing keys while playing with some programs running in the background (Windows))",
         R"(  - Fixed FPoSu clicks not using the exact crosshair position)",
         R"(  - Fixed the cursor jumping when lifting the pen with raw input enabled on sway)",
         R"(- Fixed a crash after switching from BASS to neoloud and changing audio devices on Windows)",

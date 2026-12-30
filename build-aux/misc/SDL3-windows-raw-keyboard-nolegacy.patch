@@ -1,0 +1,290 @@
+Subject: [PATCH] windows: Add a hint to replace the key messages with raw keyboard input
+
+Every key message makes PeekMessage() and TranslateMessage() run the text input code of Windows on the thread that pumps
+events, which waits for a global lock that any other program can hold for milliseconds.
+SDL_WINDOWS_RAW_KEYBOARD_NOLEGACY=1 turns the messages off while raw keyboard input is used and no text input is active.
+
+Also stamp raw keys with the time of the mouse input they came after instead of the end of the read, so they stay in
+order when several inputs are read at once.
+---
+--- a/src/video/windows/SDL_windowsevents.c
++++ b/src/video/windows/SDL_windowsevents.c
+@@ -23,6 +23,7 @@
+ #ifdef SDL_VIDEO_DRIVER_WINDOWS
+ 
+ #include "SDL_windowsvideo.h"
++#include "SDL_windowsrawinput.h"
+ #include "../../events/SDL_events_c.h"
+ #include "../../events/SDL_touch_c.h"
+ #include "../../events/scancodes_windows.h"
+@@ -810,6 +811,13 @@
+ #if !defined(SDL_PLATFORM_XBOXONE) && !defined(SDL_PLATFORM_XBOXSERIES)
+     if (!rawkeyboard->MakeCode) {
+         rawkeyboard->MakeCode = LOWORD(MapVirtualKey(rawkeyboard->VKey, WIN_IsWindowsXP() ? MAPVK_VK_TO_VSC : MAPVK_VK_TO_VSC_EX));
++        if (rawkeyboard->MakeCode == 0xe11d) {
++            // Pause, see WindowsScanCodeToSDLScanCode()
++            rawkeyboard->MakeCode = 0xe046;
++        }
++        if (HIBYTE(rawkeyboard->MakeCode) == 0xe0) {
++            rawkeyboard->Flags |= RI_KEY_E0;
++        }
+     }
+ #endif
+     if (!rawkeyboard->MakeCode) {
+@@ -864,6 +872,12 @@
+ 
+     if (down) {
+         SDL_Window *focus = SDL_GetKeyboardFocus();
++        // ALT+F4: Close window, WM_SYSKEYDOWN does it otherwise
++        if (focus && code == SDL_SCANCODE_F4 && (SDL_GetModState() & SDL_KMOD_ALT) && WIN_RawKeyboardReplacesMessages()) {
++            if (ShouldGenerateWindowCloseOnAltF4()) {
++                PostMessage(focus->internal->hwnd, WM_CLOSE, 0, 0);
++            }
++        }
+         // With input sink flag we want to receive input even if not focused
+         if ((!data->raw_keyboard_flag_inputsink && !focus) || (focus && focus->text_input_active)) {
+             return;
+@@ -937,12 +951,15 @@
+         for (i = 0, input = (RAWINPUT *)data->rawinput; i < total; ++i, input = NEXTRAWINPUTBLOCK(input)) {
+             if (input->header.dwType == RIM_TYPEMOUSE) {
+                 mouse_index += 1; // increment first so that it starts at one
++            }
++            // Keys get the time of the mouse input they came after
++            Uint64 time = mouse_total ? poll_finish - (delta * (mouse_total - mouse_index)) / mouse_total : poll_finish;
++            if (input->header.dwType == RIM_TYPEMOUSE) {
+                 RAWMOUSE *rawmouse = (RAWMOUSE *)((BYTE *)input + data->rawinput_offset);
+-                Uint64 time = poll_finish - (delta * (mouse_total - mouse_index)) / mouse_total;
+                 WIN_HandleRawMouseInput(time, data, input->header.hDevice, rawmouse);
+             } else if (input->header.dwType == RIM_TYPEKEYBOARD) {
+                 RAWKEYBOARD *rawkeyboard = (RAWKEYBOARD *)((BYTE *)input + data->rawinput_offset);
+-                WIN_HandleRawKeyboardInput(poll_finish, data, input->header.hDevice, rawkeyboard);
++                WIN_HandleRawKeyboardInput(time, data, input->header.hDevice, rawkeyboard);
+             }
+         }
+     }
+@@ -2875,20 +2892,24 @@
+     /* Windows loses a shift KEYUP event when you have both pressed at once and let go of one.
+        You won't get a KEYUP until both are released, and that keyup will only be for the second
+        key you released. Take heroic measures and check the keystate as of the last handled event,
+-       and if we think a key is pressed when Windows doesn't, unstick it in SDL's state. */
++       and if we think a key is pressed when Windows doesn't, unstick it in SDL's state.
++       Raw input reports both releases, and may be ahead of GetKeyState(), which only follows the key messages. */
+     const bool *keystate = SDL_GetKeyboardState(NULL);
+-    if (keystate[SDL_SCANCODE_LSHIFT] && !(GetKeyState(VK_LSHIFT) & 0x8000)) {
+-        SDL_SendKeyboardKey(0, SDL_GLOBAL_KEYBOARD_ID, 0, SDL_SCANCODE_LSHIFT, false);
+-    }
+-    if (keystate[SDL_SCANCODE_RSHIFT] && !(GetKeyState(VK_RSHIFT) & 0x8000)) {
+-        SDL_SendKeyboardKey(0, SDL_GLOBAL_KEYBOARD_ID, 0, SDL_SCANCODE_RSHIFT, false);
++    SDL_Window *focusWindow = SDL_GetKeyboardFocus();
++    if (!_this->internal->raw_keyboard_enabled || (focusWindow && focusWindow->text_input_active)) {
++        if (keystate[SDL_SCANCODE_LSHIFT] && !(GetKeyState(VK_LSHIFT) & 0x8000)) {
++            SDL_SendKeyboardKey(0, SDL_GLOBAL_KEYBOARD_ID, 0, SDL_SCANCODE_LSHIFT, false);
++        }
++        if (keystate[SDL_SCANCODE_RSHIFT] && !(GetKeyState(VK_RSHIFT) & 0x8000)) {
++            SDL_SendKeyboardKey(0, SDL_GLOBAL_KEYBOARD_ID, 0, SDL_SCANCODE_RSHIFT, false);
++        }
+     }
+ 
+     /* The Windows key state gets lost when using Windows+Space or Windows+G shortcuts and
+        not grabbing the keyboard. Note: If we *are* grabbing the keyboard, GetKeyState()
+-       will return inaccurate results for VK_LWIN and VK_RWIN but we don't need it anyway. */
+-    SDL_Window *focusWindow = SDL_GetKeyboardFocus();
+-    if (!focusWindow || !(focusWindow->flags & SDL_WINDOW_KEYBOARD_GRABBED)) {
++       will return inaccurate results for VK_LWIN and VK_RWIN but we don't need it anyway.
++       It doesn't follow raw input that replaces the key messages either. */
++    if ((!focusWindow || !(focusWindow->flags & SDL_WINDOW_KEYBOARD_GRABBED)) && !WIN_RawKeyboardReplacesMessages()) {
+         if (keystate[SDL_SCANCODE_LGUI] && !(GetKeyState(VK_LWIN) & 0x8000)) {
+             SDL_SendKeyboardKey(0, SDL_GLOBAL_KEYBOARD_ID, 0, SDL_SCANCODE_LGUI, false);
+         }
+--- a/src/video/windows/SDL_windowskeyboard.c
++++ b/src/video/windows/SDL_windowskeyboard.c
+@@ -23,6 +23,7 @@
+ #if defined(SDL_VIDEO_DRIVER_WINDOWS) && !defined(SDL_PLATFORM_XBOXONE) && !defined(SDL_PLATFORM_XBOXSERIES)
+ 
+ #include "SDL_windowsvideo.h"
++#include "SDL_windowsrawinput.h"
+ 
+ #include "../../events/SDL_keyboard_c.h"
+ #include "../../events/scancodes_windows.h"
+@@ -307,6 +308,9 @@
+     IME_SetWindow(videodata, window);
+ #endif // !SDL_DISABLE_WINDOWS_IME
+ 
++    window->text_input_active = true; // SDL_StartTextInput() sets it after this
++    WIN_UpdateRawInputEnabled(_this);
++
+     return true;
+ }
+ 
+@@ -321,6 +325,9 @@
+     IME_Disable(videodata, hwnd);
+ #endif // !SDL_DISABLE_WINDOWS_IME
+ 
++    window->text_input_active = false; // SDL_StopTextInput() sets it after this
++    WIN_UpdateRawInputEnabled(_this);
++
+     return true;
+ }
+ 
+--- a/src/video/windows/SDL_windowsrawinput.c
++++ b/src/video/windows/SDL_windowsrawinput.c
+@@ -38,6 +38,7 @@
+ #define ENABLE_RAW_KEYBOARD_INPUT   0x10
+ #define RAW_KEYBOARD_FLAG_NOHOTKEYS 0x20
+ #define RAW_KEYBOARD_FLAG_INPUTSINK 0x40
++#define RAW_KEYBOARD_FLAG_NOLEGACY  0x80
+ 
+ typedef struct
+ {
+@@ -120,8 +121,8 @@
+         ++count;
+     }
+ 
+-    const Uint32 old_kb_flags = last_flags & (ENABLE_RAW_KEYBOARD_INPUT | RAW_KEYBOARD_FLAG_NOHOTKEYS | RAW_KEYBOARD_FLAG_INPUTSINK);
+-    const Uint32 new_kb_flags = new_flags & (ENABLE_RAW_KEYBOARD_INPUT | RAW_KEYBOARD_FLAG_NOHOTKEYS | RAW_KEYBOARD_FLAG_INPUTSINK);
++    const Uint32 old_kb_flags = last_flags & (ENABLE_RAW_KEYBOARD_INPUT | RAW_KEYBOARD_FLAG_NOHOTKEYS | RAW_KEYBOARD_FLAG_INPUTSINK | RAW_KEYBOARD_FLAG_NOLEGACY);
++    const Uint32 new_kb_flags = new_flags & (ENABLE_RAW_KEYBOARD_INPUT | RAW_KEYBOARD_FLAG_NOHOTKEYS | RAW_KEYBOARD_FLAG_INPUTSINK | RAW_KEYBOARD_FLAG_NOLEGACY);
+ 
+     if (old_kb_flags != new_kb_flags) {
+         devices[count].usUsagePage = USB_USAGEPAGE_GENERIC_DESKTOP;
+@@ -136,6 +137,10 @@
+             if (new_kb_flags & RAW_KEYBOARD_FLAG_INPUTSINK) {
+                 devices[count].dwFlags |= RIDEV_INPUTSINK;
+             }
++            if (new_kb_flags & RAW_KEYBOARD_FLAG_NOLEGACY) {
++                // Volume and media keys stop working without RIDEV_APPKEYS
++                devices[count].dwFlags |= RIDEV_NOLEGACY | RIDEV_APPKEYS;
++            }
+         } else {
+             devices[count].dwFlags = RIDEV_REMOVE;
+             devices[count].hwndTarget = NULL;
+@@ -243,6 +248,16 @@
+     thread_data = (RawInputThreadData){ 0 };
+ }
+ 
++static bool TextInputNeedsMessages(SDL_VideoDevice *_this)
++{
++    for (SDL_Window *window = _this->windows; window; window = window->next) {
++        if (window->text_input_active) {
++            return true;
++        }
++    }
++    return false;
++}
++
+ // Computes the desired raw input flags from SDL_VideoData and ensures the
+ // raw input thread's device registrations match.
+ // Creates the thread on first use, only WIN_QuitRawInput actually shuts it down.
+@@ -269,6 +284,9 @@
+             if (data->raw_keyboard_flag_inputsink) {
+                 desired_flags |= RAW_KEYBOARD_FLAG_INPUTSINK;
+             }
++            if (data->raw_keyboard_flag_nolegacy && !TextInputNeedsMessages(_this)) {
++                desired_flags |= RAW_KEYBOARD_FLAG_NOLEGACY;
++            }
+         }
+     }
+ 
+@@ -400,6 +418,20 @@
+     return WIN_UpdateRawInputEnabled(_this);
+ }
+ 
++bool WIN_SetRawKeyboardFlag_NoLegacy(SDL_VideoDevice *_this, bool enabled)
++{
++    SDL_VideoData *data = _this->internal;
++
++    data->raw_keyboard_flag_nolegacy = enabled;
++
++    return WIN_UpdateRawInputEnabled(_this);
++}
++
++bool WIN_RawKeyboardReplacesMessages(void)
++{
++    return (SDL_GetAtomicU32(&thread_data.flags) & RAW_KEYBOARD_FLAG_NOLEGACY) != 0;
++}
++
+ void WIN_QuitRawInput(SDL_VideoDevice *_this)
+ {
+     CleanupRawInputThreadData();
+@@ -432,6 +464,16 @@
+     return SDL_Unsupported();
+ }
+ 
++bool WIN_SetRawKeyboardFlag_NoLegacy(SDL_VideoDevice *_this, bool enabled)
++{
++    return SDL_Unsupported();
++}
++
++bool WIN_RawKeyboardReplacesMessages(void)
++{
++    return false;
++}
++
+ void WIN_QuitRawInput(SDL_VideoDevice *_this)
+ {
+ }
+--- a/src/video/windows/SDL_windowsrawinput.h
++++ b/src/video/windows/SDL_windowsrawinput.h
+@@ -25,10 +25,20 @@
+ 
+ extern void WIN_QuitRawInput(SDL_VideoDevice *_this);
+ extern bool WIN_UpdateRawInputEnabled(SDL_VideoDevice *_this);
++
++/* "1" stops Windows from sending key messages to the window while raw keyboard events are used (RIDEV_NOLEGACY).
++ * Text input needs them, so they still arrive while it's active. This hint can be set anytime, the default is "0".
++ */
++#define SDL_HINT_WINDOWS_RAW_KEYBOARD_NOLEGACY "SDL_WINDOWS_RAW_KEYBOARD_NOLEGACY"
++
+ extern bool WIN_SetRawMouseEnabled(SDL_VideoDevice *_this, bool enabled);
+ extern bool WIN_SetRawMouseFlag_NoLegacy(SDL_VideoDevice *_this, bool enabled);
+ extern bool WIN_SetRawKeyboardEnabled(SDL_VideoDevice *_this, bool enabled);
+ extern bool WIN_SetRawKeyboardFlag_NoHotkeys(SDL_VideoDevice *_this, bool enabled);
+ extern bool WIN_SetRawKeyboardFlag_Inputsink(SDL_VideoDevice *_this, bool enabled);
++extern bool WIN_SetRawKeyboardFlag_NoLegacy(SDL_VideoDevice *_this, bool enabled);
++
++// Whether raw input has replaced the key messages, see SDL_HINT_WINDOWS_RAW_KEYBOARD_NOLEGACY (can be called from any thread)
++extern bool WIN_RawKeyboardReplacesMessages(void);
+ 
+ #endif // SDL_windowsrawinput_h_
+--- a/src/video/windows/SDL_windowsvideo.c
++++ b/src/video/windows/SDL_windowsvideo.c
+@@ -165,6 +165,13 @@
+     WIN_SetRawKeyboardFlag_Inputsink(_this, enabled);
+ }
+ 
++static void SDLCALL UpdateWindowsRawKeyboardNoLegacy(void *userdata, const char *name, const char *oldValue, const char *newValue)
++{
++    SDL_VideoDevice *_this = (SDL_VideoDevice *)userdata;
++    bool enabled = SDL_GetStringBoolean(newValue, false);
++    WIN_SetRawKeyboardFlag_NoLegacy(_this, enabled);
++}
++
+ static void SDLCALL UpdateWindowsRawMouseNoLegacy(void *userdata, const char *name, const char *oldValue, const char *newValue)
+ {
+     SDL_VideoDevice *_this = (SDL_VideoDevice *)userdata;
+@@ -677,6 +684,7 @@
+     SDL_AddHintCallback(SDL_HINT_WINDOWS_RAW_KEYBOARD, UpdateWindowsRawKeyboard, _this);
+     SDL_AddHintCallback(SDL_HINT_WINDOWS_RAW_KEYBOARD_EXCLUDE_HOTKEYS, UpdateWindowsRawKeyboardNoHotkeys, _this);
+     SDL_AddHintCallback(SDL_HINT_WINDOWS_RAW_KEYBOARD_INPUTSINK, UpdateWindowsRawKeyboardInputsink, _this);
++    SDL_AddHintCallback(SDL_HINT_WINDOWS_RAW_KEYBOARD_NOLEGACY, UpdateWindowsRawKeyboardNoLegacy, _this);
+     SDL_AddHintCallback(SDL_HINT_WINDOWS_RAW_MOUSE_NOLEGACY, UpdateWindowsRawMouseNoLegacy, _this);
+     SDL_AddHintCallback(SDL_HINT_WINDOWS_ENABLE_MESSAGELOOP, UpdateWindowsEnableMessageLoop, NULL);
+     SDL_AddHintCallback(SDL_HINT_WINDOWS_ENABLE_MENU_MNEMONICS, UpdateWindowsEnableMenuMnemonics, NULL);
+@@ -704,6 +712,7 @@
+     SDL_RemoveHintCallback(SDL_HINT_WINDOWS_RAW_KEYBOARD, UpdateWindowsRawKeyboard, _this);
+     SDL_RemoveHintCallback(SDL_HINT_WINDOWS_RAW_KEYBOARD_EXCLUDE_HOTKEYS, UpdateWindowsRawKeyboardNoHotkeys, _this);
+     SDL_RemoveHintCallback(SDL_HINT_WINDOWS_RAW_KEYBOARD_INPUTSINK, UpdateWindowsRawKeyboardInputsink, _this);
++    SDL_RemoveHintCallback(SDL_HINT_WINDOWS_RAW_KEYBOARD_NOLEGACY, UpdateWindowsRawKeyboardNoLegacy, _this);
+     SDL_RemoveHintCallback(SDL_HINT_WINDOWS_ENABLE_MESSAGELOOP, UpdateWindowsEnableMessageLoop, NULL);
+     SDL_RemoveHintCallback(SDL_HINT_WINDOWS_ENABLE_MENU_MNEMONICS, UpdateWindowsEnableMenuMnemonics, NULL);
+     SDL_RemoveHintCallback(SDL_HINT_WINDOW_FRAME_USABLE_WHILE_CURSOR_HIDDEN, UpdateWindowFrameUsableWhileCursorHidden, NULL);
+--- a/src/video/windows/SDL_windowsvideo.h
++++ b/src/video/windows/SDL_windowsvideo.h
+@@ -604,6 +604,7 @@
+     bool raw_keyboard_enabled;
+     bool raw_keyboard_flag_nohotkeys;
+     bool raw_keyboard_flag_inputsink;
++    bool raw_keyboard_flag_nolegacy;
+     int keyboard_grab_count;
+     bool pending_E1_key_sequence;
+     SDL_PenID raw_input_fake_pen_id;
