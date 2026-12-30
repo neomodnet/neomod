@@ -45,21 +45,12 @@ struct LoadError {
     };
     code errc{0};
 
-    [[nodiscard]] forceinline std::string_view error_string() const { return reasons[errc]; }
+    [[nodiscard]] std::string_view error_string() const;
 
     explicit operator bool() const { return errc != NONE; }
 
    private:
-    static constexpr const std::array<std::string_view, ERRC_COUNT> reasons{"no error",                               //
-                                                                            "failed to load file metadata",           //
-                                                                            "failed to load file",                    //
-                                                                            "no timingpoints in file",                //
-                                                                            "no objects in file",                     //
-                                                                            "too many objects in file",               //
-                                                                            "async load interrupted",                 //
-                                                                            "tried to load metadata for beatmapset",  //
-                                                                            "cannot load non-standard gamemode",      //
-                                                                            "unknown beatmap version"};
+    static const std::array<std::string_view, ERRC_COUNT> reasons;
 };
 
 // guards against maps made to break the game; the game passes its convars, the tools these defaults

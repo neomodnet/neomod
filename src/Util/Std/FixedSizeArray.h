@@ -3,6 +3,7 @@
 
 #include "Algorithms.h"
 #include "StdAssert.h"
+#include "UniquePtr.h"
 
 #include <iterator>
 #include <memory>
@@ -19,8 +20,8 @@ struct FixedSizeArray {
     FixedSizeArray() = default;
     ~FixedSizeArray() = default;
 
-    explicit FixedSizeArray(size_t size) : data_(std::make_unique_for_overwrite<T[]>(size)), size_(size) {}
-    FixedSizeArray(size_t size, zero_init_t /**/) : data_(std::make_unique<T[]>(size)), size_(size) {}
+    explicit FixedSizeArray(size_t size) : data_(Mc::make_unique_for_overwrite<T[]>(size)), size_(size) {}
+    FixedSizeArray(size_t size, zero_init_t /**/) : data_(Mc::make_unique<T[]>(size)), size_(size) {}
 
     FixedSizeArray(const FixedSizeArray &other) { assign(other.data(), other.size_); }
 
@@ -42,8 +43,8 @@ struct FixedSizeArray {
         return *this;
     }
 
-    // move construct/assign from a std::unique_ptr<T[]> + size
-    explicit FixedSizeArray(std::unique_ptr<T[]> &&uptr, size_t size) noexcept : data_(std::move(uptr)), size_(size) {}
+    // move construct/assign from a Mc::unique_ptr<T[]> + size
+    explicit FixedSizeArray(Mc::unique_ptr<T[]> &&uptr, size_t size) noexcept : data_(std::move(uptr)), size_(size) {}
 
     // constructors/assignment operators from a std::vector
     // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved)
@@ -116,7 +117,7 @@ struct FixedSizeArray {
     template <typename Src>
     void assign(Src *src, size_t n) {
         size_ = n;
-        data_ = n ? std::make_unique_for_overwrite<T[]>(n) : nullptr;
+        data_ = n ? Mc::make_unique_for_overwrite<T[]>(n) : nullptr;
         if constexpr(std::is_trivially_copyable_v<T>) {
             if(n) memcpy(data_.get(), src, n * sizeof(T));
         } else if constexpr(std::is_const_v<Src>) {
@@ -126,6 +127,6 @@ struct FixedSizeArray {
         }
     }
 
-    std::unique_ptr<T[]> data_{nullptr};
+    Mc::unique_ptr<T[]> data_{nullptr};
     size_t size_{0};
 };

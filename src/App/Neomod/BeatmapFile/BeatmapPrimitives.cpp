@@ -19,6 +19,20 @@
 
 namespace neomod::Primitives {
 
+const std::array<std::string_view, LoadError::ERRC_COUNT> LoadError::reasons{
+    "no error",                               //
+    "failed to load file metadata",           //
+    "failed to load file",                    //
+    "no timingpoints in file",                //
+    "no objects in file",                     //
+    "too many objects in file",               //
+    "async load interrupted",                 //
+    "tried to load metadata for beatmapset",  //
+    "cannot load non-standard gamemode",      //
+    "unknown beatmap version"};
+
+std::string_view LoadError::error_string() const { return reasons[errc]; }
+
 using namespace DatabaseBeatmapTypes;
 
 namespace {
