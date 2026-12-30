@@ -3,8 +3,8 @@
 #include "noinclude.h"
 #include "types.h"
 #include "Algorithms.h"
+#include "PortableMath.h"
 
-#include <cmath>
 #include <array>
 #include <optional>
 
@@ -207,7 +207,7 @@ void SCEDMBuilder::build(std::vector<vec2> &curvePointsOut, f32 &startAngleOut, 
     curvePointsOut.reserve(curvePointsOut.size() + nCurve + 1);
     for(i64 i = 0; i < (nCurve + 1LL); i++) {
         const f32 temp_dist = (f32)((f32)i * pixelLength) / (f32)nCurve;
-        const f32 prefDistance = std::isfinite(temp_dist) ? temp_dist : 0.f;
+        const f32 prefDistance = Mc::isfinite(temp_dist) ? temp_dist : 0.f;
 
         while(distanceAt < prefDistance) {
             lastDistanceAt = distanceAt;
@@ -235,7 +235,7 @@ void SCEDMBuilder::build(std::vector<vec2> &curvePointsOut, f32 &startAngleOut, 
         // interpolate the point between the two closest distances
         if(distanceAt - lastDistanceAt > 1) {
             const f32 t = (prefDistance - lastDistanceAt) / (distanceAt - lastDistanceAt);
-            curvePointsOut.emplace_back(std::lerp(lastCurve.x, thisCurve.x, t), std::lerp(lastCurve.y, thisCurve.y, t));
+            curvePointsOut.emplace_back(Mc::lerp(lastCurve.x, thisCurve.x, t), Mc::lerp(lastCurve.y, thisCurve.y, t));
         } else
             curvePointsOut.push_back(thisCurve);
     }
@@ -256,7 +256,7 @@ void SCEDMBuilder::build(std::vector<vec2> &curvePointsOut, f32 &startAngleOut, 
         while(cnt <= nCurve && cnt < curvePointsOut.size() && vec::length(c2 - c1) < 1) {
             c2 = curvePointsOut[cnt++];
         }
-        startAngleOut = std::atan2(c2.y - c1.y, c2.x - c1.x) * 180.f / PI_F;
+        startAngleOut = Mc::atan2(c2.y - c1.y, c2.x - c1.x) * 180.f / PI_F;
     }
 
     if(curvePointsOut.size() > 1) {
@@ -267,7 +267,7 @@ void SCEDMBuilder::build(std::vector<vec2> &curvePointsOut, f32 &startAngleOut, 
             while(cnt >= 0 && vec::length(c2 - c1) < 1) {
                 c2 = curvePointsOut[cnt--];
             }
-            endAngleOut = std::atan2(c2.y - c1.y, c2.x - c1.x) * 180.f / PI_F;
+            endAngleOut = Mc::atan2(c2.y - c1.y, c2.x - c1.x) * 180.f / PI_F;
         }
     }
 }
@@ -359,7 +359,7 @@ namespace {
 // Helpers
 std::optional<vec2> circ_intersect(vec2 a, vec2 ta, vec2 b, vec2 tb) {
     const f32 des = (tb.x * ta.y - tb.y * ta.x);
-    if(std::abs(des) < 0.0001f) return std::nullopt;  // parallel
+    if(Mc::abs(des) < 0.0001f) return std::nullopt;  // parallel
 
     const f32 u = ((b.y - a.y) * ta.x + (a.x - b.x) * ta.y) / des;
     return (b + vec2(tb.x * u, tb.y * u));
@@ -380,7 +380,7 @@ std::optional<CircularArc> circularArcThrough(vec2 start, vec2 mid, vec2 end) {
     norb.y = temp;
 
     // vectors parallel
-    if(std::abs(norb.x * nora.y - norb.y * nora.x) < 0.00001f) return std::nullopt;
+    if(Mc::abs(norb.x * nora.y - norb.y * nora.x) < 0.00001f) return std::nullopt;
 
     // find the circle center
     const vec2 mida = start + (mid - start) * 0.5f;
@@ -393,31 +393,34 @@ std::optional<CircularArc> circularArcThrough(vec2 start, vec2 mid, vec2 end) {
     const vec2 midAngPoint = mid - *center;
     const vec2 endAngPoint = end - *center;
 
-    f32 startAngle = (f32)std::atan2(startAngPoint.y, startAngPoint.x);
-    const f32 midAng = (f32)std::atan2(midAngPoint.y, midAngPoint.x);
-    f32 endAngle = (f32)std::atan2(endAngPoint.y, endAngPoint.x);
+    f32 startAngle = (f32)Mc::atan2(startAngPoint.y, startAngPoint.x);
+    const f32 midAng = (f32)Mc::atan2(midAngPoint.y, midAngPoint.x);
+    f32 endAngle = (f32)Mc::atan2(endAngPoint.y, endAngPoint.x);
+
+    // so nearly on a line that floats can't tell the angles apart
+    if(midAng == startAngle || midAng == endAngle) return std::nullopt;
 
     // find the angles that pass through midAng
 
     // clang-format off
     if(!circ_isin(startAngle, midAng, endAngle)) {
         if(
-            (std::abs(startAngle + 2.f * PI_F - endAngle) < 2.f * PI_F) &&
+            (Mc::abs(startAngle + 2.f * PI_F - endAngle) < 2.f * PI_F) &&
             circ_isin(startAngle + (2.f * PI_F), midAng, endAngle)
             ) {
             startAngle += 2.f * PI_F;
         } else if(
-            (std::abs(startAngle - (endAngle + 2.f * PI_F)) < 2.f * PI_F) &&
+            (Mc::abs(startAngle - (endAngle + 2.f * PI_F)) < 2.f * PI_F) &&
             circ_isin(startAngle, midAng, endAngle + (2.f * PI_F))
             ) {
             endAngle += 2.f * PI_F;
         } else if(
-            (std::abs(startAngle - 2.f * PI_F - endAngle) < 2.f * PI_F) &&
+            (Mc::abs(startAngle - 2.f * PI_F - endAngle) < 2.f * PI_F) &&
             circ_isin(startAngle - (2.f * PI_F), midAng, endAngle)
             ) {
             startAngle -= 2.f * PI_F;
         } else if(
-            (std::abs(startAngle - (endAngle - 2.f * PI_F)) < 2.f * PI_F) &&
+            (Mc::abs(startAngle - (endAngle - 2.f * PI_F)) < 2.f * PI_F) &&
             circ_isin(startAngle, midAng, endAngle - (2.f * PI_F))
             ) {
             endAngle -= 2.f * PI_F;
@@ -443,7 +446,7 @@ void SliderCurve::constructCircular(const CircularArc &arc, f32 curvePointsSepar
 
     // find an angle with an arc length of pixelLength along this circle
     const f32 radius = arc.radius;
-    const f32 naturalArcAngle = std::abs(endAngle - startAngle);
+    const f32 naturalArcAngle = Mc::abs(endAngle - startAngle);
     const f32 naturalArcLength = naturalArcAngle * radius;
     if(m_pixelLength == 0.0f) m_pixelLength = naturalArcLength;
 
@@ -460,8 +463,8 @@ void SliderCurve::constructCircular(const CircularArc &arc, f32 curvePointsSepar
         const i32 amountPoints =
             (2.f * radius <= CIRC_ARC_TOLERANCE)
                 ? 2
-                : Mc::max(2, (i32)std::ceil(naturalArcAngle /
-                                            (2.0 * std::acos(1.0 - (f64)CIRC_ARC_TOLERANCE / (f64)radius))));
+                : Mc::max(2, (i32)Mc::ceil(naturalArcAngle /
+                                           (2.0 * Mc::acos(1.0 - (f64)CIRC_ARC_TOLERANCE / (f64)radius))));
 
         g_curveBuilder.reset();
         auto &arcPoints = g_curveBuilder.getPoints();
@@ -469,8 +472,8 @@ void SliderCurve::constructCircular(const CircularArc &arc, f32 curvePointsSepar
         for(i32 i = 0; i < amountPoints; ++i) {
             const f64 fract = (f64)i / (f64)(amountPoints - 1);
             const f64 theta = (f64)startAngle + (f64)direction * fract * (f64)naturalArcAngle;
-            arcPoints.emplace_back((f32)(std::cos(theta) * (f64)radius) + center.x,
-                                   (f32)(std::sin(theta) * (f64)radius) + center.y);
+            const auto [sin, cos] = Mc::sincos(theta);
+            arcPoints.emplace_back((f32)(cos * (f64)radius) + center.x, (f32)(sin * (f64)radius) + center.y);
         }
 
         // extend the last point tangentially to match m_pixelLength
@@ -515,7 +518,7 @@ void SliderCurve::constructCircular(const CircularArc &arc, f32 curvePointsSepar
 
         // calculate points
         const f32 steps = Mc::min(m_pixelLength / (Mc::clamp<f32>(curvePointsSeparation, 1.0f, 100.0f)), maxPoints);
-        const i32 intSteps = (i32)std::round(steps) + 2;  // must guarantee an int range of 0 to steps!
+        const i32 intSteps = (i32)Mc::round(steps) + 2;  // must guarantee an int range of 0 to steps!
         if(intSteps > 0) m_curvePoints.reserve(intSteps);
         for(i32 i = 0; i < intSteps; i++) {
             f32 t = Mc::clamp<f32>((f32)i / steps, 0.0f, 1.0f);
@@ -538,7 +541,7 @@ SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, Mc::span<const vec2> controlP
 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init,hicpp-member-init)
 SliderCurve::SliderCurve(SLIDERCURVETYPE ctorType, Mc::span<const vec2> controlPoints, f32 ctorPixelLength,
                          f32 curvePointsSeparation)
-    : m_startAngle(0.f), m_endAngle(0.f), m_pixelLength(std::abs(ctorPixelLength)) {
+    : m_startAngle(0.f), m_endAngle(0.f), m_pixelLength(Mc::abs(ctorPixelLength)) {
     using enum SLIDERCURVETYPE;
     if(ctorType == PASSTHROUGH && controlPoints.size() == 3) {
         // TODO: to properly support all aspire sliders (e.g. Ping), need to use osu circular arc calc + subdivide line
@@ -586,15 +589,15 @@ vec2 SliderCurve::pointAt(f32 t) const {
 
             const f32 t2 = (f32)(indexD - (f64)index);
 
-            return {std::lerp(poi.x, poi2.x, t2), std::lerp(poi.y, poi2.y, t2)};
+            return {Mc::lerp(poi.x, poi2.x, t2), Mc::lerp(poi.y, poi2.y, t2)};
         }
     } else {  // CIRCULAR
         const f32 sanityRange =
             SLIDER_CURVE_MAX_LENGTH;  // NOTE: added to fix some aspire problems (endless drawFollowPoints and star calc etc.)
-        const f32 ang = std::lerp(m_circStartAngle, m_circEndAngle, t);
+        const auto [sin, cos] = Mc::sincos(Mc::lerp(m_circStartAngle, m_circEndAngle, t));
 
-        return {Mc::clamp<f32>(std::cos(ang) * m_circRadius + m_circCenterX, -sanityRange, sanityRange),
-                Mc::clamp<f32>(std::sin(ang) * m_circRadius + m_circCenterY, -sanityRange, sanityRange)};
+        return {Mc::clamp<f32>(cos * m_circRadius + m_circCenterX, -sanityRange, sanityRange),
+                Mc::clamp<f32>(sin * m_circRadius + m_circCenterY, -sanityRange, sanityRange)};
     }
 }
 

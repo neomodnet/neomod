@@ -10,11 +10,13 @@
 #include "ModFlags.h"
 #include "InlineVec.h"
 #include "Algorithms.h"
+#include "PortableMath.h"
 #include "Span.h"
 
 #include <array>
 #include <bit>
 #include <cassert>
+#include <limits>
 #include <numbers>
 #include <utility>
 #include <type_traits>
@@ -41,6 +43,7 @@
 
 #endif
 
+// ratings and pp have to be the same on every platform, so use Mc:: math functions (PortableMath.h), never std::
 namespace neomod::DiffCalc {
 // see https://github.com/ppy/osu/pull/37850
 // NOTE: updated to 20260811 to force recalc over initial implementation divergences
@@ -234,7 +237,7 @@ static f64 computeFlashlightValue(const ScoreData &score, const DifficultyAttrib
 // miss penalty assumes that a player will miss on the hardest parts of a map, so the amount of
 // relatively difficult sections adjusts it to be more punishing on maps with fewer hard sections
 static inline f64 calculateMissPenalty(f64 missCount, f64 difficultStrainCount) {
-    return 0.93 / (missCount / (4.0 * std::log(Mc::max(1.0, difficultStrainCount))) + 1.0);
+    return 0.93 / (missCount / (4.0 * Mc::log(Mc::max(1.0, difficultStrainCount))) + 1.0);
 }
 
 // High deviation nerf
@@ -276,20 +279,20 @@ static inline f64 smootherStep(f64 x, f64 start, f64 end) {
 }
 // 1 at x = 0.5, smoothly falling to 0 at x = 0 and x = 1 (lazer single-arg SmoothstepBellCurve)
 static inline f64 smoothstepBellCurve(f64 x) {
-    x = 0.5 - std::abs(x - 0.5);
+    x = 0.5 - Mc::abs(x - 0.5);
     x = Mc::clamp(x * 2.0, 0.0, 1.0);
     return x * x * (3.0 - 2.0 * x);
 }
 static inline f64 logistic(f64 x, f64 midpointOffset, f64 multiplier, f64 maxValue = 1.0) {
-    return maxValue / (1 + std::exp(multiplier * (midpointOffset - x)));
+    return maxValue / (1 + Mc::exp(multiplier * (midpointOffset - x)));
 }
 // single-exponent overload (lazer DiffUtils.Logistic(exponent, maxValue))
-static inline f64 logisticExp(f64 exponent, f64 maxValue = 1.0) { return maxValue / (1 + std::exp(exponent)); }
+static inline f64 logisticExp(f64 exponent, f64 maxValue = 1.0) { return maxValue / (1 + Mc::exp(exponent)); }
 // p-norm (lazer DiffUtils.Norm)
 static inline f64 norm(f64 p, std::initializer_list<f64> values) {
     f64 sum = 0.0;
-    for(const f64 x : values) sum += std::pow(x, p);
-    return std::pow(sum, 1.0 / p);
+    for(const f64 x : values) sum += Mc::pow(x, p);
+    return Mc::pow(sum, 1.0 / p);
 }
 // small integer exponents are repeated multiplication upstream (lazer DiffUtils.Pow(double, int)),
 // replicate exactly for determinism
@@ -308,16 +311,18 @@ static inline f64 powi(f64 x, i32 exponent) {
         case 5:
             return x * x * x * x * x;
         default:
-            return std::pow(x, (f64)exponent);
+            return Mc::pow(x, (f64)exponent);
     }
 }
-// std::pow(x, y) for x >= 0 and a positive y that isn't an integer, without the call where its result is exact: 0 at
+// Mc::pow(x, y) for x >= 0 and a positive y that isn't an integer, without the call where its result is exact: 0 at
 // x = 0, 1 at x = 1
 static inline f64 powNonNegative(f64 x, f64 y) {
     if(x == 0.0) return 0.0;
     if(x == 1.0) return 1.0;
-    return std::pow(x, y);
+    return Mc::pow(x, y);
 }
+// x^1.5
+static inline f64 pow3_2(f64 x) { return x * Mc::sqrt(x); }
 // 4 * d^3, shared by aim (on the rating), speed and reading (lazer HarmonicSkill/OsuPerformanceCalculator.DifficultyToPerformance)
 static inline f64 difficultyToPerformance(f64 difficulty) { return 4.0 * powi(difficulty, 3); }
 // 25 * d^2 (lazer Flashlight.DifficultyToPerformance)
@@ -339,14 +344,14 @@ static inline f64 at_whole_ms(f64 ms) {
 // the strain decays over ms
 static f64 aimDecayOf(f64 ms) {
     static_assert(decay_base[Skills::AIM_SLIDERS] == decay_base[Skills::AIM_NO_SLIDERS]);
-    return std::pow(decay_base[Skills::AIM_SLIDERS], ms / 1000.0);
+    return Mc::pow(decay_base[Skills::AIM_SLIDERS], ms / 1000.0);
 }
-static f64 speedDecayOf(f64 ms) { return std::pow(decay_base[Skills::SPEED], ms / 1000.0); }
-static f64 readingDecayOf(f64 ms) { return std::pow(0.8, ms / 1000.0); }
-static f64 flashlightDecayOf(f64 ms) { return std::pow(0.15, ms / 1000.0); }
+static f64 speedDecayOf(f64 ms) { return Mc::pow(decay_base[Skills::SPEED], ms / 1000.0); }
+static f64 readingDecayOf(f64 ms) { return Mc::pow(0.8, ms / 1000.0); }
+static f64 flashlightDecayOf(f64 ms) { return Mc::pow(0.15, ms / 1000.0); }
 
 // Adjust hitwindows to match lazer
-static inline f64 adjustHitWindow(f64 hitwindow) { return std::floor(hitwindow) - 0.5; }
+static inline f64 adjustHitWindow(f64 hitwindow) { return Mc::floor(hitwindow) - 0.5; }
 
 static inline f64 odToGreatWindowMS(f64 OD) { return GameRules::mapDifficultyRange<f64>(OD, 80.0, 50.0, 20.0); }
 static inline f64 odToOkWindowMS(f64 OD) { return GameRules::mapDifficultyRange<f64>(OD, 140.0, 100.0, 60.0); }
@@ -415,6 +420,12 @@ void DifficultyHitObject::updateStackPosition(f32 stackOffset, bool hardRock) {
     pos = originalPos - vec2((f32)stack * stackOffset, (f32)stack * stackOffset * (hardRock ? -1.0f : 1.0f));
 }
 
+void DifficultyHitObject::scaleTimes(f64 factor) {
+    using Limits = std::numeric_limits<i32>;
+    time = (i32)Mc::clamp<f64>(baseTime * factor, Limits::min(), Limits::max());
+    endTime = (i32)Mc::clamp<f64>(baseEndTime * factor, Limits::min(), Limits::max());
+}
+
 vec2 DifficultyHitObject::curvePointAt(f32 t) const { return curve->pointAt(t) - (originalPos - pos); }
 
 vec2 DifficultyHitObject::getOriginalRawPosAt(i32 pos) const {
@@ -444,7 +455,7 @@ f32 DifficultyHitObject::getT(i32 pos, bool raw) const {
     if(raw)
         return t;
     else {
-        f32 floorVal = (f32)std::floor(t);
+        f32 floorVal = (f32)Mc::floor(t);
         return ((i32)floorVal % 2 == 0) ? t - floorVal : floorVal + 1 - t;
     }
 }
@@ -599,8 +610,7 @@ LOAD_DIFFOBJ_RESULT loadDifficultyHitObjects(Primitives::PRIMITIVE_CONTAINER &c,
                 return result;
             }
 
-            result.diffobjects[i].time = (i32)((double)result.diffobjects[i].time * invSpeedMultiplier);
-            result.diffobjects[i].endTime = (i32)((double)result.diffobjects[i].endTime * invSpeedMultiplier);
+            result.diffobjects[i].scaleTimes(invSpeedMultiplier);
 
             result.diffobjects[i].spanDuration = (double)result.diffobjects[i].spanDuration * invSpeedMultiplier;
             for(auto &scoringTime : result.diffobjects[i].scoringTimes) {
@@ -659,10 +669,10 @@ static void computeSliderCursorPosition(StrainComputeState &s, i32 i, const Diff
     s.lazyTravelTime[i] = trackingEndTime - (f64)slider.time;
 
     f64 endTimeMin = s.lazyTravelTime[i] / slider.spanDuration;
-    if(std::fmod(endTimeMin, 2.0) >= 1.0)
-        endTimeMin = 1.0 - std::fmod(endTimeMin, 1.0);
+    if(Mc::fmod(endTimeMin, 2.0) >= 1.0)
+        endTimeMin = 1.0 - Mc::fmod(endTimeMin, 1.0);
     else
-        endTimeMin = std::fmod(endTimeMin, 1.0);
+        endTimeMin = Mc::fmod(endTimeMin, 1.0);
 
     s.lazyEndPos[i] = slider.curvePointAt((f32)endTimeMin);
 
@@ -679,10 +689,10 @@ static void computeSliderCursorPosition(StrainComputeState &s, i32 i, const Diff
             f64 progress =
                 (Mc::clamp<f32>(slider.scoringTimes[j].time - (f32)slider.time, 0.0f, (f32)slider.getDuration())) /
                 slider.spanDuration;
-            if(std::fmod(progress, 2.0) >= 1.0)
-                progress = 1.0 - std::fmod(progress, 1.0);
+            if(Mc::fmod(progress, 2.0) >= 1.0)
+                progress = 1.0 - Mc::fmod(progress, 1.0);
             else
-                progress = std::fmod(progress, 1.0);
+                progress = Mc::fmod(progress, 1.0);
 
             diff = slider.curvePointAt((f32)progress) - cursor_pos;
         }
@@ -730,10 +740,10 @@ static vec2 getSecondToLastNestedPosition(const DifficultyHitObject &slider) {
     const auto &scoringTime = slider.scoringTimes[slider.scoringTimes.size() - 2];
     f64 progress =
         (Mc::clamp<f32>(scoringTime.time - (f32)slider.time, 0.0f, (f32)slider.getDuration())) / slider.spanDuration;
-    if(std::fmod(progress, 2.0) >= 1.0)
-        progress = 1.0 - std::fmod(progress, 1.0);
+    if(Mc::fmod(progress, 2.0) >= 1.0)
+        progress = 1.0 - Mc::fmod(progress, 1.0);
     else
-        progress = std::fmod(progress, 1.0);
+        progress = Mc::fmod(progress, 1.0);
 
     return slider.curvePointAt((f32)progress);
 }
@@ -745,7 +755,7 @@ static f64 calcAngleBetween(vec2 currentPosition, vec2 lastPosition, vec2 lastLa
     const f64 dot = vec::dot(v1, v2);
     const f64 det = (v1.x * v2.y) - (v1.y * v2.x);
 
-    return std::fabs(std::atan2(det, dot));
+    return Mc::fabs(Mc::atan2(det, dot));
 }
 }  // namespace DistanceCalc
 }  // namespace
@@ -852,7 +862,7 @@ f64 calculateStarDiffForHitObjects(StarCalcParams &params) {
                 if(cur.type == DifficultyHitObject::TYPE::SLIDER) {
                     DistanceCalc::computeSliderCursorPosition(s, (i32)i, cur, circleRadiusInOsuPixels);
                     // repeat slider bonus until a better per nested object strain system can be achieved
-                    s.travelDistance[i] = s.lazyTravelDist[i] * Mc::max(1.0, std::pow((f64)(cur.repeats - 1), 0.3));
+                    s.travelDistance[i] = s.lazyTravelDist[i] * Mc::max(1.0, Mc::pow((f64)(cur.repeats - 1), 0.3));
                     s.travelTime[i] = Mc::max(s.lazyTravelTime[i], 25.0);
                 }
 
@@ -916,7 +926,7 @@ f64 calculateStarDiffForHitObjects(StarCalcParams &params) {
                                      : angle;
 
                     const vec2 v = cur.pos - angleLastCursor;
-                    s.normalisedVectorAngle[i] = std::atan2(std::fabs(v.y), std::fabs(v.x));
+                    s.normalisedVectorAngle[i] = Mc::atan2(Mc::fabs(v.y), Mc::fabs(v.x));
                 }
             }
         }
@@ -940,15 +950,15 @@ f64 calculateStarDiffForHitObjects(StarCalcParams &params) {
             .hitWindow300 = hitWindow300,
             .circleRadius = (f64)circleRadiusInOsuPixels,
             .smallCircleBonus = smallCircleBonus,
-            .smallCircleBonusSqrt = std::sqrt(smallCircleBonus),
-            .smallCircleBonusPow15 = std::pow(smallCircleBonus, 1.5),
+            .smallCircleBonusSqrt = Mc::sqrt(smallCircleBonus),
+            .smallCircleBonusPow15 = pow3_2(smallCircleBonus),
             .odScalingAimFl = 0.985 + powi(Mc::max(0.0, perObjectOD), 2) / 4000.0,
-            .odScalingReading = 0.825 + std::pow(Mc::max(0.0, perObjectOD), 2.2) / 1125.0,
+            .odScalingReading = 0.825 + Mc::pow(Mc::max(0.0, perObjectOD), 2.2) / 1125.0,
             .preemptRaw = preemptRaw,
             .preemptAdjusted = preemptRaw / params.beatmapData.speedMultiplier,
             .fadeInRaw = 400.0 * Mc::min(1.0, preemptRaw / 450.0),
             .readingPreemptDifficulty = reading_preempt_difficulty(preemptRaw / params.beatmapData.speedMultiplier),
-            .readingHiddenPreemptFactor = std::pow(preemptRaw / params.beatmapData.speedMultiplier, 2.2) * 0.01,
+            .readingHiddenPreemptFactor = Mc::pow(preemptRaw / params.beatmapData.speedMultiplier, 2.2) * 0.01,
             .relax = params.beatmapData.relax,
             .autopilot = params.beatmapData.autopilot,
             .touchDevice = params.beatmapData.touchDevice,
@@ -1207,12 +1217,12 @@ f64 calculatePPv2(PPv2CalcParams &cpar) {
                 0.9, 1.0 - 0.02 * effectiveMissCount);  // see https://github.com/ppy/osu-performance/pull/127/files
 
         if((flags::has<ModFlags::SpunOut>(cpar.modFlags)) && score.totalHits > 0)
-            multiplier *= 1.0 - std::pow((f64)cpar.numSpinners / (f64)score.totalHits,
-                                         0.85);  // see https://github.com/ppy/osu-performance/pull/110/
+            multiplier *= 1.0 - Mc::pow((f64)cpar.numSpinners / (f64)score.totalHits,
+                                        0.85);  // see https://github.com/ppy/osu-performance/pull/110/
 
         if(flags::has<ModFlags::Relax>(cpar.modFlags)) {
-            f64 okMultiplier = 0.75 * Mc::max(0.0, adjOD > 0.0 ? 1 - adjOD / 13.33 : 1.0);             // 100
-            f64 mehMultiplier = Mc::max(0.0, adjOD > 0.0 ? 1.0 - std::pow(adjOD / 13.33, 5.0) : 1.0);  // 50
+            f64 okMultiplier = 0.75 * Mc::max(0.0, adjOD > 0.0 ? 1 - adjOD / 13.33 : 1.0);            // 100
+            f64 mehMultiplier = Mc::max(0.0, adjOD > 0.0 ? 1.0 - Mc::pow(adjOD / 13.33, 5.0) : 1.0);  // 50
             effectiveMissCount =
                 Mc::min(effectiveMissCount + cpar.c100 * okMultiplier + cpar.c50 * mehMultiplier, (f64)score.totalHits);
         }
@@ -1257,7 +1267,7 @@ f64 getScoreV1ScoreMultiplier(ModFlags flags, f64 speedOverride, bool mcosu) {
         if(speedOverride > 1.) {
             multiplier *= (0.24 * speedOverride) + 0.76;
         } else if(speedOverride < 1.) {
-            multiplier *= 0.008 * std::exp(4.81588 * speedOverride);
+            multiplier *= 0.008 * Mc::exp(4.81588 * speedOverride);
         }
 
         if(ez || (nf && !sv2)) multiplier *= 0.5;
@@ -1375,7 +1385,7 @@ static void calculate_strains(StrainComputeState &s, const StrainPassTerms &t, c
 
         // per-note mod adjustments + OD scaling (lazer Reading.calculateAdjustedDifficulty)
         const auto adjust = [&ctx](f64 difficulty) {
-            if(ctx.touchDevice) difficulty = std::pow(difficulty, 0.89);
+            if(ctx.touchDevice) difficulty = Mc::pow(difficulty, 0.89);
             if(ctx.relax) difficulty *= 0.4;
             if(ctx.autopilot) difficulty *= 0.1;
             return difficulty * ctx.odScalingReading;
@@ -1398,7 +1408,7 @@ static void calculate_strains(StrainComputeState &s, const StrainPassTerms &t, c
 
         // per-note mod adjustments + OD scaling (lazer Flashlight.calculateAdjustedDifficulty)
         const auto adjust = [&ctx](f64 difficulty) {
-            if(ctx.touchDevice) difficulty = std::pow(difficulty, 0.9);
+            if(ctx.touchDevice) difficulty = Mc::pow(difficulty, 0.9);
             if(ctx.relax) difficulty *= 0.7;
             if(ctx.autopilot) difficulty *= 0.4;
             return difficulty * ctx.odScalingAimFl;
@@ -1461,7 +1471,7 @@ f64 calculate_aim_difficulty(const f64 *strains, const DifficultyHitObject *dobj
         f64 totalLength = 0.0;
 
         const auto saveCurrentPeak = [&](f64 sectionLength) {
-            const StrainPeak peak{.value = curPeak, .sectionLength = std::round(sectionLength), .seq = seq++};
+            const StrainPeak peak{.value = curPeak, .sectionLength = Mc::round(sectionLength), .seq = seq++};
             totalLength += sectionLength;
 
             if(totalLength > max_stored_length * max_section_length && !peaks.empty() &&
@@ -1536,7 +1546,7 @@ f64 calculate_aim_difficulty(const f64 *strains, const DifficultyHitObject *dobj
 
         // the provisional final peak (GetCurrentStrainPeaks); no length accounting, and no heap
         // fixup needed since the buffer gets fully sorted next
-        peaks.push_back(StrainPeak{.value = curPeak, .sectionLength = std::round(curEnd - curBegin), .seq = seq++});
+        peaks.push_back(StrainPeak{.value = curPeak, .sectionLength = Mc::round(curEnd - curBegin), .seq = seq++});
     }
 
     // the exact order the insertion-sorted list ends up with; zero-value sections sort to the
@@ -1554,8 +1564,8 @@ f64 calculate_aim_difficulty(const f64 *strains, const DifficultyHitObject *dobj
     static const std::array<f64, (uSz)reduced_section_time + 1> reductionAt = [] {
         std::array<f64, (uSz)reduced_section_time + 1> reduction{};
         for(uSz ms = 0; ms < reduction.size(); ms++) {
-            const f64 scale = std::log10(std::lerp(1.0, 10.0, (f64)ms / reduced_section_time));
-            reduction[ms] = std::lerp(reduced_strain_baseline, 1.0, scale);
+            const f64 scale = Mc::log10(Mc::lerp(1.0, 10.0, (f64)ms / reduced_section_time));
+            reduction[ms] = Mc::lerp(reduced_strain_baseline, 1.0, scale);
         }
         return reduction;
     }();
@@ -1578,7 +1588,7 @@ f64 calculate_aim_difficulty(const f64 *strains, const DifficultyHitObject *dobj
 
             peaks.push_back(
                 StrainPeak{.value = strain.value * reductionAt[(uSz)Mc::min(time + addedTime, reduced_section_time)],
-                           .sectionLength = std::round(Mc::min(chunk_size, strain.sectionLength - addedTime)),
+                           .sectionLength = Mc::round(Mc::min(chunk_size, strain.sectionLength - addedTime)),
                            .seq = seq++});
         }
 
@@ -1636,7 +1646,7 @@ f64 calculate_aim_difficulty(const f64 *strains, const DifficultyHitObject *dobj
         const StrainPeak &strain = peaks[takeSection ? sectionIdx++ : chunkIdx++];
 
         const f64 t1 = t + strain.sectionLength / max_section_length;
-        const f64 decayAtT1 = std::pow(decay_weight, t1);
+        const f64 decayAtT1 = Mc::pow(decay_weight, t1);
         difficulty += strain.value * (decayAtT - decayAtT1);
         t = t1;
         decayAtT = decayAtT1;
@@ -1653,7 +1663,7 @@ Mc::span<const f64> harmonic_index_decay(std::vector<f64> &table, uSz dobjectCou
 
     const uSz count = dobjectCount > 1 ? dobjectCount - 1 : 0;
     for(uSz index = table.size(); index < count; index++) {
-        table.push_back(std::pow((f64)index, decay_exponent));
+        table.push_back(Mc::pow((f64)index, decay_exponent));
     }
     return {table.data(), count};
 }
@@ -1759,8 +1769,8 @@ f64 calculate_reading_difficulty(const f64 *strains, const DifficultyHitObject *
     }
 
     for(uSz i = 0; (f64)i < Mc::min((f64)difficulties.size(), reducedNoteCount); i++) {
-        const f64 scale = std::log10(std::lerp(1.0, 10.0, Mc::clamp((f64)i / reducedNoteCount, 0.0, 1.0)));
-        difficulties[i] *= std::lerp(0.0, 1.0, scale);
+        const f64 scale = Mc::log10(Mc::lerp(1.0, 10.0, Mc::clamp((f64)i / reducedNoteCount, 0.0, 1.0)));
+        difficulties[i] *= Mc::lerp(0.0, 1.0, scale);
     }
 
     f64 objectWeightSum = 0.0;
@@ -1791,7 +1801,7 @@ std::vector<T> build_fixed_strain_sections(const f64 *strains, const DifficultyH
     if(dobjectCount < 2) return highestStrains;
 
     // the first lazer object begins with an incremented section end
-    f64 interval_end = (std::ceil((f64)dobjects[1].time / fixed_strain_section_length) * fixed_strain_section_length);
+    f64 interval_end = (Mc::ceil((f64)dobjects[1].time / fixed_strain_section_length) * fixed_strain_section_length);
     if(outFirstSectionStart != nullptr) *outFirstSectionStart = interval_end - fixed_strain_section_length;
     f64 max_strain = 0.0;
 
@@ -1805,7 +1815,7 @@ std::vector<T> build_fixed_strain_sections(const f64 *strains, const DifficultyH
             if(strainDelta > 600000.0)
                 max_strain = 0.0;
             else
-                max_strain = strains[i - 1] * std::pow(decayBase, strainDelta / 1000.0);
+                max_strain = strains[i - 1] * Mc::pow(decayBase, strainDelta / 1000.0);
 
             interval_end += fixed_strain_section_length;
         }
@@ -1951,11 +1961,11 @@ struct RhythmIsland {
         // single delta islands shouldn't be compared
         if(deltaCount <= 1 || other.deltaCount <= 1) return false;
 
-        return std::abs(delta - other.delta) < epsilon && deltaCount % 2 == other.deltaCount % 2;
+        return Mc::abs(delta - other.delta) < epsilon && deltaCount % 2 == other.deltaCount % 2;
     }
 
     [[nodiscard]] inline bool almostEquals(const RhythmIsland &other, f64 epsilon) const {
-        return std::abs(delta - other.delta) < epsilon && deltaCount == other.deltaCount;
+        return Mc::abs(delta - other.delta) < epsilon && deltaCount == other.deltaCount;
     }
 };
 
@@ -1969,7 +1979,7 @@ f64 calculate_double_tap_feasibility(const StrainComputeState &s, i32 cur, i32 n
     const f64 currDeltaTime = Mc::max(1.0, s.deltaTime[cur]);
     const f64 nextDeltaTime = Mc::max(1.0, (f64)(ctx.objects[next].time - ctx.objects[cur].time));
 
-    const f64 deltaDifference = std::abs(nextDeltaTime - currDeltaTime);
+    const f64 deltaDifference = Mc::abs(nextDeltaTime - currDeltaTime);
 
     const f64 speedRatio = currDeltaTime / Mc::max(currDeltaTime, deltaDifference);
     const f64 windowRatio = powi(Mc::min(1.0, currDeltaTime / ctx.hitWindow300), 5);
@@ -1979,7 +1989,7 @@ f64 calculate_double_tap_feasibility(const StrainComputeState &s, i32 cur, i32 n
 
     // x^0 and 1^y are exactly 1, so these are 0 without the call
     const f64 exponent = distanceFactor * (1.0 - windowRatio);
-    return exponent == 0.0 || speedRatio == 1.0 ? 0.0 : 1.0 - std::pow(speedRatio, exponent);
+    return exponent == 0.0 || speedRatio == 1.0 ? 0.0 : 1.0 - Mc::pow(speedRatio, exponent);
 }
 
 // https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Difficulty/Evaluators/Speed/SpeedEvaluator.cs
@@ -2017,7 +2027,7 @@ inline f64 rhythm_effective_difficulty(f64 deltaDifferenceRatio) {
     static constexpr f64 rhythm_ratio_difficulty_multiplier = 26.0;
 
     // take only the fractional part of the value since we're only interested in punishing multiples
-    const f64 deltaDifferenceFraction = deltaDifferenceRatio - std::trunc(deltaDifferenceRatio);
+    const f64 deltaDifferenceFraction = deltaDifferenceRatio - Mc::trunc(deltaDifferenceRatio);
 
     return 1.0 + rhythm_ratio_difficulty_multiplier * Mc::min(0.5, smoothstepBellCurve(deltaDifferenceFraction));
 }
@@ -2035,7 +2045,7 @@ f64 rhythm_delta_change_difficulty(const StrainComputeState &s, i32 prevObj, i32
     const f64 currDelta = Mc::max(s.deltaTime[currObj], rhythm_delta_min_value);
     const f64 prevDelta = Mc::max(s.deltaTime[prevObj], rhythm_delta_min_value);
 
-    const f64 deltaDifference = std::abs(prevDelta - currDelta);
+    const f64 deltaDifference = Mc::abs(prevDelta - currDelta);
 
     // calculate how much current delta difference deserves a rhythm bonus
     // this function is meant to reduce rhythm bonus for deltas that are multiples of each other (i.e 100 and 200)
@@ -2114,7 +2124,7 @@ f64 evaluate_rhythm_of(const StrainComputeState &s, const StrainPassTerms &t, i3
         const f64 currDelta = Mc::max(s.deltaTime[currObj], rhythm_delta_min_value);
         const f64 prevDelta = Mc::max(s.deltaTime[prevObj], rhythm_delta_min_value);
 
-        const f64 deltaDifference = std::abs(prevDelta - currDelta);
+        const f64 deltaDifference = Mc::abs(prevDelta - currDelta);
 
         // make sure to always have the current island initialised
         if(island.delta == RhythmIsland::NOT_INITIALIZED) island = RhythmIsland{(i32)currDelta};
@@ -2160,7 +2170,7 @@ f64 evaluate_rhythm_of(const StrainComputeState &s, const StrainPassTerms &t, i3
                         if(existingIsland.occurrences > 1) {
                             const f64 power = at_whole_ms<rhythm_island_power>(island.delta);
                             effectiveDifficulty *= Mc::min(3.0 / existingIsland.occurrences,
-                                                           std::pow(1.0 / existingIsland.occurrences, power));
+                                                           Mc::pow(1.0 / existingIsland.occurrences, power));
                         }
 
                         found = true;
@@ -2184,7 +2194,7 @@ f64 evaluate_rhythm_of(const StrainComputeState &s, const StrainPassTerms &t, i3
                     Mc::min(noteDecay, timeDecay);  // either we're limited by time or limited by object count
 
                 if(island.deltaCount > 1) {
-                    rhythmComplexitySum += std::sqrt(effectiveDifficulty * startDifficulty) * currHistoricalDecay;
+                    rhythmComplexitySum += Mc::sqrt(effectiveDifficulty * startDifficulty) * currHistoricalDecay;
                 } else {
                     // constant difficulty for single-note islands
                     rhythmComplexitySum += 0.7 * currHistoricalDecay;
@@ -2223,7 +2233,7 @@ f64 evaluate_rhythm_of(const StrainComputeState &s, const StrainPassTerms &t, i3
     rhythmComplexitySum *= reverseLerp(island.deltaCount, 22.0, 3.0);
 
     // produces multiplier that can be applied to strain. range [1, infinity) (not really though)
-    return std::sqrt(4.0 + rhythmComplexitySum * rhythm_overall_multiplier) / 2.0;
+    return Mc::sqrt(4.0 + rhythmComplexitySum * rhythm_overall_multiplier) / 2.0;
 }
 
 // https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Difficulty/Evaluators/Aim/SnapAimEvaluator.cs
@@ -2234,10 +2244,10 @@ inline f64 calc_angle_acuteness(f64 angle) { return smoothstep(angle, 140.0 * PI
 // exactly pi/2 in doubles, where cos is this one tiny constant (not 0.0, since pi/2 itself
 // isn't representable); the caps are hit for the majority of objects on typical maps, so the
 // hot loops branch to the constant instead of calling cos
-static constexpr f64 cos_at_cap = 6.123233995736766e-17; /*std::cos(8.0 * (11.25 * PIOVER180))*/
+static constexpr f64 cos_at_cap = 6.123233995736766e-17; /*Mc::cos(8.0 * (11.25 * PIOVER180))*/
 
 f64 snap_vector_angle_repetition(const StrainComputeState &s, i32 cur, i32 previous) {
-    if(std::isnan(s.angle[cur]) || std::isnan(s.angle[previous])) return 1.0;
+    if(Mc::isnan(s.angle[cur]) || Mc::isnan(s.angle[previous])) return 1.0;
 
     static constexpr i32 note_limit = 6;
     static constexpr f64 maximum_repetition_nerf = 0.15;
@@ -2254,11 +2264,11 @@ f64 snap_vector_angle_repetition(const StrainComputeState &s, i32 cur, i32 previ
         if(Mc::max(s.strainTime[cur], s.strainTime[prevObj]) > 1.1 * Mc::min(s.strainTime[cur], s.strainTime[prevObj]))
             break;
 
-        if(!std::isnan(s.normalisedVectorAngle[prevObj]) && !std::isnan(s.normalisedVectorAngle[cur])) {
-            const f64 angleDifference = std::abs(s.normalisedVectorAngle[cur] - s.normalisedVectorAngle[prevObj]);
+        if(!Mc::isnan(s.normalisedVectorAngle[prevObj]) && !Mc::isnan(s.normalisedVectorAngle[cur])) {
+            const f64 angleDifference = Mc::abs(s.normalisedVectorAngle[cur] - s.normalisedVectorAngle[prevObj]);
             // constants need to be precise so that values stay within the range of 0 and 1,
             // https://www.desmos.com/calculator/a8jesv5sv2
-            constantAngleCount += angleDifference < 11.25 * PIOVER180 ? std::cos(8.0 * angleDifference) : cos_at_cap;
+            constantAngleCount += angleDifference < 11.25 * PIOVER180 ? Mc::cos(8.0 * angleDifference) : cos_at_cap;
         }
     }
 
@@ -2266,9 +2276,9 @@ f64 snap_vector_angle_repetition(const StrainComputeState &s, i32 cur, i32 previ
 
     const f64 stackFactor = smootherStep(s.lazyJumpDistance[cur], 0.0, 100.0);
 
-    const f64 stackedAngleDifference = std::abs(s.angle[cur] - s.angle[previous]) * stackFactor;
+    const f64 stackedAngleDifference = Mc::abs(s.angle[cur] - s.angle[previous]) * stackFactor;
     const f64 angleDifferenceAdjusted =
-        stackedAngleDifference < 45.0 * PIOVER180 ? std::cos(2.0 * stackedAngleDifference) : cos_at_cap;
+        stackedAngleDifference < 45.0 * PIOVER180 ? Mc::cos(2.0 * stackedAngleDifference) : cos_at_cap;
 
     const f64 baseNerf =
         1.0 - maximum_repetition_nerf * calc_angle_acuteness(s.angle[previous]) * angleDifferenceAdjusted;
@@ -2314,7 +2324,7 @@ f64 evaluate_snap_aim_of(const StrainComputeState &s, const StrainPassTerms &t, 
     // penalize angle repetition
     snapDifficulty *= angleRepetition;
 
-    if(!std::isnan(s.angle[cur]) && !std::isnan(s.angle[last])) {
+    if(!Mc::isnan(s.angle[cur]) && !Mc::isnan(s.angle[last])) {
         const f64 currAngle = s.angle[cur];
         const f64 lastAngle = s.angle[last];
 
@@ -2382,11 +2392,11 @@ f64 evaluate_snap_aim_of(const StrainComputeState &s, const StrainPassTerms &t, 
 
         // scale with ratio of difference compared to 0.5 * max dist
         const f64 distRatio =
-            smoothstep(std::abs(prevVelocity - currVelocity) / Mc::max(prevVelocity, currVelocity), 0.0, 1.0);
+            smoothstep(Mc::abs(prevVelocity - currVelocity) / Mc::max(prevVelocity, currVelocity), 0.0, 1.0);
 
         // reward for % distance up to 125 / strainTime for overlaps where velocity is still changing
         const f64 overlapVelocityBuff = Mc::min(diameter * 1.25 / Mc::min(s.strainTime[cur], s.strainTime[last]),
-                                                std::abs(prevVelocity - currVelocity));
+                                                Mc::abs(prevVelocity - currVelocity));
 
         f64 velocityChangeBonus = overlapVelocityBuff * distRatio;
 
@@ -2400,7 +2410,7 @@ f64 evaluate_snap_aim_of(const StrainComputeState &s, const StrainPassTerms &t, 
     // reward sliders based on velocity
     if(o[cur].type == DifficultyHitObject::TYPE::SLIDER && withSliderTravelDistance) {
         const f64 sliderBonus = s.travelDistance[cur] / s.travelTime[cur];
-        snapDifficulty += (sliderBonus < 1.0 ? sliderBonus : std::pow(sliderBonus, 0.75)) * slider_multiplier;
+        snapDifficulty += (sliderBonus < 1.0 ? sliderBonus : Mc::pow(sliderBonus, 0.75)) * slider_multiplier;
     }
 
     // apply high circle size bonus
@@ -2431,13 +2441,13 @@ FlowSharedTerms flow_shared_terms(const StrainComputeState &s, i32 cur, const St
 
     FlowSharedTerms terms;
 
-    if(!std::isnan(s.angle[cur]) && !std::isnan(s.angle[last])) {
-        const f64 angleDifference = std::abs(s.angle[cur] - s.angle[last]);
-        const f64 angleDifferenceAdjusted = std::sin(angleDifference / 2.0) * 180.0;
+    if(!Mc::isnan(s.angle[cur]) && !Mc::isnan(s.angle[last])) {
+        const f64 angleDifference = Mc::abs(s.angle[cur] - s.angle[last]);
+        const f64 angleDifferenceAdjusted = Mc::sin(angleDifference / 2.0) * 180.0;
         const f64 angularVelocity = angleDifferenceAdjusted / (s.strainTime[cur] * 0.1);
 
         // low angular velocity flow (angles are consistent) is easier to follow than erratic flow
-        terms.angleFactor = 0.8 + std::sqrt(angularVelocity / 270.0);
+        terms.angleFactor = 0.8 + Mc::sqrt(angularVelocity / 270.0);
     }
 
     // if all three notes are overlapping - don't reward bonuses as you don't have to do additional movement
@@ -2490,7 +2500,7 @@ f64 evaluate_flow_aim_of(const StrainComputeState &s, i32 cur, bool withSliderTr
 
     const f64 overlappedNotesWeight = shared.overlappedNotesWeight;
 
-    if(!std::isnan(s.angle[cur])) {
+    if(!Mc::isnan(s.angle[cur])) {
         // acute angles are also hard to flow
         flowDifficulty += currVelocity * calc_angle_acuteness(s.angle[cur]) * overlappedNotesWeight;
     }
@@ -2502,11 +2512,11 @@ f64 evaluate_flow_aim_of(const StrainComputeState &s, i32 cur, bool withSliderTr
 
         // scale with ratio of difference compared to 0.5 * max dist
         const f64 distRatio =
-            smoothstep(std::abs(prevVelocity - currVelocity) / Mc::max(prevVelocity, currVelocity), 0.0, 1.0);
+            smoothstep(Mc::abs(prevVelocity - currVelocity) / Mc::max(prevVelocity, currVelocity), 0.0, 1.0);
 
         // reward for % distance up to 125 / strainTime for overlaps where velocity is still changing
         const f64 overlapVelocityBuff =
-            Mc::min(125.0 / Mc::min(s.strainTime[cur], s.strainTime[last]), std::abs(prevVelocity - currVelocity));
+            Mc::min(125.0 / Mc::min(s.strainTime[cur], s.strainTime[last]), Mc::abs(prevVelocity - currVelocity));
 
         flowDifficulty += overlapVelocityBuff * distRatio * overlappedNotesWeight * velocity_change_multiplier;
     }
@@ -2517,7 +2527,7 @@ f64 evaluate_flow_aim_of(const StrainComputeState &s, i32 cur, bool withSliderTr
     }
 
     // raised to a power because flow difficulty scales harder with both high distance and time
-    flowDifficulty = std::pow(flowDifficulty, 1.45);
+    flowDifficulty = Mc::pow(flowDifficulty, 1.45);
 
     // reduce difficulty for low spacing since spacing below radius is always to be flowed
     return flowDifficulty * smootherStep(currDistance, 0.0, 50.0);
@@ -2551,9 +2561,9 @@ f64 snap_flow_probability(f64 ratio) {
     static constexpr f64 k = 7.27;
 
     if(ratio == 0.0) return 0.0;
-    if(std::isnan(ratio)) return 1.0;
+    if(Mc::isnan(ratio)) return 1.0;
 
-    return logisticExp(-k * std::log(ratio));
+    return logisticExp(-k * Mc::log(ratio));
 }
 
 // https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Difficulty/Skills/Aim.cs
@@ -2569,12 +2579,12 @@ AimDifficultyPair evaluate_aim_difficulty_of(const StrainComputeState &s, const 
 
     // agility doesn't depend on the slider variant
     const f64 agilityDifficulty = evaluate_agility_of(s, t, i, ctx) * skill_multiplier_agility;
-    const f64 agilityNormTerm = std::pow(agilityDifficulty, combined_snap_norm_exponent);
+    const f64 agilityNormTerm = Mc::pow(agilityDifficulty, combined_snap_norm_exponent);
 
     // norm(combined_snap_norm_exponent, {snapDifficulty, agilityDifficulty})
     const auto combineSnap = [agilityNormTerm](f64 snapDifficulty) {
-        return std::pow(std::pow(snapDifficulty, combined_snap_norm_exponent) + agilityNormTerm,
-                        1.0 / combined_snap_norm_exponent);
+        return Mc::pow(Mc::pow(snapDifficulty, combined_snap_norm_exponent) + agilityNormTerm,
+                       1.0 / combined_snap_norm_exponent);
     };
 
     const auto blend = [&](f64 snapDifficulty, f64 flowDifficulty) {
@@ -2591,7 +2601,7 @@ AimDifficultyPair evaluate_aim_difficulty_of(const StrainComputeState &s, const 
 
         if(ctx.touchDevice) {
             // agility is not adjusted since it represents TD difficulty in a decent enough way
-            snapDifficulty = std::pow(snapDifficulty, 0.89);
+            snapDifficulty = Mc::pow(snapDifficulty, 0.89);
             combinedSnapDifficulty = combineSnap(snapDifficulty);
         }
 
@@ -2664,9 +2674,8 @@ f64 reading_preempt_difficulty(f64 preemptAdjusted) {
     static constexpr f64 preempt_balancing_factor = 140000.0;
     static constexpr f64 preempt_starting_point = 500.0;  // AR 9.66 in milliseconds
 
-    return std::pow(
-               (preempt_starting_point - preemptAdjusted + std::abs(preemptAdjusted - preempt_starting_point)) / 2.0,
-               2.5) /
+    return Mc::pow((preempt_starting_point - preemptAdjusted + Mc::abs(preemptAdjusted - preempt_starting_point)) / 2.0,
+                   2.5) /
            preempt_balancing_factor;
 }
 
@@ -2736,12 +2745,12 @@ f64 alternating_angle_difference(const StrainComputeState &s, i32 loopObj) {
     const i32 loopObjPrev1 = loopObj + 2;
     const i32 loopObjPrev2 = loopObj + 3;
 
-    if(loopObjPrev2 >= (i32)s.angle.size() || std::isnan(s.angle[loopObjPrev0]) || std::isnan(s.angle[loopObjPrev1]) ||
-       std::isnan(s.angle[loopObjPrev2]))
+    if(loopObjPrev2 >= (i32)s.angle.size() || Mc::isnan(s.angle[loopObjPrev0]) || Mc::isnan(s.angle[loopObjPrev1]) ||
+       Mc::isnan(s.angle[loopObjPrev2]))
         return PI;
 
-    f64 angleDifferenceAlternating = std::abs(s.angle[loopObjPrev1] - s.angle[loopObj]);
-    angleDifferenceAlternating += std::abs(s.angle[loopObjPrev2] - s.angle[loopObjPrev0]);
+    f64 angleDifferenceAlternating = Mc::abs(s.angle[loopObjPrev1] - s.angle[loopObj]);
+    angleDifferenceAlternating += Mc::abs(s.angle[loopObjPrev2] - s.angle[loopObjPrev0]);
 
     f64 weight = 1.0;
 
@@ -2751,7 +2760,7 @@ f64 alternating_angle_difference(const StrainComputeState &s, i32 loopObj) {
 
     // lerp between max angle difference and rescaled alternating difference, with
     // more harsh scaling compared to normal difference
-    return std::lerp(PI, 0.1 * angleDifferenceAlternating, weight);
+    return Mc::lerp(PI, 0.1 * angleDifferenceAlternating, weight);
 }
 
 // how often the current object's angle has been repeated within the last 2 seconds, with
@@ -2772,8 +2781,8 @@ f64 reading_constant_angle_nerf(const StrainComputeState &s, const StrainPassTer
         // account less for objects that are close to the time limit
         const f64 longIntervalFactor = t.angleLongIntervalFactor[loopObj];
 
-        if(!std::isnan(s.angle[loopObj]) && !std::isnan(s.angle[cur])) {
-            const f64 angleDifference = std::abs(s.angle[cur] - s.angle[loopObj]);
+        if(!Mc::isnan(s.angle[loopObj]) && !Mc::isnan(s.angle[cur])) {
+            const f64 angleDifference = Mc::abs(s.angle[cur] - s.angle[loopObj]);
             // the alternating pattern needs the three objects after loopObj up to cur
             const f64 angleDifferenceAlternating = index >= 2 ? t.alternatingAngleDifference[loopObj] : PI;
 
@@ -2782,7 +2791,7 @@ f64 reading_constant_angle_nerf(const StrainComputeState &s, const StrainPassTer
 
             // cos(0) == 1.0 exactly (stacked notes and repeated angles), see cos_at_cap for the other end
             constantAngleCount += (stackedAngleDifference == 0.0               ? 1.0
-                                   : stackedAngleDifference < 30.0 * PIOVER180 ? std::cos(3.0 * stackedAngleDifference)
+                                   : stackedAngleDifference < 30.0 * PIOVER180 ? Mc::cos(3.0 * stackedAngleDifference)
                                                                                : cos_at_cap) *
                                   longIntervalFactor;
 
@@ -2821,7 +2830,7 @@ ReadingDifficultyPair evaluate_reading_difficulty_of(const StrainComputeState &s
     // takes less clear
     f64 noteDensityDifficulty = 0.0;
     {
-        f64 futureObjectDifficultyInfluence = std::sqrt(currentVisibleObjectDensity);
+        f64 futureObjectDifficultyInfluence = Mc::sqrt(currentVisibleObjectDensity);
 
         const i32 nextObj = next_idx(cur, 0, ctx);
         if(nextObj >= 0) {
@@ -2855,7 +2864,7 @@ ReadingDifficultyPair evaluate_reading_difficulty_of(const StrainComputeState &s
         hiddenDifficulty = (preemptFactor + densityFactor) * constantAngleNerfFactor * velocity * 0.01;
 
         // apply a soft cap to general HD reading to account for partial memorization
-        hiddenDifficulty = std::pow(hiddenDifficulty, 0.4) * hidden_multiplier;
+        hiddenDifficulty = Mc::pow(hiddenDifficulty, 0.4) * hidden_multiplier;
 
         const i32 previousObj = previous_idx(cur, 0);  // non-null (index > 0)
 
@@ -2863,7 +2872,7 @@ ReadingDifficultyPair evaluate_reading_difficulty_of(const StrainComputeState &s
         // click the previous note (perfect stacks are harder the less time between notes)
         if(s.lazyJumpDistance[cur] == 0.0 && opacity_at(o[cur], (f64)o[previousObj].baseTime, true, ctx) == 0.0 &&
            (f64)o[previousObj].time > (f64)o[cur].time - ctx.preemptAdjusted)
-            hiddenDifficulty += hidden_multiplier * 2500.0 / std::pow(s.strainTime[cur], 1.5);
+            hiddenDifficulty += hidden_multiplier * 2500.0 / pow3_2(s.strainTime[cur]);
     }
 
     // having less time to process information is harder
@@ -2871,14 +2880,14 @@ ReadingDifficultyPair evaluate_reading_difficulty_of(const StrainComputeState &s
 
     // norm(1.5, {preemptDifficulty, hiddenDifficulty, noteDensityDifficulty}), with no hidden term
     // for the no-hidden variant (its zero term doesn't change the sum)
-    const f64 preemptTerm = powNonNegative(preemptDifficulty, 1.5);
-    const f64 densityTerm = powNonNegative(noteDensityDifficulty, 1.5);
+    const f64 preemptTerm = pow3_2(preemptDifficulty);
+    const f64 densityTerm = pow3_2(noteDensityDifficulty);
     return {.noHidden = powNonNegative(preemptTerm + densityTerm, 1.0 / 1.5) * highBpmBonus,
-            .hidden = std::pow(preemptTerm + std::pow(hiddenDifficulty, 1.5) + densityTerm, 1.0 / 1.5) * highBpmBonus};
+            .hidden = Mc::pow(preemptTerm + pow3_2(hiddenDifficulty) + densityTerm, 1.0 / 1.5) * highBpmBonus};
 }
 
-f64 wide_angle_time(f64 strainTime) { return std::pow(strainTime, 1.45); }
-f64 snap_time_bonus(f64 strainTime) { return 1.0 / (1.0 - std::pow(0.03, std::pow(strainTime / 1000.0, 0.65))); }
+f64 wide_angle_time(f64 strainTime) { return Mc::pow(strainTime, 1.45); }
+f64 snap_time_bonus(f64 strainTime) { return 1.0 / (1.0 - Mc::pow(0.03, Mc::pow(strainTime / 1000.0, 0.65))); }
 
 StrainPassTerms compute_strain_pass_terms(const StrainComputeState &s, const StrainEvalContext &ctx) {
     const uSz numObjects = (uSz)ctx.numObjects;
@@ -2978,9 +2987,9 @@ FlashlightDifficultyPair evaluate_flashlight_difficulty_of(const StrainComputeSt
                 (1.0 + max_opacity_bonus * (1.0 - opacity_at(o[cur], (f64)o[currentObj].baseTime, true, ctx))) *
                 basePart;
 
-            if(!std::isnan(s.angle[currentObj]) && !std::isnan(s.angle[cur])) {
+            if(!Mc::isnan(s.angle[currentObj]) && !Mc::isnan(s.angle[cur])) {
                 // objects further back in time should count less for the nerf
-                if(std::abs(s.angle[currentObj] - s.angle[cur]) < 0.02) angleRepeatCount += Mc::max(1.0 - 0.1 * i, 0.0);
+                if(Mc::abs(s.angle[currentObj] - s.angle[cur]) < 0.02) angleRepeatCount += Mc::max(1.0 - 0.1 * i, 0.0);
             }
         }
 
@@ -3005,7 +3014,7 @@ FlashlightDifficultyPair evaluate_flashlight_difficulty_of(const StrainComputeSt
         const f64 pixelTravelDistance = s.lazyTravelDist[cur] / scalingFactor;
 
         // reward sliders based on velocity
-        sliderBonus = std::pow(Mc::max(0.0, pixelTravelDistance / s.travelTime[cur] - min_velocity), 0.5);
+        sliderBonus = Mc::pow(Mc::max(0.0, pixelTravelDistance / s.travelTime[cur] - min_velocity), 0.5);
 
         // longer sliders require more memorisation
         sliderBonus *= pixelTravelDistance;
@@ -3071,7 +3080,7 @@ void calculateScoreV1Attributes(DifficultyAttributes &attributes, const BeatmapD
     const f64 objectToDrainRatio =
         drainLength != 0 ? Mc::clamp((f64)b.sortedHitObjects.size() / drainLength * 8.0, 0.0, 16.0) : 16.0;
     attributes.LegacyScoreBaseMultiplier =
-        (i32)std::nearbyint(((f64)b.fileHP + (f64)b.fileOD + (f64)b.fileCS + objectToDrainRatio) / 38.0 * 5.0);
+        (i32)Mc::nearbyint(((f64)b.fileHP + (f64)b.fileOD + (f64)b.fileCS + objectToDrainRatio) / 38.0 * 5.0);
 
     // Maximum combo score
     const f64 score_increase = 300.;
@@ -3154,7 +3163,7 @@ f64 computeAimValue(const ScoreData &score, const DifficultyAttributes &attribut
                            0.0, attributes.AimDifficultSliderCount);
         f64 sliderNerfFactor =
             (1.0 - attributes.SliderFactor) *
-                std::pow(1.0 - estimateImproperlyFollowedDifficultSliders / attributes.AimDifficultSliderCount, 3.0) +
+                Mc::pow(1.0 - estimateImproperlyFollowedDifficultSliders / attributes.AimDifficultSliderCount, 3.0) +
             attributes.SliderFactor;
         aimDifficulty *= sliderNerfFactor;
     }
@@ -3163,7 +3172,7 @@ f64 computeAimValue(const ScoreData &score, const DifficultyAttributes &attribut
 
     // length bonus
     f64 lengthBonus = 0.95 + 0.35 * Mc::min(1.0, ((f64)score.totalHits / 2000.0)) +
-                      (score.totalHits > 2000 ? std::log10(((f64)score.totalHits / 2000.0)) * 0.5 : 0.0);
+                      (score.totalHits > 2000 ? Mc::log10(((f64)score.totalHits / 2000.0)) * 0.5 : 0.0);
     aimValue *= lengthBonus;
 
     // miss penalty
@@ -3181,7 +3190,7 @@ f64 computeAimValue(const ScoreData &score, const DifficultyAttributes &attribut
 
 f64 computeSpeedValue(const ScoreData &score, const DifficultyAttributes &attributes, f64 effectiveMissCount,
                       f64 speedEstimatedSliderBreaks, f64 speedDeviation) {
-    if((flags::has<ModFlags::Relax>(score.modFlags)) || std::isnan(speedDeviation)) return 0.0;
+    if((flags::has<ModFlags::Relax>(score.modFlags)) || Mc::isnan(speedDeviation)) return 0.0;
 
     f64 speedValue = difficultyToPerformance(attributes.SpeedDifficulty);
 
@@ -3197,7 +3206,7 @@ f64 computeSpeedValue(const ScoreData &score, const DifficultyAttributes &attrib
 
     // an effective hit window is created based on the speed SR: the higher the speed
     // difficulty, the shorter the hit window (e.g. speed SR 4.0 -> 20ms, which is OD 10)
-    f64 effectiveHitWindow = 20.0 * std::pow(4.0 / attributes.SpeedDifficulty, 0.35);
+    f64 effectiveHitWindow = 20.0 * Mc::pow(4.0 / attributes.SpeedDifficulty, 0.35);
 
     // the proportion of 300s on speed notes assuming the hit window was the effective one
     f64 effectiveAccuracy = erf(effectiveHitWindow / speedDeviation);
@@ -3237,14 +3246,13 @@ f64 computeAccuracyValue(const ScoreData &score, const DifficultyAttributes &att
     if(betterAccuracyPercentage < 0.0) betterAccuracyPercentage = 0.0;
 
     // arbitrary values tom crafted out of trial and error
-    f64 accuracyValue =
-        std::pow(1.52163, attributes.OverallDifficulty) * std::pow(betterAccuracyPercentage, 24.0) * 2.83;
+    f64 accuracyValue = Mc::pow(1.52163, attributes.OverallDifficulty) * Mc::pow(betterAccuracyPercentage, 24.0) * 2.83;
 
     // bonus for many hitcircles: it's harder to keep good accuracy up for longer
     // (the HD and FL accuracy bonuses moved into the reading/cognition values)
     accuracyValue *= score.amountHitObjectsWithAccuracy < 1000
-                         ? std::pow(score.amountHitObjectsWithAccuracy / 1000.0, 0.3)
-                         : std::pow(score.amountHitObjectsWithAccuracy / 1000.0, 0.1);
+                         ? Mc::pow(score.amountHitObjectsWithAccuracy / 1000.0, 0.3)
+                         : Mc::pow(score.amountHitObjectsWithAccuracy / 1000.0, 0.1);
 
     return accuracyValue;
 }
@@ -3271,13 +3279,13 @@ f64 computeFlashlightValue(const ScoreData &score, const DifficultyAttributes &a
     // penalize misses by assessing # of misses relative to the total # of objects, with a
     // default 3% reduction for any # of misses
     if(effectiveMissCount > 0)
-        flashlightValue *= 0.97 * std::pow(1.0 - std::pow(effectiveMissCount / (f64)score.totalHits, 0.775),
-                                           std::pow(effectiveMissCount, 0.875));
+        flashlightValue *= 0.97 * Mc::pow(1.0 - Mc::pow(effectiveMissCount / (f64)score.totalHits, 0.775),
+                                          Mc::pow(effectiveMissCount, 0.875));
 
     // combo scaling
     if(score.beatmapMaxCombo > 0)
         flashlightValue *=
-            Mc::min(std::pow((f64)score.scoreMaxCombo, 0.8) / std::pow((f64)score.beatmapMaxCombo, 0.8), 1.0);
+            Mc::min(Mc::pow((f64)score.scoreMaxCombo, 0.8) / Mc::pow((f64)score.beatmapMaxCombo, 0.8), 1.0);
 
     // scale the flashlight value with accuracy _slightly_
     flashlightValue *= 0.5 + score.accuracy / 2.0;
@@ -3333,37 +3341,36 @@ f64 calculateDeviation(const DifficultyAttributes &attributes, f64 timescale, f6
     f64 n = Mc::max(1.0, relevantCountGreat + relevantCountOk);
     f64 p = relevantCountGreat / n;
     f64 pLowerBound =
-        Mc::min(p, (n * p + z * z / 2.0) / (n + z * z) - z / (n + z * z) * sqrt(n * p * (1.0 - p) + z * z / 4.0));
+        Mc::min(p, (n * p + z * z / 2.0) / (n + z * z) - z / (n + z * z) * Mc::sqrt(n * p * (1.0 - p) + z * z / 4.0));
 
     f64 deviation;  // NOLINT(cppcoreguidelines-init-variables)
 
     if(pLowerBound > 0.01) {
         deviation = greatHitWindow / (sqrt2 * erfInv(pLowerBound));
-        f64 okHitWindowTailAmount = sqrt2OverPi * okHitWindow *
-                                    std::exp(-0.5 * std::pow(okHitWindow / deviation, 2.0)) /
+        f64 okHitWindowTailAmount = sqrt2OverPi * okHitWindow * Mc::exp(-0.5 * Mc::pow(okHitWindow / deviation, 2.0)) /
                                     (deviation * erf(okHitWindow / (sqrt2 * deviation)));
-        deviation *= std::sqrt(1.0 - okHitWindowTailAmount);
+        deviation *= Mc::sqrt(1.0 - okHitWindowTailAmount);
     } else
         deviation = okHitWindow / sqrt3;
 
     f64 mehVariance = (mehHitWindow * mehHitWindow + okHitWindow * mehHitWindow + okHitWindow * okHitWindow) / 3.0;
-    return std::sqrt(
-        ((relevantCountGreat + relevantCountOk) * std::pow(deviation, 2.0) + relevantCountMeh * mehVariance) /
+    return Mc::sqrt(
+        ((relevantCountGreat + relevantCountOk) * Mc::pow(deviation, 2.0) + relevantCountMeh * mehVariance) /
         (relevantCountGreat + relevantCountOk + relevantCountMeh));
 }
 
 f64 calculateSpeedHighDeviationNerf(const DifficultyAttributes &attributes, f64 speedDeviation) {
-    if(std::isnan(speedDeviation)) return 0.0;
+    if(Mc::isnan(speedDeviation)) return 0.0;
 
     f64 speedValue = difficultyToPerformance(attributes.SpeedDifficulty);
-    f64 excessSpeedDifficultyCutoff = 100.0 + 220.0 * std::pow(22.0 / speedDeviation, 6.5);
+    f64 excessSpeedDifficultyCutoff = 100.0 + 220.0 * Mc::pow(22.0 / speedDeviation, 6.5);
     if(speedValue <= excessSpeedDifficultyCutoff) return 1.0;
 
     const f64 scale = 50.0;
-    f64 adjustedSpeedValue = scale * (std::log((speedValue - excessSpeedDifficultyCutoff) / scale + 1.0) +
+    f64 adjustedSpeedValue = scale * (Mc::log((speedValue - excessSpeedDifficultyCutoff) / scale + 1.0) +
                                       excessSpeedDifficultyCutoff / scale);
     f64 lerpVal = 1.0 - Mc::clamp<f64>((speedDeviation - 22.0) / (27.0 - 22.0), 0.0, 1.0);
-    adjustedSpeedValue = std::lerp(adjustedSpeedValue, speedValue, lerpVal);
+    adjustedSpeedValue = Mc::lerp(adjustedSpeedValue, speedValue, lerpVal);
 
     return adjustedSpeedValue / speedValue;
 }
@@ -3464,7 +3471,7 @@ f64 calculateMaximumComboBasedMissCount(const DifficultyAttributes &attributes, 
         Mc::min(4.0 + likelyMissedSliderendPortion * attributes.SliderCount, (f64)attributes.SliderCount);
 
     if(score.scoreMaxCombo < fullComboThreshold)
-        missCount = std::pow(fullComboThreshold / Mc::max(1, score.scoreMaxCombo), 2.5);
+        missCount = Mc::pow(fullComboThreshold / Mc::max(1, score.scoreMaxCombo), 2.5);
 
     // In classic scores there can't be more misses than a sum of all non-perfect judgements
     missCount = Mc::min(missCount, (f64)totalImperfectHits);
@@ -3484,11 +3491,11 @@ f64 calculateMaximumComboBasedMissCount(const DifficultyAttributes &attributes, 
 
 // https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Difficulty/OsuDifficultyCalculator.cs
 
-f64 calculateAimDifficultyRating(f64 difficultyValue) { return std::pow(difficultyValue, 0.63) * 0.02275; }
+f64 calculateAimDifficultyRating(f64 difficultyValue) { return Mc::pow(difficultyValue, 0.63) * 0.02275; }
 
 f64 calculateDifficultyRating(f64 difficultyValue) {
     const f64 difficulty_multiplier = 0.0675;
-    return std::sqrt(difficultyValue) * difficulty_multiplier;
+    return Mc::sqrt(difficultyValue) * difficulty_multiplier;
 }
 
 f64 sumCognitionDifficulty(f64 reading, f64 flashlight) {
@@ -3508,7 +3515,7 @@ f64 calculateStarRatingFromRatings(f64 aimRating, f64 speedRating, f64 readingRa
 
     const f64 basePerformance = norm(1.1, {baseAimPerformance, baseSpeedPerformance, baseCognitionPerformance});
 
-    return std::cbrt(basePerformance * performance_base_multiplier);
+    return Mc::cbrt(basePerformance * performance_base_multiplier);
 }
 
 f64 adjustOverallDifficultyByClockRate(f64 OD, f64 clockRate) {
@@ -3516,7 +3523,7 @@ f64 adjustOverallDifficultyByClockRate(f64 OD, f64 clockRate) {
 }
 
 f64 erf(f64 x) {
-    switch(std::fpclassify(x)) {
+    switch(Mc::fpclassify(x)) {
         case FP_INFINITE:
             return (x > 0) ? 1.0 : -1.0;
         case FP_NAN:
@@ -3528,10 +3535,10 @@ f64 erf(f64 x) {
     }
 
     // Constants for approximation (Abramowitz and Stegun formula 7.1.26)
-    f64 t = 1.0 / (1.0 + 0.3275911 * std::abs(x));
+    f64 t = 1.0 / (1.0 + 0.3275911 * Mc::abs(x));
     f64 tau = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
 
-    f64 erf = 1.0 - tau * std::exp(-x * x);
+    f64 erf = 1.0 - tau * Mc::exp(-x * x);
 
     return x >= 0 ? erf : -erf;
 }
@@ -3546,17 +3553,17 @@ f64 erfInv(f64 x) {
 
     static constexpr const f64 a = 0.147;
     f64 sgn = (x > 0.0) ? 1.0 : (x < 0.0 ? -1.0 : 0.0);
-    x = std::fabs(x);
+    x = Mc::fabs(x);
 
-    f64 ln = std::log(1.0 - x * x);
+    f64 ln = Mc::log(1.0 - x * x);
     f64 t1 = 2.0 / (PI * a) + ln / 2.0;
     f64 t2 = ln / a;
-    f64 baseApprox = std::sqrt(t1 * t1 - t2) - t1;
+    f64 baseApprox = Mc::sqrt(t1 * t1 - t2) - t1;
 
     // Correction reduces max error from -0.005 to -0.00045.
-    f64 c = (x >= 0.85) ? std::pow((x - 0.85) / 0.293, 8.0) : 0.0;
+    f64 c = (x >= 0.85) ? Mc::pow((x - 0.85) / 0.293, 8.0) : 0.0;
 
-    f64 erfInv = sgn * (std::sqrt(baseApprox) + c);
+    f64 erfInv = sgn * (Mc::sqrt(baseApprox) + c);
     return erfInv;
 }
 }  // namespace

@@ -24,6 +24,7 @@ add_executable(diffcalc
     "${NEOMOD_SRC}/App/Neomod/Tools/DiffCalcTool.cpp"
     "${NEOMOD_SRC}/Util/Parsing.cpp"
     "${NEOMOD_SRC}/Util/SString.cpp"
+    "${NEOMOD_SRC}/Util/Std/PortableMath.cpp"
 )
 
 target_compile_features(diffcalc PRIVATE cxx_std_23)

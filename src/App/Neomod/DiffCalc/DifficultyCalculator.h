@@ -70,6 +70,9 @@ class DifficultyHitObject {
 
     void updateStackPosition(f32 stackOffset, bool hardRock);
 
+    // sets the times to the base times * factor, limited to what fits into an i32
+    void scaleTimes(f64 factor);
+
     // returns stacked curve position (applies stack offset derived from pos vs originalPos)
     [[nodiscard]] vec2 curvePointAt(f32 t) const;
 

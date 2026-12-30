@@ -89,15 +89,22 @@ Known residual divergences:
 Run from the repo root (the default `--suite` is `tools/diffcalc/tests`):
 
 ```sh
-./tools/diffcalc/build/diffcalc test                    # exact compare (default)
-./tools/diffcalc/build/diffcalc test --tolerance        # other toolchains: relative tolerance, 1e-6 (or --tolerance <rel>)
+./tools/diffcalc/build/diffcalc test                    # exact compare
 ./tools/diffcalc/build/diffcalc test --record           # regenerate goldens after an intended change
 ```
 
 Runs every fixture through a fixed 14-config matrix (NM/HD/HR/EZ, rates 1.5/0.75/1.25, HD,HR,
 HD@1.5, RX/AP/TD, FL, HD,FL) and compares against the checked-in per-fixture goldens in
-`tests/golden/`. The goldens pin the current `PP_ALGORITHM_VERSION` exactly on the platform
-they were recorded on (arm64 macOS, Apple clang).
+`tests/golden/`. The goldens pin the current `PP_ALGORITHM_VERSION` exactly, and they are the same
+on every platform and compiler, so they can be recorded anywhere.
+
+What keeps them the same:
+- the calculation only uses `Mc::` math functions (`src/Util/Std/PortableMath.h`), never `std::` ones: `pow`, `exp`,
+  `log`, `cos`, `atan2`, `lerp` etc. differ between C libraries (glibc's even between CPUs with and without fma).
+  The header has its own versions of those, and takes the ones that are exact everywhere (`sqrt`, `fmod`, `round`...)
+  from `<cmath>`. Anything else from `<cmath>` doesn't compile as `Mc::`.
+- `-ffp-contract=off`, so that compilers don't merge operations into an fma.
+- SSE math on 32-bit x86 (`-msse2 -mfpmath=sse`). x87 math doesn't compile.
 
 Algorithm changes are expected to fail the suite until re-recorded together with a
 `PP_ALGORITHM_VERSION` bump; the golden diff is part of the review. HR/EZ apply the in-game
@@ -122,6 +129,7 @@ Real ranked maps are named `<beatmap_id>.osu`; degenerate cases are tiny hand-wr
 | `zero-length-slider.osu` | 0-pixelLength slider with a single-point curve | hand-written |
 | `negative-duration.osu` | spinner with endTime < startTime (Aspire getDuration clamp) | hand-written |
 | `same-time-objects.osu` | objects sharing a start time, kept in the order of their lines (as lazer) | hand-written |
+| `late-objects.osu` | objects at the end of the i32 range, past it at 0.75x | hand-written |
 | `slider-curves.osu` | sliders with a doubled last point, longer than their curve, a perfect circle on a line (and one on a line but for float precision), catmull curves | hand-written |
 | `synthetic-5001-sliders.osu` | >5000 sliders, deferred McKay curve alloc path | `python3 gen_5001_sliders.py` (deterministic, checked in) |
 

@@ -491,6 +491,7 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/Util/ACFParser.cpp src/Util/MD5Hash.cpp \
 	src/Util/Matrices.cpp src/Util/Parsing.cpp \
 	src/Util/Quaternion.cpp src/Util/Rect.cpp src/Util/SString.cpp \
+	src/Util/Std/PortableMath.cpp \
 	src/Util/Std/SyncPrimitives/SyncJthread.cpp \
 	src/Util/UniString.cpp src/Util/crypto.cpp \
 	src/Util/dynutils.cpp \
@@ -898,6 +899,7 @@ am_neomod_OBJECTS = libraries/neomod-MD5.$(OBJEXT) \
 	src/Util/neomod-Quaternion.$(OBJEXT) \
 	src/Util/neomod-Rect.$(OBJEXT) \
 	src/Util/neomod-SString.$(OBJEXT) \
+	src/Util/Std/neomod-PortableMath.$(OBJEXT) \
 	src/Util/Std/SyncPrimitives/neomod-SyncJthread.$(OBJEXT) \
 	src/Util/neomod-UniString.$(OBJEXT) \
 	src/Util/neomod-crypto.$(OBJEXT) \
@@ -1286,6 +1288,7 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/Util/$(DEPDIR)/neomod-UniString.Po \
 	src/Util/$(DEPDIR)/neomod-crypto.Po \
 	src/Util/$(DEPDIR)/neomod-dynutils.Po \
+	src/Util/Std/$(DEPDIR)/neomod-PortableMath.Po \
 	src/Util/Std/SyncPrimitives/$(DEPDIR)/neomod-SyncJthread.Po
 AM_JOBSERVER_no =
 AM_V_lt = $(am__v_lt_@AM_V@)
@@ -1956,6 +1959,7 @@ neomod_SOURCES = libraries/MD5.cpp libraries/demoji.c \
 	src/Util/ACFParser.cpp src/Util/MD5Hash.cpp \
 	src/Util/Matrices.cpp src/Util/Parsing.cpp \
 	src/Util/Quaternion.cpp src/Util/Rect.cpp src/Util/SString.cpp \
+	src/Util/Std/PortableMath.cpp \
 	src/Util/Std/SyncPrimitives/SyncJthread.cpp \
 	src/Util/UniString.cpp src/Util/crypto.cpp \
 	src/Util/dynutils.cpp $(GL_SOURCES) $(DX11_SOURCES) \
@@ -3694,6 +3698,15 @@ src/Util/neomod-Rect.$(OBJEXT): src/Util/$(am__dirstamp) \
 	src/Util/$(DEPDIR)/$(am__dirstamp)
 src/Util/neomod-SString.$(OBJEXT): src/Util/$(am__dirstamp) \
 	src/Util/$(DEPDIR)/$(am__dirstamp)
+src/Util/Std/$(am__dirstamp):
+	@$(MKDIR_P) src/Util/Std
+	@: >>src/Util/Std/$(am__dirstamp)
+src/Util/Std/$(DEPDIR)/$(am__dirstamp):
+	@$(MKDIR_P) src/Util/Std/$(DEPDIR)
+	@: >>src/Util/Std/$(DEPDIR)/$(am__dirstamp)
+src/Util/Std/neomod-PortableMath.$(OBJEXT):  \
+	src/Util/Std/$(am__dirstamp) \
+	src/Util/Std/$(DEPDIR)/$(am__dirstamp)
 src/Util/Std/SyncPrimitives/$(am__dirstamp):
 	@$(MKDIR_P) src/Util/Std/SyncPrimitives
 	@: >>src/Util/Std/SyncPrimitives/$(am__dirstamp)
@@ -4094,6 +4107,7 @@ mostlyclean-compile:
 	-rm -f src/Platform/*.$(OBJEXT)
 	-rm -f src/Platform/MacOS/*.$(OBJEXT)
 	-rm -f src/Util/*.$(OBJEXT)
+	-rm -f src/Util/Std/*.$(OBJEXT)
 	-rm -f src/Util/Std/SyncPrimitives/*.$(OBJEXT)
 
 distclean-compile:
@@ -4458,6 +4472,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/Util/$(DEPDIR)/neomod-UniString.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Util/$(DEPDIR)/neomod-crypto.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Util/$(DEPDIR)/neomod-dynutils.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/Util/Std/$(DEPDIR)/neomod-PortableMath.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/Util/Std/SyncPrimitives/$(DEPDIR)/neomod-SyncJthread.Po@am__quote@ # am--include-marker
 
 $(am__depfiles_remade):
@@ -8292,6 +8307,20 @@ src/Util/neomod-SString.obj: src/Util/SString.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Util/neomod-SString.obj `if test -f 'src/Util/SString.cpp'; then $(CYGPATH_W) 'src/Util/SString.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Util/SString.cpp'; fi`
 
+src/Util/Std/neomod-PortableMath.o: src/Util/Std/PortableMath.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Util/Std/neomod-PortableMath.o -MD -MP -MF src/Util/Std/$(DEPDIR)/neomod-PortableMath.Tpo -c -o src/Util/Std/neomod-PortableMath.o `test -f 'src/Util/Std/PortableMath.cpp' || echo '$(srcdir)/'`src/Util/Std/PortableMath.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Util/Std/$(DEPDIR)/neomod-PortableMath.Tpo src/Util/Std/$(DEPDIR)/neomod-PortableMath.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Util/Std/PortableMath.cpp' object='src/Util/Std/neomod-PortableMath.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Util/Std/neomod-PortableMath.o `test -f 'src/Util/Std/PortableMath.cpp' || echo '$(srcdir)/'`src/Util/Std/PortableMath.cpp
+
+src/Util/Std/neomod-PortableMath.obj: src/Util/Std/PortableMath.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Util/Std/neomod-PortableMath.obj -MD -MP -MF src/Util/Std/$(DEPDIR)/neomod-PortableMath.Tpo -c -o src/Util/Std/neomod-PortableMath.obj `if test -f 'src/Util/Std/PortableMath.cpp'; then $(CYGPATH_W) 'src/Util/Std/PortableMath.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Util/Std/PortableMath.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Util/Std/$(DEPDIR)/neomod-PortableMath.Tpo src/Util/Std/$(DEPDIR)/neomod-PortableMath.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/Util/Std/PortableMath.cpp' object='src/Util/Std/neomod-PortableMath.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/Util/Std/neomod-PortableMath.obj `if test -f 'src/Util/Std/PortableMath.cpp'; then $(CYGPATH_W) 'src/Util/Std/PortableMath.cpp'; else $(CYGPATH_W) '$(srcdir)/src/Util/Std/PortableMath.cpp'; fi`
+
 src/Util/Std/SyncPrimitives/neomod-SyncJthread.o: src/Util/Std/SyncPrimitives/SyncJthread.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/Util/Std/SyncPrimitives/neomod-SyncJthread.o -MD -MP -MF src/Util/Std/SyncPrimitives/$(DEPDIR)/neomod-SyncJthread.Tpo -c -o src/Util/Std/SyncPrimitives/neomod-SyncJthread.o `test -f 'src/Util/Std/SyncPrimitives/SyncJthread.cpp' || echo '$(srcdir)/'`src/Util/Std/SyncPrimitives/SyncJthread.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/Util/Std/SyncPrimitives/$(DEPDIR)/neomod-SyncJthread.Tpo src/Util/Std/SyncPrimitives/$(DEPDIR)/neomod-SyncJthread.Po
@@ -9998,6 +10027,8 @@ distclean-generic:
 	-$(am__rm_f) src/Platform/MacOS/$(am__dirstamp)
 	-$(am__rm_f) src/Util/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/Util/$(am__dirstamp)
+	-$(am__rm_f) src/Util/Std/$(DEPDIR)/$(am__dirstamp)
+	-$(am__rm_f) src/Util/Std/$(am__dirstamp)
 	-$(am__rm_f) src/Util/Std/SyncPrimitives/$(DEPDIR)/$(am__dirstamp)
 	-$(am__rm_f) src/Util/Std/SyncPrimitives/$(am__dirstamp)
 
@@ -10371,6 +10402,7 @@ distclean: distclean-am
 	-rm -f src/Util/$(DEPDIR)/neomod-UniString.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-crypto.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-dynutils.Po
+	-rm -f src/Util/Std/$(DEPDIR)/neomod-PortableMath.Po
 	-rm -f src/Util/Std/SyncPrimitives/$(DEPDIR)/neomod-SyncJthread.Po
 	-rm -f Makefile
 distclean-am: clean-am distclean-compile distclean-generic \
@@ -10779,6 +10811,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/Util/$(DEPDIR)/neomod-UniString.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-crypto.Po
 	-rm -f src/Util/$(DEPDIR)/neomod-dynutils.Po
+	-rm -f src/Util/Std/$(DEPDIR)/neomod-PortableMath.Po
 	-rm -f src/Util/Std/SyncPrimitives/$(DEPDIR)/neomod-SyncJthread.Po
 	-rm -f Makefile
 maintainer-clean-am: distclean-am maintainer-clean-generic \

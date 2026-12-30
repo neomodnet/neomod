@@ -50,5 +50,6 @@ Bundled in-tree libraries:
 - sha256 (https://github.com/LekKit/sha256) - MIT
 - fast_float (https://github.com/fastfloat/fast_float) - Apache 2.0 / MIT / BSL-1.0
 - cstring_view (https://github.com/bemanproject/cstring_view) - Apache 2.0
+- musl math functions (https://musl.libc.org) - MIT & fdlibm license
 
 If you haven't been credited, please contact us!

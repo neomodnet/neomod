@@ -1933,6 +1933,8 @@ Used by the following dependencies:
 - wuffs (https://github.com/google/wuffs) [MIT option]
 - simdutf (https://github.com/simdutf/simdutf) [MIT option]
 - fast_float (https://github.com/fastfloat/fast_float) [MIT option]
+- musl (https://musl.libc.org) [math functions]
+- optimized-routines (https://github.com/ARM-software/optimized-routines) [MIT option]
 
 ============================================================
 
@@ -1963,6 +1965,22 @@ documentation and/or software.
 
 Used by the following dependencies:
 - MD5 (in-tree library)
+
+============================================================
+
+Sun Microsystems fdlibm License
+
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+
+---
+
+Used by the following dependencies:
+- musl (https://musl.libc.org) [math functions from FreeBSD's msun]
 
 ============================================================
 

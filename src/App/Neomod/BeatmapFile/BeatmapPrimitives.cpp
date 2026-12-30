@@ -9,8 +9,8 @@
 #include "SliderCurves.h"
 #include "Vectors.h"
 #include "Algorithms.h"
+#include "PortableMath.h"
 
-#include <cmath>
 #include <limits>
 #include <optional>
 #include <string>
@@ -85,8 +85,8 @@ LoadError calculateSliderTimesClicksTicks(int beatmapVersion, SLIDER &s, const T
         static float getSliderTimeForSlider(const SLIDER &slider, const TIMING_INFO &timingInfo,
                                             float sliderMultiplier) {
             const float duration = timingInfo.beatLength * (slider.pixelLength / sliderMultiplier) / 100.0f;
-            return (duration >= 1.0f && std::isfinite(duration) && !std::isnan(duration)) ? duration
-                                                                                          : 1.0f;  // sanity check
+            return (duration >= 1.0f && Mc::isfinite(duration) && !Mc::isnan(duration)) ? duration
+                                                                                        : 1.0f;  // sanity check
         }
 
         static float getSliderVelocity(const TIMING_INFO &timingInfo, float sliderMultiplier, float sliderTickRate) {
@@ -116,7 +116,7 @@ LoadError calculateSliderTimesClicksTicks(int beatmapVersion, SLIDER &s, const T
     // calculate ticks
     int brk = 0;
     // don't generate ticks for NaN timingpoints and infinite values
-    while(!brk++ && !timingInfo.isNaN && !std::isnan(s.pixelLength) && std::isfinite(s.pixelLength)) {
+    while(!brk++ && !timingInfo.isNaN && !Mc::isnan(s.pixelLength) && Mc::isfinite(s.pixelLength)) {
         const float minTickPixelDistanceFromEnd =
             0.01f * SliderHelper::getSliderVelocity(timingInfo, sliderMultiplier, sliderTickRate);
         const float tickPixelLength =
@@ -124,12 +124,12 @@ LoadError calculateSliderTimesClicksTicks(int beatmapVersion, SLIDER &s, const T
                                 : SliderHelper::getSliderTickDistance(sliderMultiplier, sliderTickRate) /
                                       SliderHelper::getTimingPointMultiplierForSlider(timingInfo));
 
-        if(std::isnan(tickPixelLength) || !std::isfinite(tickPixelLength)) break;
+        if(Mc::isnan(tickPixelLength) || !Mc::isfinite(tickPixelLength)) break;
 
         const float tickDurationPercentOfSliderLength =
             tickPixelLength / (s.pixelLength == 0.0f ? 1.0f : s.pixelLength);
         const int max_ticks = limits.sliderMaxTicks;
-        const int tickCount = Mc::min((int)std::ceil(s.pixelLength / tickPixelLength) - 1,
+        const int tickCount = Mc::min((int)Mc::ceil(s.pixelLength / tickPixelLength) - 1,
                                       max_ticks);  // NOTE: hard sanity limit number of ticks per slider
 
         if(tickCount > 0) {
@@ -148,7 +148,7 @@ LoadError calculateSliderTimesClicksTicks(int beatmapVersion, SLIDER &s, const T
     }
 
     // bail if too many predicted heuristic scoringTimes would run out of memory and crash
-    if((size_t)std::abs(s.repeat) * s.ticks.size() > (size_t)limits.maxSliderScoringTimes) {
+    if((size_t)Mc::abs(s.repeat) * s.ticks.size() > (size_t)limits.maxSliderScoringTimes) {
         r.errc = LoadError::TOOMANY_HITOBJECTS;
         return r;
     }
@@ -302,7 +302,7 @@ LoadError makeObject(const BeatmapFile::HitObject &ho, u32 line, Container &c, c
             slider.y = (f32)(i32)ho.y;
             slider.repeat = Mc::clamp(ho.slides, 0, sliderMaxRepeatRange);
             slider.pixelLength =
-                std::isnan(pixelLength) ? 0.f : Mc::clamp(pixelLength, -sliderSanityRange, sliderSanityRange);
+                Mc::isnan(pixelLength) ? 0.f : Mc::clamp(pixelLength, -sliderSanityRange, sliderSanityRange);
             if(slider.pixelLength == 0.f) {
                 // without a length: as long as its curve
                 slider.pixelLength =
@@ -382,7 +382,7 @@ TIMING_INFO TimingPoints::getTimingInfo(i32 positionMS) const {
     TIMING_INFO ti;
     ti.beatLengthBase = (f32)timing.msPerBeat;
     ti.offset = (i32)timing.offset;
-    ti.isNaN = std::isnan(sample.msPerBeat) || std::isnan(timing.msPerBeat);
+    ti.isNaN = Mc::isnan(sample.msPerBeat) || Mc::isnan(timing.msPerBeat);
     ti.beatLength = ti.beatLengthBase * mult;
     ti.volume = audio.volume;
     ti.sampleSet = audio.sampleSet;
@@ -435,8 +435,7 @@ TimingPoints readTimingPoints(const BeatmapFile &file) {
     BeatmapFile::TimingPoint timingPoint;
     for(const auto line : file.getEntries(BeatmapFile::SectionKind::TIMING_POINTS)) {
         // a time that isn't a number or doesn't fit in 32 bits drops the point, as in osu!lazer
-        if(BeatmapFile::parse(line.text, timingPoint) &&
-           std::abs(timingPoint.time) <= std::numeric_limits<i32>::max()) {
+        if(BeatmapFile::parse(line.text, timingPoint) && Mc::abs(timingPoint.time) <= std::numeric_limits<i32>::max()) {
             timingpoints.push_back(toTimingPoint(timingPoint));
         }
     }

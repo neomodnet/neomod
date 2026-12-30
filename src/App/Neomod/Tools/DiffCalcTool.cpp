@@ -621,7 +621,8 @@ std::pair<ModFlags, float> modStringToModFlag(std::string_view CSVs) {
 
     ModFlags retFlags = None;
     float retSpeed = 1.0f;
-    for(const auto modString : SString::split(SString::to_lower(CSVs), ',')) {
+    const std::string lower = SString::to_lower(CSVs);
+    for(const auto modString : SString::split(lower, ',')) {
         // nightcore is doubletime + pitch
         if(modString == "dt" || modString == "nc") retSpeed = 1.5f;
         if(modString == "ht") retSpeed = 0.75f;

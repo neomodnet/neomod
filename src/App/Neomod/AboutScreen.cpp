@@ -404,6 +404,8 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed some beatmaps with .ogg audio failing to load)",
         R"(- Fixed Japanese text looking faint on Windows)",
         R"(- The FPS counter now shows the average frametime, and only shows the worst one after a lag spike)",
+        R"(- Star ratings and pp are now exactly the same on every platform)",
+        R"(- Fixed some almost straight sliders having a broken shape)",
     };
     changelogs.push_back(std::move(v45_06));
 

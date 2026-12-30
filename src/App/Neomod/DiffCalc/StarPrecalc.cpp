@@ -113,8 +113,7 @@ Primitives::LoadError calculate(MapStars &out, Primitives::PRIMITIVE_CONTAINER &
     const auto rescale = [&](f64 inv_speed) {
         uSz si = 0, sti = 0;
         for(auto &obj : diffres.diffobjects) {
-            obj.time = (i32)((f64)obj.baseTime * inv_speed);
-            obj.endTime = (i32)((f64)obj.baseEndTime * inv_speed);
+            obj.scaleTimes(inv_speed);
             if(obj.isSlider()) {
                 obj.spanDuration = (f32)((f64)base_span_durations[si] * inv_speed);
                 for(auto &st : obj.scoringTimes) {

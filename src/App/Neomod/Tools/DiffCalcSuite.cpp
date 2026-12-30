@@ -7,13 +7,11 @@
 #include "DiffCalcToolShared.h"
 #include "Format.h"
 #include "ModFlags.h"
-#include "Parsing.h"
 #include "Replay.h"
 #include "SString.h"
 #include "Algorithms.h"
 
 #include <array>
-#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -133,24 +131,6 @@ bool parseFlatJson(std::string_view line, std::vector<std::pair<std::string, std
     return false;  // ran off the end without closing the root object
 }
 
-// relTol <= 0 means exact. strings, bools and integer-form numbers always compare exactly,
-// float-form numbers use a relative tolerance with a small absolute floor.
-bool valuesEqual(std::string_view a, std::string_view b, double relTol) {
-    if(a == b) return true;
-    if(relTol <= 0.0) return false;
-    if(a.starts_with('"') || b.starts_with('"') || a == "true" || a == "false" || b == "true" || b == "false")
-        return false;
-    // "-0" only ever comes from float formatting, let it take the float path (vs an integer "0")
-    auto isIntForm = [](std::string_view v) { return v != "-0" && v.find_first_of(".eE") == std::string::npos; };
-    if(isIntForm(a) && isIntForm(b)) return false;
-    double da = 0.0;
-    double db = 0.0;
-    auto ra = Parsing::from_chars(a.data(), a.data() + a.size(), da);
-    auto rb = Parsing::from_chars(b.data(), b.data() + b.size(), db);
-    if(ra.ec != std::errc() || rb.ec != std::errc()) return false;
-    return std::fabs(da - db) <= Mc::max(relTol * Mc::max(std::fabs(da), std::fabs(db)), 1e-12);
-}
-
 struct LineDiff {
     std::string field, expected, got;
 };
@@ -159,7 +139,7 @@ std::string truncated(std::string_view s) {
     return s.length() > 60 ? Mc::format("{:s}...", s.substr(0, 57)) : std::string{s};
 }
 
-std::optional<LineDiff> compareLine(std::string_view goldenLine, std::string_view actualLine, double relTol) {
+std::optional<LineDiff> compareLine(std::string_view goldenLine, std::string_view actualLine) {
     if(goldenLine == actualLine) return std::nullopt;
 
     std::vector<std::pair<std::string, std::string>> golden;
@@ -173,12 +153,11 @@ std::optional<LineDiff> compareLine(std::string_view goldenLine, std::string_vie
     for(size_t i = 0; i < golden.size(); i++) {
         if(golden[i].first != actual[i].first)
             return LineDiff{.field = "<key order>", .expected = golden[i].first, .got = actual[i].first};
-        if(!valuesEqual(golden[i].second, actual[i].second, relTol))
+        if(golden[i].second != actual[i].second)
             return LineDiff{.field = golden[i].first, .expected = golden[i].second, .got = actual[i].second};
     }
-    if(relTol <= 0.0)  // fields compare equal but bytes differ, should not happen with our writer
-        return LineDiff{.field = "<line>", .expected = truncated(goldenLine), .got = truncated(actualLine)};
-    return std::nullopt;
+    // fields compare equal but bytes differ, should not happen with our writer
+    return LineDiff{.field = "<line>", .expected = truncated(goldenLine), .got = truncated(actualLine)};
 }
 
 // crosscheck helpers: one full star calc captured for comparison. attrs/raw reuse the
@@ -229,14 +208,14 @@ std::optional<LineDiff> compareSnapshots(const CalcSnapshot &expected, const Cal
     const std::string expectedAttrs = jsonDifficultyAttributes(expected.attrs);
     const std::string gotAttrs = jsonDifficultyAttributes(got.attrs);
     if(expectedAttrs != gotAttrs) {
-        auto diff = compareLine(expectedAttrs, gotAttrs, 0.0);
+        auto diff = compareLine(expectedAttrs, gotAttrs);
         if(diff.has_value())
             return LineDiff{.field = "attrs." + diff->field, .expected = diff->expected, .got = diff->got};
     }
     const std::string expectedRaw = jsonRawDifficultyValues(expected.raw);
     const std::string gotRaw = jsonRawDifficultyValues(got.raw);
     if(expectedRaw != gotRaw) {
-        auto diff = compareLine(expectedRaw, gotRaw, 0.0);
+        auto diff = compareLine(expectedRaw, gotRaw);
         if(diff.has_value())
             return LineDiff{.field = "raw." + diff->field, .expected = diff->expected, .got = diff->got};
     }
@@ -269,10 +248,6 @@ int runSuiteTest(const std::vector<std::string> &argv) {
 
     std::string suiteDir{DEFAULT_SUITE_DIR};
     bool record = false;
-    double tolerance = 0.0;  // exact
-
-    // "--tolerance" without a value: covers every supported toolchain against the checked-in goldens
-    constexpr double cross_platform_tolerance = 1e-6;
 
     auto argError = [&argv](std::string_view message) { return usageError(argv[0], USAGE_TEST, message); };
 
@@ -283,19 +258,10 @@ int runSuiteTest(const std::vector<std::string> &argv) {
             suiteDir = argv[++i];
         } else if(arg == "--record") {
             record = true;
-        } else if(arg == "--tolerance") {
-            tolerance = cross_platform_tolerance;
-            if(hasValue && !argv[i + 1].starts_with("--")) {
-                std::string_view token = argv[++i];
-                auto [ptr, ec] = Parsing::from_chars(token.data(), token.data() + token.size(), tolerance);
-                if(ec != std::errc() || ptr != token.data() + token.size() || tolerance <= 0.0)
-                    return argError(Mc::format("invalid tolerance '{}'", token));
-            }
         } else {
             return argError(Mc::format("unknown argument '{}'", arg));
         }
     }
-    if(record && tolerance > 0.0) return argError("--record and --tolerance are mutually exclusive");
 
     const fs::path mapsDir = fs::path(suiteDir) / "maps";
     const fs::path goldenDir = fs::path(suiteDir) / "golden";
@@ -355,7 +321,7 @@ int runSuiteTest(const std::vector<std::string> &argv) {
 
         int lineFailures = 0;
         for(size_t i = 0; i < lines.size(); i++) {
-            const auto diff = compareLine(goldenLines[i], lines[i], tolerance);
+            const auto diff = compareLine(goldenLines[i], lines[i]);
             if(!diff.has_value()) continue;
             lineFailures++;
             if(lineFailures <= 10) {
