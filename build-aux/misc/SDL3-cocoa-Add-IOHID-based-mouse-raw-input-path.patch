@@ -13,10 +13,10 @@ Workaround for GCMouse losing motion on high polling rate devices.
  5 files changed, 379 insertions(+), 1 deletion(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 2bedb9808..67390dd37 100644
+index 9685385d4..c00d38ebf 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -2779,6 +2779,8 @@ elseif(APPLE)
+@@ -2781,6 +2781,8 @@ elseif(APPLE)
      set(SDL_FRAMEWORK_COCOA 1)
      set(SDL_FRAMEWORK_CARBON 1)
      set(SDL_FRAMEWORK_UTTYPES 1)
@@ -26,10 +26,10 @@ index 2bedb9808..67390dd37 100644
    set(SDL_FRAMEWORK_FOUNDATION 1)
    set(SDL_FRAMEWORK_COREVIDEO 1)
 diff --git a/include/SDL3/SDL_hints.h b/include/SDL3/SDL_hints.h
-index 68b67cc07..54c830875 100644
+index 7a7f8e286..7d74aed3c 100644
 --- a/include/SDL3/SDL_hints.h
 +++ b/include/SDL3/SDL_hints.h
-@@ -2857,6 +2857,42 @@ extern "C" {
+@@ -2966,6 +2966,42 @@ extern "C" {
   */
  #define SDL_HINT_MAC_USE_GCMOUSE "SDL_MAC_USE_GCMOUSE"
  
@@ -73,19 +73,19 @@ index 68b67cc07..54c830875 100644
   * A variable controlling whether holding down a key will repeat the pressed
   * key or open the accents menu on macOS.
 diff --git a/src/video/cocoa/SDL_cocoaevents.m b/src/video/cocoa/SDL_cocoaevents.m
-index 5d561dbc9..a32040f25 100644
+index 86c75cb35..cb1b950ab 100644
 --- a/src/video/cocoa/SDL_cocoaevents.m
 +++ b/src/video/cocoa/SDL_cocoaevents.m
-@@ -648,6 +648,7 @@ void Cocoa_PumpEvents(SDL_VideoDevice *_this)
+@@ -664,6 +664,7 @@ void Cocoa_PumpEvents(SDL_VideoDevice *_this)
  {
      @autoreleasepool {
          Cocoa_PumpEventsUntilDate(_this, [NSDate distantPast], true);
 +        Cocoa_PumpHIDMouse();
-     }
- }
  
+         Cocoa_CheckClipboardUpdate((__bridge SDL_CocoaVideoData *)_this->internal);
+     }
 diff --git a/src/video/cocoa/SDL_cocoamouse.h b/src/video/cocoa/SDL_cocoamouse.h
-index c53056c8d..0117223cb 100644
+index f39272e52..c7ef980e7 100644
 --- a/src/video/cocoa/SDL_cocoamouse.h
 +++ b/src/video/cocoa/SDL_cocoamouse.h
 @@ -37,6 +37,9 @@ extern bool Cocoa_GCMouseRelativeMode(void);
@@ -99,7 +99,7 @@ index c53056c8d..0117223cb 100644
  {
      NSTimer *frameTimer;
 diff --git a/src/video/cocoa/SDL_cocoamouse.m b/src/video/cocoa/SDL_cocoamouse.m
-index 7925502cc..32102556b 100644
+index 550f01611..a903aec50 100644
 --- a/src/video/cocoa/SDL_cocoamouse.m
 +++ b/src/video/cocoa/SDL_cocoamouse.m
 @@ -28,6 +28,10 @@
@@ -449,7 +449,7 @@ index 7925502cc..32102556b 100644
  static void Cocoa_FreeCursor(SDL_Cursor *cursor)
  {
      @autoreleasepool {
-@@ -640,6 +964,7 @@ static bool Cocoa_SetRelativeMouseMode(bool enabled)
+@@ -632,6 +956,7 @@ static bool Cocoa_SetRelativeMouseMode(bool enabled)
      if (Cocoa_HasGCMouse()) {
          Cocoa_SetGCMouseRelativeMode(enabled);
      }
@@ -457,7 +457,7 @@ index 7925502cc..32102556b 100644
  
      if (enabled) {
          SDL_Window *window = SDL_GetKeyboardFocus();
-@@ -736,6 +1061,11 @@ bool Cocoa_InitMouse(SDL_VideoDevice *_this)
+@@ -734,6 +1059,11 @@ bool Cocoa_InitMouse(SDL_VideoDevice *_this)
      location = [NSEvent mouseLocation];
      data->lastMoveX = location.x;
      data->lastMoveY = location.y;
@@ -469,7 +469,7 @@ index 7925502cc..32102556b 100644
      return true;
  }
  
-@@ -876,6 +1206,11 @@ void Cocoa_HandleMouseEvent(SDL_VideoDevice *_this, NSEvent *event)
+@@ -891,6 +1221,11 @@ void Cocoa_HandleMouseEvent(SDL_VideoDevice *_this, NSEvent *event)
          return;
      }
  
@@ -481,7 +481,7 @@ index 7925502cc..32102556b 100644
      // When GCMouse is active in relative mode, it handles motion events
      // directly with raw (unaccelerated) deltas. Skip NSEvent-based motion
      // unless the user wants system-scaled (accelerated) input.
-@@ -966,6 +1301,7 @@ void Cocoa_HandleMouseWarp(CGFloat x, CGFloat y)
+@@ -982,6 +1317,7 @@ void Cocoa_HandleMouseWarp(CGFloat x, CGFloat y)
  
  void Cocoa_QuitMouse(SDL_VideoDevice *_this)
  {
@@ -489,6 +489,3 @@ index 7925502cc..32102556b 100644
  }
  
  #endif // SDL_VIDEO_DRIVER_COCOA
--- 
-2.54.0 (Apple Git-157)
-

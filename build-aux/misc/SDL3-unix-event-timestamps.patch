@@ -7,7 +7,7 @@ Wayland: the offset from the event clock (CLOCK_MONOTONIC) to SDL ticks (CLOCK_M
 timestamps fell behind by the drift between the two, and every synthesized key repeat put it out of place.
 ---
 diff --git a/src/timer/SDL_timer_c.h b/src/timer/SDL_timer_c.h
-index 332cc05..0db9377 100644
+index 332cc057f..0db937770 100644
 --- a/src/timer/SDL_timer_c.h
 +++ b/src/timer/SDL_timer_c.h
 @@ -36,4 +36,13 @@ extern void SDL_QuitTimers(void);
@@ -25,7 +25,7 @@ index 332cc05..0db9377 100644
 +
  #endif // SDL_timer_c_h_
 diff --git a/src/timer/unix/SDL_systimer.c b/src/timer/unix/SDL_systimer.c
-index 714a2c4..b18561e 100644
+index 714a2c4c5..b18561e48 100644
 --- a/src/timer/unix/SDL_systimer.c
 +++ b/src/timer/unix/SDL_systimer.c
 @@ -127,6 +127,44 @@ Uint64 SDL_GetPerformanceFrequency(void)
@@ -74,7 +74,7 @@ index 714a2c4..b18561e 100644
  {
      int was_error;
 diff --git a/src/video/wayland/SDL_waylandevents.c b/src/video/wayland/SDL_waylandevents.c
-index cb19689..61982ab 100644
+index 2263af6c8..a8ee4abbc 100644
 --- a/src/video/wayland/SDL_waylandevents.c
 +++ b/src/video/wayland/SDL_waylandevents.c
 @@ -68,6 +68,7 @@
@@ -182,7 +182,7 @@ index cb19689..61982ab 100644
          }
          if (repeat_info->text[0] && !(SDL_GetModState() & (SDL_KMOD_CTRL | SDL_KMOD_ALT))) {
              SDL_SendKeyboardText(repeat_info->text);
-@@ -1423,7 +1366,7 @@ static void relative_pointer_handle_relative_motion(void *data,
+@@ -1430,7 +1373,7 @@ static void relative_pointer_handle_relative_motion(void *data,
      seat->pointer.pending_frame.relative.dy = dy;
      seat->pointer.pending_frame.relative.dx_unaccel = dx_unaccel;
      seat->pointer.pending_frame.relative.dy_unaccel = dy_unaccel;
@@ -191,7 +191,7 @@ index cb19689..61982ab 100644
  
      if (wl_pointer_get_version(seat->pointer.wl_pointer) >= WL_POINTER_FRAME_SINCE_VERSION) {
          seat->pointer.pending_frame.have_relative = true;
-@@ -3030,7 +2973,7 @@ static void tablet_tool_handle_frame(void *data, struct zwp_tablet_tool_v2 *tool
+@@ -3037,7 +2980,7 @@ static void tablet_tool_handle_frame(void *data, struct zwp_tablet_tool_v2 *tool
          return;  // Not a pen we report on.
      }
  
@@ -201,7 +201,7 @@ index cb19689..61982ab 100644
      const bool is_eraser = sdltool->info.subtype == SDL_PEN_TYPE_ERASER;
  
 diff --git a/src/video/wayland/SDL_waylandevents_c.h b/src/video/wayland/SDL_waylandevents_c.h
-index d8c5990..1aa2b3b 100644
+index d8c59901e..1aa2b3b48 100644
 --- a/src/video/wayland/SDL_waylandevents_c.h
 +++ b/src/video/wayland/SDL_waylandevents_c.h
 @@ -50,7 +50,7 @@ typedef struct Wayland_KeyboardRepeat
@@ -214,7 +214,7 @@ index d8c5990..1aa2b3b 100644
      Uint64 next_repeat_ns;    // Next repeat event in nanoseconds
      char text[8];
 diff --git a/src/video/x11/SDL_x11events.c b/src/video/x11/SDL_x11events.c
-index 6efd133..c09f608 100644
+index 416e35a96..074084992 100644
 --- a/src/video/x11/SDL_x11events.c
 +++ b/src/video/x11/SDL_x11events.c
 @@ -40,6 +40,7 @@
@@ -225,7 +225,7 @@ index 6efd133..c09f608 100644
  #include "../../core/linux/SDL_system_theme.h"
  #include "../SDL_sysvideo.h"
  
-@@ -1074,8 +1075,8 @@ SDL_WindowData *X11_FindWindow(SDL_VideoData *videodata, Window window)
+@@ -1079,8 +1080,8 @@ SDL_WindowData *X11_FindWindow(SDL_VideoData *videodata, Window window)
  
  Uint64 X11_GetEventTimestamp(unsigned long time)
  {
@@ -236,8 +236,8 @@ index 6efd133..c09f608 100644
  }
  
  void X11_HandleKeyEvent(SDL_VideoDevice *_this, SDL_WindowData *windowdata, SDL_KeyboardID keyboardID, XEvent *xevent)
-@@ -1556,7 +1557,7 @@ static void X11_DispatchEvent(SDL_VideoDevice *_this, XEvent *xevent)
- #endif
+@@ -1562,7 +1563,7 @@ static void X11_DispatchEvent(SDL_VideoDevice *_this, XEvent *xevent)
+         mouse->last_y = xevent->xcrossing.y;
  
          if (!mouse->relative_mode) {
 -            SDL_SendMouseMotion(0, data->window, SDL_GLOBAL_MOUSE_ID, false, (float)xevent->xcrossing.x, (float)xevent->xcrossing.y);
@@ -245,7 +245,7 @@ index 6efd133..c09f608 100644
          }
  
          // We ungrab in LeaveNotify, so we may need to grab again here, but not if captured, as the capture can be lost.
-@@ -1582,7 +1583,7 @@ static void X11_DispatchEvent(SDL_VideoDevice *_this, XEvent *xevent)
+@@ -1588,7 +1589,7 @@ static void X11_DispatchEvent(SDL_VideoDevice *_this, XEvent *xevent)
          }
  #endif
          if (!SDL_GetMouse()->relative_mode) {
@@ -254,7 +254,7 @@ index 6efd133..c09f608 100644
          }
  
          if (xevent->xcrossing.mode != NotifyGrab &&
-@@ -1962,7 +1963,7 @@ static void X11_DispatchEvent(SDL_VideoDevice *_this, XEvent *xevent)
+@@ -1973,7 +1974,7 @@ static void X11_DispatchEvent(SDL_VideoDevice *_this, XEvent *xevent)
  #endif
  
              X11_ProcessHitTest(_this, data, (float)xevent->xmotion.x, (float)xevent->xmotion.y, false);
@@ -264,7 +264,7 @@ index 6efd133..c09f608 100644
      } break;
  
 diff --git a/src/video/x11/SDL_x11xinput2.c b/src/video/x11/SDL_x11xinput2.c
-index d18d56b..938a9f3 100644
+index 0c0b119d3..7d4f5c1d1 100644
 --- a/src/video/x11/SDL_x11xinput2.c
 +++ b/src/video/x11/SDL_x11xinput2.c
 @@ -154,7 +154,7 @@ static void parse_relative_valuators(SDL_XInput2RelativeDevice *rel_dev, const X
@@ -276,25 +276,7 @@ index d18d56b..938a9f3 100644
      }
  }
  
-@@ -207,7 +207,7 @@ static void xinput2_parse_scrollable_valuators(SDL_XInput2ScrollableDevice *scro
-                     const double y = info->scroll_type == XIScrollTypeVertical ? delta : 0;
- 
-                     SDL_Mouse *mouse = SDL_GetMouse();
--                    SDL_SendMouseWheel(xev->time, mouse->focus, (SDL_MouseID)xev->sourceid, (float)-x, (float)y, direction);
-+                    SDL_SendMouseWheel(X11_GetEventTimestamp(xev->time), mouse->focus, (SDL_MouseID)xev->sourceid, (float)-x, (float)y, direction);
- 
-                     // A stop, or "lift-off" event is triggered by all active axes going to 0.
-                     bool send_stop = false;
-@@ -232,7 +232,7 @@ static void xinput2_parse_scrollable_valuators(SDL_XInput2ScrollableDevice *scro
-                     }
- 
-                     if (send_stop) {
--                        SDL_SendMouseWheelStop(xev->time, mouse->focus, (SDL_MouseID)xev->sourceid, direction);
-+                        SDL_SendMouseWheelStop(X11_GetEventTimestamp(xev->time), mouse->focus, (SDL_MouseID)xev->sourceid, direction);
-                     }
-                 }
-                 info->prev_value = current_val;
-@@ -797,9 +797,9 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+@@ -835,9 +835,9 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
              // Only report button event; if there was also pen movement / pressure changes, we expect an XI_Motion event first anyway.
              SDL_Window *window = xinput2_get_sdlwindow(videodata, xev->event);
              if (button == 1) { // button 1 is the pen tip
@@ -306,7 +288,7 @@ index d18d56b..938a9f3 100644
              }
          } else if (!pointer_emulated) {
              // Otherwise assume a regular mouse
-@@ -852,6 +852,8 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+@@ -890,6 +890,8 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
          bool pointer_emulated = false;
  #endif
  
@@ -315,7 +297,7 @@ index d18d56b..938a9f3 100644
          videodata->global_mouse_changed = true;
  
          X11_PenHandle *pen = X11_FindPenByDeviceID(xev->sourceid);
-@@ -863,14 +865,14 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+@@ -901,14 +903,14 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
              }
  
              SDL_Window *window = xinput2_get_sdlwindow(videodata, xev->event);
@@ -332,7 +314,7 @@ index d18d56b..938a9f3 100644
                  }
              }
          } else if (!pointer_emulated) {
-@@ -893,7 +895,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+@@ -931,7 +933,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
                  SDL_Mouse *mouse = SDL_GetMouse();
                  if (!mouse->relative_mode) {
                          X11_ProcessHitTest(_this, window->internal, (float)xev->event_x, (float)xev->event_y, false);
@@ -341,7 +323,7 @@ index d18d56b..938a9f3 100644
                  }
              }
          }
-@@ -907,7 +909,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+@@ -945,7 +947,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
          ++xinput2_active_touch_count;
          SDL_Window *window = xinput2_get_sdlwindow(videodata, xev->event);
          xinput2_normalize_touch_coordinates(window, xev->event_x, xev->event_y, &x, &y);
@@ -350,7 +332,7 @@ index d18d56b..938a9f3 100644
      } break;
  
      case XI_TouchEnd:
-@@ -919,7 +921,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+@@ -957,7 +959,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
              xinput2_grabbed_touch_raised = true;
          }
          xinput2_normalize_touch_coordinates(window, xev->event_x, xev->event_y, &x, &y);
@@ -359,7 +341,7 @@ index d18d56b..938a9f3 100644
      } break;
  
      case XI_TouchUpdate:
-@@ -928,7 +930,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
+@@ -966,7 +968,7 @@ void X11_HandleXinput2Event(SDL_VideoDevice *_this, XGenericEventCookie *cookie)
          float x, y;
          SDL_Window *window = xinput2_get_sdlwindow(videodata, xev->event);
          xinput2_normalize_touch_coordinates(window, xev->event_x, xev->event_y, &x, &y);

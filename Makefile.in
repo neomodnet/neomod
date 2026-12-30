@@ -25,6 +25,7 @@
 #   X_MIN_VERSION  oldest system library that --enable-system-deps accepts instead
 #   X_URL          urls of the same file, tried in order
 #   X_SHA256       hash of that file
+#   X_PATCHES      files in build-aux/misc that both builds apply to the source with `patch -p1`, in this order
 #
 # every line is `NAME := value` or a comment on its own line, a comment after a value would end up in the value.
 # values may only use $(NAME) of an earlier line and $(subst from,to,text), the cmake and python readers support nothing else.
@@ -1977,10 +1978,11 @@ CLEANFILES = $(EMBED_OUTPUT) $(EMBED_HEADER) $(EMBED_DEPFILE) \
 	$(TRANSLATIONS_HEADER) $(TRANSLATIONS_LOCALE_MANIFEST) \
 	$(MO_FILES) $(am__append_70) $(am__append_71) $(am__append_83) \
 	$(am__append_85) $(am__append_88)
-SDL3_VERSION := eba2cfc134d377a783d6f707b5f327df76e0e6ab
+SDL3_VERSION := d2c3d66679e0927079453e7c11bf22cb022e4cb9
 SDL3_MIN_VERSION := 3.4.0
 SDL3_URL := https://github.com/libsdl-org/SDL/archive/$(SDL3_VERSION).tar.gz
-SDL3_SHA256 := 523d3cb62f09a985501561c9f80196aa1beee625587aa371eb5f512492c26beb
+SDL3_SHA256 := ff25e924abb34d80c3aa602ddbb2a49f66e40e9401563aab9b2a2f98b8775689
+SDL3_PATCHES := SDL3-PR14048-emscripten-clipboard.patch SDL3-block-after-present.patch SDL3-wayland-tablet-cursor-visibility.patch SDL3-wayland-key-repeat-release.patch SDL3-unix-event-timestamps.patch SDL3-emscripten-fullscreen.patch SDL3-emscripten-terminating-quit.patch SDL3-cocoa-Add-IOHID-based-mouse-raw-input-path.patch SDL3-d3d12-swapchain-property.patch SDL3-windows-raw-keyboard-nolegacy.patch
 BROTLI_VERSION := 1.2.1
 BROTLI_MIN_VERSION := 1.1.0
 BROTLI_URL := https://github.com/google/brotli/archive/refs/tags/v$(BROTLI_VERSION).tar.gz
@@ -1989,6 +1991,7 @@ FREETYPE2_VERSION := 2.15.0
 FREETYPE2_MIN_VERSION := 2.10.2
 FREETYPE2_URL := https://downloads.sourceforge.net/project/freetype/freetype2/$(FREETYPE2_VERSION)/freetype-$(FREETYPE2_VERSION).tar.gz https://download.savannah.gnu.org/releases/freetype/freetype-$(FREETYPE2_VERSION).tar.gz
 FREETYPE2_SHA256 := 9186627467a616d9a9e3e574748ac0c45fa77398e6364edef3041a8ba8d92f64
+FREETYPE2_PATCHES := freetype-win.patch freetype-sfnt-only.patch
 LIBJPEG_VERSION := 3.2.2
 LIBJPEG_MIN_VERSION := 3.0.0
 LIBJPEG_URL := https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$(LIBJPEG_VERSION)/libjpeg-turbo-$(LIBJPEG_VERSION).tar.gz
@@ -2054,6 +2057,7 @@ MPG123_VERSION := c7e837baeb98
 MPG123_MIN_VERSION := 1.30.0
 MPG123_URL := https://github.com/madebr/mpg123/archive/$(MPG123_VERSION).tar.gz
 MPG123_SHA256 := 2dde0adf25c06858968e5e2e2b21fe5ac9d28ea39696b27620dc8b8fd8a79606
+MPG123_PATCHES := 0001-libmpg123-initial-support-for-VBRI-tag-parsing.patch
 SPDLOG_VERSION := 1.17.0
 SPDLOG_MIN_VERSION := 1.15.0
 SPDLOG_URL := https://github.com/gabime/spdlog/archive/refs/tags/v$(SPDLOG_VERSION).tar.gz
@@ -2078,12 +2082,13 @@ CTRE_SHA256 := 73dc2918f77a9ad08ef62a82f7c9e3ee21d20064679cc072b88ed315d8363861
 # the rest is always built from source when used
 
 # neoloud fork
-SOLOUD_VERSION := 1946f5e86eb5d7f0ee0fedab292efd3ec9227f94
+SOLOUD_VERSION := 6e428c373cdb82be33eecc321c6af008b1d680a9
 SOLOUD_URL := https://github.com/neomodnet/neoloud/archive/$(SOLOUD_VERSION).tar.gz
-SOLOUD_SHA256 := 485df2e81d25bc5f061a77870d59be4a315d0b4276dc5e18aee9459c3db01c1b
+SOLOUD_SHA256 := 42f2e4e1bfc0a08398ca9621749f0de5919965ea2d1326eece1711f06e71194b
 MIMALLOC_VERSION := v3.7.3
 MIMALLOC_URL := https://github.com/microsoft/mimalloc/archive/$(MIMALLOC_VERSION).tar.gz
 MIMALLOC_SHA256 := c588f4c202a6e009258125f163b4964a435aa2c9abc0f158de2a7c8d2682e684
+MIMALLOC_PATCHES := mimalloc-munlock-before-decommit.patch
 
 # used for soloud (misc. audio formats) and extra image format loading
 FFMPEG_VERSION := 9.0.2
@@ -2154,6 +2159,9 @@ cmake_configure = PKG_CONFIG="$(PKG_CONFIG)" CC="$(CC)" CXX="$(CXX)" LDFLAGS="$(
 	$(CMAKE_CONF_PFX) $(CMAKE) $(CMAKE_DEP_FLAGS) \
 	-D CMAKE_C_FLAGS="$(CFLAGS) $(1)" -D CMAKE_CXX_FLAGS="$(CXXFLAGS) $(2)"
 
+
+# applies the patches that deps.lock lists for $(1), from inside its unpacked source
+apply_patches = $(foreach p,$($(1)_PATCHES),patch -Np1<$(BUILD_MISCDIR)/$(p) &&) true
 
 # --with-ffmpeg
 # if changing build params, to invalidate .built stamps (without updating version)
@@ -11112,7 +11120,7 @@ $(CACERT_INCDIR)/cacert.pem:
 @BUILD_MIMALLOC_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/mimalloc $(DEPS_PREFIX)/lib && \
 @BUILD_MIMALLOC_TRUE@	$(TAR) xf $(DEPS_CACHE)/mimalloc-$(MIMALLOC_VERSION).tar.gz -C $(DEPS_PREFIX)/mimalloc --strip-components=1 && \
 @BUILD_MIMALLOC_TRUE@	cd $(DEPS_PREFIX)/mimalloc && \
-@BUILD_MIMALLOC_TRUE@	patch -Np1<$(BUILD_MISCDIR)/mimalloc-munlock-before-decommit.patch && \
+@BUILD_MIMALLOC_TRUE@	$(call apply_patches,MIMALLOC) && \
 @BUILD_MIMALLOC_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 @BUILD_MIMALLOC_TRUE@	cd $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 @BUILD_MIMALLOC_TRUE@	$(call cmake_configure,-Wno-array-bounds,-xc++ -Wno-array-bounds,$(WINPTHREAD_LDFLAGS) -xnone) -S ../.. -B . \
@@ -11137,16 +11145,7 @@ $(CACERT_INCDIR)/cacert.pem:
 @BUILD_SDL3_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/SDL3/build
 @BUILD_SDL3_TRUE@	cd $(DEPS_PREFIX)/SDL3 && \
 @BUILD_SDL3_TRUE@	$(if $(SDL3_STATIC),$(SED) -i -e 's|#ifdef SDL_DYNAMIC_API.*|#if 1|' -e 's|#error.*Nope.*|#define SDL_DYNAMIC_API 0|' src/dynapi/SDL_dynapi.h,true) && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR14048-emscripten-clipboard.patch && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-block-after-present.patch && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-tablet-cursor-visibility.patch && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-wayland-key-repeat-release.patch && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-PR17049-wayland-locked-absolute-warp.patch && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-unix-event-timestamps.patch && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-fullscreen.patch && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-emscripten-terminating-quit.patch && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-cocoa-Add-IOHID-based-mouse-raw-input-path.patch && \
-@BUILD_SDL3_TRUE@	patch -Np1<$(BUILD_MISCDIR)/SDL3-d3d12-swapchain-property.patch && \
+@BUILD_SDL3_TRUE@	$(call apply_patches,SDL3) && \
 @BUILD_SDL3_TRUE@	OBJCFLAGS="$(OBJCFLAGS)" \
 @BUILD_SDL3_TRUE@	$(call cmake_configure,-Wno-error=incompatible-pointer-types -DUSE_XINPUT2_KEYBOARD=1,,$(if $(SDL3_STATIC),,$(SDL3_EXTRALIBS))) \
 @BUILD_SDL3_TRUE@		-S . -B build \
@@ -11184,7 +11183,7 @@ $(CACERT_INCDIR)/cacert.pem:
 @BUILD_MPG123_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/mpg123 $(DEPS_PREFIX)/lib/pkgconfig
 @BUILD_MPG123_TRUE@	$(TAR) xf $(DEPS_CACHE)/mpg123-$(MPG123_VERSION).tar.gz -C $(DEPS_PREFIX)/mpg123 --strip-components=1 && \
 @BUILD_MPG123_TRUE@	cd $(DEPS_PREFIX)/mpg123 && \
-@BUILD_MPG123_TRUE@	patch -Np1<$(BUILD_MISCDIR)/0001-libmpg123-initial-support-for-VBRI-tag-parsing.patch && \
+@BUILD_MPG123_TRUE@	$(call apply_patches,MPG123) && \
 @BUILD_MPG123_TRUE@	$(cmake_configure) -S ports/cmake -B build \
 @BUILD_MPG123_TRUE@		-D BUILD_LIBOUT123=OFF \
 @BUILD_MPG123_TRUE@		-D BUILD_PROGRAMS=OFF && \
@@ -11373,7 +11372,7 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_VERSION).built: $(DEPS_CACHE)/rapidjson-$(R
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@	$(MKDIR_P) $(DEPS_PREFIX)/freetype/build $(DEPS_PREFIX)/lib/pkgconfig
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@	$(TAR) xf $(DEPS_CACHE)/freetype-$(FREETYPE2_VERSION).tar.gz -C $(DEPS_PREFIX)/freetype --strip-components=1 && \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@	cd $(DEPS_PREFIX)/freetype && \
-@BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@	patch -Np1<$(BUILD_MISCDIR)/freetype-sfnt-only.patch && \
+@BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@	$(call apply_patches,FREETYPE2) && \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@	$(cmake_configure) -S . -B build \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@		-D FT_DISABLE_HARFBUZZ=ON \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_TRUE@		-D FT_REQUIRE_ZLIB=ON \
@@ -11398,8 +11397,7 @@ $(DEPS_PREFIX)/rapidjson-$(RAPIDJSON_VERSION).built: $(DEPS_CACHE)/rapidjson-$(R
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	$(TAR) xf $(DEPS_CACHE)/freetype-$(FREETYPE2_VERSION).tar.gz -C $(DEPS_PREFIX)/freetype --strip-components=1 && \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	cd $(DEPS_PREFIX)/freetype && \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	$(SED) -i 's|TOP_DIR :=.*||' builds/unix/unix-def.in && \
-@BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	patch -Np1<$(BUILD_MISCDIR)/freetype-win.patch && \
-@BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	patch -Np1<$(BUILD_MISCDIR)/freetype-sfnt-only.patch && \
+@BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	$(call apply_patches,FREETYPE2) && \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@	PKG_CONFIG="$(PKG_CONFIG)" \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@		$(CONFIGURE_PFX) ./configure $(LT_GNU_LD_CACHE) ac_cv_header_hvf_Scaler_h=no --host=$(host) --build=$(build) --prefix="$(DEPS_PREFIX)" \
 @BUILD_FREETYPE2_TRUE@@WASM_PLATFORM_FALSE@		--with-zlib=yes --with-bzip2=no --with-png=yes --with-harfbuzz=no --with-brotli=yes --with-librsvg=no \
