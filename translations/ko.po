@@ -5205,10 +5205,6 @@ msgid "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} (??? pp)"
 msgstr "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} 별점: {} (??? pp)"
 
 #: src/App/Neomod/SongBrowser/ScoreButton.cpp
-msgid "Submitting..."
-msgstr "제출 중..."
-
-#: src/App/Neomod/SongBrowser/ScoreButton.cpp
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Yes"
 msgstr "예"
@@ -5217,6 +5213,10 @@ msgstr "예"
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "No"
 msgstr "아니요"
+
+#: src/App/Neomod/SongBrowser/ScoreButton.cpp
+msgid "Submitting..."
+msgstr "제출 중..."
 
 #: src/App/Neomod/SongBrowser/ScoreButton.cpp
 msgid "Wobble 2"

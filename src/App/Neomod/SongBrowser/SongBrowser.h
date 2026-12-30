@@ -13,7 +13,6 @@ struct ReconcileResult;
 class DatabaseBeatmap;
 typedef DatabaseBeatmap BeatmapSet;
 class SkinImage;
-class ScoreButton;
 struct FinishedScore;
 #ifndef UTIL_MD5HASH_H
 #if defined(__GNUC__) && !defined(__clang__) && (defined(__MINGW32__) || defined(__MINGW64__))
@@ -71,8 +70,6 @@ class SongBrowser final : public ScreenBackable {
 
     void onDifficultySelected(DatabaseBeatmap *map, bool play = false);
 
-    void onScoreContextMenu(ScoreButton *scoreButton, int id);
-
     void select(CarouselNode node);
     [[nodiscard]] bool isSelected(CarouselNode node) const;
     [[nodiscard]] DatabaseBeatmap *getBeatmap(CarouselNode node) const;
@@ -81,6 +78,7 @@ class SongBrowser final : public ScreenBackable {
     [[nodiscard]] bool isIndependentDiff(CarouselNode node) const;
     [[nodiscard]] const CarouselData &getCarouselData() const;
     void openContextMenu(CarouselNode node, vec2 pos);
+    void updateGrade(u32 diff);
     void maybeUpdateGrade(u32 diff);
     void maybeUpdateSetGrades(u32 set);
 

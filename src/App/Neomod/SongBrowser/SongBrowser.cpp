@@ -168,7 +168,6 @@ struct SongBrowserImpl final {
     void selectSelectedBeatmapSongButton();
     void onPlayEnd(bool quit);
     void onDifficultySelected(DatabaseBeatmap *map, bool play = false);
-    void onScoreContextMenu(ScoreButton *scoreButton, int id);
 
     void select(CarouselNode node);
     void select(CarouselNode node, SelOpts opts);
@@ -338,6 +337,7 @@ struct SongBrowserImpl final {
     BottomBar *bottombar;
 
     // score browser
+    Mc::unique_ptr<ScoreContextMenu> scoreContextMenu;  // shown in contextMenu
     std::vector<ScoreButton *> scoreButtonCache;
     CBaseUIScrollView *scoreBrowser;
     CBaseUIElement *scoreBrowserScoresStillLoadingElement;
@@ -452,9 +452,6 @@ void SongBrowser::onPlayEnd(bool quit) { return pImpl->onPlayEnd(quit); }
 void SongBrowser::onDifficultySelected(DatabaseBeatmap *map, bool play) {
     return pImpl->onDifficultySelected(map, play);
 }
-void SongBrowser::onScoreContextMenu(ScoreButton *scoreButton, int id) {
-    return pImpl->onScoreContextMenu(scoreButton, id);
-}
 void SongBrowser::select(CarouselNode node) { return pImpl->select(node); }
 bool SongBrowser::isSelected(CarouselNode node) const { return pImpl->isSelected(node); }
 DatabaseBeatmap *SongBrowser::getBeatmap(CarouselNode node) const { return pImpl->getBeatmap(node); }
@@ -462,6 +459,7 @@ ScoreGrade SongBrowser::getGrade(CarouselNode node) const { return pImpl->getGra
 bool SongBrowser::isIndependentDiff(CarouselNode node) const { return pImpl->isIndependentDiff(node); }
 const CarouselData &SongBrowser::getCarouselData() const { return pImpl->data; }
 void SongBrowser::openContextMenu(CarouselNode node, vec2 pos) { return pImpl->openContextMenu(node, pos); }
+void SongBrowser::updateGrade(u32 diff) { return pImpl->updateGrade(diff); }
 void SongBrowser::maybeUpdateGrade(u32 diff) { return pImpl->maybeUpdateGrade(diff); }
 void SongBrowser::maybeUpdateSetGrades(u32 set) { return pImpl->maybeUpdateSetGrades(set); }
 void SongBrowser::highlightScore(const FinishedScore &scoreToHighlight) {
@@ -922,6 +920,7 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(pare
     // context menu
     this->contextMenu = new UIContextMenu(50, 50, 150, 0, "songbrowser_contextmenu");
     this->contextMenu->setVisible(true);
+    this->scoreContextMenu = Mc::make_unique<ScoreContextMenu>(this->contextMenu);
 
     // build scorebrowser
     this->scoreBrowser = new CBaseUIScrollView(0, 0, 0, 0, "songbrowser_scores");
@@ -2619,8 +2618,6 @@ void SongBrowserImpl::rebuildScoreButtons() {
     this->personalBestContainer->invalidate();
     this->personalBestContainer->setVisible(false);
     SAFE_DELETE(this->personalBestButton);
-    // (a menu opened from a score button would act on a deleted button, or one that shows another score below)
-    this->contextMenu->setVisible2(false);
     this->pendingScores.reset();
 
     // until buildScoreButtons() has everything it needs
@@ -2713,7 +2710,7 @@ void SongBrowserImpl::buildScoreButtons() {
     if(numScores > this->scoreButtonCache.size()) {
         const int numNewButtons = (int)(numScores - this->scoreButtonCache.size());
         for(size_t i = 0; std::cmp_less(i, numNewButtons); i++) {
-            auto *scoreButton = new ScoreButton(this->contextMenu, 0, 0, 0, 0);
+            auto *scoreButton = new ScoreButton(this->scoreContextMenu.get(), 0, 0, 0, 0);
             scoreButton->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onScoreClicked>(this));
             this->scoreButtonCache.push_back(scoreButton);
         }
@@ -2738,7 +2735,7 @@ void SongBrowserImpl::buildScoreButtons() {
     if(pending->personal_best_box) {
         this->personalBestContainer->addBaseUIElement(this->personalBestLabel);
         if(pending->lb.personal_best) {
-            this->personalBestButton = new ScoreButton(this->contextMenu, 0, 0, 0, 0);
+            this->personalBestButton = new ScoreButton(this->scoreContextMenu.get(), 0, 0, 0, 0);
             this->personalBestButton->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onScoreClicked>(this));
             this->personalBestButton->setScore(*pending->lb.personal_best, map, pending->lb.personal_best_rank);
             this->personalBestButton->resetHighlight();
@@ -3334,17 +3331,6 @@ void SongBrowserImpl::onScoreClicked(ScoreButton *button) {
     ui->getRankingScreen()->setScore(button->getScore());
     ui->setScreen(ui->getRankingScreen());
     soundEngine->play(osu->getSkin()->s_menu_hit);
-}
-
-void SongBrowserImpl::onScoreContextMenu(ScoreButton *scoreButton, int id) {
-    // NOTE: see ScoreButton::onContextMenu()
-
-    if(id == 2) {
-        db->deleteScore(scoreButton->getScore());
-
-        this->rebuildScoreButtons();
-        osu->getUserButton()->updateUserStats();
-    }
 }
 
 void SongBrowserImpl::openContextMenu(CarouselNode node, vec2 pos) {

@@ -29,18 +29,22 @@ enum class ScoreGrade : uint8_t {
 
 struct FinishedScore final {
     [[nodiscard]] inline bool operator==(const FinishedScore &c) const {
-        return unix_timestamp == c.unix_timestamp &&    //
-               score == c.score &&                      //
-               mods == c.mods &&                        //
-               beatmap_hash == c.beatmap_hash &&        //
-               bancho_score_id == c.bancho_score_id &&  //
-               player_id == c.player_id &&              //
-               num300s == c.num300s &&                  //
-               num100s == c.num100s &&                  //
-               num50s == c.num50s &&                    //
-               numMisses == c.numMisses &&              //
-               comboMax == c.comboMax &&                //
-               playerName == c.playerName;              //
+        return bancho_score_id == c.bancho_score_id && this->isSamePlay(c);
+    }
+
+    // without comparing the online id, which a score only gets once it's submitted
+    [[nodiscard]] inline bool isSamePlay(const FinishedScore &c) const {
+        return unix_timestamp == c.unix_timestamp &&  //
+               score == c.score &&                    //
+               mods == c.mods &&                      //
+               beatmap_hash == c.beatmap_hash &&      //
+               player_id == c.player_id &&            //
+               num300s == c.num300s &&                //
+               num100s == c.num100s &&                //
+               num50s == c.num50s &&                  //
+               numMisses == c.numMisses &&            //
+               comboMax == c.comboMax &&              //
+               playerName == c.playerName;            //
     }
 
 #ifndef BUILD_TOOLS_ONLY

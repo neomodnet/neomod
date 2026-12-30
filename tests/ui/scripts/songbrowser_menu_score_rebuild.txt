@@ -1,0 +1,32 @@
+# the sort menu stays open while the score list is rebuilt under it, and its rows still work
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+osu_folder uitest_osu_folder_play
+set_active_ui_screen songbrowser
+@wait 300
+ui_wait map file play.osu
+mouse_to 1170 20
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 3
+ui_assert visible songbrowser_contextmenu 1
+scores_always_display_pp 1
+@wait 3
+ui_assert visible songbrowser_contextmenu 1
+mouse_to 1170 29
+@wait 2
+mouse_down
+@wait 2
+mouse_up
+@wait 3
+ui_assert visible songbrowser_contextmenu 0
+ui_assert convar songbrowser_sortingtype 0
+exit

@@ -31,6 +31,7 @@ UserStatsScreen::UserStatsScreen() : ScreenBackable() {
     m_contextMenu = Mc::make_unique<UIContextMenu>();
     m_contextMenu->setVisible(false);
     m_contextMenu->setVisible2(false);
+    m_scoreContextMenu = Mc::make_unique<ScoreContextMenu>(m_contextMenu.get());
 
     m_scores = new CBaseUIScrollView();
     m_scores->setBackgroundColor(rgb(0x222222));
@@ -98,7 +99,7 @@ void UserStatsScreen::rebuildScoreButtons() {
         std::string title{
             fmt::format("{:s} - {:s} [{:s}]", map->getArtist(), map->getTitle(), map->getDifficultyName())};
 
-        auto *button = new ScoreButton(m_contextMenu.get(), 0, 0, 300, 100, ScoreButton::STYLE::TOP_RANKS);
+        auto *button = new ScoreButton(m_scoreContextMenu.get(), 0, 0, 300, 100, ScoreButton::STYLE::TOP_RANKS);
         button->setScore(*score, map, n, std::move(title), weight);
         button->setClickCallback(SA::MakeDelegate([](ScoreButton *button) -> void {
             const FinishedScore &btnsc = button->getScore();

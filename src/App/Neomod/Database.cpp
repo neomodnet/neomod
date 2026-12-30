@@ -634,7 +634,12 @@ void Database::deleteScore(const FinishedScore &scoreToDelete) {
 
     Sync::unique_lock lock(this->scores_mtx);
     if(const auto &scoreit = this->scores.find(scoreToDelete.beatmap_hash); scoreit != this->scores.end()) {
-        if(std::erase(scoreit->second, scoreToDelete)) {
+        const auto isScoreToDelete = [&scoreToDelete](const FinishedScore &sc) {
+            // the caller can have a copy from before the server gave the score its id
+            return sc.isSamePlay(scoreToDelete) &&
+                   (scoreToDelete.bancho_score_id == 0 || sc.bancho_score_id == scoreToDelete.bancho_score_id);
+        };
+        if(std::erase_if(scoreit->second, isScoreToDelete)) {
             this->scores_changed.store(true, std::memory_order_release);
         }
     }

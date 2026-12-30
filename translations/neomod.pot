@@ -5071,10 +5071,6 @@ msgid "CS: {:.3g} AR: {:.3g} OD: {:.3g} HP: {:.3g} Stars: {} (??? pp)"
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/ScoreButton.cpp
-msgid "Submitting..."
-msgstr ""
-
-#: src/App/Neomod/SongBrowser/ScoreButton.cpp
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Yes"
 msgstr ""
@@ -5082,6 +5078,10 @@ msgstr ""
 #: src/App/Neomod/SongBrowser/ScoreButton.cpp
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "No"
+msgstr ""
+
+#: src/App/Neomod/SongBrowser/ScoreButton.cpp
+msgid "Submitting..."
 msgstr ""
 
 #: src/App/Neomod/SongBrowser/ScoreButton.cpp

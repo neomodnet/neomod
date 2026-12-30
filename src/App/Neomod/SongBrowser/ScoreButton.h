@@ -23,6 +23,30 @@ class SkinImage;
 class UIAvatar;
 class UIContextMenu;
 
+// what can be done with a score, shown in a menu that belongs to the screen the score is on.
+// it acts on a copy of the score, so the button it was opened from can go away or show another score meanwhile
+class ScoreContextMenu final {
+    NOCOPY_NOMOVE(ScoreContextMenu)
+   public:
+    explicit ScoreContextMenu(UIContextMenu *menu);
+    ~ScoreContextMenu();
+
+    // at the mouse cursor
+    void open(const FinishedScore &score);
+    // also true while the screen shows something else in its menu
+    [[nodiscard]] bool isMenuVisible() const;
+
+   private:
+    enum Action : int { VIEW_PROFILE, USE_MODS, WATCH_REPLAY, DELETE_SCORE, DELETE_SCORE_CONFIRMED };
+
+    void onAction(std::string_view text, int id);
+    void confirmDelete();
+    void deleteScore();
+
+    UIContextMenu *menu;
+    Mc::unique_ptr<FinishedScore> score;
+};
+
 class ScoreButton final : public CBaseUIButton {
     NOCOPY_NOMOVE(ScoreButton)
    public:
@@ -33,7 +57,7 @@ class ScoreButton final : public CBaseUIButton {
     static bool showsPP();
 
     enum class STYLE : uint8_t { SONG_BROWSER, TOP_RANKS };
-    ScoreButton(UIContextMenu *contextMenu, float xPos, float yPos, float xSize, float ySize,
+    ScoreButton(ScoreContextMenu *contextMenu, float xPos, float yPos, float xSize, float ySize,
                 STYLE style = STYLE::SONG_BROWSER);
     ~ScoreButton() override;
 
@@ -52,6 +76,7 @@ class ScoreButton final : public CBaseUIButton {
     [[nodiscard]] inline std::string_view getDateTime() const { return this->sScoreDateTime; }
     [[nodiscard]] inline int getIndex() const { return this->iScoreIndexNumber; }
 
+    void onMouseUpInside(MouseButtonFlags buttons = MouseButtonFlags::MF_LEFT) override;
     void onMouseInside() override;
     void onMouseOutside() override;
 
@@ -65,16 +90,8 @@ class ScoreButton final : public CBaseUIButton {
 
     void updateElapsedTimeString();
 
-    void onRightMouseUpInside();
-    void onContextMenu(std::string_view text, int id = -1);
-    void onUseModsClicked();
-    void onDeleteScoreClicked();
-    void onDeleteScoreConfirmed(std::string_view text, int id);
-
-    bool isContextMenuVisible();
-
     Mc::unique_ptr<UIAvatar> avatar{nullptr};
-    UIContextMenu *contextMenu;
+    ScoreContextMenu *contextMenu;
 
     // STYLE::SCORE_BROWSER
     // TODO: clean up this mess of confusing variable/names
@@ -107,8 +124,6 @@ class ScoreButton final : public CBaseUIButton {
     AnimFloat fIndexNumberAnim;
     bool bIsPulseAnim{false};
 
-    bool bRightClick{false};
-    bool bRightClickCheck{false};
     bool is_friend{false};
     bool is_submitting{false};
 };

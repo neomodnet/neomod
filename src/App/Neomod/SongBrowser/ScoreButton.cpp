@@ -34,6 +34,7 @@
 #include "UI.h"
 #include "UIAvatar.h"
 #include "UIContextMenu.h"
+#include "UserCard.h"
 #include "UniString.h"
 #include "i18n.h"
 #include "UserStatsScreen.h"
@@ -48,14 +49,126 @@ namespace {
 inline std::string_view comboBasedSuffix(bool perfect, bool FC) { return perfect ? " PFC"sv : (FC ? " FC"sv : ""sv); }
 }  // namespace
 
+ScoreContextMenu::ScoreContextMenu(UIContextMenu *menu) : menu(menu), score(new FinishedScore()) {}
+ScoreContextMenu::~ScoreContextMenu() = default;
+
+bool ScoreContextMenu::isMenuVisible() const { return this->menu->isVisible(); }
+
+void ScoreContextMenu::open(const FinishedScore &score) {
+    *this->score = score;
+
+    const vec2 pos = mouse->getPos();
+    this->menu->setPos(pos);
+    this->menu->setRelPos(pos);
+    this->menu->begin(0, true);
+    {
+        if(!score.server.empty() && score.player_id != 0) {
+            this->menu->addButton("View Profile", VIEW_PROFILE);
+        }
+
+        this->menu->addButton("Use Mods", USE_MODS);  // for scores without mods this will just nomod
+        const auto greyOut = [](CBaseUIButton *button) {
+            button->setEnabled(false);
+            button->setTextColor(rgb(0x888888));
+        };
+        auto *replayButton = this->menu->addButton("Watch replay", WATCH_REPLAY);
+        // e.g. mcosu scores will never have replays
+        if(!score.has_possible_replay()) greyOut(replayButton);
+
+        if(!score.is_online_score) {
+            greyOut(this->menu->addButton("---"));
+            CBaseUIButton *deleteButton = this->menu->addButton("Delete Score", DELETE_SCORE);
+            // XXX: have hover reason why user can't delete
+            //      ...or allow delete and just store it as hidden in db
+            if(score.is_peppy_imported()) greyOut(deleteButton);
+        }
+    }
+    this->menu->end(false, false);
+    this->menu->setClickCallback(SA::MakeDelegate<&ScoreContextMenu::onAction>(this));
+    this->menu->clampToRightScreenEdge();
+    this->menu->clampToBottomScreenEdge();
+}
+
+void ScoreContextMenu::onAction(std::string_view /*text*/, int id) {
+    const auto &sc = *this->score;
+
+    const auto leaveUserStatsScreen = [&sc] {
+        if(!ui->getUserStatsScreen()->isVisible()) return;
+        ui->setScreen(ui->getSongBrowser());
+        const CarouselNode song_button = g_songbrowser->getDiffNodeByHash(sc.beatmap_hash);
+        g_songbrowser->selectSongButton(song_button);
+    };
+
+    switch(id) {
+        case VIEW_PROFILE: {
+            leaveUserStatsScreen();
+            auto scheme = cv::use_https.getBool() ? "https://" : "http://";
+            auto user_url = fmt::format("{}osu.{}/u/{}", scheme, sc.server, sc.player_id);
+            env->openURLInDefaultBrowser(user_url);
+            break;
+        }
+        case USE_MODS:
+            leaveUserStatsScreen();
+            Replay::Mods::use(sc.mods);
+            soundEngine->play(osu->getSkin()->s_check_on);
+            break;
+        case WATCH_REPLAY:
+            leaveUserStatsScreen();
+            Replay::load_and_watch(sc);
+            break;
+        case DELETE_SCORE:
+            if(keyboard->isShiftDown())
+                this->deleteScore();
+            else
+                this->confirmDelete();
+            break;
+        case DELETE_SCORE_CONFIRMED:
+            this->deleteScore();
+            break;
+        default:
+            break;
+    }
+}
+
+void ScoreContextMenu::confirmDelete() {
+    this->menu->begin(0, true);
+    {
+        this->menu->addButton("Really delete score?")->setEnabled(false);
+        CBaseUIButton *spacer = this->menu->addButton("---");
+        spacer->setEnabled(false);
+        spacer->setTextColor(rgb(0x888888));
+        this->menu->addButton(std::string{_("Yes")}, DELETE_SCORE_CONFIRMED);
+        this->menu->addButton(std::string{_("No")});
+    }
+    this->menu->end(false, false);
+    this->menu->setClickCallback(SA::MakeDelegate<&ScoreContextMenu::onAction>(this));
+    this->menu->clampToRightScreenEdge();
+    this->menu->clampToBottomScreenEdge();
+}
+
+void ScoreContextMenu::deleteScore() {
+    debugLog("Deleting score");
+
+    db->deleteScore(*this->score);
+
+    if(const CarouselNode diff = g_songbrowser->getDiffNodeByHash(this->score->beatmap_hash)) {
+        g_songbrowser->updateGrade(diff.idx);
+    }
+    g_songbrowser->rebuildScoreButtons();
+    osu->getUserButton()->updateUserStats();
+    ui->getUserStatsScreen()->rebuildScoreButtons();
+}
+
 std::string ScoreButton::recentScoreIconString;
 
-ScoreButton::ScoreButton(UIContextMenu *contextMenu, float xPos, float yPos, float xSize, float ySize, STYLE style)
+ScoreButton::ScoreButton(ScoreContextMenu *contextMenu, float xPos, float yPos, float xSize, float ySize, STYLE style)
     : CBaseUIButton(xPos, yPos, xSize, ySize, "", ""),
       contextMenu(contextMenu),
       storedScore(new FinishedScore()),
       scoreGrade(ScoreGrade::D),
       style(style) {
+    this->setHandleRightMouse(true);
+
     if(recentScoreIconString.length() < 1) {
         recentScoreIconString = UniString::to_utf8(std::u32string_view{&Icons::ARROW_CIRCLE_UP, 1});
     }
@@ -316,25 +429,9 @@ void ScoreButton::updateInput(CBaseUIEventCtx &c) {
 
     CBaseUIButton::updateInput(c);
 
-    // HACKHACK: this should really be part of the UI base
-    // right click detection
-    if(mouse->isRightDown()) {
-        if(!this->bRightClickCheck) {
-            this->bRightClickCheck = true;
-            this->bRightClick = this->isMouseInside();
-        }
-    } else {
-        if(this->bRightClick) {
-            if(this->isMouseInside()) this->onRightMouseUpInside();
-        }
-
-        this->bRightClickCheck = false;
-        this->bRightClick = false;
-    }
-
     // tooltip (extra stats)
     if(this->isMouseInside()) {
-        if(!this->isContextMenuVisible()) {
+        if(!this->contextMenu->isMenuVisible()) {
             if(this->fIndexNumberAnim > 0.0f) {
                 const auto &tooltipOverlay{ui->getTooltipOverlay()};
                 tooltipOverlay->begin();
@@ -420,10 +517,18 @@ void ScoreButton::onClicked(MouseButtonFlags buttons) {
     CBaseUIButton::onClicked(buttons);
 }
 
+void ScoreButton::onMouseUpInside(MouseButtonFlags buttons) {
+    if(flags::has<MouseButtonFlags::MF_RIGHT>(buttons)) {
+        this->contextMenu->open(*this->storedScore);
+        return;
+    }
+    CBaseUIButton::onMouseUpInside(buttons);
+}
+
 void ScoreButton::onMouseInside() {
     this->bIsPulseAnim = false;
 
-    if(!this->isContextMenuVisible())
+    if(!this->contextMenu->isMenuVisible())
         this->fIndexNumberAnim.set(1.0f, 0.125f * (1.0f - this->fIndexNumberAnim), anim::QuadOut);
 }
 
@@ -436,119 +541,10 @@ void ScoreButton::onMouseOutside() {
 void ScoreButton::onFocusStolen() {
     CBaseUIButton::onFocusStolen();
 
-    this->bRightClick = false;
-
     if(!this->bIsPulseAnim) {
         this->fIndexNumberAnim.stop();
         this->fIndexNumberAnim = 0.0f;
     }
-}
-
-void ScoreButton::onRightMouseUpInside() {
-    const vec2 pos = mouse->getPos();
-    auto &sc = *this->storedScore;
-
-    if(this->contextMenu != nullptr) {
-        this->contextMenu->setPos(pos);
-        this->contextMenu->setRelPos(pos);
-        this->contextMenu->begin(0, true);
-        {
-            if(!sc.server.empty() && sc.player_id != 0) {
-                this->contextMenu->addButton("View Profile", 4);
-            }
-
-            this->contextMenu->addButton("Use Mods", 1);  // for scores without mods this will just nomod
-            const auto greyOut = [](CBaseUIButton *button) {
-                button->setEnabled(false);
-                button->setTextColor(rgb(0x888888));
-            };
-            auto *replayButton = this->contextMenu->addButton("Watch replay", 2);
-            // e.g. mcosu scores will never have replays
-            if(!sc.has_possible_replay()) greyOut(replayButton);
-
-            if(!sc.is_online_score) {
-                greyOut(this->contextMenu->addButton("---"));
-                CBaseUIButton *deleteButton = this->contextMenu->addButton("Delete Score", 3);
-                // XXX: have hover reason why user can't delete
-                //      ...or allow delete and just store it as hidden in db
-                if(sc.is_peppy_imported()) greyOut(deleteButton);
-            }
-        }
-        this->contextMenu->end(false, false);
-        this->contextMenu->setClickCallback(SA::MakeDelegate<&ScoreButton::onContextMenu>(this));
-        this->contextMenu->clampToRightScreenEdge();
-        this->contextMenu->clampToBottomScreenEdge();
-    }
-}
-
-void ScoreButton::onContextMenu(std::string_view text, int id) {
-    auto &sc = *this->storedScore;
-
-    if(ui->getUserStatsScreen()->isVisible()) {
-        ui->setScreen(ui->getSongBrowser());
-        const CarouselNode song_button = g_songbrowser->getDiffNodeByHash(sc.beatmap_hash);
-        g_songbrowser->selectSongButton(song_button);
-    }
-
-    if(id == 1) {
-        this->onUseModsClicked();
-        return;
-    }
-
-    if(id == 2) {
-        Replay::load_and_watch(sc);
-        return;
-    }
-
-    if(id == 3) {
-        if(keyboard->isShiftDown())
-            this->onDeleteScoreConfirmed(text, 1);
-        else
-            this->onDeleteScoreClicked();
-
-        return;
-    }
-
-    if(id == 4) {
-        auto scheme = cv::use_https.getBool() ? "https://" : "http://";
-        auto user_url = fmt::format("{}osu.{}/u/{}", scheme, sc.server, sc.player_id);
-        env->openURLInDefaultBrowser(user_url);
-        return;
-    }
-}
-
-void ScoreButton::onUseModsClicked() {
-    Replay::Mods::use(this->storedScore->mods);
-    soundEngine->play(osu->getSkin()->s_check_on);
-}
-
-void ScoreButton::onDeleteScoreClicked() {
-    if(this->contextMenu != nullptr) {
-        this->contextMenu->begin(0, true);
-        {
-            this->contextMenu->addButton("Really delete score?")->setEnabled(false);
-            CBaseUIButton *spacer = this->contextMenu->addButton("---");
-            spacer->setEnabled(false);
-            spacer->setTextColor(rgb(0x888888));
-            this->contextMenu->addButton(std::string{_("Yes")}, 1);
-            this->contextMenu->addButton(std::string{_("No")});
-        }
-        this->contextMenu->end(false, false);
-        this->contextMenu->setClickCallback(SA::MakeDelegate<&ScoreButton::onDeleteScoreConfirmed>(this));
-        this->contextMenu->clampToRightScreenEdge();
-        this->contextMenu->clampToBottomScreenEdge();
-    }
-}
-
-void ScoreButton::onDeleteScoreConfirmed(std::string_view /*text*/, int id) {
-    if(id != 1) return;
-
-    debugLog("Deleting score");
-
-    // absolutely disgusting
-    g_songbrowser->onScoreContextMenu(this, 2);
-
-    ui->getUserStatsScreen()->rebuildScoreButtons();
 }
 
 void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap *map, int index,
@@ -675,8 +671,6 @@ void ScoreButton::setScore(const FinishedScore &newscore, const DatabaseBeatmap 
     // custom
     this->updateElapsedTimeString();
 }
-
-bool ScoreButton::isContextMenuVisible() { return (this->contextMenu != nullptr && this->contextMenu->isVisible()); }
 
 std::string ScoreButton::getModsStringForDisplay(const Replay::Mods &mods) {
     using enum ModFlags;

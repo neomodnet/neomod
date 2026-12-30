@@ -406,6 +406,8 @@ void AboutScreen::buildChangelog() {
         R"(- The FPS counter now shows the average frametime, and only shows the worst one after a lag spike)",
         R"(- Star ratings and pp are now exactly the same on every platform)",
         R"(- Fixed some almost straight sliders having a broken shape)",
+        R"(- Fixed song browser menus (e.g. sorting) closing by themselves when the leaderboard finished loading)",
+        R"(- Fixed the confirmation for deleting a score not showing up in the top ranks screen)",
     };
     changelogs.push_back(std::move(v45_06));
 
