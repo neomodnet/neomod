@@ -62,20 +62,6 @@ class SoLoudSource final : public SoundSource {
     // SoLoud-specific members
     Mc::unique_ptr<SoLoud::AudioSource> audioSource{nullptr};  // base class pointer, could be either WavStream or Wav
     SOUNDHANDLE handle{0};                                     // most recently played instance of this sound
-
-    // these are some caching workarounds for limitations of the main soloud instance running on the main thread
-    // while its device audio callback being threaded (possibly, not necessarily, pulseaudio + miniaudio creates
-    // separate thread for example) this causes the internal audio mutex (global lock) to be held for each voice handle
-    // query, which can add up and be unnecessarily slow
-
-    // avoid calling soloud->isValidVoiceHandle too often, because it locks the entire internal audio mutex
-    bool valid_handle_cached() const;
-    mutable double soloud_valid_handle_cache_time{-1.};
-
-    // same with soloud->getPause(), for getPosition queries
-    bool is_playing_cached() const;
-    mutable bool cached_pause_state{false};
-    mutable double soloud_paused_handle_cache_time{-1.};
 };
 
 #endif

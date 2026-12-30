@@ -9,7 +9,6 @@
 
 #include "Algorithms.h"
 #include "ConVar.h"
-#include "Engine.h"
 #include "File.h"
 #include "Logging.h"
 #include "Sound.h"
@@ -145,10 +144,6 @@ bool SoLoudSource::updateExistingVoice(f32 pan, f32 rate, f32 playVolume, bool s
     // make sure it's not paused
     if(!startPaused) {
         soloud->setPause(this->handle, false);
-
-        // invalidate caches
-        this->soloud_paused_handle_cache_time = 0.;
-        this->cached_pause_state = false;
     }
 
     logIfCV(debug_snd, "handle was already valid, for non-overlayable sound {}", this->snd.getName());
@@ -190,10 +185,6 @@ bool SoLoudSource::playNewVoice(f32 pan, f32 rate, f32 playVolume, bool startPau
     // store the handle and mark playback time
     this->handle = newHandle;
     this->fPan = pan;
-
-    // invalidate caches (they still describe the previous voice, also when this one starts paused)
-    this->soloud_paused_handle_cache_time = 0.;
-    this->cached_pause_state = startPaused;
 
     PlaybackParams newInstance{.pan = pan, .pitch = rate, .volume = playVolume};
     this->addActiveInstance(newHandle, newInstance);
@@ -242,10 +233,6 @@ void SoLoudSource::pause() {
     if(this->handle == 0) return;
 
     soloud->setPause(this->handle, true);
-
-    // invalidate caches
-    this->soloud_paused_handle_cache_time = 0.;
-    this->cached_pause_state = true;
 }
 
 void SoLoudSource::stop() {
@@ -380,12 +367,12 @@ u64 SoLoudSource::getLengthUS() const {
 
 bool SoLoudSource::isPlaying() const {
     // a sound is playing if our handle is valid and the sound isn't paused
-    return this->is_playing_cached();
+    return soloud->isValidVoiceHandle(this->handle) && !soloud->getPause(this->handle);
 }
 
 bool SoLoudSource::isFinished() const {
     // a sound is finished if our handle is no longer valid
-    return !this->valid_handle_cached();
+    return !soloud->isValidVoiceHandle(this->handle);
 }
 
 bool SoLoudSource::isHandleValid(SOUNDHANDLE queryHandle) const {
@@ -413,32 +400,6 @@ double SoLoudSource::getSourceLengthInSeconds() const {
         return static_cast<SoLoud::WavStream *>(this->audioSource.get())->getLength();
     else
         return static_cast<SoLoud::Wav *>(this->audioSource.get())->getLength();
-}
-
-bool SoLoudSource::valid_handle_cached() const {
-    if(this->handle == 0) return false;
-
-    const auto now = engine->getTime();
-    if(now >= this->soloud_valid_handle_cache_time + 0.01) {  // 10ms intervals should be fast enough
-        this->soloud_valid_handle_cache_time = now;
-        if(!soloud->isValidVoiceHandle(this->handle)) {
-            const_cast<SoLoudSource *>(this)->handle = 0;
-        }
-    }
-
-    return this->handle != 0;
-}
-
-bool SoLoudSource::is_playing_cached() const {
-    if(!this->valid_handle_cached()) return false;
-
-    const auto now = engine->getTime();
-    if(now >= this->soloud_paused_handle_cache_time + 0.01) {
-        this->soloud_paused_handle_cache_time = now;
-        this->cached_pause_state = soloud->getPause(this->handle);
-    }
-
-    return this->cached_pause_state != true;
 }
 
 #endif  // MCENGINE_FEATURE_SOLOUD
