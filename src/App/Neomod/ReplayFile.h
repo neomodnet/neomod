@@ -4,7 +4,15 @@
 #include "MD5Hash.h"
 #include "Span.h"
 
+#include <string_view>
+#include <vector>
+
 struct FinishedScore;
+struct HealthSample;
+namespace Async {
+template <typename T>
+class CancellableHandle;
+}
 
 namespace Replay {
 
@@ -51,6 +59,10 @@ bool load_osr(std::string_view osr_path, FinishedScore& score_out);
 bool load_osr(Mc::span<const u8> osr_data, FinishedScore& score_out);
 bool save_osr(const FinishedScore& score, Mc::span<const std::string> additional_data = {});
 void load_and_watch(FinishedScore score);
+
+// the health over the play of a score with a replay on disk: what the file says, or what judging it again gives.
+// empty if there's neither.
+Async::CancellableHandle<std::vector<HealthSample>> load_health_graph(FinishedScore score);
 
 }  // namespace Replay
 

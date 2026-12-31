@@ -420,13 +420,11 @@ bool BeatmapInterface::watch(const FinishedScore &score, u32 start_ms) {
     {
         LiveScore simScore(true);
         simScore.mods = osu->getScore()->mods;
-        GameplayJudge simJudge(this->beatmap, simScore);
         this->replay_hitresults.clear();
-        if(const auto err = simJudge.load()) {
+        if(const auto err = GameplayJudge::judgeReplay(this->beatmap, score.replay, simScore)) {
             debugLog("failed to judge replay ahead: {}", err.error_string());
         } else {
-            simJudge.replay = score.replay;
-            simJudge.simulate_to(std::numeric_limits<i32>::max());
+            if(this->replay_data.health_graph.empty()) this->replay_data.health_graph = simScore.getHealthGraph();
             this->replay_hitresults = std::move(simScore.hitresults);
         }
     }
@@ -2935,6 +2933,7 @@ FinishedScore BeatmapInterface::saveAndSubmitScore(bool quit) {
     if(this->storyboard) score.storyboard_hash = this->storyboard->getHash();
     score.beatmap_hash = played.md5;  // NOTE: necessary for "Use Mods"
     score.replay = this->judge->replay;
+    score.health_graph = liveScore->getHealthGraph();
 
     // @PPV3: store ppv3 data if not already done. also double check replay is marked correctly
     score.ppv2_version = DiffCalc::PP_ALGORITHM_VERSION;

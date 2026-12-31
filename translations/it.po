@@ -983,6 +983,11 @@ msgstr "Etichette hitsound"
 msgid "Grid"
 msgstr "Griglia"
 
+#: src/App/Neomod/Editor/Editor.cpp src/App/Neomod/MapSettingsOverlay.cpp
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "Storyboard"
+msgstr "Storyboard"
+
 #: src/App/Neomod/Editor/Editor.cpp
 msgid "Keyboard Shortcuts..."
 msgstr "Scorciatoie da tastiera..."
@@ -2129,10 +2134,6 @@ msgstr "Usa l'impostazione abituale"
 #: src/App/Neomod/MapSettingsOverlay.cpp src/App/Neomod/OptionsOverlay.cpp
 msgid "Reset"
 msgstr "Reimposta"
-
-#: src/App/Neomod/MapSettingsOverlay.cpp src/App/Neomod/OsuDirectScreen.cpp
-msgid "Storyboard"
-msgstr "Storyboard"
 
 #: src/App/Neomod/MapSettingsOverlay.cpp
 msgid "Beatmap skin"

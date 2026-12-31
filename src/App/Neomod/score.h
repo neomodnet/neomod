@@ -27,6 +27,12 @@ enum class ScoreGrade : uint8_t {
     N  // means "no grade"
 };
 
+// the health (0 to 1) at a time in a play
+struct HealthSample {
+    i32 timeMS;
+    f32 health;
+};
+
 struct FinishedScore final {
     [[nodiscard]] inline bool operator==(const FinishedScore &c) const {
         return bancho_score_id == c.bancho_score_id && this->isSamePlay(c);
@@ -49,7 +55,8 @@ struct FinishedScore final {
 
 #ifndef BUILD_TOOLS_ONLY
 
-    std::vector<Replay::Frame> replay;  // not always loaded
+    std::vector<Replay::Frame> replay;       // not always loaded
+    std::vector<HealthSample> health_graph;  // in time order, not always loaded
 
 #endif
 
@@ -249,6 +256,9 @@ class LiveScore final {
     static double getHealthIncrease(LiveHitResult hit, double HP = 5.0f, double hpMultiplierNormal = 1.0f,
                                     double hpMultiplierComboEnd = 1.0f, double hpBarMaximumForNormalization = 200.0f);
 
+    // the health over the play so far, thinned out to what a replay file stores
+    [[nodiscard]] std::vector<HealthSample> getHealthGraph() const;
+
     [[nodiscard]] int getKeyCount(GameplayKeys key_flag) const;
     [[nodiscard]] std::string getModsStringForRichPresence() const;
     Replay::Mods mods;
@@ -261,6 +271,7 @@ class LiveScore final {
     struct TimedHitResult {
         LiveHitResult result;
         i32 timeMS;
+        f32 health{1.f};  // after it
     };
     std::vector<TimedHitResult> hitresults;
     std::vector<int> hitdeltas;

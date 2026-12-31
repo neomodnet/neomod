@@ -10,6 +10,7 @@
 #include <rapidjson/document.h>
 
 #include "AsyncIOHandler.h"
+#include "AsyncPool.h"
 #include "ByteBufferedFile.h"
 #include "ContainerRanges.h"
 #include "crypto.h"
@@ -18,7 +19,9 @@
 #include "File.h"
 #include "BeatmapInterface.h"
 #include "Database.h"
+#include "DatabaseBeatmap.h"
 #include "Engine.h"
+#include "GameplayJudge.h"
 #include "NetworkHandler.h"
 #include "NotificationOverlay.h"
 #include "Osu.h"
@@ -223,6 +226,7 @@ struct Info {
     u64 score;
     int comboMax;
     bool perfect;
+    std::vector<HealthSample> health_graph;
     i64 timestamp;
     std::vector<Frame> frames;
     i64 score_id = 0;
@@ -368,6 +372,19 @@ void read_lazer_score_info(std::string_view json, Info& info) {
     info.score = std::llround(hits + Mc::max(classic - hits, 0.) * multiplier);
 }
 
+// "<ms>|<health>," for every sample
+std::vector<HealthSample> parse_health_graph(std::string_view str) {
+    std::vector<HealthSample> graph;
+    for(const std::string_view entry : SString::split(str, ',')) {
+        HealthSample sample{};
+        if(!Parsing::parse(entry, &sample.timeMS, '|', &sample.health)) continue;
+        if(!(sample.health >= 0.f && sample.health <= 1.f)) continue;
+        if(!graph.empty() && sample.timeMS < graph.back().timeMS) continue;
+        graph.push_back(sample);
+    }
+    return graph;
+}
+
 Info from_bytes(Mc::span<const u8> data) {
     Info info{};
 
@@ -392,7 +409,7 @@ Info from_bytes(Mc::span<const u8> data) {
     info.comboMax = replay.read<u16>();
     info.perfect = replay.read<u8>();
     info.mods = Replay::Mods::from_legacy(replay.read<LegacyFlags>());
-    (void)replay.read_string();  // life bar graph
+    info.health_graph = parse_health_graph(replay.read_string());
     info.timestamp = (replay.read<i64>() - UNIX_EPOCH_TICKS) / TICKS_PER_SECOND;
 
     i32 replay_size = replay.read<i32>();
@@ -453,6 +470,7 @@ bool load_osr(Mc::span<const u8> osr_data, FinishedScore& score_out) {
     if(info.frames.empty()) return false;
 
     score_out.replay = info.frames;
+    score_out.health_graph = std::move(info.health_graph);
     score_out.mods = info.mods;
     score_out.num300s = info.num300s;
     score_out.num100s = info.num100s;
@@ -494,6 +512,12 @@ bool save_osr(const FinishedScore& score, Mc::span<const std::string> additional
     osr.write_string(score.beatmap_hash.to_chars().string());
     osr.write_string(score.playerName);
     osr.write_string(compressed_replay_hash.string());
+    std::string health_graph;
+    for(const auto& [time_ms, health] : score.health_graph) {
+        // (rounded, which also keeps exponents out of it)
+        health_graph.append(fmt::format("{}|{},", time_ms, std::round(health * 100.f) / 100.f));
+    }
+
     const auto u16_field = [](int value) { return (u16)Mc::clamp(value, 0, 0xFFFF); };
     osr.write<u16>(u16_field(score.num300s));
     osr.write<u16>(u16_field(score.num100s));
@@ -505,7 +529,7 @@ bool save_osr(const FinishedScore& score, Mc::span<const std::string> additional
     osr.write<u16>(u16_field(score.comboMax));
     osr.write<u8>(score.perfect);
     osr.write<u32>((u32)score.mods.to_legacy());
-    osr.write_string(""sv);  // life_bar_graph
+    osr.write_string(health_graph);
     osr.write<i64>((i64)score.unix_timestamp * TICKS_PER_SECOND + UNIX_EPOCH_TICKS);
     osr.write<i32>((i32)compressed_replay.size());
     osr.write_bytes(compressed_replay.data(), compressed_replay.size());
@@ -541,6 +565,43 @@ bool load_raw(std::string_view lzma_path, FinishedScore& score_out) {
     return !score_out.replay.empty();
 }
 
+// the files the replay of a score can be in. entries that don't apply to it are empty.
+struct ReplayPaths {
+    std::array<std::string, 2> osr;
+    std::array<std::string, 2> raw;
+};
+
+// (main thread only, since it reads a string convar)
+ReplayPaths get_replay_paths(const FinishedScore& score) {
+    return {
+        .osr =
+            {// peppy replay
+             (score.peppy_replay_tms > 0 ? fmt::format("{}/Data/r/{}-{}.osr", cv::osu_folder.getString(),
+                                                       score.beatmap_hash, score.peppy_replay_tms)
+                                         : ""s),
+             // neomod 43.09+
+             (score.server.empty()
+                  ? fmt::format("{}/{}-{}.osr", Mc::Paths::replays(), score.player_id, score.unix_timestamp)
+                  : fmt::format("{}/{}/{}-{}.osr", Mc::Paths::replays(), score.server, score.player_id,
+                                score.unix_timestamp))},
+        // neomod (legacy)
+        .raw = {fmt::format("{}/{}.replay.lzma", Mc::Paths::replays(), score.unix_timestamp),
+                (score.server.empty()
+                     ? ""s
+                     : fmt::format("{}/{}/{}.replay.lzma", Mc::Paths::replays(), score.server, score.unix_timestamp))},
+    };
+}
+
+bool load_from_paths(const ReplayPaths& paths, FinishedScore& score) {
+    for(const auto& osr : paths.osr) {
+        if(!osr.empty() && load_osr(osr, score)) return true;
+    }
+    for(const auto& raw : paths.raw) {
+        if(!raw.empty() && load_raw(raw, score)) return true;
+    }
+    return false;
+}
+
 void watch(const FinishedScore& score) {
     assert(!score.replay.empty());
 
@@ -558,38 +619,14 @@ void watch(const FinishedScore& score) {
 }  // namespace
 
 bool load_from_disk(FinishedScore& score, bool update_db) {
-    bool succeeded = false;
-    for(const auto& osr :
-        std::array{// peppy replay
-                   (score.peppy_replay_tms > 0 ? fmt::format("{}/Data/r/{}-{}.osr", cv::osu_folder.getString(),
-                                                             score.beatmap_hash, score.peppy_replay_tms)
-                                               : ""s),
-                   // neomod 43.09+
-                   (score.server.empty()
-                        ? fmt::format("{}/{}-{}.osr", Mc::Paths::replays(), score.player_id, score.unix_timestamp)
-                        : fmt::format("{}/{}/{}-{}.osr", Mc::Paths::replays(), score.server, score.player_id,
-                                      score.unix_timestamp))}) {
-        if(osr.empty()) continue;
-        if((succeeded = load_osr(osr, score))) break;
-    }
-
-    if(!succeeded) {
-        // neomod (legacy)
-        for(const auto& raw :
-            std::array{(fmt::format("{}/{}.replay.lzma", Mc::Paths::replays(), score.unix_timestamp)),
-                       (score.server.empty() ? ""s
-                                             : fmt::format("{}/{}/{}.replay.lzma", Mc::Paths::replays(), score.server,
-                                                           score.unix_timestamp))}) {
-            if(raw.empty()) continue;
-            if((succeeded = load_raw(raw, score))) break;
-        }
-    }
+    const bool succeeded = load_from_paths(get_replay_paths(score), score);
 
     if(succeeded && update_db) {
         Sync::unique_lock lk(db->scores_mtx);
         if(const auto& it = db->getScoresMutable().find(score.beatmap_hash); it != db->getScoresMutable().end()) {
             if(auto scorevecIt = Mc::ranges::find(it->second, score); scorevecIt != it->second.end()) {
                 scorevecIt->replay = score.replay;
+                scorevecIt->health_graph = score.health_graph;
             }
         }
     }
@@ -651,6 +688,30 @@ void load_and_watch(FinishedScore score) {
         } else {
             ui->getNotificationOverlay()->addToast("Failed to load replay", ToastClr::ERROR);
         }
+    });
+}
+
+Async::CancellableHandle<std::vector<HealthSample>> load_health_graph(FinishedScore score) {
+    ReplayPaths paths = get_replay_paths(score);
+    const auto* map = db->getBeatmapDifficulty(score.beatmap_hash);
+    return Async::submit_cancellable([score = std::move(score), paths = std::move(paths),
+                                      map_path = std::string{map ? map->getFilePath() : ""sv},
+                                      map_folder = std::string{map ? map->getFolder() : ""sv}](
+                                         const Sync::stop_token& tok) mutable -> std::vector<HealthSample> {
+        if(score.replay.empty() && !load_from_paths(paths, score)) return {};
+        if(!score.health_graph.empty()) return std::move(score.health_graph);
+        if(map_path.empty() || tok.stop_requested()) return {};
+
+        // a map of its own, since the ones in the database can go away at any time
+        DatabaseBeatmap played{std::move(map_path), std::move(map_folder),
+                               DatabaseBeatmap::BeatmapType::NEOMOD_DIFFICULTY};
+        const auto map_data = std::make_shared<const std::vector<u8>>(read_file(played.getFilePath()));
+        if(played.loadMetadata(true, map_data).error.errc || played.getMD5() != score.beatmap_hash) return {};
+
+        LiveScore judged(true);
+        judged.mods = score.mods;
+        if(GameplayJudge::judgeReplay(&played, std::move(score.replay), judged, map_data)) return {};
+        return judged.getHealthGraph();
     });
 }
 

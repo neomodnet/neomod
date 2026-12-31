@@ -8,6 +8,8 @@
 #include "SkinImage.h"
 #include "score.h"
 #include "Graphics.h"
+#include "VertexArrayObject.h"
+#include "Vectors.h"
 
 UIRankingScreenRankingPanel::UIRankingScreenRankingPanel() : CBaseUIImage("", 0, 0, 0, 0, "") {
     this->setImage(osu->getSkin()->i_ranking_panel);
@@ -17,6 +19,8 @@ UIRankingScreenRankingPanel::UIRankingScreenRankingPanel() : CBaseUIImage("", 0,
 void UIRankingScreenRankingPanel::draw() {
     CBaseUIImage::draw();
     if(!this->bVisible) return;
+
+    this->drawHealthGraph();
 
     const Skin *skin = osu->getSkin();
     const auto &score0img = skin->i_scores[0];
@@ -131,6 +135,55 @@ void UIRankingScreenRankingPanel::draw() {
     }
 }
 
+void UIRankingScreenRankingPanel::drawHealthGraph() const {
+    const Skin *skin = osu->getSkin();
+    const auto &background = skin->i_ranking_graph;
+    const bool newLayout = skin->version > 1.0f;
+
+    // in pixels of the (non-@2x) panel image, which has a slot for it
+    const f32 scale = this->getScale().x * skin->i_ranking_panel.scale();
+    const vec2 pos = this->getPos() + vec2(256.f, newLayout ? 505.f : 502.f) * scale;
+
+    g->setColor(Colors::WHITE);
+    g->pushTransform();
+    {
+        g->scale(scale / background.scale(), scale / background.scale());
+        g->translate(pos.x, pos.y);
+        g->drawImage(background, AnchorPoint::TOP_LEFT);
+    }
+    g->popTransform();
+
+    if(this->healthGraph.size() < 2) return;
+    const i32 startMS = this->healthGraph.front().timeMS;
+    const i32 lengthMS = this->healthGraph.back().timeMS - startMS;
+    if(lengthMS <= 0) return;
+
+    const vec2 linePos = pos + vec2(newLayout ? 8.f : 16.f) * scale;
+    const vec2 lineSize = vec2(298.f, 138.f) * scale;
+    const f32 halfWidth = Mc::max(scale, 0.5f);
+    const auto pointAt = [&](const HealthSample &sample) {
+        return linePos + lineSize * vec2((f32)(sample.timeMS - startMS) / (f32)lengthMS, 1.f - sample.health);
+    };
+
+    auto quads = VertexArrayObject::temp(DrawPrimitive::QUADS);
+    for(uSz i = 1; i < this->healthGraph.size(); i++) {
+        const vec2 from = pointAt(this->healthGraph[i - 1]);
+        const vec2 to = pointAt(this->healthGraph[i]);
+        const f32 length = vec::length(to - from);
+        if(length <= 0.f) continue;
+
+        // (a bit longer on both ends, to close the gaps between lines at an angle)
+        const vec2 along = (to - from) / length * halfWidth;
+        const vec2 across{-along.y, along.x};
+        for(const vec2 corner :
+            {from - along + across, from - along - across, to + along - across, to + along + across}) {
+            quads->addVertex(corner);
+            quads->addColor(this->healthGraph[i].health > 0.5f ? rgb(0x9acd32) : rgb(0xff0000));
+        }
+    }
+    g->drawVAO(quads.get());
+}
+
 void UIRankingScreenRankingPanel::drawHitImage(const SkinImage &img, vec2 pos) const {
     const float uiScale = /*cv::ui_scale.getFloat()*/ 1.0f;  // NOTE: commented for now, doesn't really work due to
                                                              // legacy layout expectations
@@ -180,6 +233,7 @@ void UIRankingScreenRankingPanel::setScore(const FinishedScore &score) {
     this->iCombo = score.comboMax;
     this->fAccuracy = LiveScore::calculateAccuracy(score.num300s, score.num100s, score.num50s, score.numMisses);
     this->bPerfect = score.perfect;
+    this->healthGraph = score.health_graph;
 
     // round acc up from two decimal places
     if(this->fAccuracy > 0.0f) this->fAccuracy = std::round(this->fAccuracy * 10000.0f) / 10000.0f;

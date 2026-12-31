@@ -983,6 +983,11 @@ msgstr "Підписи хітсаундів"
 msgid "Grid"
 msgstr "Сітка"
 
+#: src/App/Neomod/Editor/Editor.cpp src/App/Neomod/MapSettingsOverlay.cpp
+#: src/App/Neomod/OsuDirectScreen.cpp
+msgid "Storyboard"
+msgstr "Сторіборд"
+
 #: src/App/Neomod/Editor/Editor.cpp
 msgid "Keyboard Shortcuts..."
 msgstr "Сполучення клавіш..."
@@ -2129,10 +2134,6 @@ msgstr "Використовувати звичайний параметр"
 #: src/App/Neomod/MapSettingsOverlay.cpp src/App/Neomod/OptionsOverlay.cpp
 msgid "Reset"
 msgstr "Скинути"
-
-#: src/App/Neomod/MapSettingsOverlay.cpp src/App/Neomod/OsuDirectScreen.cpp
-msgid "Storyboard"
-msgstr "Сторіборд"
 
 #: src/App/Neomod/MapSettingsOverlay.cpp
 msgid "Beatmap skin"

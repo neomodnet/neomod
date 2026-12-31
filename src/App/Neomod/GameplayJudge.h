@@ -90,6 +90,12 @@ class GameplayJudge final {
     void simulate_to(i32 musicPos);
     std::vector<Replay::Frame> replay;
 
+    // judges a whole replay into score, whose mods it's played with. a failed play goes on.
+    // works on any thread, with a map and a (simulating) score that no other thread uses.
+    static neomod::Primitives::LoadError judgeReplay(DatabaseBeatmap *map, std::vector<Replay::Frame> replay,
+                                                     LiveScore &score,
+                                                     std::shared_ptr<const std::vector<u8>> fileData = nullptr);
+
     void animate(f64 curPos);  // TODO: this shouldn't be in this class
 
     // updates all objects at curPos, even those outside of the PVS

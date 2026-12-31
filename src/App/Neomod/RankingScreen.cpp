@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "AnimationHandler.h"
+#include "AsyncCancellable.h"
 #include "BackgroundImageHandler.h"
 #include "Bancho.h"
 #include "BanchoApi.h"
@@ -279,6 +280,7 @@ struct RankingScreen::RankingScreenImpl {
     // custom
     FinishedScore storedScore;
     bool songInfoPending{false};  // the score's map wasn't in the database yet (a play's changed file)
+    Async::CancellableHandle<void> healthGraphLoading;
 };
 
 RankingScreen::RankingScreen() : ScreenBackable(), m_impl(this) {}
@@ -518,6 +520,15 @@ void RankingScreen::setScore(const FinishedScore &newscore, bool just_played) {
     m_impl->songInfo->setPlayer(sc.playerName);
 
     m_impl->rankingPanel->setScore(sc);
+    m_impl->healthGraphLoading = {};
+    if(sc.health_graph.empty() && sc.has_possible_replay()) {
+        m_impl->healthGraphLoading =
+            Replay::load_health_graph(sc).then_on_main([this](Async::Result<std::vector<HealthSample>> graph) {
+                if(!graph.ok()) return;
+                m_impl->storedScore.health_graph = std::move(graph.value);
+                m_impl->rankingPanel->setScore(m_impl->storedScore);
+            });
+    }
     this->setGrade(sc.calculate_grade());
     this->setIndex(-1);
 

@@ -1042,6 +1042,7 @@ FinishedScore RoomScreen::get_approximate_score() {
     score.playerName = BanchoState::get_username();
 
     score.map = osu->getMapInterface()->getBeatmap();
+    score.health_graph = osu->getScore()->getHealthGraph();
 
     for(const auto &slot : BanchoState::room.slots) {
         if(slot.player_id != BanchoState::get_uid()) continue;

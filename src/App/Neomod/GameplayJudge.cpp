@@ -252,6 +252,19 @@ void GameplayJudge::simulate_to(i32 musicPos) {
     }
 }
 
+Primitives::LoadError GameplayJudge::judgeReplay(DatabaseBeatmap *map, std::vector<Replay::Frame> replay,
+                                                 LiveScore &score, std::shared_ptr<const std::vector<u8>> fileData) {
+    struct NoFail final : Listener {
+        bool onFail(bool /*byMods*/) override { return false; }
+    } listener;
+
+    GameplayJudge judge(map, score, nullptr, &listener);
+    if(auto err = judge.load(std::move(fileData))) return err;
+    judge.replay = std::move(replay);
+    judge.simulate_to(std::numeric_limits<i32>::max());
+    return {};
+}
+
 void GameplayJudge::animate(f64 curPos) {
     const i32 pvs = this->getPVS();
     const bool freezeFrame = this->getMods().has(ModFlags::FreezeFrame);
@@ -1394,7 +1407,7 @@ vec2 GameplayJudge::getSpinnerAutoCursorPos(u32 i, i32 curPosMS) const {
     f32 multiplier =
         flags::any<ModFlags::Autoplay | ModFlags::Autopilot>(this->getMods().flags) ? AUTO_MULTIPLIER : 1.0f;
     f32 angle = (deltaMS * multiplier) - PI_F / 2.0f;
-    f32 r = GameRules::getPlayfieldSize().y / 10.0f;  // XXX: slow?
+    f32 r = (this->view ? this->view->getPlayfieldSize().y : (f32)GameRules::OSU_COORD_HEIGHT) / 10.0f;
     return vec2((f32)(actualPos.x + r * std::cos(angle)), (f32)(actualPos.y + r * std::sin(angle)));
 }
 
@@ -1777,6 +1790,7 @@ LiveHitResult GameplayJudge::addHitResult(i32 object, LiveHitResult hit, i32 del
             this->bLastComboPerfect = returnedHit == HIT_300G;
         }
     }
+    if(!hitErrorBarOnly) this->score.hitresults.back().health = (f32)this->fHealth;
 
     return returnedHit;
 }
@@ -2209,7 +2223,7 @@ void GameplayJudge::update(f64 frameTimeSecs) {
             this->bIsInSkippableSection = false;
 
         // nothing can be skipped after the start in multiplayer rooms
-        if(BanchoState::is_playing_a_multi_map() && this->iCurrentHitObjectIndex > 0) {
+        if(!this->score.simulating && BanchoState::is_playing_a_multi_map() && this->iCurrentHitObjectIndex > 0) {
             this->bIsInSkippableSection = false;
         }
     }

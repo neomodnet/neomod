@@ -2,10 +2,11 @@
 // Copyright (c) 2016, PG, All rights reserved.
 
 #include "CBaseUIImage.h"
+#include "score.h"
 
-class LiveScore;
+#include <vector>
+
 class SkinImage;
-struct FinishedScore;
 
 class UIRankingScreenRankingPanel final : public CBaseUIImage {
    public:
@@ -17,6 +18,7 @@ class UIRankingScreenRankingPanel final : public CBaseUIImage {
     void setScore(const FinishedScore &score);
 
    private:
+    void drawHealthGraph() const;
     void drawHitImage(const SkinImage &img, vec2 pos) const;
     void drawNumHits(int numHits, float scale, vec2 pos) const;
 
@@ -30,4 +32,5 @@ class UIRankingScreenRankingPanel final : public CBaseUIImage {
     int iCombo{0};
     float fAccuracy{0.0f};
     bool bPerfect{false};
+    std::vector<HealthSample> healthGraph;
 };

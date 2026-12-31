@@ -368,6 +368,27 @@ void LiveScore::addKeyCount(GameplayKeys key_flag) {
     }
 }
 
+std::vector<HealthSample> LiveScore::getHealthGraph() const {
+    static constexpr i32 SPACING_MS = 2000;
+
+    std::vector<HealthSample> graph;
+    i32 spanStartMS = 0;
+    for(const auto &hit : this->hitresults) {
+        // the first one, then the lowest one of every span, so that short drops still show
+        if(graph.size() < 2 || hit.timeMS - spanStartMS > SPACING_MS) {
+            spanStartMS = hit.timeMS;
+            graph.push_back({.timeMS = hit.timeMS, .health = hit.health});
+        } else if(hit.health < graph.back().health) {
+            graph.back() = {.timeMS = hit.timeMS, .health = hit.health};
+        }
+    }
+
+    if(!graph.empty() && graph.back().timeMS < this->hitresults.back().timeMS) {
+        graph.push_back({.timeMS = this->hitresults.back().timeMS, .health = this->hitresults.back().health});
+    }
+    return graph;
+}
+
 double LiveScore::getHealthIncrease(GameplayJudge *judge, LiveHitResult hit) {
     return getHealthIncrease(hit, judge->getHP(), judge->fHpMultiplierNormal, judge->fHpMultiplierComboEnd, 200.0);
 }
