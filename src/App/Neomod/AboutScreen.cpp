@@ -401,6 +401,7 @@ void AboutScreen::buildChangelog() {
         R"(- Starting a beatmap no longer freezes the game while its music loads)",
         R"(- Fixed a crash when changing audio devices after switching from BASS to neoloud (Windows))",
         R"(- Fixed some beatmaps with .ogg audio failing to load)",
+        R"(- Fixed bleeding edge updates requiring logging in to neomod.net first)",
         R"(- Fixed preview music not starting from the correct spot on some osu!.db-imported maps)",
         R"(- Fixed some almost straight sliders having a broken shape)",
         R"(- Fixed corrupted beatmap backgrounds on OpenGL (Linux with Mesa drivers))",

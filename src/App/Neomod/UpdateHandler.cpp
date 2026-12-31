@@ -390,29 +390,13 @@ void UpdateHandler::onBleedingEdgeChanged(float oldVal, float newVal) {
     this->checkForUpdates(true);
 }
 
-void UpdateHandler::onSupporterToken() {
-    if(!this->waiting_for_token) return;
-    this->waiting_for_token = false;
-    this->checkForUpdates(this->force_after_token);
-}
-
 void UpdateHandler::checkForUpdates(bool force_update) {
     if(this->getStatus() != STATUS_IDLE && this->getStatus() != STATUS_ERROR) {
         debugLog("We're already updating!");
         return;
     }
 
-    // without a token, the server treats us like a client from before supporter tokens.
-    // releases get checked until login brings one, then onSupporterToken() checks bleeding edge.
-    const Account *account = Accounts::find(NEOMOD_DOMAIN);
-    const std::string supporter_token = account ? account->supporter_token : "";
-    this->checking_bleedingedge = cv::bleedingedge.getBool() && !supporter_token.empty();
-    this->waiting_for_token = cv::bleedingedge.getBool() && !this->checking_bleedingedge;
-    if(this->waiting_for_token) {
-        debugLog("UpdateHandler: No supporter token yet, checking releases until login");
-        this->force_after_token = force_update;
-        force_update = false;
-    }
+    this->checking_bleedingedge = cv::bleedingedge.getBool();
 
     Mc::Net::RequestOptions options{
         .user_agent = BanchoState::user_agent,
@@ -420,7 +404,9 @@ void UpdateHandler::checkForUpdates(bool force_update) {
         .connect_timeout = 10,
         .flags = Mc::Net::RequestOptions::FOLLOW_REDIRECTS,
     };
-    options.headers["X-Supporter-Token"] = supporter_token;
+    if(const Account *account = Accounts::find(NEOMOD_DOMAIN); account && !account->supporter_token.empty()) {
+        options.headers["X-Supporter-Token"] = account->supporter_token;
+    }
 
     // arm cancellation for this whole check -> download chain (see onBleedingEdgeChanged)
     options.cancel_token = this->updating.token();
@@ -437,7 +423,8 @@ void UpdateHandler::checkForUpdates(bool force_update) {
             this->status = result.status;
             if(result.supporterOnly) {
                 // not a supporter (anymore): go back to the release stream
-                ui->getNotificationOverlay()->addToast(_("Bleeding edge updates are a supporter perk."), ToastClr::ERROR);
+                ui->getNotificationOverlay()->addToast(_("Bleeding edge updates are a supporter perk."),
+                                                       ToastClr::ERROR);
                 cv::bleedingedge.setValue(false, false);
                 this->checkForUpdates(true);
             }

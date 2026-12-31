@@ -30,7 +30,6 @@ class UpdateHandler {
 
     // release stream management
     void onBleedingEdgeChanged(float oldVal, float newVal);
-    void onSupporterToken();
 
     // convar command callback
     void updateCallback();
@@ -42,10 +41,6 @@ class UpdateHandler {
 
     // the stream that the latest check used, which installUpdate() installs
     bool checking_bleedingedge{false};
-
-    // bleeding edge checks wait for the supporter token, which the server sends on login
-    bool waiting_for_token{false};
-    bool force_after_token{false};
 
     // without a manifest, installUpdate() installs the update zip
     std::string manifest;

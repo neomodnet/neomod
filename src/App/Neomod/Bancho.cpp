@@ -29,7 +29,6 @@
 #include "NotificationOverlay.h"
 #include "OptionsOverlay.h"
 #include "Osu.h"
-#include "UpdateHandler.h"
 #include "RankingScreen.h"
 #include "RoomScreen.h"
 #include "SongBrowser/SongBrowser.h"
@@ -893,7 +892,6 @@ void BanchoState::handle_packet(PacketReader &packet) {
             if(BanchoState::endpoint == NEOMOD_DOMAIN) {
                 Accounts::get(BanchoState::endpoint).supporter_token = token;
                 Accounts::save();
-                osu->getUpdateHandler()->onSupporterToken();
             }
             break;
         }
