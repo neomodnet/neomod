@@ -232,6 +232,8 @@ struct SongBrowserImpl final {
     bool rebuildSongButtons();
     void rebuildVisibleSongButtons();
     void recreateCollectionsButtons();
+    // shows an edit of the collections without scrolling away from it
+    void rebuildAfterCollectionEdit();
     void selectLoadedMapRow();
     void initializeGroupingButtons();
     GroupList *getCollectionButtonsForGroup(GroupType group);
@@ -274,12 +276,34 @@ struct SongBrowserImpl final {
 
     void onScoreClicked(ScoreButton *button);
 
+    // what the buttons of the carousel menus do, passed on to the menus that ask for more (a name, a confirmation)
+    enum MenuAction : int {
+        OPEN_FOLDER,
+        EDIT_MAP,
+        ADD_MAP_TO_COLLECTION,
+        ADD_SET_TO_COLLECTION,
+        ADD_MAP_TO_NEW_COLLECTION,
+        ADD_SET_TO_NEW_COLLECTION,
+        REMOVE_MAP_FROM_COLLECTION,
+        REMOVE_SET_FROM_COLLECTION,
+        EXPORT_SET,
+        DELETE_MAP,
+        DELETE_SET,
+
+        RENAME_COLLECTION,
+        DELETE_COLLECTION,
+        EXPORT_COLLECTION,
+
+        DELETE_MISSING_MAPS,
+        DELETE_MISSING_MAPS_CONFIRMED,
+    };
+
     void openSongContextMenu(vec2 pos);
     void onSongContextMenu(std::string_view text, int id = -1);
     void onAddToCollectionConfirmed(std::string_view text, int id = -1);
     void onSongContextMenuAction(std::string_view text, int id);
-    void onOpenBeatmapFolderClicked();
-    void onEditClicked();
+    // the collection a song gets removed from: the one it's selected in, or the open one. empty if there's none
+    [[nodiscard]] std::string_view getCollectionToRemoveFrom(CarouselNode song) const;
     void openGroupContextMenu(vec2 pos);
     void openMissingMapsContextMenu(vec2 pos);
     void onMissingMapsContextMenu(std::string_view text, int id = -1);
@@ -360,6 +384,8 @@ struct SongBrowserImpl final {
     // song browser selection state logic
     CarouselNode selectedRow;
     CarouselNode openGroup;
+    // the collection the selected difficulty was last shown in, which can be closed since
+    std::string selectedCollection;
     CarouselNode contextMenuNode;
 
     // beatmap database
@@ -1355,6 +1381,7 @@ void SongBrowserImpl::selectDiff(u32 diff, SelOpts opts) {
     const std::optional<f32> anchorBefore = wasExpanded ? std::nullopt : anchorY();
 
     this->selectedRow = node;
+    if(!wasSelected) this->selectedCollection.clear();
 
     this->rebuildSongButtons();
 
@@ -2314,6 +2341,10 @@ bool SongBrowserImpl::rebuildSongButtons() {
             rows.push_back(CarouselNode::group(group));
             if(this->openGroup != rows.back()) continue;
             addShown();
+            if(this->data.groups[group].isCollection && this->selectedRow.isDiff() &&
+               this->isDiffShown(this->selectedRow.idx)) {
+                this->selectedCollection = this->data.groups[group].name;
+            }
             if(!this->data.groups[group].downloadableMaps.empty()) rows.push_back(CarouselNode::missingMaps(group));
         }
     } else {
@@ -3351,36 +3382,35 @@ void SongBrowserImpl::openSongContextMenu(vec2 pos) {
     cmenu->setRelPos(pos);
     cmenu->begin(0, true);
     {
-        if(map)
-            cmenu->addButtonJustified("[=] Open Beatmap Folder", TEXT_JUSTIFICATION::LEFT, 0)
-                ->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onOpenBeatmapFolderClicked>(this));
+        if(map) cmenu->addButtonJustified("[=] Open Beatmap Folder", TEXT_JUSTIFICATION::LEFT, OPEN_FOLDER);
 
         // a childless button stands for a single difficulty. not in a room, where the song browser picks its map, and
         // not for a map outside the folders the editor opens maps from
         if(map && this->contextMenuNode.isDiff() && !BanchoState::is_in_a_multi_room() &&
            !db->locate(*map).file.empty())
-            cmenu->addButtonJustified(fmt::format("[=] {}", _("Edit")), TEXT_JUSTIFICATION::LEFT, 8)
-                ->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onEditClicked>(this));
+            cmenu->addButtonJustified(fmt::format("[=] {}", _("Edit")), TEXT_JUSTIFICATION::LEFT, EDIT_MAP);
 
         if(map && this->contextMenuNode.isDiff())
-            cmenu->addButtonJustified("[+] Add to Collection", TEXT_JUSTIFICATION::LEFT, 1);
+            cmenu->addButtonJustified("[+] Add to Collection", TEXT_JUSTIFICATION::LEFT, ADD_MAP_TO_COLLECTION);
 
-        cmenu->addButtonJustified("[+Set] Add to Collection", TEXT_JUSTIFICATION::LEFT, 2);
+        cmenu->addButtonJustified("[+Set] Add to Collection", TEXT_JUSTIFICATION::LEFT, ADD_SET_TO_COLLECTION);
 
-        if(this->curGroup == GroupType::COLLECTIONS) {
+        if(!this->getCollectionToRemoveFrom(this->contextMenuNode).empty()) {
             grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
             if(map && this->contextMenuNode.isDiff()) {
-                cmenu->addButtonJustified("[-] Remove from Collection", TEXT_JUSTIFICATION::LEFT, 3);
+                cmenu->addButtonJustified("[-] Remove from Collection", TEXT_JUSTIFICATION::LEFT,
+                                          REMOVE_MAP_FROM_COLLECTION);
             }
 
-            cmenu->addButtonJustified("[-Set] Remove from Collection", TEXT_JUSTIFICATION::LEFT, 4);
+            cmenu->addButtonJustified("[-Set] Remove from Collection", TEXT_JUSTIFICATION::LEFT,
+                                      REMOVE_SET_FROM_COLLECTION);
         }
 
         grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
         if(map) {
-            cmenu->addButtonJustified("[=] Export Beatmapset", TEXT_JUSTIFICATION::LEFT, 5);
+            cmenu->addButtonJustified("[=] Export Beatmapset", TEXT_JUSTIFICATION::LEFT, EXPORT_SET);
 
             grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
 
@@ -3390,10 +3420,10 @@ void SongBrowserImpl::openSongContextMenu(vec2 pos) {
 
             // (a childless button stands for a single difficulty, a parent button for its set)
             if(this->contextMenuNode.isDiff()) {
-                auto *button = cmenu->addButtonJustified("[-] Delete Beatmap", TEXT_JUSTIFICATION::LEFT, 6);
+                auto *button = cmenu->addButtonJustified("[-] Delete Beatmap", TEXT_JUSTIFICATION::LEFT, DELETE_MAP);
                 if(!deletable) grey_out(button);
             }
-            auto *button = cmenu->addButtonJustified("[-Set] Delete Beatmapset", TEXT_JUSTIFICATION::LEFT, 7);
+            auto *button = cmenu->addButtonJustified("[-Set] Delete Beatmapset", TEXT_JUSTIFICATION::LEFT, DELETE_SET);
             if(!deletable) grey_out(button);
         }
     }
@@ -3403,12 +3433,20 @@ void SongBrowserImpl::openSongContextMenu(vec2 pos) {
 void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
     auto *cmenu{this->contextMenu};
 
-    if(id == 1 || id == 2) {
-        // 1 = add map to collection
-        // 2 = add set to collection
+    if(id == OPEN_FOLDER || id == EDIT_MAP) {
+        const DatabaseBeatmap *map = this->getBeatmap(this->contextMenuNode);
+        if(!map) return;
+        if(id == OPEN_FOLDER) {
+            env->openFileBrowser(map->getFolder());
+        } else {
+            ui->getEditorScreen()->enter(db->locate(*map));
+        }
+    } else if(id == ADD_MAP_TO_COLLECTION || id == ADD_SET_TO_COLLECTION) {
         cmenu->begin(0, true);
         {
-            cmenu->addButtonJustified("[+] Create new Collection?", TEXT_JUSTIFICATION::LEFT, -id * 2);
+            cmenu->addButtonJustified(
+                "[+] Create new Collection?", TEXT_JUSTIFICATION::LEFT,
+                id == ADD_MAP_TO_COLLECTION ? ADD_MAP_TO_NEW_COLLECTION : ADD_SET_TO_NEW_COLLECTION);
 
             auto sorted_collections = Collections::get_loaded();
 
@@ -3429,14 +3467,14 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
 
                 bool can_add_to_collection = true;
 
-                if(id == 1) {
+                if(id == ADD_MAP_TO_COLLECTION) {
                     if(Mc::ranges::contains(collection.get_maps(), map_hash)) {
                         // Map already is present in the collection
                         can_add_to_collection = false;
                     }
                 }
 
-                if(id == 2) {
+                if(id == ADD_SET_TO_COLLECTION) {
                     const u32 set = this->data.diffSet[this->contextMenuNode.idx];
                     can_add_to_collection = !Mc::ranges::all_of(this->data.setChildren(set), [&](u32 diff) {
                         return collection.get_maps().contains(this->data.diffMap[diff]->getMD5());
@@ -3452,19 +3490,15 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
             }
         }
         end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onAddToCollectionConfirmed>(this), true);
-    } else if(id == 3 || id == 4 || id == 5) {
-        // 3 = remove map from collection
-        // 4 = remove set from collection
-        // 5 = export beatmapset
+    } else if(id == REMOVE_MAP_FROM_COLLECTION || id == REMOVE_SET_FROM_COLLECTION || id == EXPORT_SET) {
         this->onSongContextMenuAction(text, id);
-    } else if(id == 6 || id == 7) {
-        // 6 = delete beatmap (from disk)
-        // 7 = delete beatmapset (from disk)
+    } else if(id == DELETE_MAP || id == DELETE_SET) {
         cmenu->begin(0, true);
         {
             cmenu
-                ->addButtonJustified(id == 6 ? "Really delete this beatmap?" : "Really delete this beatmapset?",
-                                     TEXT_JUSTIFICATION::LEFT)
+                ->addButtonJustified(
+                    id == DELETE_MAP ? "Really delete this beatmap?" : "Really delete this beatmapset?",
+                    TEXT_JUSTIFICATION::LEFT)
                 ->setEnabled(false);
 
             grey_out(cmenu->addButtonJustified("---", TEXT_JUSTIFICATION::CENTERED));
@@ -3479,7 +3513,7 @@ void SongBrowserImpl::onSongContextMenu(std::string_view text, int id) {
 void SongBrowserImpl::onAddToCollectionConfirmed(std::string_view text, int id) {
     auto *cmenu{this->contextMenu};
 
-    if(id == -2 || id == -4) {
+    if(id == ADD_MAP_TO_NEW_COLLECTION || id == ADD_SET_TO_NEW_COLLECTION) {
         cmenu->begin(0, true);
         {
             CBaseUIButton *label = cmenu->addButtonJustified("Enter Collection Name:", TEXT_JUSTIFICATION::CENTERED);
@@ -3501,20 +3535,6 @@ void SongBrowserImpl::onAddToCollectionConfirmed(std::string_view text, int id) 
     }
 }
 
-void SongBrowserImpl::onEditClicked() {
-    this->contextMenu->setVisible2(false);
-    const DatabaseBeatmap *map = this->getBeatmap(this->contextMenuNode);
-    if(!map) return;
-    ui->getEditorScreen()->enter(db->locate(*map));
-}
-
-void SongBrowserImpl::onOpenBeatmapFolderClicked() {
-    this->contextMenu->setVisible2(false);  // why is this manual setVisible not required in mcosu?
-    const DatabaseBeatmap *map = this->getBeatmap(this->contextMenuNode);
-    if(!map) return;
-    env->openFileBrowser(map->getFolder());
-}
-
 void SongBrowserImpl::openGroupContextMenu(vec2 pos) {
     if(this->curGroup != GroupType::COLLECTIONS) return;
 
@@ -3524,15 +3544,15 @@ void SongBrowserImpl::openGroupContextMenu(vec2 pos) {
     cmenu->setRelPos(pos);
     cmenu->begin(0, true);
     {
-        cmenu->addButton("[...]      Rename Collection", 1);
+        cmenu->addButton("[...]      Rename Collection", RENAME_COLLECTION);
 
         grey_out(cmenu->addButton("---"));
 
-        cmenu->addButton("[-]         Delete Collection", 2);
+        cmenu->addButton("[-]         Delete Collection", DELETE_COLLECTION);
 
         grey_out(cmenu->addButton("---"));
 
-        cmenu->addButton("[=]         Export Collection", 5);
+        cmenu->addButton("[=]         Export Collection", EXPORT_COLLECTION);
     }
     end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onGroupContextMenu>(this));
 }
@@ -3543,25 +3563,26 @@ void SongBrowserImpl::openMissingMapsContextMenu(vec2 pos) {
     cmenu->setPos(pos);
     cmenu->setRelPos(pos);
     cmenu->begin(0, true);
-    cmenu->addButton("[-] " + std::string{_("Delete missing maps from collection")}, 1);
+    cmenu->addButton("[-] " + std::string{_("Delete missing maps from collection")}, DELETE_MISSING_MAPS);
     end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onMissingMapsContextMenu>(this));
 }
 
 void SongBrowserImpl::onMissingMapsContextMenu(std::string_view /*text*/, int id) {
     auto *cmenu{this->contextMenu};
 
-    if(id == 1 && !keyboard->isShiftDown()) {
+    if(id == DELETE_MISSING_MAPS && !keyboard->isShiftDown()) {
         cmenu->begin(0, true);
         {
             cmenu->addButton(std::string{_("Really delete missing maps?")})->setEnabled(false);
             grey_out(cmenu->addButton("---"));
-            cmenu->addButton(std::string{_("Yes")}, 2);
+            cmenu->addButton(std::string{_("Yes")}, DELETE_MISSING_MAPS_CONFIRMED);
             cmenu->addButton(std::string{_("No")});
         }
         end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onMissingMapsContextMenu>(this));
         return;
     }
-    if((id != 1 && id != 2) || !this->contextMenuNode.isMissingMaps()) return;
+    if(id != DELETE_MISSING_MAPS && id != DELETE_MISSING_MAPS_CONFIRMED) return;
+    if(!this->contextMenuNode.isMissingMaps()) return;
 
     const CarouselGroup &group = this->data.groups[this->contextMenuNode.idx];
     if(group.name == this->missingQueueCollection) this->stopMissingDownloads();
@@ -3572,14 +3593,14 @@ void SongBrowserImpl::onMissingMapsContextMenu(std::string_view /*text*/, int id
     }
     for(const MD5Hash &md5 : uninstalled) collection.remove_map(md5);
     Collections::save_collections_async();
-    this->rebuildAfterSetChange();
+    this->rebuildAfterCollectionEdit();
 }
 
 void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
     auto *cmenu{this->contextMenu};
     const std::string_view collectionName = this->data.groups[this->contextMenuNode.idx].name;
 
-    if(id == 1) {
+    if(id == RENAME_COLLECTION) {
         cmenu->begin(0, true);
         {
             CBaseUIButton *label = cmenu->addButton("Enter Collection Name:");
@@ -3595,7 +3616,7 @@ void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
             label->setTextColor(rgb(0x555555));
         }
         end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onRenameCollectionConfirmed>(this));
-    } else if(id == 2) {
+    } else if(id == DELETE_COLLECTION) {
         if(keyboard->isShiftDown())
             this->onDeleteCollectionConfirmed(text, id);
         else {
@@ -3603,12 +3624,12 @@ void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
             {
                 cmenu->addButton("Really delete collection?")->setEnabled(false);
                 grey_out(cmenu->addButton("---"));
-                cmenu->addButton(std::string{_("Yes")}, 2);
+                cmenu->addButton(std::string{_("Yes")}, DELETE_COLLECTION);
                 cmenu->addButton(std::string{_("No")});
             }
             end_context_menu(cmenu, SA::MakeDelegate<&SongBrowserImpl::onDeleteCollectionConfirmed>(this));
         }
-    } else if(id == 5) {
+    } else if(id == EXPORT_COLLECTION) {
         // TODO: custom export names, maybe
         this->onGroupContextMenuAction(std::string{collectionName}, id);
     }
@@ -3617,39 +3638,75 @@ void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
 void SongBrowserImpl::onRenameCollectionConfirmed(std::string_view text, int /*id*/) {
     if(text.length() > 0) {
         // forward it
-        this->onGroupContextMenuAction(text, 3);
+        this->onGroupContextMenuAction(text, RENAME_COLLECTION);
     }
 }
 
 void SongBrowserImpl::onDeleteCollectionConfirmed(std::string_view /*text*/, int id) {
-    if(id != 2) return;
+    if(id != DELETE_COLLECTION) return;
 
     // just forward it
     this->onGroupContextMenuAction(std::string{this->data.groups[this->contextMenuNode.idx].name}, id);
+}
+
+std::string_view SongBrowserImpl::getCollectionToRemoveFrom(CarouselNode song) const {
+    if(this->curGroup != GroupType::COLLECTIONS) return {};
+
+    std::string_view name;
+    if(song == this->selectedRow) {
+        name = this->selectedCollection;
+    } else if(this->openGroup) {
+        name = this->data.groups[this->openGroup.idx].name;
+    }
+
+    const DatabaseBeatmap *map = this->getBeatmap(song);
+    const auto &collections = Collections::get_loaded();
+    const auto it = Mc::ranges::find(collections, name, &Collections::Collection::get_name);
+    return map && it != collections.end() && it->get_maps().contains(map->getMD5()) ? name : std::string_view{};
 }
 
 void SongBrowserImpl::onSongContextMenuAction(std::string_view text, int id) {
     const CarouselNode songButton = this->contextMenuNode;
     const DatabaseBeatmap *songButtonMap = this->getBeatmap(songButton);
 
-    if(id == 5) {  // export beatmapset
-        assert(songButtonMap);
-        std::string folder{songButtonMap->getFolder()};
-        auto ctx = MapExporter::ExportContext{{folder}, "", BottomBar::update_export_progress_cb};
-        osu->getMapExports()->start(std::move(ctx));
-        return;
-    }
-    if(id == 6 || id == 7) {  // delete beatmap (6) / beatmapset (7) from disk
-        assert(songButtonMap);
-        osu->getBeatmapInstaller()->uninstall(songButtonMap, id == 7);
-        return;
+    bool remove = false, wholeSet = false;
+    switch(id) {
+        case EXPORT_SET: {
+            assert(songButtonMap);
+            std::string folder{songButtonMap->getFolder()};
+            auto ctx = MapExporter::ExportContext{{folder}, "", BottomBar::update_export_progress_cb};
+            osu->getMapExports()->start(std::move(ctx));
+            return;
+        }
+        case DELETE_MAP:
+        case DELETE_SET:
+            assert(songButtonMap);
+            osu->getBeatmapInstaller()->uninstall(songButtonMap, id == DELETE_SET);
+            return;
+        case ADD_MAP_TO_COLLECTION:
+        case ADD_MAP_TO_NEW_COLLECTION:
+            break;
+        case ADD_SET_TO_COLLECTION:
+        case ADD_SET_TO_NEW_COLLECTION:
+            wholeSet = true;
+            break;
+        case REMOVE_MAP_FROM_COLLECTION:
+            remove = true;
+            break;
+        case REMOVE_SET_FROM_COLLECTION:
+            remove = true;
+            wholeSet = true;
+            break;
+        default:
+            return;
     }
 
-    // 1/2 add the beatmap/beatmapset to a collection, -2/-4 to a new one, 3/4 remove it from the open collection
-    if(id != 1 && id != 2 && id != -2 && id != -4 && id != 3 && id != 4) return;
-    const bool remove = id == 3 || id == 4;
     std::string_view collectionName = text;
-    if(remove) collectionName = this->openGroup ? std::string_view{this->data.groups[this->openGroup.idx].name} : "";
+    if(remove) {
+        collectionName = this->getCollectionToRemoveFrom(songButton);
+        // the collection can go away while the menu is open
+        if(collectionName.empty()) return;
+    }
     auto &collection = Collections::get_or_create_collection(collectionName);
     const auto apply = [&](const MD5Hash &hash) {
         if(remove) {
@@ -3658,51 +3715,28 @@ void SongBrowserImpl::onSongContextMenuAction(std::string_view text, int id) {
             collection.add_map(hash);
         }
     };
-    if(id == 1 || id == -2 || id == 3) {
-        apply(songButtonMap->getMD5());
-    } else {
+    if(wholeSet) {
         for(const u32 diff : this->data.setChildren(this->data.diffSet[songButton.idx])) {
             apply(this->data.diffMap[diff]->getMD5());
         }
+    } else {
+        apply(songButtonMap->getMD5());
     }
     Collections::save_collections_async();
-
-    const i32 prevScrollPosY = (i32)this->carousel->getRelPosY();  // usability
-
-    this->recreateCollectionsButtons();
-    // only change carousel state if we're in collections
-    if(this->curGroup == GroupType::COLLECTIONS) {
-        this->bSongButtonsNeedSorting = true;
-        this->onSortChange("", cv::songbrowser_sortingtype.getInt());  // (because this does the rebuildSongButtons())
-        if(this->openGroup) {
-            this->carousel->scrollToY(prevScrollPosY, false);
-            // the scroll to the selected map would move away from where the collection was edited
-            this->scheduled_scroll_to_selected_button = ScheduledScroll::NONE;
-        }
-    }
+    this->rebuildAfterCollectionEdit();
 }
 
 void SongBrowserImpl::onGroupContextMenuAction(std::string_view text, int id) {
     std::string collection_name{text};
     const u32 collectionButton = this->contextMenuNode.idx;
-    GroupList &collectionButtons = this->groupings[GroupType::COLLECTIONS];
 
-    if(id == 2) {  // delete collection
-        if(const auto &it = Mc::ranges::find_if(
-               collectionButtons, [&](u32 group) { return this->data.groups[group].name == collection_name; });
-           it != collectionButtons.end() && Collections::delete_collection(collection_name)) {
+    if(id == DELETE_COLLECTION) {
+        if(Collections::delete_collection(collection_name)) {
             Collections::save_collections_async();
             if(collection_name == this->missingQueueCollection) this->stopMissingDownloads();
-
-            // delete UI
-            if(this->openGroup == CarouselNode::group(*it)) this->openGroup = {};
-            collectionButtons.erase(it);
-
-            // update UI
-            this->bSongButtonsNeedSorting = true;
-            this->rebuildAfterGroupOrSortChange(GroupType::COLLECTIONS);
+            this->rebuildAfterCollectionEdit();
         }
-    } else if(id == 3) {  // rename collection
+    } else if(id == RENAME_COLLECTION) {
         const std::string currentButtonName = this->data.groups[collectionButton].name;
         if(!currentButtonName.empty()) {
             auto &existingCollection = Collections::get_or_create_collection(currentButtonName);
@@ -3710,23 +3744,14 @@ void SongBrowserImpl::onGroupContextMenuAction(std::string_view text, int id) {
             if(existingCollection.rename_to(collection_name)) {
                 Collections::save_collections_async();
                 if(currentButtonName == this->missingQueueCollection) this->missingQueueCollection = collection_name;
+                if(currentButtonName == this->selectedCollection) this->selectedCollection = collection_name;
 
-                // rename button
-                if(Mc::ranges::contains(collectionButtons, collectionButton)) {
-                    this->data.groups[collectionButton].name = collection_name;
-
-                    // resort collection buttons
-                    Mc::ranges::stable_sort(
-                        collectionButtons, SString::strcase_comp,
-                        [this](u32 group) -> std::string_view { return this->data.groups[group].name; });
-                }
-
-                // update UI
-                this->bSongButtonsNeedSorting = true;
-                this->rebuildAfterGroupOrSortChange(GroupType::COLLECTIONS);
+                // the rebuild finds the open collection by its name
+                this->data.groups[collectionButton].name = collection_name;
+                this->rebuildAfterCollectionEdit();
             }
         }
-    } else if(id == 5) {  // export collection
+    } else if(id == EXPORT_COLLECTION) {
         std::vector<std::string> pathsToExport;
         auto &existingCollection = Collections::get_or_create_collection(collection_name);
         for(auto &mapHash : existingCollection.get_maps()) {
@@ -3831,6 +3856,29 @@ void SongBrowserImpl::playSelectedDifficulty() {
 void SongBrowserImpl::selectLoadedMapRow() {
     const DatabaseBeatmap *map = osu->getMapInterface()->getBeatmap();
     this->selectedRow = map ? this->getDiffNodeByHash(map->getMD5()) : CarouselNode{};
+}
+
+void SongBrowserImpl::rebuildAfterCollectionEdit() {
+    const std::optional<f32> editedY = this->getNodeY(this->contextMenuNode);
+    const std::optional<f32> openY = this->getNodeY(this->openGroup);
+    f64 scrollY = this->carousel->getRelPosY();
+
+    this->recreateCollectionsButtons();
+    if(this->curGroup != GroupType::COLLECTIONS) return;
+
+    for(const u32 group : this->groupings[GroupType::COLLECTIONS]) {
+        Mc::ranges::sort(this->data.groups[group].diffs, {}, [this](u32 diff) { return this->diffRank[diff]; });
+    }
+    this->rebuildVisibleSongButtons();
+    this->rebuildSongButtons();
+
+    // what was edited stays at its place on the screen, or the open collection if it's gone
+    if(const std::optional<f32> y = this->getNodeY(this->contextMenuNode); editedY && y) {
+        scrollY -= *y - *editedY;
+    } else if(const std::optional<f32> y = this->getNodeY(this->openGroup); openY && y) {
+        scrollY -= *y - *openY;
+    }
+    this->carousel->scrollToY((i32)std::round(scrollY), false);
 }
 
 void SongBrowserImpl::recreateCollectionsButtons() {
