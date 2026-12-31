@@ -7,6 +7,7 @@ usage:
   run.py --record [...]           (re)record golden traces instead of checking
   run.py --bin /path/to/neomod    use a specific binary
   run.py -j N                     run N scripts at a time (default: half the cpus)
+  run.py --no-gl                  use the automatic renderer on linux too (e.g. to test SDL_gpu)
 
 the binary is autodiscovered as the most recently built <repo>/*/dist/bin-*/neomod (neomod.exe on
 windows); --bin or the NEOMOD_BIN env var override it, and a neomod.exe given there runs under wine
@@ -197,6 +198,7 @@ def script_directives(text):
           modified that long ago (default now)
     diffs: '<folder>|<title>|<version>:<level> ...' provisions maps/<folder>/ with difficulties of a level from 1 to
            9 each, which orders them by stars
+    renderer: 'automatic' starts the script without the -gl that linux runs get by default
     args: extra binary argv (e.g. an .osz path relative to the bin dir, imported like a drag/drop)
     datadir: 'empty' starts the script on an empty data dir, without what seed_datadir() puts there
     copy: '<source>|<path>' copies a fixture file (relative to the bin dir) into the data dir before the run
@@ -326,7 +328,7 @@ def provision_fixtures(bindir):
         png(imports / "background.png", 64, 48, (40, 120, 200))
 
 
-def run_one(name, binary, bindir, record):
+def run_one(name, binary, bindir, record, force_gl):
     """run one script; return whether it passed/recorded and its result line(s)."""
     script = SCRIPTS_DIR / f"{name}.txt"
     log_path = OUT_DIR / f"{name}.log"
@@ -373,6 +375,8 @@ def run_one(name, binary, bindir, record):
     # rich_presence 0 comes before the first frame that could reach the real Discord client.
     # a windows build runs under wine elsewhere, which maps / to Z:
     cmd = [str(binary), "-headless", "-multi", "-datadir", str(datadir), *extra_args]
+    if force_gl and "automatic" not in directives.get("renderer", []):
+        cmd.append("-gl")
     if binary.suffix == ".exe" and os.name != "nt":
         cmd[0:1] = ["wine", str(binary)]
         cmd[cmd.index("-datadir") + 1] = f"Z:{datadir}"
@@ -492,11 +496,14 @@ def main():
     ap.add_argument(
         "-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2), help="scripts run at a time (default: half the cpus)"
     )
+    ap.add_argument("--no-gl", action="store_true", help="use the automatic renderer on linux too (e.g. to test SDL_gpu)")
     args = ap.parse_args()
 
     record = args.record or os.environ.get("RECORD_GOLDEN") == "1"
     binary = find_binary(args.bin or os.environ.get("NEOMOD_BIN"))
     bindir = binary.parent
+    # the nvidia driver sets up and tears down vulkan devices one at a time across processes, which stalls parallel runs
+    force_gl = sys.platform == "linux" and binary.suffix != ".exe" and not args.no_gl
 
     OUT_DIR.mkdir(exist_ok=True)
     provision_fixtures(bindir)
@@ -511,7 +518,7 @@ def main():
 
     failed = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        runs = {pool.submit(run_one, name, binary, bindir, record): name for name in names}
+        runs = {pool.submit(run_one, name, binary, bindir, record, force_gl): name for name in names}
         for run in concurrent.futures.as_completed(runs):
             ok, lines = run.result()
             print("\n".join(lines), flush=True)

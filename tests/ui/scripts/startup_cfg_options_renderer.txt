@@ -3,6 +3,7 @@
 # the automatic choice says what it came to.
 # the save is async (read old cfg -> write), hence the waits for the file i/o around it; the final
 # options_save_on_back 0 keeps the exit path from saving again.
+# uitest-renderer: automatic
 # uitest-file: cfg/engine.cfg|language en
 # uitest-log: 2 This takes effect after a restart
 # uitest-cfg: engine.cfg|r_renderer opengl
