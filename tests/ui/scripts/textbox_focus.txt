@@ -1,0 +1,85 @@
+# only one textbox has the keyboard at a time, across everything on screen:
+#  - Escape in a focused textbox only takes the focus from it, the next one closes the screen around it
+#  - the options server box and a prompt over it: typed chars reach only the one clicked last
+#  - the console, which lives in the engine root: chars go there while it's open, and a click on the prompt input takes
+#    them back
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_trace 1
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 30
+mouse_to 395 288
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+ui_assert active options_server_box 1
+sendkey Escape
+@wait 3
+ui_assert active options_server_box 0
+ui_assert visible optionsoverlay 1
+sendkey Escape
+@wait 5
+ui_assert visible optionsoverlay 0
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 30
+mouse_to 395 288
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+sendtext abc
+@wait 3
+ui_assert text options_server_box neomod.netabc
+ui_prompt pick_a_name
+@wait 3
+ui_assert visible promptoverlay 1
+mouse_to 640 380
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+sendtext xyz
+@wait 3
+ui_assert text prompt_input xyz
+ui_assert text options_server_box neomod.netabc
+console_style 0
+sendkey Left Shift down
+sendkey F1
+sendkey Left Shift up
+@wait 20
+sendtext b
+@wait 3
+ui_assert text consoleboxtextbox b
+ui_assert text prompt_input xyz
+mouse_to 640 380
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+sendtext c
+@wait 3
+ui_assert text prompt_input xyzc
+mouse_to 705 427
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+ui_assert visible promptoverlay 0
+ui_assert visible optionsoverlay 1
+exit

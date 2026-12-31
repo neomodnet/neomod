@@ -1,6 +1,7 @@
-# Ctrl+Z and Ctrl+Y take a step back and do it again exactly: a save after undoing writes nothing, after redoing it writes
-# what was done. Revert to Saved (from the File menu) is a step too: saved right after, nothing is written; undone,
-# the change is back and a save writes it.
+# Ctrl+Z and Ctrl+Y take a step back and do it again exactly: a save after undoing writes nothing, after redoing it
+# writes what was done. Revert to Saved (from the File menu) is a step too: saved right after, nothing is written;
+# undone, the change is back and a save writes it. both repeat while their keys are held: of three more bookmarks,
+# Ctrl+Z held through two repeats takes all three back, and Ctrl+Y held does them all again.
 # uitest-maps: uitest editor set|-1|2
 # uitest-log: 2 [BeatmapInstaller] maps/uitest editor set: updated (+1 -1)
 options_save_on_back 0
@@ -76,4 +77,57 @@ sendkey S
 sendkey 224 up
 @wait 3
 ui_wait installs pending 0
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02]
+sendkey Right
+@wait 3
+sendkey 224 down
+sendkey B
+sendkey 224 up
+@wait 3
+sendkey Right
+@wait 3
+sendkey 224 down
+sendkey B
+sendkey 224 up
+@wait 3
+sendkey Right
+@wait 3
+sendkey 224 down
+sendkey B
+sendkey 224 up
+@wait 3
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02] *
+sendkey 224 down
+sendkey Z down
+@wait 2
+sendkey Z repeat
+@wait 2
+sendkey Z repeat
+@wait 2
+sendkey Z up
+sendkey 224 up
+@wait 3
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02]
+sendkey 224 down
+sendkey Y down
+@wait 2
+sendkey Y repeat
+@wait 2
+sendkey Y repeat
+@wait 2
+sendkey Y up
+sendkey 224 up
+@wait 3
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02] *
+sendkey 224 down
+sendkey Z
+sendkey Z
+sendkey 224 up
+@wait 3
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02] *
+sendkey 224 down
+sendkey Z
+sendkey 224 up
+@wait 3
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02]
 exit

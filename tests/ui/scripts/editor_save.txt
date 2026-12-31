@@ -1,8 +1,9 @@
 # Ctrl+B adds a bookmark (an unsaved change, the title says), Ctrl+S writes the file (the bookmark and the editor
 # settings in a new [Editor] section) and the song browser takes the new version (its md5), which the game selection
-# follows; a second Ctrl+S has nothing to write.
+# follows; a second Ctrl+S has nothing to write. a save while a step can be redone keeps it: of two more bookmarks the
+# second is undone, Ctrl+S writes the first, Ctrl+Y brings the second back.
 # uitest-maps: uitest editor set|-1|2
-# uitest-log: 1 [BeatmapInstaller] maps/uitest editor set: updated (+1 -1)
+# uitest-log: 2 [BeatmapInstaller] maps/uitest editor set: updated (+1 -1)
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 mouse_raw_input 0
@@ -54,4 +55,32 @@ sendkey S
 sendkey 224 up
 @wait 3
 ui_wait map md5 c1216e95014aa8ab5b9492a3832213b6
+sendkey Right
+@wait 3
+sendkey 224 down
+sendkey B
+sendkey 224 up
+@wait 3
+sendkey Right
+@wait 3
+sendkey 224 down
+sendkey B
+sendkey 224 up
+@wait 3
+sendkey 224 down
+sendkey Z
+sendkey 224 up
+@wait 3
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02] *
+sendkey 224 down
+sendkey S
+sendkey 224 up
+@wait 3
+ui_wait installs pending 0
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02]
+sendkey 224 down
+sendkey Y
+sendkey 224 up
+@wait 3
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02] *
 exit

@@ -1,0 +1,50 @@
+# overlays over the songbrowser: hovering the options panel hovers only options elements, nothing of the browser below.
+# with the options over the mod selector, each Escape closes the topmost one, and the browser stays visible and active
+# beneath them.
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_trace 1
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+osu_folder uitest_osu_folder
+set_active_ui_screen songbrowser
+@wait 300
+ui_assert exists songbrowser_scores 1
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 5
+ui_assert visible optionsoverlay 1
+ui_assert screen_active songbrowser 1
+mouse_to 395 288
+@wait 5
+ui_assert hovered options_contents 1
+ui_assert hovered options_server_box 1
+ui_assert hovered songbrowser_scores 0
+ui_assert hovered songbrowser 0
+sendkey Escape
+@wait 5
+ui_assert visible optionsoverlay 0
+sendkey F1
+@wait 5
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 5
+ui_assert visible optionsoverlay 1
+ui_assert visible modselector 1
+sendkey Escape
+@wait 5
+ui_assert visible optionsoverlay 0
+ui_assert visible modselector 1
+ui_assert visible songbrowser 1
+ui_assert screen_active songbrowser 1
+sendkey Escape
+@wait 5
+ui_assert visible modselector 0
+ui_assert screen_active songbrowser 1
+exit

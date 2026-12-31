@@ -1,3 +1,8 @@
+# the volume takes a wheel that nothing under the cursor does, and its overlay goes away again after a while:
+#  - in the main menu it does. a trackpad's fractions of a notch do nothing until they add up to a whole one
+#  - over the options, which scroll with it, it doesn't, but with Alt held it does (scancode 226, the key's name depends
+#    on the platform)
+#  - over an empty carousel it does (a full one scrolls, see carousel_wheel)
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1
@@ -10,6 +15,18 @@ mouse_to 10 10
 mouse_to 640 360
 @wait 3
 ui_assert visible volumeoverlay 0
+mouse_wheel -0.25
+@wait 2
+mouse_wheel -0.25
+@wait 2
+mouse_wheel -0.25
+@wait 2
+ui_assert visible volumeoverlay 0
+mouse_wheel -0.25
+@wait 5
+ui_assert visible volumeoverlay 1
+@wait 150
+ui_assert visible volumeoverlay 0
 mouse_wheel -1
 @wait 5
 ui_assert visible volumeoverlay 1
@@ -18,4 +35,37 @@ mouse_wheel 1
 ui_assert visible volumeoverlay 1
 @wait 150
 ui_assert visible volumeoverlay 0
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 5
+ui_assert visible optionsoverlay 1
+mouse_to 395 288
+@wait 5
+mouse_wheel -1
+@wait 5
+ui_assert visible volumeoverlay 0
+mouse_wheel 1
+@wait 5
+ui_assert visible volumeoverlay 0
+sendkey 226 down
+@wait 3
+mouse_wheel -1
+@wait 5
+ui_assert visible volumeoverlay 1
+sendkey 226 up
+@wait 150
+ui_assert visible volumeoverlay 0
+sendkey Escape
+@wait 5
+ui_assert visible optionsoverlay 0
+osu_folder uitest_osu_folder
+set_active_ui_screen songbrowser
+@wait 300
+ui_assert screen_active songbrowser 1
+mouse_to 900 400
+@wait 5
+mouse_wheel -1
+@wait 5
+ui_assert visible volumeoverlay 1
 exit

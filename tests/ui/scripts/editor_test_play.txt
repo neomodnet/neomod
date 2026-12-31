@@ -1,8 +1,10 @@
 # test play from the editor (F5): the map saved first (an osu!stable map set copied into maps/ first, as for any write;
 # nothing at all without changes), then played from the editor time, one approach time ahead with what starts before it
 # left out and without the player mods. Back in the pause menu and the play end come back to the editor at the start
-# time, F2 at the play time. the play fixture (the osu!stable songs folder, loaded raw): 60 circles every 500 ms from
-# 1000, approach rate 5 (1200 ms), 120 BPM. assertion-only, the music runs on the wall clock.
+# time, F2 at the play time. a file dropped on the window meanwhile doesn't reach the editor (hidden, but still the
+# active screen): it comes back with the map it tested, and no new beatmap was made of the dropped audio file. the play
+# fixture (the osu!stable songs folder, loaded raw): 60 circles every 500 ms from 1000, approach rate 5 (1200 ms), 120
+# BPM. assertion-only, the music runs on the wall clock.
 # uitest-unchanged: uitest_osu_folder_play
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -53,6 +55,8 @@ ui_assert convar mod_hidden 0
 ui_assert map root songs
 ui_assert visible editor 0
 ui_wait play state playing
+debug_drop uitest_osu_folder_play/Songs/play set/silence.wav
+@wait 30
 sendkey Escape
 @wait_secs 1
 ui_assert visible pauseoverlay 1
@@ -65,6 +69,8 @@ mouse_up
 ui_assert screen_active editorscreen 1
 ui_assert visible editor 1
 ui_assert visible pauseoverlay 0
+ui_assert visible editor_playfield 1
+ui_assert visible editor_timing 0
 ui_assert text editor_clock 00:10:000
 ui_assert convar mod_hidden 1
 ui_assert sets 1

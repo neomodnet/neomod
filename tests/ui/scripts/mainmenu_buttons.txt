@@ -1,0 +1,39 @@
+# a click on the cube brings the main menu buttons out. the cube is in front of them where they overlap, and the options
+# button opens the options over the menu, which Escape closes again.
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_trace 1
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+mouse_to 640 360
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 40
+mouse_to 625 235
+@wait 3
+ui_assert hovered mainmenu_cube 1
+ui_assert hovered mainmenu_singleplayer 0
+ui_assert mouse_at 625 235 1
+mouse_to 867 235
+@wait 3
+ui_assert hovered mainmenu_singleplayer 1
+ui_assert mouse_at 867 235 1
+mouse_to 867 426
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 30
+ui_assert visible optionsoverlay 1
+ui_assert screen_active mainmenu 1
+sendkey Escape
+@wait 10
+ui_assert visible optionsoverlay 0
+ui_assert screen_active mainmenu 1
+exit

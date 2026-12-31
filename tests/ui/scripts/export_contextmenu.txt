@@ -1,7 +1,9 @@
-# an export goes on when the song browser is left: Export Beatmapset from a difficulty's context menu, then the main
-# menu right away; the toast for the written .osz shows there
-# uitest-maps: uitest export set|-1|2
+# Export Beatmapset from a difficulty's context menu. a set whose maps/ folder is named only after its id exports as
+# "<setid> Artist - Title.osz" like osu! names it, the name a download of it has. the export goes on when the song
+# browser is left right away, and the toast for the written .osz shows in the main menu.
+# uitest-maps: 12345|12345|2
 # uitest-log: 1 Exported
+# uitest-log: 1 exports/12345 UITest - UITest 12345.osz
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 mouse_raw_input 0
@@ -14,7 +16,7 @@ language en
 osu_folder uitest_osu_folder
 set_active_ui_screen songbrowser
 @wait 300
-sendtext uitest export set
+sendtext uitest 12345
 @wait 60
 sendkey Down
 @wait 30
@@ -25,9 +27,9 @@ mouse_down right
 mouse_up right
 @wait 5
 mouse_to 1116 546
-@wait 2
+@wait 3
 mouse_down
-@wait 1
+@wait 3
 mouse_up
 @wait 2
 set_active_ui_screen mainmenu

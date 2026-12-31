@@ -1,0 +1,96 @@
+# the song button context menu's delete items: "[-] Delete Beatmap" on the bottom difficulty of one set, "[-Set] Delete
+# Beatmapset" on another, both answered with "Yes". the first leaves the set with its other difficulty, the second takes
+# its buttons out of the carousel right away. the directory watcher (wall-time polling, hence the @sleep) then reports
+# the deleted files, which the installer recognizes as its own writes: nothing may change after that either.
+# the menu clamps to the right screen edge, its 38px rows start at click+(9,10). the carousel is searched for one set at
+# a time, which selects it (its two buttons sit at (717,190)/(706,279)), and buttons that don't match aren't in the
+# element tree. the mouse waits at (10,10) while searches lay the carousel out again.
+# uitest-maps: uitest shrink set|-1|2
+# uitest-maps: uitest delete set|-1|2
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_trace 1
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+osu_folder uitest_osu_folder
+set_active_ui_screen songbrowser
+@wait 300
+ui_assert screen_active songbrowser 1
+ui_assert sets 2
+sendtext uitest shrink set
+@wait 60
+ui_assert exists SongDifficultyButton 1
+mouse_to 1033 327
+@wait 2
+ui_assert mouse_at 1033 327 4
+mouse_down right
+@wait 1
+mouse_up right
+@wait 3
+ui_assert visible songbrowser_contextmenu 1
+mouse_to 1116 622
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+ui_assert visible songbrowser_contextmenu 1
+mouse_to 1100 431
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 5
+ui_assert visible songbrowser_contextmenu 0
+ui_assert exists SongDifficultyButton 1
+mouse_to 10 10
+@sleep 1500
+@wait 20
+sendkey Escape
+@wait 5
+sendtext uitest shrink set 02
+@wait 60
+ui_assert exists SongDifficultyButton 0
+sendkey Escape
+@wait 5
+sendtext uitest shrink set 01
+@wait 60
+ui_assert exists SongDifficultyButton 1
+sendkey Escape
+@wait 5
+sendtext uitest delete set
+@wait 60
+# the toast about the first deletion covers the menu until it's gone
+@wait 1200
+ui_assert exists SongDifficultyButton 1
+mouse_to 1033 327
+@wait 2
+mouse_down right
+@wait 1
+mouse_up right
+@wait 3
+ui_assert visible songbrowser_contextmenu 1
+mouse_to 1116 660
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+ui_assert visible songbrowser_contextmenu 1
+mouse_to 1100 431
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 5
+ui_assert visible songbrowser_contextmenu 0
+ui_assert exists SongDifficultyButton 0
+@sleep 1500
+@wait 20
+ui_assert exists SongDifficultyButton 0
+ui_assert sets 1
+exit

@@ -1,5 +1,5 @@
-# a press+release arriving in the same frame must be delivered in queue order
-# (downInside+upInside on mainmenu_cube in one frame) and the menu must expand.
+# a press and its release arriving in the same frame are a full click (downInside and upInside on mainmenu_cube in one
+# frame): the menu expands. the same at 10 fps.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1
@@ -9,6 +9,18 @@ ui_scale_to_dpi 0
 windowed_resolution 1280x720
 mouse_to 10 10
 @wait 30
+mouse_to 640 360
+@wait 2
+mouse_down
+mouse_up
+@wait 30
+mouse_to 867 426
+@wait 3
+ui_assert hovered mainmenu_options 1
+sendkey Escape
+@wait 60
+ui_assert visible mainmenu_options 0
+debug_fixed_frametime 0.1
 mouse_to 640 360
 @wait 2
 mouse_down

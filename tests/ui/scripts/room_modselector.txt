@@ -1,9 +1,11 @@
-# a room on a server that takes the full mods (debug_fake_online neomod: what logging in to a neomod server does) shows
-# the override sliders and the experimental mods along with the grid, and what the player picks there stays on: the
-# room takes it over and applies its mods again right away. what its mods don't carry (the mirrors are only convars)
-# and the no pausing that every room has can't be changed, and a reset leaves the latter on. on a server that only
-# takes the legacy mods, a room shows nothing but the grid. synthetic rooms (debug_fake_room, we're the host), F1 opens
-# the mod selector; the room runs frames on the wall clock, hence @wait_secs for animations.
+# the mod selector in a room (F1, we're the host): what the player picks there stays on, the room takes it over and
+# applies its mods again right away.
+#  - on a server that takes the full mods (debug_fake_online neomod: what logging in to a neomod server does) it shows
+#    the override sliders and the experimental mods along with the grid. what the room's mods don't carry (the mirrors
+#    are only convars) and the no pausing that every room has can't be changed, and a reset leaves the latter on
+#  - on a server that only takes the legacy mods, it shows nothing but the grid. DT clicked there (button (2,1)) stays
+#    on: the mod selector reset that comes with applying the room's mods leaves the new speed alone
+# synthetic rooms (debug_fake_room), which run frames on the wall clock, hence @wait_secs for animations.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 mouse_raw_input 0
@@ -62,4 +64,12 @@ sendkey F1
 @wait_secs 1
 ui_assert visible modselector 1
 ui_assert visible modsel_experimental 0
+mouse_to 640 359
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 10
+ui_assert convar speed_override 1.5
+ui_assert convar mod_doubletime_dummy 1
 exit

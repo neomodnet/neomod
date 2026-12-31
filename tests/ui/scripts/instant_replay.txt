@@ -1,0 +1,68 @@
+# watching the instant replay (F2 from the pause menu) of a DT play on the playable fixture. assertion-only, the music
+# runs on the wall clock.
+#  - the replay's mods are only in effect while it's being watched: mod_fadingcursor, which replays know nothing about,
+#    is off meanwhile and back afterwards. using them is one change: mod_nofail, which both have, isn't touched, and
+#    mod_fadingcursor goes off once and comes back once (debug_cv logs every change of a convar's value)
+#  - the replay plays at its own speed: the DT convar, which only mirrors the speed, goes off with the mod selector's
+#    reset when the replay's mods are used, and leaves the replay's speed alone
+#  - a press on the playfield seeks (hud_seekarea holds it), one on the options in front of it doesn't
+# uitest-log: 0 mod_nofail =
+# uitest-log: 1 mod_fadingcursor = 0 (client)
+# uitest-log: 1 mod_fadingcursor = 1 (client)
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+mod_nofail 1
+universal_offset_auto 0
+mod_fadingcursor 1
+mod_doubletime_dummy 1
+@wait 30
+osu_folder uitest_osu_folder_play
+set_active_ui_screen songbrowser
+@wait 300
+ui_wait map file play.osu
+ui_assert convar speed_override 1.5
+sendkey Return
+ui_wait play state playing
+ui_assert visible songbrowser 0
+sendkey Escape
+@wait 12
+ui_assert visible pauseoverlay 1
+ui_assert convar mod_fadingcursor 1
+debug_cv 1
+sendkey F2
+@wait 5
+ui_assert visible pauseoverlay 0
+ui_assert convar mod_nofail 1
+ui_assert convar mod_fadingcursor 0
+ui_assert convar speed_override 1.5
+ui_assert convar mod_doubletime_dummy 1
+@wait 30
+mouse_to 900 360
+@wait 2
+mouse_down
+@wait 3
+ui_assert active hud_seekarea 1
+mouse_to 950 360
+@wait 3
+ui_assert active hud_seekarea 1
+mouse_up
+@wait 3
+ui_assert active hud_seekarea 0
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 40
+ui_assert visible optionsoverlay 1
+mouse_to 150 395
+@wait 2
+mouse_down
+@wait 3
+ui_assert active hud_seekarea 0
+mouse_up
+@wait 3
+exit

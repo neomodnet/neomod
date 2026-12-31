@@ -1,0 +1,59 @@
+# scrolling the options with the mouse button held:
+#  - the scrollbar block: the press goes to options_contents itself, and the content follows it
+#  - a press on an element (options_skin_select) and a drag past ui_scrollview_resistance: the scrollview takes the press
+#    (no click, the dropdown stays closed), the content follows the cursor, and goes on moving after the release
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_trace 1
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 30
+mouse_to 395 360
+@wait 5
+ui_assert hovered options_server_box 0
+mouse_to 702 50
+@wait 3
+mouse_down
+@wait 3
+mouse_to 702 200
+@wait 3
+mouse_to 702 300
+@wait 3
+mouse_up
+@wait 5
+ui_assert active options_contents 0
+mouse_to 395 360
+@wait 5
+ui_assert hovered options_server_box 1
+mouse_to 40 267
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 20
+mouse_to 256 492
+@wait 3
+ui_assert hovered options_skin_select 1
+mouse_down
+@wait 2
+mouse_to 256 470
+@wait 1
+mouse_to 256 440
+@wait 1
+mouse_to 256 405
+@wait 1
+mouse_to 256 365
+@wait 1
+mouse_up
+@wait 60
+ui_assert visible options_contextmenu 0
+ui_assert active options_skin_select 0
+ui_assert hovered options_skin_select 0
+exit

@@ -2,6 +2,7 @@
 # ("<id> Artist - Title") and none of its files says BeatmapSetID (a file saying -1 is unsubmitted, which any folder
 # name leaves alone): "07th Expansion" isn't set 7, a new set in "01 Track" isn't set 1, an old file's "123 ..." is 123.
 # the same for an .osz's name: "07th Expansion - Import.osz" (unsubmitted) gets a folder of its own, not set 7's
+# an F5 rescan finds the same six sets again
 # uitest-args: "uitest_import/07th Expansion - Import.osz"
 # uitest-file: maps/07th Expansion - Declared/map.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:uitestsetida|Artist:UITest|Creator:uitest|Version:only|BeatmapID:0|BeatmapSetID:-1||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|0,500,4,2,0,100,1,0||[HitObjects]|256,192,1000,1,0,0:0:0:0:
 # uitest-file: maps/07th Expansion - Undeclared/map.osu|osu file format v14||[General]|AudioFilename: none.mp3|Mode: 0||[Metadata]|Title:uitestsetidb|Artist:UITest|Creator:uitest|Version:only|BeatmapID:0||[Difficulty]|CircleSize:4|ApproachRate:5|SliderMultiplier:1.4|SliderTickRate:1||[TimingPoints]|0,500,4,2,0,100,1,0||[HitObjects]|256,192,1000,1,0,0:0:0:0:
@@ -51,4 +52,11 @@ ui_wait carousel *uitestsetidf:diff 01
 ui_assert map setid -1
 sendkey Escape
 @wait 10
+sendkey F5
+@wait 300
+ui_wait sets 6
+ui_assert screen_active songbrowser 1
+sendtext uitestsetidb
+ui_wait carousel *uitestsetidb:only
+ui_assert map setid -1
 exit

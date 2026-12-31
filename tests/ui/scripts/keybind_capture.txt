@@ -1,8 +1,7 @@
-# pins the keybind capture flow: clicking a KeyBindButton arms capture (waitingKey), the next
-# keydown is consumed by OptionsOverlay's own onKeyDown (trace) and lands in the bind convar;
-# the Escapes AFTER capture go to OptionsOverlay normally (capture state fully disarmed): the
-# first clears the search, the second closes it. the search leaves the bind as the only row,
-# at the same place on every platform.
+# clicking a key bind button in the options waits for a key. Escape cancels that: the bind stays, and the Escape doesn't
+# reach the search or close the options. any other key becomes the bind, and the Escapes after it go to the options
+# again (the first clears the search, the second closes them). the search leaves the bind as the only row, at the same
+# place on every platform.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
 ui_trace 1
@@ -12,21 +11,25 @@ ui_scale_to_dpi 0
 windowed_resolution 1280x720
 mouse_to 10 10
 @wait 30
-mouse_to 640 360
-@wait 2
-mouse_down
-@wait 3
-mouse_up
-@wait 40
-mouse_to 867 426
-@wait 3
-mouse_down
-@wait 3
-mouse_up
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
 @wait 30
 sendtext (k1)
 @wait 30
 ui_assert convar key_left_click 29
+mouse_to 346 378
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 10
+sendkey Escape
+@wait 5
+ui_assert convar key_left_click 29
+ui_assert visible optionsoverlay 1
+ui_assert visible notificationoverlay 0
+ui_assert text options_search (k1)
 mouse_to 346 378
 @wait 3
 mouse_down

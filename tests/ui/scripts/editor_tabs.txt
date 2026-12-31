@@ -1,5 +1,6 @@
 # the editor tabs: F4 and a click show the song setup instead of the playfield and its tools, F1 the playfield again.
-# the Compose tab keys do nothing on another tab, the transport keys do
+# the Compose tab keys do nothing on another tab, the transport keys do. keys mean the same with Alt held (which turns
+# distance snap around while placing): 2 picks the Circle tool, Q toggles New Combo.
 # uitest-maps: uitest editor set|-1|2
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
@@ -51,6 +52,19 @@ ui_assert visible editor_playfield 1
 ui_assert visible editor_setup 0
 ui_assert checked editor_tool_select 1
 ui_assert checked editor_tool_circle 0
+ui_assert checked editor_tool_circle 0
+sendkey 226 down
+sendkey 2
+@wait 3
+ui_assert checked editor_tool_circle 1
+sendkey Q
+@wait 3
+ui_assert checked editor_new_combo 1
+sendkey 226 up
+@wait 3
+sendkey Q
+@wait 3
+ui_assert checked editor_new_combo 0
 mouse_to 1009 22
 @wait 2
 mouse_down

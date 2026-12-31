@@ -1,0 +1,41 @@
+# pins UI::hiddenAtPress: the key that opens the songbrowser from the main menu doesn't reach the songbrowser as well (on
+# a second visit, which shows it immediately instead of going through refreshBeatmaps).
+#  - P: its char doesn't land in the search. the Escape after it leaves to the main menu, it would only clear a search
+#    that isn't empty. down/text/up is the order SDL sends (a plain sendkey would release first and drop the snapshot)
+#  - Enter: it doesn't start the selected map. the songbrowser is still visible after a while, playing would hide it
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+mod_nofail 1
+@wait 30
+osu_folder uitest_osu_folder_play
+set_active_ui_screen songbrowser
+@wait 300
+ui_wait map file play.osu
+ui_assert screen_active songbrowser 1
+sendkey Escape
+@wait 5
+ui_assert screen_active mainmenu 1
+sendkey P
+@wait 5
+ui_assert visible mainmenu_singleplayer 1
+sendkey P down
+sendtext p
+sendkey P up
+@wait 5
+ui_assert screen_active songbrowser 1
+sendkey Escape
+@wait 5
+ui_assert screen_active mainmenu 1
+sendkey Return
+@wait 5
+ui_assert visible mainmenu_singleplayer 1
+sendkey Return
+@wait_secs 5
+ui_assert screen_active songbrowser 1
+ui_assert visible songbrowser 1
+exit

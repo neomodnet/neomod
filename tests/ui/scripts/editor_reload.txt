@@ -1,6 +1,7 @@
-# rebuilding the editor in place keeps its session (the open map, its time): by command, by Ctrl+Alt+E while it is
-# open (not from the main menu), and by command while it is hidden (the new root starts hidden too);
-# `editor_reload fresh` starts a new session. every start logs its session.
+# the first start opens the map of the session on disk at its time, with its divisor, once the database is in.
+# rebuilding the editor in place keeps its session (the open map, its time): by command, by Ctrl+Alt+E while it is open
+# (not from the main menu), and by command while it is hidden (the new root starts hidden too); `editor_reload fresh`
+# starts a new session. every start logs its session.
 # uitest-maps: uitest editor set|-1|2
 # uitest-file: editor/session|\x06\x01\x00\x0b\x11uitest editor set\x0b\x0adiff02.osu\x00\x01\x00\x0b\x11uitest editor set\x0b\x0adiff02.osu\xdc\x05\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00\x00
 # uitest-log: 3 editor session: 1 map(s), diff02.osu
@@ -19,7 +20,11 @@ language en
 osu_folder uitest_osu_folder
 set_active_ui_screen editorscreen
 @wait 300
+ui_assert screen_active editorscreen 1
+ui_assert visible editor_playfield 1
+ui_assert text editor_title UITest - UITest uitest editor set [diff 02]
 ui_assert text editor_clock 00:01:500
+ui_assert text editor_divisor_value 1/4
 editor_reload
 @wait 3
 ui_assert text editor_clock 00:01:500

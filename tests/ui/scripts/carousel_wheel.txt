@@ -1,0 +1,39 @@
+# the songbrowser takes a wheel anywhere on the screen for its carousel (uitest_osu_folder_full: one set of 20
+# difficulties, so there is something to scroll): over dead space in the top bar the volume doesn't change. with the
+# options over it the wheel stops at their layer: options_contents has nothing to scroll (a search without matches), so
+# the volume takes it, not the carousel beneath. the points are off the carousel, whose hovered button names would
+# depend on the selection.
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_trace 1
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+osu_folder uitest_osu_folder_full
+@wait 30
+set_active_ui_screen songbrowser
+@wait 300
+ui_assert screen_active songbrowser 1
+mouse_to 200 60
+@wait 5
+mouse_wheel -1
+@wait 5
+mouse_wheel -1
+@wait 5
+ui_assert visible volumeoverlay 0
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 5
+ui_assert visible optionsoverlay 1
+sendtext nonexistentsearchstring
+@wait 10
+mouse_to 300 288
+@wait 5
+ui_assert hovered options_contents 1
+mouse_wheel -1
+@wait 5
+ui_assert visible volumeoverlay 1
+exit

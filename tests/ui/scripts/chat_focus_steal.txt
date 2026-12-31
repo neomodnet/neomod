@@ -1,39 +1,94 @@
-# chat takes the keyboard on click, not while merely visible or hovered: clicking the chat input
-# (full-width strip at y690-720) focuses it so typed text lands there; a click FAR from chat
-# (top-centre) defocuses it so the following text/keys do NOT reach chat.
+# chat takes the keyboard when its input is clicked, not while it's merely visible, and keeps it until a press outside
+# of chat: a click on the messages or a middle click on a channel tab (which leaves the channel) keeps the input
+# focused, so typing doesn't reach the songbrowser search behind it. a press outside with any button takes the focus
+# from it, and what's typed next goes to the search.
 options_save_on_back 0
 debug_fixed_frametime 0.0166667
-ui_trace 1
 mouse_raw_input 0
 mouse_sensitivity 1
 ui_scale_to_dpi 0
 windowed_resolution 1280x720
 mouse_to 10 10
 @wait 30
+osu_folder uitest_osu_folder
 debug_fake_online 1
-@wait 5
+set_active_ui_screen songbrowser
+@wait 300
 sendkey F8
-@wait 12
+@wait 30
 ui_assert visible chat 1
-mouse_to 640 700
+debug_chat_message #aaa 7 hi
+debug_chat_message #test 7 hi
+@wait 10
+ui_assert focused chat_input 0
+mouse_to 640 705
 @wait 3
 mouse_down
 @wait 3
 mouse_up
 @wait 3
+ui_assert focused chat_input 1
 sendtext hi
 @wait 3
 ui_assert text chat_input hi
-mouse_to 640 80
+mouse_to 200 600
 @wait 3
 mouse_down
-@wait 2
+@wait 3
 mouse_up
-@wait 5
+@wait 3
+sendtext more
+@wait 3
+ui_assert text chat_input himore
+mouse_to 30 490
+@wait 3
+mouse_down middle
+@wait 3
+mouse_up middle
+@wait 3
+ui_assert focused chat_input 1
+mouse_to 600 300
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+ui_assert focused chat_input 0
 sendtext x
 @wait 3
-ui_assert text chat_input hi
 sendkey A
 @wait 5
-ui_assert text chat_input hi
+ui_assert text chat_input himore
+ui_assert text songbrowser_search x
+mouse_to 640 705
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+ui_assert focused chat_input 1
+mouse_to 600 300
+@wait 3
+mouse_down right
+@wait 3
+mouse_up right
+@wait 3
+ui_assert focused chat_input 0
+sendtext y
+@wait 3
+ui_assert text chat_input himore
+mouse_to 640 705
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 3
+ui_assert focused chat_input 1
+mouse_to 600 300
+@wait 3
+mouse_down middle
+@wait 3
+mouse_up middle
+@wait 3
+ui_assert focused chat_input 0
 exit

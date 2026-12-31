@@ -6,6 +6,7 @@
 #    before the pause handler, so the visible modselector consumes the Escape first (the
 #    "pause open => modselector closed" invariant)
 #  - a second Escape (modselector now closed) opens the pause menu
+#  - nothing is the text target while playing or paused, not even the songbrowser search under it
 # the take_screenshot is for eyeballing the play-mode/FPoSu draw (gameplay composite + HUD).
 # NO ui_trace: beatmap audio decodes async on wall-clock, so play-start frame timing is not
 # sim-deterministic -> this pin is assertion-only (the empty trace golden stays stable).
@@ -22,9 +23,11 @@ osu_folder uitest_osu_folder_play
 set_active_ui_screen songbrowser
 @wait 300
 ui_wait map file play.osu
+ui_assert text_target songbrowser_search
 sendkey Return
 ui_wait play state playing
 ui_assert visible songbrowser 0
+ui_assert text_target none
 take_screenshot screenshots/uitest_play_modselector_dance.png
 @wait 3
 sendkey F1
@@ -38,4 +41,5 @@ ui_wait play state playing
 sendkey Escape
 @wait 12
 ui_assert visible pauseoverlay 1
+ui_assert text_target none
 exit

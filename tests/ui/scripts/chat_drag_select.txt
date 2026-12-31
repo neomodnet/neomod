@@ -2,8 +2,8 @@
 # text selects from there, a press on a link (which keeps its click) selects once the drag passes the scroll
 # resistance, dragging past the view's top edge scrolls the text along (a row per 1/30 s; in a room the
 # fixed frametime is a locked PROTECTED convar, so that runs on wall time and the wait is a generous second),
-# ctrl+c copies the selection with a newline between messages. small-chat geometry at 1280x720 (see
-# chat_panel_keeps_focus): messages (0,504,768,186), 20px rows from y=512, text from x=10; the link label
+# ctrl+c copies the selection with a newline between messages. small-chat geometry at 1280x720:
+# messages (0,504,768,186), 20px rows from y=512, text from x=10; the link label
 # "W" spans x 192..206 on the second row. debug_chat_message stamps its messages 00:00 (a local midnight) in
 # the debug_fake_room channel. assertion-only (no ui_trace, the room has async bits).
 options_save_on_back 0

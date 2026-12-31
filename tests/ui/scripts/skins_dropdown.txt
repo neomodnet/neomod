@@ -1,0 +1,68 @@
+# the open skin dropdown (its items are "default" and the UITestSkin that run.py creates) over the options:
+#  - hovering an item hovers the dropdown, not options_skin_select directly beneath it
+#  - it has nothing to scroll, so a wheel over it scrolls the options instead, and the dropdown moves with them
+#  - a drag from one of its items past ui_scrollview_resistance does the same: no click on the item, and the dropdown
+#    stays open
+#  - Escape closes only the dropdown
+# the skin list loads on a worker thread: the dropdown has to be open (and settled) before the cursor leaves the button.
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_trace 1
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 30
+mouse_to 40 267
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 20
+mouse_to 256 492
+@wait 3
+mouse_down
+@wait 3
+mouse_up
+@wait 1
+ui_wait visible options_contextmenu 1
+@wait 320
+ui_assert visible options_contextmenu 1
+mouse_to 193 541
+@wait 3
+ui_assert hovered options_contextmenu 1
+ui_assert hovered options_skin_select 0
+mouse_wheel -1
+@wait 60
+ui_assert visible options_contextmenu 1
+ui_assert hovered options_contextmenu 0
+ui_assert hovered options_contents 1
+ui_assert visible volumeoverlay 0
+mouse_wheel 1
+@wait 60
+ui_assert hovered options_contextmenu 1
+mouse_down
+@wait 2
+mouse_to 193 519
+@wait 1
+mouse_to 193 489
+@wait 1
+mouse_to 193 454
+@wait 1
+mouse_to 193 414
+@wait 1
+mouse_up
+@wait 60
+ui_assert visible options_contextmenu 1
+ui_assert active default 0
+ui_assert hovered options_contextmenu 0
+sendkey Escape
+@wait 5
+ui_assert visible options_contextmenu 0
+ui_assert visible optionsoverlay 1
+exit

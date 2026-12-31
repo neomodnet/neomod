@@ -254,7 +254,7 @@ def cfg_checks(datadir, specs):
 def seed_datadir(datadir):
     """what every script's data dir starts with, unless the script asks for an empty one."""
     # the skins dropdown only opens if at least one skin folder exists
-    # (skins_dropdown_hover relies on the deterministic "default" + "UITestSkin" item pair)
+    # (skins_dropdown relies on the deterministic "default" + "UITestSkin" item pair)
     (datadir / "skins" / "UITestSkin").mkdir(parents=True)
     # element names and texts are translated: without a language the game follows the host one.
     # the engine gui (console) follows the host display scale unless high dpi is off
