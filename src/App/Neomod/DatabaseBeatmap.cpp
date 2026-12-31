@@ -493,10 +493,10 @@ DatabaseBeatmap::LOAD_GAMEPLAY_RESULT DatabaseBeatmap::loadGameplay(PlayedMap &p
                 continue;
             }
 
-            if(cv::mod_strict_tracking.getBool() && cv::mod_strict_tracking_remove_slider_ticks.getBool())
+            if(judge->getMods().has(ModFlags::StrictTracking) && cv::mod_strict_tracking_remove_slider_ticks.getBool())
                 s->ticks.clear();
 
-            if(cv::mod_reverse_sliders.getBool()) Mc::reverse(s->points.begin(), s->points.end());
+            if(judge->getMods().has(ModFlags::ReverseSliders)) Mc::reverse(s->points.begin(), s->points.end());
 
             const int repeats = Mc::max((s->repeat - 1), 0);
             maxPossibleCombo += 2 + repeats + (repeats + 1) * s->ticks.size();  // start/end + repeat arrow + ticks

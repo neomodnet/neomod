@@ -221,6 +221,8 @@ Mods Mods::from_cvars() {
     ADDIFCV(mod_ming3012, Ming3012);
     ADDIFCV(mod_no100s, No100s);
     ADDIFCV(mod_no50s, No50s);
+    ADDIFCV(mod_reverse_sliders, ReverseSliders);
+    ADDIFCV(mod_strict_tracking, StrictTracking);
     ADDIFCV(mod_singletap, Singletap);
     ADDIFCV(mod_no_keylock, NoKeylock);
     ADDIFCV(mod_no_pausing, NoPausing);
@@ -302,6 +304,8 @@ static void for_each_mod_cv(const Mods &mods, bool with_settings, const F &func)
     CVFROMFLAG(mod_ming3012, Ming3012);
     CVFROMFLAG(mod_no100s, No100s);
     CVFROMFLAG(mod_no50s, No50s);
+    CVFROMFLAG(mod_reverse_sliders, ReverseSliders);
+    CVFROMFLAG(mod_strict_tracking, StrictTracking);
     CVFROMFLAG(mod_singletap, Singletap);
     CVFROMFLAG(mod_no_keylock, NoKeylock);
     CVFROMFLAG(mod_no_pausing, NoPausing);
