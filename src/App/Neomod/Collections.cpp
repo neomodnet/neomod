@@ -22,6 +22,7 @@ namespace Collections {
 namespace {  // static namespace
 bool s_collections_loaded{false};
 std::vector<Collection> s_collections;
+Async::Future<void> s_save_handle;
 }  // namespace
 
 const std::vector<Collection>& get_loaded() { return s_collections; }
@@ -243,22 +244,6 @@ bool save_collections(Mc::span<const Collection> collections, std::string_view s
     return true;
 }
 
-namespace {
-// shutdown wrapper (ugly, should probably go in Database)
-// TODO: not sure if this is even necessary, given that we save collections non-async on shutdown in Database destructor?
-
-// NOLINTNEXTLINE(hicpp-special-member-functions,cppcoreguidelines-special-member-functions)
-struct AsyncSaveHandle : public Async::Future<void> {
-    using Future::Future;
-    using Future::operator=;
-
-    ~AsyncSaveHandle() {
-        if(valid()) wait();
-    }
-} save_handle;
-
-}  // namespace
-
 bool save_collections() {
     if(!s_collections_loaded) {
         debugLog("Cannot save collections since they weren't loaded properly first!");
@@ -266,7 +251,7 @@ bool save_collections() {
     }
 
     // wait for async save
-    if(save_handle.valid()) save_handle.wait();
+    if(s_save_handle.valid()) s_save_handle.wait();
 
     const auto neomod_collections_db = Database::getDBPath(Database::DatabaseType::MCNEOMOD_COLLECTIONS);
     return save_collections(s_collections, neomod_collections_db);
@@ -279,9 +264,9 @@ void save_collections_async() {
     }
 
     // one at a time
-    if(save_handle.valid()) save_handle.wait();
+    if(s_save_handle.valid()) s_save_handle.wait();
 
-    save_handle = Async::submit(
+    s_save_handle = Async::submit(
         [collections = s_collections, path = Database::getDBPath(Database::DatabaseType::MCNEOMOD_COLLECTIONS)]()
             -> void { save_collections(collections, path); },
         Lane::Background);
