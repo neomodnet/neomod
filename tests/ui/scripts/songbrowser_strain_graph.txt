@@ -1,0 +1,61 @@
+# the song browser's strain graph is hovered exactly where nothing else is on top of it:
+# - over the empty part of the score list and below the list, but not beside the graph
+# - not where a bottom bar button overlaps it, nor under the options
+# - presses on it go to the score list beneath
+# at 1280x720: graph x 0-365 y 437-637, score list y 139-525 (empty), MODE x 210-297 from y 635
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_trace 1
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 640 10
+@wait 30
+osu_folder uitest_osu_folder_play
+set_active_ui_screen songbrowser
+@wait 300
+ui_wait map file play.osu
+mouse_to 200 480
+@wait 3
+ui_assert visible songbrowser_strain_graph 0
+ui_assert hovered songbrowser_strain_graph 0
+ui_assert hovered songbrowser_scores 1
+draw_songbrowser_strain_graph 1
+@wait 3
+ui_assert visible songbrowser_strain_graph 1
+ui_assert hovered songbrowser_strain_graph 1
+ui_assert hovered songbrowser_scores 0
+mouse_down
+@wait 3
+ui_assert active songbrowser_scores 1
+ui_assert active songbrowser_strain_graph 0
+mouse_up
+@wait 3
+mouse_to 200 580
+@wait 3
+ui_assert hovered songbrowser_strain_graph 1
+mouse_to 250 636
+@wait 3
+ui_assert hovered bottombar_mode 1
+ui_assert hovered songbrowser_strain_graph 0
+mouse_to 200 400
+@wait 3
+ui_assert hovered songbrowser_strain_graph 0
+ui_assert hovered songbrowser_scores 1
+mouse_to 640 580
+@wait 3
+ui_assert hovered songbrowser_strain_graph 0
+sendkey Left Ctrl down
+sendkey O
+sendkey Left Ctrl up
+@wait 30
+ui_assert visible optionsoverlay 1
+mouse_to 200 580
+@wait 3
+ui_assert hovered songbrowser_strain_graph 0
+sendkey Escape
+@wait 30
+ui_assert visible optionsoverlay 0
+ui_assert hovered songbrowser_strain_graph 1
+exit

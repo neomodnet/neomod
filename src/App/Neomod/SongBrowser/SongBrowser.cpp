@@ -235,7 +235,7 @@ struct SongBrowserImpl final {
 
     // returns true if we drew anything
     bool drawBeatmapOrMenuBackground();
-    void drawStrainGraphOverlay();
+    void updateStrainGraphLayout();
 
     void updateSearchIndex(f64 budget);
     void checkHandleKillBackgroundSearchMatcher();
@@ -318,8 +318,6 @@ struct SongBrowserImpl final {
     static constexpr int DEFAULT_SCORE_SORTING_INDEX{NUM_SCORE_SORTING_METHODS - 1};
     std::array<SCORE_SORTING_METHOD, NUM_SCORE_SORTING_METHODS> SCORE_SORTING_METHODS;
 
-    StrainGraph strainGraph;
-
     GroupType curGroup{GroupType::NO_GROUPING};
     SortType curSortMethod{SortType::ARTIST};
     u8 lastDiffSortModIndex;
@@ -356,6 +354,7 @@ struct SongBrowserImpl final {
     CBaseUILabel *personalBestLabel;
     ScoreButton *personalBestButton = nullptr;
     Mc::unique_ptr<PendingScores> pendingScores;
+    Mc::unique_ptr<CBaseUIElement> strainGraph;
 
     // song carousel
     Mc::unique_ptr<BeatmapCarousel> carousel{nullptr};
@@ -581,6 +580,28 @@ class IconLabel final : public CBaseUILabel {
    private:
     std::string sIconString;
     float fTextScale;
+};
+
+// the strain graph of the selected beatmap, opaque while hovered
+class StrainGraphOverlay final : public CBaseUIElement {
+   public:
+    StrainGraphOverlay() : CBaseUIElement(0, 0, 0, 0, "songbrowser_strain_graph") {
+        // hover only, presses go to the score list beneath
+        this->bHandleLeftMouse = false;
+    }
+
+    void draw() override {
+        if(!this->bVisible) return;
+
+        const f32 alpha = this->isMouseInside() ? 1.0f : cv::hud_scrubbing_timeline_strains_alpha.getFloat();
+        const auto &ppInfo = osu->getMapInterface()->getWholeMapPPInfo();
+        this->graph.draw(ppInfo.aimStrains, ppInfo.speedStrains, ppInfo.total_stars,
+                         vec2(this->getPos().x, this->getRect().getMaxY()), this->getSize().x, this->getSize().y, alpha,
+                         !keyboard->isShiftDown(), !keyboard->isControlDown());
+    }
+
+   private:
+    StrainGraph graph;
 };
 
 void grey_out(CBaseUIButton *button) {
@@ -945,7 +966,12 @@ SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : parent(parent) {
     this->scoreBrowser->setHorizontalClipping(false);
     this->scoreBrowserScoresStillLoadingElement = new IconLabel(Icons::GLOBE, _("Loading..."), 0.4f);
     this->scoreBrowserNoRecordsSetElement = new IconLabel(Icons::TROPHY, _("No records set"), 0.6f);
+    // like the score buttons, they draw over the strain graph
+    this->scoreBrowserScoresStillLoadingElement->setDrawsOnTop(true);
+    this->scoreBrowserNoRecordsSetElement->setDrawsOnTop(true);
     this->scoreBrowser->container.addBaseUIElement(this->scoreBrowserNoRecordsSetElement);
+
+    this->strainGraph = Mc::make_unique<StrainGraphOverlay>();
 
     // NOTE: we don't add personalBestContainer to the screen; we draw and update it manually so that
     //       it can be drawn under skins which overlay the scores list.
@@ -1071,20 +1097,16 @@ void SongBrowserImpl::draw() {
         g->setBlendMode(DrawBlendMode::ALPHA);
     }
 
-    // draw score browser
-    this->scoreBrowser->draw();
-
     {
         // draw strain graph of currently selected beatmap
         // FIXME: ugly, where do we even put this? "No records set" label or personal best button is in the same spot
-        const bool doDrawStrainGraph = cv::draw_songbrowser_strain_graph.getBool();
         auto *noRecordsSetElem = static_cast<CBaseUILabel *>(this->scoreBrowserNoRecordsSetElement);
         const Color oldNoRecordsSetBG = noRecordsSetElem->getBackgroundColor();
         const Color oldNoRecordsSetFrame = noRecordsSetElem->getFrameColor();
 
         bool noRecordsSetOpacityHack = false;
-        if(doDrawStrainGraph) {
-            this->drawStrainGraphOverlay();
+        if(this->strainGraph->isVisible()) {
+            this->strainGraph->draw();
             if(this->personalBestContainer->isVisible() &&
                Mc::ranges::contains(this->personalBestContainer->getElements(), noRecordsSetElem)) {
                 noRecordsSetOpacityHack = true;
@@ -1092,6 +1114,9 @@ void SongBrowserImpl::draw() {
                 noRecordsSetElem->setFrameColor(Color{oldNoRecordsSetFrame}.setA(0.5f));
             }
         }
+
+        // draw score browser
+        this->scoreBrowser->draw();
 
         this->personalBestContainer->draw();
 
@@ -1197,8 +1222,8 @@ void SongBrowserImpl::draw() {
     }
 }
 
-void SongBrowserImpl::drawStrainGraphOverlay() {
-    const f32 graphWidth = this->scoreBrowser->getSize().x;
+void SongBrowserImpl::updateStrainGraphLayout() {
+    this->strainGraph->setVisible(cv::draw_songbrowser_strain_graph.getBool());
 
     const f32
         bottombarTopY =  // (osu->getVirtScreenHeight() - BottomBar::get_height()) doesn't work quite right? just copying from mcosu for now
@@ -1207,14 +1232,8 @@ void SongBrowserImpl::drawStrainGraphOverlay() {
 
     const f32 strainHeight = cv::hud_scrubbing_timeline_strains_height.getFloat() * Osu::getUIScale();
 
-    McRect graphRect(0, bottombarTopY - strainHeight, graphWidth, strainHeight);
-
-    const f32 alpha =
-        (graphRect.contains(mouse->getPos()) ? 1.0f : cv::hud_scrubbing_timeline_strains_alpha.getFloat());
-
-    const auto &ppInfo = osu->getMapInterface()->getWholeMapPPInfo();
-    this->strainGraph.draw(ppInfo.aimStrains, ppInfo.speedStrains, ppInfo.total_stars, vec2(0.f, bottombarTopY),
-                           graphWidth, strainHeight, alpha, !keyboard->isShiftDown(), !keyboard->isControlDown());
+    this->strainGraph->setPos(0.f, bottombarTopY - strainHeight);
+    this->strainGraph->setSize(this->scoreBrowser->getSize().x, strainHeight);
 }
 
 CarouselNode SongBrowserImpl::getDiffNodeByHash(const MD5Hash &diff_hash) const {
@@ -1527,6 +1546,7 @@ void SongBrowserImpl::tick() {
     this->scoreBrowser->tick();
     this->topbarLeft->tick();
     this->carousel->tick();
+    this->updateStrainGraphLayout();
 
     // handle changed mods resort
     if(this->lastDiffSortModIndex != StarPrecalc::active_idx) {
@@ -1635,15 +1655,17 @@ void SongBrowserImpl::updateInput(CBaseUIEventCtx &c) {
     parent->ScreenBackable::updateInput(c);
 
     this->bottombar->updateInput(c);
-    // the context menu draws over the bottom bar, so it comes after it
-    this->contextMenu->updateInput(c);
 
     // update and focus handling
     this->topbarRight->updateInput(c);
     this->scoreBrowser->updateInput(c);
+    // over the empty space of the score list, but not over the scores (they draw on top)
+    this->strainGraph->updateInput(c);
     this->topbarLeft->updateInput(c);
 
     this->carousel->updateInput(c);
+    // the context menu draws over everything else, so it comes last
+    this->contextMenu->updateInput(c);
 }
 
 bool SongBrowserImpl::onWheel(WheelDelta vertical, WheelDelta horizontal) {
@@ -1797,7 +1819,7 @@ void SongBrowserImpl::onResolutionChange(vec2 newResolution) {
         {static_cast<CBaseUIElement *>(this->topbarLeft), static_cast<CBaseUIElement *>(this->topbarRight),
          static_cast<CBaseUIElement *>(this->bottombar), static_cast<CBaseUIElement *>(this->contextMenu),
          static_cast<CBaseUIElement *>(this->scoreBrowser), static_cast<CBaseUIElement *>(this->carousel.get()),
-         static_cast<CBaseUIElement *>(this->personalBestContainer.get()),
+         static_cast<CBaseUIElement *>(this->personalBestContainer.get()), this->strainGraph.get(),
          static_cast<CBaseUIElement *>(this->search)}) {
         if(extra) this->allChildren.push_back(extra);
     }
@@ -2729,6 +2751,7 @@ void SongBrowserImpl::buildScoreButtons() {
         for(size_t i = 0; std::cmp_less(i, numNewButtons); i++) {
             auto *scoreButton = new ScoreButton(this->scoreContextMenu.get(), 0, 0, 0, 0);
             scoreButton->setClickCallback(SA::MakeDelegate<&SongBrowserImpl::onScoreClicked>(this));
+            scoreButton->setDrawsOnTop(true);
             this->scoreButtonCache.push_back(scoreButton);
         }
     }
