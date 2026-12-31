@@ -406,6 +406,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed song browser menus closing when the leaderboard finished loading)",
         R"(- Fixed not being able to confirm score deletion in the top ranks screen)",
         R"(- Fixed "Remove from Collection" not working when the collection wasn't open)",
+        R"(- Fixed multiplayer results missing the beatmap name and showing the wrong date)",
         R"(- Fixed Strict Tracking not doing anything)",
         R"(- Fixed scores and replays not remembering Strict Tracking and Reverse Sliders)",
         R"(- Input:)",

@@ -52,6 +52,7 @@
 #include "SpectatorScreen.h"
 #include "SString.h"
 #include "TooltipOverlay.h"
+#include "Timing.h"
 #include "UI.h"
 #include "UIAvatar.h"
 #include "UIButton.h"
@@ -1042,6 +1043,8 @@ FinishedScore RoomScreen::get_approximate_score() {
     score.playerName = BanchoState::get_username();
 
     score.map = osu->getMapInterface()->getBeatmap();
+    if(score.map) score.beatmap_hash = score.map->getMD5();
+    score.unix_timestamp = Timing::getUnixTime();
     score.health_graph = osu->getScore()->getHealthGraph();
 
     for(const auto &slot : BanchoState::room.slots) {
@@ -1049,7 +1052,6 @@ FinishedScore RoomScreen::get_approximate_score() {
 
         score.mods = BanchoState::room.get_player_mods(slot);
         score.passed = !slot.died;
-        score.unix_timestamp = slot.last_update_tms;
         score.num300s = slot.num300;
         score.num100s = slot.num100;
         score.num50s = slot.num50;
