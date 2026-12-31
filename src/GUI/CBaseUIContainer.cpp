@@ -239,6 +239,14 @@ void CBaseUIContainer::updateInput(CBaseUIEventCtx &c) {
     c.currentHitTier -= this->bDrawsOnTop;
 }
 
+CBaseUIElement *CBaseUIContainer::setVisible(bool visible) {
+    const bool shown = visible && !this->bVisible;
+    CBaseUIElement::setVisible(visible);
+    // update_pos() skips hidden containers
+    if(shown) this->update_pos();
+    return this;
+}
+
 void CBaseUIContainer::update_pos() {
     if(!this->isVisible()) return;
     const vec2 thisPos = this->rect.getPos();

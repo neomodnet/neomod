@@ -400,6 +400,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed some almost straight sliders having a broken shape)",
         R"(- Fixed corrupted beatmap backgrounds on OpenGL (Linux with Mesa drivers))",
         R"(- Fixed faint Japanese text on Windows)",
+        R"(- Fixed main menu tips and social links showing up in the wrong place after turning them back on)",
         R"(- Fixed song browser menus closing when the leaderboard finished loading)",
         R"(- Fixed not being able to confirm score deletion in the top ranks screen)",
         R"(- Fixed "Remove from Collection" not working when the collection wasn't open)",

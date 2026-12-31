@@ -217,6 +217,7 @@ MainMenu::MainMenu() : UIScreen() {
     this->twitterButton = new UIButtonWithIcon("@PlayNeomod", Icons::TWITTER);
     this->twitterButton->setClickCallback([]() { env->openURLInDefaultBrowser("https://x.com/PlayNeomod"); });
     this->addBaseUIElement(this->twitterButton);
+    this->onAdblockChangeCallback(cv::adblock.getFloat());
     cv::adblock.setCallback(SA::MakeDelegate<&MainMenu::onAdblockChangeCallback>(this));
 
     this->tipLabel = new mainmenu::WrappedText(engine->getDefaultFont(), 0, 0, 0, 0);
@@ -225,6 +226,7 @@ MainMenu::MainMenu() : UIScreen() {
     this->tipLabel->setOnMouseUpInsideCallback([](MouseButtonFlags buttons) -> void {
         mainmenu::cycleTip(flags::has<MouseButtonFlags::MF_LEFT>(buttons) ? 1 : -1);
     });
+    this->tipLabel->setVisible(cv::main_menu_tips.getBool());
     this->addBaseUIElement(this->tipLabel);
     cv::main_menu_tips.setCallback(SA::MakeDelegate<&mainmenu::WrappedText::setVisibleCallback>(this->tipLabel));
 
@@ -963,13 +965,6 @@ void MainMenu::tick() {
                 write.detach();
             }
         }
-    }
-
-    if(!this->setToggleableVisibilitiesOnce) {
-        // due to broken appearance if they are not visible after the first updateLayout
-        this->setToggleableVisibilitiesOnce = true;
-        this->tipLabel->setVisible(cv::main_menu_tips.getBool());
-        this->onAdblockChangeCallback(cv::adblock.getFloat());
     }
 }
 

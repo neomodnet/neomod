@@ -1,0 +1,32 @@
+# the main menu's tip and social links are laid out while they're hidden: shown again after another tip and another
+# resolution, their text is where they are. the tip has one line, so its container and its label share a rect (the
+# dump has it twice), and the links' labels end at the right edge of the screen.
+# uitest-file: cfg/osu.cfg|osu_folder uitest_osu_folder|main_menu_tips 0|adblock 1
+# uitest-log: 2 rect=(230,548,562,22)
+# uitest-log: 1 CBaseUILabel rect=(835,520,188,18)
+# uitest-log: 1 CBaseUILabel rect=(885,485,138,18)
+options_save_on_back 0
+debug_fixed_frametime 0.0166667
+ui_trace 1
+mouse_raw_input 0
+mouse_sensitivity 1
+ui_scale_to_dpi 0
+windowed_resolution 1280x720
+mouse_to 10 10
+@wait 30
+ui_assert visible mainmenu_tip 0
+main_menu_last_tip_index 0
+set_active_ui_screen songbrowser
+@wait 5
+set_active_ui_screen mainmenu
+@wait 5
+ui_assert convar main_menu_last_tip_index 1
+windowed_resolution 1024x600
+@wait 5
+main_menu_tips 1
+adblock 0
+@wait 5
+ui_assert visible mainmenu_tip 1
+ui_dump mainmenu
+@wait 2
+exit

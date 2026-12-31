@@ -47,6 +47,8 @@ class CBaseUIContainer : public CBaseUIElement {
     bool isBusy() override;
     bool isActive() override;
 
+    CBaseUIElement *setVisible(bool visible) override;
+
     void onMoved() override { this->update_pos(); }
     void onResized() override { this->update_pos(); }
 
