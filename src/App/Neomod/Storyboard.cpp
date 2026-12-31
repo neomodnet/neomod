@@ -12,12 +12,14 @@
 #include "File.h"
 #include "Graphics.h"
 #include "Hashing.h"
+#include "HitSounds.h"
 #include "Image.h"
 #include "Logging.h"
 #include "OsuConVars.h"
 #include "Parsing.h"
 #include "ResourceManager.h"
 #include "SString.h"
+#include "Skin.h"
 #include "Sound.h"
 #include "SoundEngine.h"
 #include "VertexArrayObject.h"
@@ -26,6 +28,7 @@
 
 #include <array>
 #include <cmath>
+#include <initializer_list>
 #include <limits>
 #include <memory>
 #include <tuple>
@@ -35,6 +38,7 @@
 // NOLINTBEGIN(cppcoreguidelines-init-variables)
 
 using neomod::BeatmapFile;
+using neomod::HitSoundUtils::ResolvedHitSound;
 using Ease = AnimationHandler::Ease;
 using Layer = Storyboard::Layer;
 
@@ -580,12 +584,12 @@ struct Storyboard::Impl {
     void finish();
     void resolveFiles(Mc::span<const std::string> skinDirs);
 
-    // fn(group, add) for each sprite group at `time` (with the triggers fired by `firedBy`), where add(pick, list) puts
+    // fn(group, add) for each sprite group at `time` (with the triggers fired by then), where add(pick, list) puts
     // one property list from the group into the pick for that property
     template <typename Fn>
-    void eachGroup(u32 index, f64 time, f64 firedBy, Fn &&fn) const;
-    // what each property goes by at `time` (with the triggers fired by `firedBy`)
-    [[nodiscard]] Picks picksAt(u32 index, f64 time, f64 firedBy) const;
+    void eachGroup(u32 index, f64 time, Fn &&fn) const;
+    // what each property goes by at `time`
+    [[nodiscard]] Picks picksAt(u32 index, f64 time) const;
     // a sprite's slots, played on from where they are to the last grid frame by `time` (from the start when they're
     // past it)
     void playTo(u32 index, Slots &slots, f64 time) const;
@@ -1062,7 +1066,7 @@ void Storyboard::Impl::resolveFiles(Mc::span<const std::string> skinDirs) {
 }
 
 template <typename Fn>
-void Storyboard::Impl::eachGroup(u32 index, f64 time, f64 firedBy, Fn &&fn) const {
+void Storyboard::Impl::eachGroup(u32 index, f64 time, Fn &&fn) const {
     const Sprite &sprite = this->sprites[index];
     fn(sprite.cmds, [&](auto &pick, const auto &cmds) { pick.sorted(this->lists[cmds], 0.0, time); });
     for(const auto &loop : this->lists[sprite.loops]) {
@@ -1078,15 +1082,15 @@ void Storyboard::Impl::eachGroup(u32 index, f64 time, f64 firedBy, Fn &&fn) cons
         });
     }
     for(const auto &fired : sprite.fired == NO_INDEX ? Mc::span<const FiredTrigger>{} : this->fired[sprite.fired]) {
-        if(fired.time > firedBy) continue;
+        if(fired.time > time) continue;
         fn(this->lists[sprite.triggers][fired.trigger].cmds,
            [&](auto &pick, const auto &cmds) { pick.sorted(this->lists[cmds], fired.time, time); });
     }
 }
 
-Picks Storyboard::Impl::picksAt(u32 index, f64 time, f64 firedBy) const {
+Picks Storyboard::Impl::picksAt(u32 index, f64 time) const {
     Picks picks;
-    this->eachGroup(index, time, firedBy, [&picks](const Group &group, const auto &add) { picks.each(group, add); });
+    this->eachGroup(index, time, [&picks](const Group &group, const auto &add) { picks.each(group, add); });
     return picks;
 }
 
@@ -1096,7 +1100,7 @@ void Storyboard::Impl::playTo(u32 index, Slots &slots, f64 time) const {
     if(slots.step >= 0 && first + SLOT_STEP * (f64)slots.step > time) slots = Slots{.pos = sprite.pos};
     for(i64 step = slots.step + 1; first + SLOT_STEP * (f64)step <= time; step++) {
         const f64 at = first + SLOT_STEP * (f64)step;
-        slots.play(this->picksAt(index, at, at), at);
+        slots.play(this->picksAt(index, at), at);
         slots.step = step;
     }
 }
@@ -1111,11 +1115,11 @@ std::optional<Storyboard::SpriteState> Storyboard::Impl::stateAt(u32 index, f64 
     };
     if(visibleOnly) {
         Pick<f32> alpha;
-        this->eachGroup(index, time, INF, [&alpha](const Group &group, const auto &add) { add(alpha, group.alpha); });
+        this->eachGroup(index, time, [&alpha](const Group &group, const auto &add) { add(alpha, group.alpha); });
         if(opacity(alpha) == 0.f) return std::nullopt;
     }
 
-    const Picks picks = this->picksAt(index, time, INF);
+    const Picks picks = this->picksAt(index, time);
     vec2 pos, scale;
     if(sprite.slots != NO_INDEX) {
         // (update() keeps them at the last grid frame before now)
@@ -1201,41 +1205,7 @@ Storyboard::~Storyboard() {
     }
 }
 
-Async::CancellableHandle<Mc::unique_ptr<Storyboard>> Storyboard::parseAsync(
-    const DatabaseBeatmap &map, std::shared_ptr<const std::vector<u8>> osuFile, std::vector<std::string> skinDirs,
-    Lane lane) {
-    return Async::submit_cancellable(
-        [folder = std::string{map.getFolder()}, osuPath = std::string{map.getFilePath()},
-         artist = std::string{map.getArtistLatin()}, title = std::string{map.getTitleLatin()},
-         creator = std::string{map.getCreator()}, background = std::string{map.getBackgroundImageFileName()},
-         osuFile = std::move(osuFile),
-         skinDirs = std::move(skinDirs)](const Sync::stop_token &tok) -> Mc::unique_ptr<Storyboard> {
-            std::string osuRead;
-            if(!osuFile) {
-                File file(osuPath);
-                if(!file.canRead()) return nullptr;
-                osuRead = file.readToString();
-            }
-            const std::string_view osu =
-                osuFile ? std::string_view{reinterpret_cast<const char *>(osuFile->data()), osuFile->size()}
-                        : std::string_view{osuRead};
-
-            std::string osb;
-            if(const std::string osbFile = findOsbFile(folder, artist, title, creator); !osbFile.empty()) {
-                File file(folder + osbFile);
-                if(file.canRead()) osb = file.readToString();
-            }
-            if(tok.stop_requested()) return nullptr;
-
-            auto storyboard = Mc::make_unique<Storyboard>(folder, osu, osb, background, skinDirs);
-            if(storyboard->isEmpty()) return nullptr;
-            return storyboard;
-        },
-        lane);
-}
-
-std::string Storyboard::findOsbFile(std::string_view folder, std::string_view artist, std::string_view title,
-                                    std::string_view creator) {
+std::string Storyboard::findOsbFile(std::string_view folder, const BeatmapFile &osu) {
     std::vector<std::string> osbs;
     for(auto &file : Environment::getFilesInFolder(folder)) {
         if(file.size() > 4 && SString::strcase_equal(std::string_view{file}.substr(file.size() - 4), ".osb")) {
@@ -1243,12 +1213,45 @@ std::string Storyboard::findOsbFile(std::string_view folder, std::string_view ar
         }
     }
     if(osbs.empty()) return {};
-    const std::string expected = fmt::format("{} - {} ({}).osb", artist, title, creator);
+    const auto metadata = [&osu](std::string_view key) {
+        return osu.getValue(BeatmapFile::SectionKind::METADATA, key).value_or("");
+    };
+    const std::string expected =
+        fmt::format("{} - {} ({}).osb", metadata("Artist"), metadata("Title"), metadata("Creator"));
     if(const auto it = Mc::ranges::find_if(osbs, [&](const auto &f) { return SString::strcase_equal(f, expected); });
        it != osbs.end()) {
         return *it;
     }
     return *Mc::ranges::min_element(osbs);
+}
+
+std::shared_ptr<const std::vector<u8>> Storyboard::extractFrom(const BeatmapFile &osu) {
+    using Kind = BeatmapFile::SectionKind;
+    std::string out = fmt::format("osu file format v{}\n", osu.getVersion().value_or(14));
+    const auto values = [&](Kind kind, std::initializer_list<std::string_view> keys) {
+        out += fmt::format("[{}]\n", BeatmapFile::sectionName(kind));
+        for(const std::string_view key : keys) {
+            if(const auto value = osu.getValue(kind, key)) out += fmt::format("{}:{}\n", key, *value);
+        }
+    };
+    values(Kind::GENERAL, {"UseSkinSprites", "WidescreenStoryboard"});
+    values(Kind::METADATA, {"Artist", "Title", "Creator"});
+
+    BeatmapFile::Event event;
+    for(const auto &section : osu.getSections()) {
+        const bool isVariables = section.name == "Variables";
+        if(!isVariables && section.readAs != Kind::EVENTS) continue;
+        out += isVariables ? "[Variables]\n" : "[Events]\n";
+        for(std::string_view line : SString::split_newlines(section.body)) {
+            if(line.ends_with('\r')) line.remove_suffix(1);
+            if(!isVariables && BeatmapFile::parse(line, event) && event.kind == BeatmapFile::Event::Kind::BREAK) {
+                continue;
+            }
+            out += line;
+            out += '\n';
+        }
+    }
+    return std::make_shared<const std::vector<u8>>(out.begin(), out.end());
 }
 
 bool Storyboard::isEmpty() const { return this->impl->sprites.empty() && this->impl->samples.empty(); }
@@ -1288,7 +1291,7 @@ std::string_view Storyboard::getSampleFile(uSz sample) const {
     return this->impl->sampleFiles[this->impl->samples[sample].sound];
 }
 
-void Storyboard::load(bool visualsOnly) {
+void Storyboard::load(Load what) {
     Impl &sb = *this->impl;
 
     if(sb.frames.empty()) {
@@ -1306,17 +1309,19 @@ void Storyboard::load(bool visualsOnly) {
         sb.quads.reset(g->createVertexArrayObject(DrawPrimitive::QUADS, DrawUsageType::DYNAMIC, false));
     }
 
-    if(visualsOnly || sb.hashing || sb.hash) return;
-
-    sb.sounds.reserve(sb.sampleFiles.size());
-    for(const auto &file : sb.sampleFiles) {
-        Sound *sound = nullptr;
-        if(!file.empty()) {
-            resourceManager->requestNextLoadAsync();
-            sound = resourceManager->loadSoundAbs(file, "", false, true);
+    if(what >= Load::SAMPLES && sb.sounds.empty()) {
+        sb.sounds.reserve(sb.sampleFiles.size());
+        for(const auto &file : sb.sampleFiles) {
+            Sound *sound = nullptr;
+            if(!file.empty()) {
+                resourceManager->requestNextLoadAsync();
+                sound = resourceManager->loadSoundAbs(file, "", false, true);
+            }
+            sb.sounds.push_back(sound);
         }
-        sb.sounds.push_back(sound);
     }
+
+    if(what < Load::HASH || sb.hashing || sb.hash) return;
 
     // no idea how stable generates the storyboard hash, claude picked this.
     // i don't think this matters much, no server is going to extract .oszs
@@ -1355,6 +1360,9 @@ MD5Hash Storyboard::getHash() {
 
 void Storyboard::update(f64 time, bool passing, bool seeked) {
     Impl &sb = *this->impl;
+
+    // the music time can go back a few ms when it's paused, which isn't a seek
+    if(!seeked && time < sb.time && sb.time - time < 100.0) time = sb.time;
 
     // (the first update is where it starts, not a move)
     seeked |= sb.time == -INF || time < sb.time;
@@ -1406,13 +1414,31 @@ void Storyboard::onHitSound(HitSound sound, f64 time) {
     this->impl->fire(TriggerCondition::Kind::HIT_SOUND, &sound, time);
 }
 
-void Storyboard::onHitObjectHit(f64 time) { this->impl->fire(TriggerCondition::Kind::HIT_OBJECT_HIT, nullptr, time); }
+void Storyboard::onHit(Mc::span<const ResolvedHitSound> sounds, f64 time) {
+    if(sounds.empty()) return;
+    HitSound played{.normalSet = sounds[0].set, .additionSet = sounds[0].set, .additions = 0, .index = sounds[0].index};
+    for(const auto &sound : sounds) {
+        if(sound.hit == 0) {
+            played.normalSet = sound.set;
+        } else {
+            played.additionSet = sound.set;
+            played.additions |= (u8)(1 << (sound.hit - 1));
+        }
+    }
+    this->onHitSound(played, time);
+    this->impl->fire(TriggerCondition::Kind::HIT_OBJECT_HIT, nullptr, time);
+}
 
 void Storyboard::View::transform() const {
     g->translate(-this->pivot);
     g->scale(this->flipX ? -1.f : 1.f, this->flipY ? -1.f : 1.f);
     g->rotate(-this->rotation);
     g->translate(this->pivot);
+}
+
+McRect Storyboard::screenAround(vec2 playfieldOffset, f32 scale) {
+    // osu! centers the playfield in the 640x480 storyboard area at (64, 48), then shifts it 8px down
+    return McRect(playfieldOffset - vec2{64.f, 56.f} * scale, Osu::osuBaseResolution * scale);
 }
 
 void Storyboard::draw(Layer first, Layer last, const View &view) const {
@@ -1509,6 +1535,67 @@ void Storyboard::draw(Layer first, Layer last, const View &view) const {
     flush();
 
     if(!sb.widescreen) g->popClipRect();
+}
+
+StoryboardLoader::StoryboardLoader() = default;
+StoryboardLoader::~StoryboardLoader() = default;
+
+void StoryboardLoader::start(const DatabaseBeatmap &map, std::shared_ptr<const std::vector<u8>> osuFile,
+                             Storyboard::Load what, Lane lane) {
+    const Skin *skin = osu->getSkin();
+    this->loading.reset();
+    this->what = what;
+    this->reading = Async::submit_cancellable(
+        [folder = std::string{map.getFolder()}, osuPath = std::string{map.getFilePath()}, osuFile = std::move(osuFile),
+         skinDirs = skin ? skin->search_dirs
+                         : std::vector<std::string>{}](const Sync::stop_token &tok) -> Mc::unique_ptr<Storyboard> {
+            std::string osuRead;
+            if(!osuFile) {
+                File file(osuPath);
+                if(!file.canRead()) return nullptr;
+                osuRead = file.readToString();
+            }
+            const BeatmapFile osu = osuFile ? BeatmapFile{Mc::span<const u8>{*osuFile}} : BeatmapFile{osuRead};
+
+            std::string osb;
+            if(const std::string osbFile = Storyboard::findOsbFile(folder, osu); !osbFile.empty()) {
+                File file(folder + osbFile);
+                if(file.canRead()) osb = file.readToString();
+            }
+            if(tok.stop_requested()) return nullptr;
+
+            std::string background;
+            BeatmapFile::Event event;
+            for(const auto line : osu.getEntries(BeatmapFile::SectionKind::EVENTS)) {
+                if(BeatmapFile::parse(line.text, event) && event.kind == BeatmapFile::Event::Kind::BACKGROUND) {
+                    background = event.file;
+                    if(!background.empty()) break;
+                }
+            }
+
+            auto storyboard = Mc::make_unique<Storyboard>(folder, osu.getBytes(), osb, std::move(background), skinDirs);
+            if(storyboard->isEmpty()) return nullptr;
+            return storyboard;
+        },
+        lane);
+}
+
+void StoryboardLoader::cancel() {
+    this->reading = {};
+    this->loading.reset();
+}
+
+bool StoryboardLoader::isLoading() const { return this->reading.valid() || this->loading; }
+
+std::optional<Mc::unique_ptr<Storyboard>> StoryboardLoader::finish() {
+    if(this->reading.valid()) {
+        if(!this->reading.is_ready()) return std::nullopt;
+        this->loading = this->reading.get();
+        if(!this->loading) return Mc::unique_ptr<Storyboard>{};
+        this->loading->load(this->what);
+    }
+    if(!this->loading || !this->loading->isReady()) return std::nullopt;
+    return std::move(this->loading);
 }
 
 // NOLINTEND(cppcoreguidelines-init-variables)

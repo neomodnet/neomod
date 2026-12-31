@@ -15,10 +15,11 @@
 #include <vector>
 
 class Image;
-class Storyboard;
 class DatabaseBeatmap;
 typedef DatabaseBeatmap BeatmapDifficulty;
 typedef DatabaseBeatmap BeatmapSet;
+class Storyboard;
+class StoryboardLoader;
 
 namespace neomod::mainmenu {
 class WrappedText;
@@ -105,7 +106,7 @@ class MainMenu final : public UIScreen, public MouseListener {
 
     CubeButton *cube;
     enum class MainButtonType : u8 { Singleplayer, Multiplayer, Edit, Options, SaveOrExit, COUNT };
-    std::array<MainButton *, (size_t)MainButtonType::COUNT> menuElements;
+    std::array<MainButton *, (size_t)MainButtonType::COUNT> menuElements{};
 
     neomod::mainmenu::NowPlaying *nowPlaying;
     neomod::mainmenu::WrappedText *tipLabel{nullptr};
@@ -159,7 +160,7 @@ class MainMenu final : public UIScreen, public MouseListener {
 
     const DatabaseBeatmap *storyboardMap{nullptr};
     const DatabaseBeatmap *shownStoryboardMap{nullptr};
-    Async::CancellableHandle<Mc::unique_ptr<Storyboard>> storyboardHandle;
+    Mc::unique_ptr<StoryboardLoader> storyboardLoader;
     Mc::unique_ptr<Storyboard> storyboard;
     AnimFloat storyboardFade{0.f};
 

@@ -297,6 +297,8 @@ Editor::Editor(Mc::span<const u8> session)
       soundLabels(new ConVar{"editor_hitsound_labels", true, cv::CLIENT,
                              "the editor timeline says which sounds each object plays, if not the default"}),
       grid(new ConVar{"editor_grid", true, cv::CLIENT, "the editor playfield shows the grid positions snap to"}),
+      drawStoryboard(new ConVar{"editor_storyboard", true, cv::CLIENT,
+                                "a map in the editor is shown with its storyboard, which follows changes to its .osb"}),
       session(EditorSession::read(session)) {
     this->state.hitAnimations = this->hitAnimations.get();
     this->state.gridSnap = this->gridSnap.get();
@@ -306,6 +308,7 @@ Editor::Editor(Mc::span<const u8> session)
     this->state.backgroundDim = this->backgroundDim.get();
     this->state.soundLabels = this->soundLabels.get();
     this->state.grid = this->grid.get();
+    this->state.drawStoryboard = this->drawStoryboard.get();
     if(this->session.tab <= (u8)Tab::HISTORY) this->state.tab = (Tab)this->session.tab;
     // shown by its screen (see EditorScreen::createEditor())
     this->bVisible = false;
@@ -680,6 +683,7 @@ void Editor::hideMap() {
     if(!this->state.clock.isAttached()) return;
     this->session.views.front() = this->currentView();
     this->state.playback.stop();
+    this->state.storyboard.clear();
     this->state.clock.detach();
     // a play that has started wears the map itself by now
     if(Skin *skin = osu->getSkinMutable(); skin && !osu->isInPlayMode()) skin->unloadBeatmapOverride();
@@ -778,7 +782,13 @@ void Editor::tick() {
     if(this->state.clock.isAttached()) {
         this->state.clock.update();
         this->state.compose.update();
-        this->state.playback.update(this->state.clock, *this->state.objects, *this->state.document);
+        if(this->state.showsStoryboard()) {
+            this->state.storyboard.update(this->state.clock, *this->state.document);
+        } else {
+            this->state.storyboard.clear();
+        }
+        this->state.playback.update(this->state.clock, *this->state.objects, *this->state.document,
+                                    this->state.storyboard.get());
         // playing, seeks and the view settings change it; compared in place, without copying the location
         const EditorSession::View &told = this->sessionView;
         if(told.time != this->state.clock.getTime() || told.zoom != this->state.zoom ||
@@ -1403,6 +1413,10 @@ std::vector<MenuItem> Editor::viewMenu() {
                  .label = _("Grid"),
                  .action = [this] { this->grid->setValue(!this->grid->getBool()); },
                  .checked = this->grid->getBool()},
+        MenuItem{.name = "editor_menu_storyboard",
+                 .label = _("Storyboard"),
+                 .action = [this] { this->drawStoryboard->setValue(!this->drawStoryboard->getBool()); },
+                 .checked = this->drawStoryboard->getBool()},
     };
 }
 

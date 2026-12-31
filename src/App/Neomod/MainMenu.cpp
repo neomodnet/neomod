@@ -154,7 +154,7 @@ class MainMenu::MainButton final : public UIButtonRounded {
     bool showSaveTooltip{false};
 };
 
-MainMenu::MainMenu() : UIScreen() {
+MainMenu::MainMenu() : UIScreen(), storyboardLoader(new StoryboardLoader()) {
     // engine settings
     mouse->addListener(this);  // TODO: why is this special-cased here?
 
@@ -744,14 +744,12 @@ void MainMenu::updateStoryboard() {
     // map changed
     if(map != this->storyboardMap) {
         this->storyboardMap = map;
-        this->storyboardHandle = {};
+        this->storyboardLoader->cancel();
         if(this->storyboard) this->storyboardFade.set(0.f, fadeDuration, anim::Linear);
 
         const bool alreadyShown = this->storyboard && map == this->shownStoryboardMap;
         if(map && !alreadyShown) {
-            const Skin *skin = osu->getSkin();
-            this->storyboardHandle = Storyboard::parseAsync(
-                *map, nullptr, skin ? skin->search_dirs : std::vector<std::string>{}, Lane::Background);
+            this->storyboardLoader->start(*map, nullptr, Storyboard::Load::IMAGES, Lane::Background);
         }
     }
 
@@ -761,14 +759,15 @@ void MainMenu::updateStoryboard() {
     const bool stale = this->storyboard && this->shownStoryboardMap != map;
     if(stale && faded) this->storyboard.reset();
 
-    if(!this->storyboard && this->storyboardHandle.valid() && this->storyboardHandle.is_ready()) {
-        this->storyboard = this->storyboardHandle.get();
-        this->shownStoryboardMap = map;
-        if(this->storyboard) this->storyboard->load(true);
+    if(!this->storyboard) {
+        if(auto loaded = this->storyboardLoader->finish()) {
+            this->storyboard = std::move(*loaded);
+            this->shownStoryboardMap = map;
+        }
     }
 
     if(this->storyboard && !stale) {
-        if(faded && this->storyboard->isReady()) this->storyboardFade.set(1.f, fadeDuration, anim::Linear);
+        if(faded) this->storyboardFade.set(1.f, fadeDuration, anim::Linear);
         const auto *music = osu->getMusicTrack();
         this->storyboard->update(music->getTime() + music->getOffset(map, map->getVersion()), true, false);
     }

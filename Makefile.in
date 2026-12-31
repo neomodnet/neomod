@@ -273,6 +273,7 @@ am__libneomod_editor_a_SOURCES_DIST =  \
 	src/App/Neomod/Editor/Panels/Transport.cpp \
 	src/App/Neomod/Editor/Panels/VerifyPanel.cpp \
 	src/App/Neomod/Editor/Playfield/Compose.cpp \
+	src/App/Neomod/Editor/Playfield/MapStoryboard.cpp \
 	src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp \
 	src/App/Neomod/Editor/Playfield/SliderPath.cpp \
 	src/App/Neomod/Editor/Playfield/Snapping.cpp \
@@ -313,6 +314,7 @@ am__objects_1 =  \
 	src/App/Neomod/Editor/Panels/libneomod_editor_a-Transport.$(OBJEXT) \
 	src/App/Neomod/Editor/Panels/libneomod_editor_a-VerifyPanel.$(OBJEXT) \
 	src/App/Neomod/Editor/Playfield/libneomod_editor_a-Compose.$(OBJEXT) \
+	src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.$(OBJEXT) \
 	src/App/Neomod/Editor/Playfield/libneomod_editor_a-PlayfieldPanel.$(OBJEXT) \
 	src/App/Neomod/Editor/Playfield/libneomod_editor_a-SliderPath.$(OBJEXT) \
 	src/App/Neomod/Editor/Playfield/libneomod_editor_a-Snapping.$(OBJEXT) \
@@ -565,6 +567,7 @@ am__neomod_SOURCES_DIST = libraries/MD5.cpp libraries/demoji.c \
 	src/App/Neomod/Editor/Panels/Transport.cpp \
 	src/App/Neomod/Editor/Panels/VerifyPanel.cpp \
 	src/App/Neomod/Editor/Playfield/Compose.cpp \
+	src/App/Neomod/Editor/Playfield/MapStoryboard.cpp \
 	src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp \
 	src/App/Neomod/Editor/Playfield/SliderPath.cpp \
 	src/App/Neomod/Editor/Playfield/Snapping.cpp \
@@ -654,6 +657,7 @@ am__objects_14 = src/App/Neomod/Editor/neomod-Commands.$(OBJEXT) \
 	src/App/Neomod/Editor/Panels/neomod-Transport.$(OBJEXT) \
 	src/App/Neomod/Editor/Panels/neomod-VerifyPanel.$(OBJEXT) \
 	src/App/Neomod/Editor/Playfield/neomod-Compose.$(OBJEXT) \
+	src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.$(OBJEXT) \
 	src/App/Neomod/Editor/Playfield/neomod-PlayfieldPanel.$(OBJEXT) \
 	src/App/Neomod/Editor/Playfield/neomod-SliderPath.$(OBJEXT) \
 	src/App/Neomod/Editor/Playfield/neomod-Snapping.$(OBJEXT) \
@@ -1103,10 +1107,12 @@ am__depfiles_remade = $(DEPS_PREFIX)/mimalloc/$(DEPDIR)/neomod-mimalloc_new_dele
 	src/App/Neomod/Editor/Panels/$(DEPDIR)/neomod-Transport.Po \
 	src/App/Neomod/Editor/Panels/$(DEPDIR)/neomod-VerifyPanel.Po \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-Compose.Po \
+	src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Po \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-PlayfieldPanel.Po \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-SliderPath.Po \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-Snapping.Po \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-Compose.Po \
+	src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Po \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-PlayfieldPanel.Po \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-SliderPath.Po \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-Snapping.Po \
@@ -1782,6 +1788,7 @@ EDITOR_SOURCES := \
 	src/App/Neomod/Editor/Panels/Transport.cpp \
 	src/App/Neomod/Editor/Panels/VerifyPanel.cpp \
 	src/App/Neomod/Editor/Playfield/Compose.cpp \
+	src/App/Neomod/Editor/Playfield/MapStoryboard.cpp \
 	src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp \
 	src/App/Neomod/Editor/Playfield/SliderPath.cpp \
 	src/App/Neomod/Editor/Playfield/Snapping.cpp \
@@ -2845,6 +2852,9 @@ src/App/Neomod/Editor/Playfield/$(DEPDIR)/$(am__dirstamp):
 	@$(MKDIR_P) src/App/Neomod/Editor/Playfield/$(DEPDIR)
 	@: >>src/App/Neomod/Editor/Playfield/$(DEPDIR)/$(am__dirstamp)
 src/App/Neomod/Editor/Playfield/libneomod_editor_a-Compose.$(OBJEXT):  \
+	src/App/Neomod/Editor/Playfield/$(am__dirstamp) \
+	src/App/Neomod/Editor/Playfield/$(DEPDIR)/$(am__dirstamp)
+src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.$(OBJEXT):  \
 	src/App/Neomod/Editor/Playfield/$(am__dirstamp) \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/$(am__dirstamp)
 src/App/Neomod/Editor/Playfield/libneomod_editor_a-PlayfieldPanel.$(OBJEXT):  \
@@ -4021,6 +4031,9 @@ src/App/Neomod/Editor/Panels/neomod-VerifyPanel.$(OBJEXT):  \
 src/App/Neomod/Editor/Playfield/neomod-Compose.$(OBJEXT):  \
 	src/App/Neomod/Editor/Playfield/$(am__dirstamp) \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/$(am__dirstamp)
+src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.$(OBJEXT):  \
+	src/App/Neomod/Editor/Playfield/$(am__dirstamp) \
+	src/App/Neomod/Editor/Playfield/$(DEPDIR)/$(am__dirstamp)
 src/App/Neomod/Editor/Playfield/neomod-PlayfieldPanel.$(OBJEXT):  \
 	src/App/Neomod/Editor/Playfield/$(am__dirstamp) \
 	src/App/Neomod/Editor/Playfield/$(DEPDIR)/$(am__dirstamp)
@@ -4287,10 +4300,12 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Panels/$(DEPDIR)/neomod-Transport.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Panels/$(DEPDIR)/neomod-VerifyPanel.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-Compose.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-PlayfieldPanel.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-SliderPath.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-Snapping.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-Compose.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-PlayfieldPanel.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-SliderPath.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-Snapping.Po@am__quote@ # am--include-marker
@@ -4890,6 +4905,20 @@ src/App/Neomod/Editor/Playfield/libneomod_editor_a-Compose.obj: src/App/Neomod/E
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/Editor/Playfield/Compose.cpp' object='src/App/Neomod/Editor/Playfield/libneomod_editor_a-Compose.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libneomod_editor_a_CPPFLAGS) $(CPPFLAGS) $(libneomod_editor_a_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/Editor/Playfield/libneomod_editor_a-Compose.obj `if test -f 'src/App/Neomod/Editor/Playfield/Compose.cpp'; then $(CYGPATH_W) 'src/App/Neomod/Editor/Playfield/Compose.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/Editor/Playfield/Compose.cpp'; fi`
+
+src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.o: src/App/Neomod/Editor/Playfield/MapStoryboard.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libneomod_editor_a_CPPFLAGS) $(CPPFLAGS) $(libneomod_editor_a_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.o -MD -MP -MF src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Tpo -c -o src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.o `test -f 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp' || echo '$(srcdir)/'`src/App/Neomod/Editor/Playfield/MapStoryboard.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Tpo src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/Editor/Playfield/MapStoryboard.cpp' object='src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libneomod_editor_a_CPPFLAGS) $(CPPFLAGS) $(libneomod_editor_a_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.o `test -f 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp' || echo '$(srcdir)/'`src/App/Neomod/Editor/Playfield/MapStoryboard.cpp
+
+src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.obj: src/App/Neomod/Editor/Playfield/MapStoryboard.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libneomod_editor_a_CPPFLAGS) $(CPPFLAGS) $(libneomod_editor_a_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.obj -MD -MP -MF src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Tpo -c -o src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.obj `if test -f 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; then $(CYGPATH_W) 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Tpo src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/Editor/Playfield/MapStoryboard.cpp' object='src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libneomod_editor_a_CPPFLAGS) $(CPPFLAGS) $(libneomod_editor_a_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/Editor/Playfield/libneomod_editor_a-MapStoryboard.obj `if test -f 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; then $(CYGPATH_W) 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; fi`
 
 src/App/Neomod/Editor/Playfield/libneomod_editor_a-PlayfieldPanel.o: src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(libneomod_editor_a_CPPFLAGS) $(CPPFLAGS) $(libneomod_editor_a_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/Editor/Playfield/libneomod_editor_a-PlayfieldPanel.o -MD -MP -MF src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-PlayfieldPanel.Tpo -c -o src/App/Neomod/Editor/Playfield/libneomod_editor_a-PlayfieldPanel.o `test -f 'src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp' || echo '$(srcdir)/'`src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp
@@ -9413,6 +9442,20 @@ src/App/Neomod/Editor/Playfield/neomod-Compose.obj: src/App/Neomod/Editor/Playfi
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/Editor/Playfield/neomod-Compose.obj `if test -f 'src/App/Neomod/Editor/Playfield/Compose.cpp'; then $(CYGPATH_W) 'src/App/Neomod/Editor/Playfield/Compose.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/Editor/Playfield/Compose.cpp'; fi`
 
+src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.o: src/App/Neomod/Editor/Playfield/MapStoryboard.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.o -MD -MP -MF src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Tpo -c -o src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.o `test -f 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp' || echo '$(srcdir)/'`src/App/Neomod/Editor/Playfield/MapStoryboard.cpp
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Tpo src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/Editor/Playfield/MapStoryboard.cpp' object='src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.o `test -f 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp' || echo '$(srcdir)/'`src/App/Neomod/Editor/Playfield/MapStoryboard.cpp
+
+src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.obj: src/App/Neomod/Editor/Playfield/MapStoryboard.cpp
+@am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.obj -MD -MP -MF src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Tpo -c -o src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.obj `if test -f 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; then $(CYGPATH_W) 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; fi`
+@am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Tpo src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Po
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	$(AM_JOBSERVER)$(AM_V_CXX)source='src/App/Neomod/Editor/Playfield/MapStoryboard.cpp' object='src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(AM_JOBSERVER@am__nodep@)$(AM_V_CXX@am__nodep@)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -c -o src/App/Neomod/Editor/Playfield/neomod-MapStoryboard.obj `if test -f 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; then $(CYGPATH_W) 'src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; else $(CYGPATH_W) '$(srcdir)/src/App/Neomod/Editor/Playfield/MapStoryboard.cpp'; fi`
+
 src/App/Neomod/Editor/Playfield/neomod-PlayfieldPanel.o: src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp
 @am__fastdepCXX_TRUE@	$(AM_JOBSERVER)$(AM_V_CXX)$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(neomod_CPPFLAGS) $(CPPFLAGS) $(neomod_CXXFLAGS) $(CXXFLAGS) -MT src/App/Neomod/Editor/Playfield/neomod-PlayfieldPanel.o -MD -MP -MF src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-PlayfieldPanel.Tpo -c -o src/App/Neomod/Editor/Playfield/neomod-PlayfieldPanel.o `test -f 'src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp' || echo '$(srcdir)/'`src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp
 @am__fastdepCXX_TRUE@	$(AM_V_at)$(am__mv) src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-PlayfieldPanel.Tpo src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-PlayfieldPanel.Po
@@ -10217,10 +10260,12 @@ distclean: distclean-am
 	-rm -f src/App/Neomod/Editor/Panels/$(DEPDIR)/neomod-Transport.Po
 	-rm -f src/App/Neomod/Editor/Panels/$(DEPDIR)/neomod-VerifyPanel.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-Compose.Po
+	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-PlayfieldPanel.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-SliderPath.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-Snapping.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-Compose.Po
+	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-PlayfieldPanel.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-SliderPath.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-Snapping.Po
@@ -10626,10 +10671,12 @@ maintainer-clean: maintainer-clean-am
 	-rm -f src/App/Neomod/Editor/Panels/$(DEPDIR)/neomod-Transport.Po
 	-rm -f src/App/Neomod/Editor/Panels/$(DEPDIR)/neomod-VerifyPanel.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-Compose.Po
+	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-MapStoryboard.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-PlayfieldPanel.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-SliderPath.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/libneomod_editor_a-Snapping.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-Compose.Po
+	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-MapStoryboard.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-PlayfieldPanel.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-SliderPath.Po
 	-rm -f src/App/Neomod/Editor/Playfield/$(DEPDIR)/neomod-Snapping.Po

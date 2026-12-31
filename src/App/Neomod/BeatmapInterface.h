@@ -58,6 +58,7 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
 
     void loadBeatmapSkin();
     void loadStoryboard();
+    void unloadStoryboard();
 
     // puts the selected map's settings in effect for the play (see CvarEditor::CONTEXT), again after they changed
     void applyMapSettings();
@@ -355,7 +356,7 @@ class BeatmapInterface final : public GameplayJudge::Listener, public PlayfieldV
     Mc::unique_ptr<GameplayJudge> judge;
 
     const DatabaseBeatmap *storyboardMap{nullptr};  // to check if we can reused the current storyboard
-    Async::CancellableHandle<Mc::unique_ptr<Storyboard>> storyboardHandle;
+    StoryboardLoader storyboardLoader;
     Mc::unique_ptr<Storyboard> storyboard;
 
     AnimFloat fFailAnim{1.0f};

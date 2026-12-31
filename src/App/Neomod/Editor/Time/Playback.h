@@ -8,6 +8,7 @@
 class Clock;
 class Document;
 class MapObjects;
+class Storyboard;
 
 // the hitsounds a perfect play makes while the editor music plays: the cues the time passes (none for what a seek jumps
 // over), and slider slides while the time is inside them
@@ -17,8 +18,8 @@ class Playback {
     Playback() = default;
     ~Playback();
 
-    // once a frame, after the clock update
-    void update(const Clock &clock, const MapObjects &objects, const Document &document);
+    // once a frame, after the clock and storyboard updates. the hits fire triggers in the storyboard (null: none)
+    void update(const Clock &clock, const MapObjects &objects, const Document &document, Storyboard *storyboard);
     // stops a slide that plays
     void stop();
 

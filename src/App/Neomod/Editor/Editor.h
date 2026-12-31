@@ -152,6 +152,7 @@ class Editor final : public CBaseUIContainer {
     Mc::unique_ptr<ConVar> mapHitsounds;
     Mc::unique_ptr<ConVar> soundLabels;
     Mc::unique_ptr<ConVar> grid;
+    Mc::unique_ptr<ConVar> drawStoryboard;
     EditorState state;
     EditorSession session;
     Mc::Registration gameMusic;       // holds the game music track while the editor is shown

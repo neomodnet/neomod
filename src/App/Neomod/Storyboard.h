@@ -18,6 +18,12 @@
 #include <vector>
 
 class DatabaseBeatmap;
+namespace neomod {
+class BeatmapFile;
+namespace HitSoundUtils {
+struct ResolvedHitSound;
+}
+}  // namespace neomod
 
 // see https://osu.ppy.sh/wiki/en/Storyboard/Scripting
 class Storyboard {
@@ -51,14 +57,10 @@ class Storyboard {
                Mc::span<const std::string> skinDirs);
     ~Storyboard();
 
-    // reads and parses a storyboard off the main thread
-    [[nodiscard]] static Async::CancellableHandle<Mc::unique_ptr<Storyboard>> parseAsync(
-        const DatabaseBeatmap &map, std::shared_ptr<const std::vector<u8>> osuFile, std::vector<std::string> skinDirs,
-        Lane lane);
-
-    // "Artist - Title (Creator).osb", or else the first .osb in the folder
-    [[nodiscard]] static std::string findOsbFile(std::string_view folder, std::string_view artist,
-                                                 std::string_view title, std::string_view creator);
+    // "Artist - Title (Creator).osb" as named by the .osu file, or else the first .osb in the folder
+    [[nodiscard]] static std::string findOsbFile(std::string_view folder, const neomod::BeatmapFile &osu);
+    // a .osu file with only what its storyboard depends on: while this stays the same, so does the storyboard
+    [[nodiscard]] static std::shared_ptr<const std::vector<u8>> extractFrom(const neomod::BeatmapFile &osu);
 
     [[nodiscard]] bool isEmpty() const;
 
@@ -76,14 +78,17 @@ class Storyboard {
     [[nodiscard]] std::string_view getImageFile(uSz sprite, u32 frame = 0) const;
     [[nodiscard]] std::string_view getSampleFile(uSz sample) const;
 
-    void load(bool visualsOnly);
+    // each one includes the ones before it. only scores need the hash, which reads every file again
+    enum class Load : u8 { IMAGES, SAMPLES, HASH };
+    void load(Load what);
     [[nodiscard]] bool isReady() const;
 
     [[nodiscard]] MD5Hash getHash();
 
     void update(f64 time, bool passing, bool seeked);
     void onHitSound(HitSound sound, f64 time);
-    void onHitObjectHit(f64 time);
+    // an object was hit, which played these sounds
+    void onHit(Mc::span<const neomod::HitSoundUtils::ResolvedHitSound> sounds, f64 time);
 
     struct View {
         // where the 640x480 storyboard area goes: scaled to its height, centered across its width
@@ -97,6 +102,8 @@ class Storyboard {
 
         void transform() const;
     };
+    // the View::screen that lines up with a playfield drawn at osu!px * scale + offset
+    [[nodiscard]] static McRect screenAround(vec2 playfieldOffset, f32 scale);
 
     void draw(Layer first, Layer last, const View &view) const;
 
@@ -104,4 +111,25 @@ class Storyboard {
 
    private:
     StaticPImpl<Impl, 1000> impl;
+};
+
+// reads the storyboard of a map and loads its files in the background
+class StoryboardLoader {
+    NOCOPY_NOMOVE(StoryboardLoader)
+   public:
+    StoryboardLoader();
+    ~StoryboardLoader();
+
+    // drops what it was loading and starts on this map. pass osuFile to use that instead of the .osu file on disk
+    void start(const DatabaseBeatmap &map, std::shared_ptr<const std::vector<u8>> osuFile, Storyboard::Load what,
+               Lane lane);
+    void cancel();
+    [[nodiscard]] bool isLoading() const;
+    // call this every frame. returns the storyboard once it's ready to draw (null if the map has none), else nullopt
+    [[nodiscard]] std::optional<Mc::unique_ptr<Storyboard>> finish();
+
+   private:
+    Async::CancellableHandle<Mc::unique_ptr<Storyboard>> reading;
+    Mc::unique_ptr<Storyboard> loading;
+    Storyboard::Load what{Storyboard::Load::IMAGES};
 };

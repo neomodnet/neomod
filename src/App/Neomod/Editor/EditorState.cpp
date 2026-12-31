@@ -97,6 +97,8 @@ bool EditorState::showsSoundLabels() const { return this->soundLabels && this->s
 
 bool EditorState::showsGrid() const { return !this->grid || this->grid->getBool(); }
 
+bool EditorState::showsStoryboard() const { return this->drawStoryboard && this->drawStoryboard->getBool(); }
+
 Snapping::Settings EditorState::snapSettings() const {
     const bool shift = keyboard->isShiftDown();
     const bool grid = (this->gridSnap && this->gridSnap->getBool()) != shift;

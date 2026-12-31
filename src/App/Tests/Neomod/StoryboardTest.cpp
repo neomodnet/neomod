@@ -78,16 +78,7 @@ std::string readFile(const std::string &path) {
 
 // the .osb the game would read next to this map
 std::string readOsb(const std::string &folder, std::string_view osu) {
-    using neomod::BeatmapFile;
-    std::string artist, title, creator;
-    BeatmapFile::KeyValue kv;
-    for(const auto line : BeatmapFile{osu}.getEntries(BeatmapFile::SectionKind::METADATA)) {
-        if(!BeatmapFile::parse(line.text, kv)) continue;
-        if(kv.key == "Artist") artist = kv.value;
-        if(kv.key == "Title") title = kv.value;
-        if(kv.key == "Creator") creator = kv.value;
-    }
-    const std::string osb = Storyboard::findOsbFile(folder, artist, title, creator);
+    const std::string osb = Storyboard::findOsbFile(folder, neomod::BeatmapFile{osu});
     return osb.empty() ? std::string{} : readFile(folder + osb);
 }
 
@@ -194,7 +185,7 @@ void bench(const std::vector<CorpusSet> &sets, int rounds) {
             Storyboard sb{"", map.osu, map.osb, "", {}};
             parse = Mc::min(parse, Timing::getTimeReal() - start);
 
-            sb.load(true);
+            sb.load(Storyboard::Load::IMAGES);
             f64 first = 0.0;
             for(uSz i = 0; i < sb.getNumSprites(); i++) first = Mc::min(first, sb.getSpriteSpan(i).first);
             const f64 last = lastSpriteEnd(sb);
@@ -374,6 +365,11 @@ void StoryboardTest::runTests() {
         TEST_ASSERT(unfired && unfired->alpha == 0.f, "and shows nothing until a trigger sets its opacity");
         sb.onHitSound({.normalSet = 0, .additionSet = 2, .additions = 1, .index = 0}, 2500);
         TEST_ASSERT(sb.getSpriteState(2, 2550)->alpha == 1.f, "a trigger fires within its own window");
+        sb.update(2600, true, false);
+        sb.update(2595, true, false);
+        TEST_ASSERT(sb.getSpriteState(2, 2600)->alpha == 1.f, "a few ms back without a seek keep what fired");
+        sb.update(2595, true, true);
+        TEST_ASSERT(sb.getSpriteState(2, 2600)->alpha == 0.f, "a seek as short doesn't");
         sb.update(500, true, true);
         TEST_ASSERT(sb.getSpriteState(0, 550)->alpha == 1.f, "seeking forgets what fired");
         TEST_ASSERT(sb.getSpriteState(2, 2550)->alpha == 0.f, "seeking forgets what fired, even far away");
@@ -609,7 +605,7 @@ void StoryboardTest::runTests() {
             "Sprite,Background,Centre,\"sb\\A.png\",0,0\n_F,0,0,1,1\n"};
         const auto hashOf = [&dir](std::string_view osu, std::string_view osb = {}) {
             Storyboard sb{dir, osu, osb, "bg.jpg", {}};
-            sb.load(false);
+            sb.load(Storyboard::Load::HASH);
             return sb.getHash();
         };
 
@@ -659,6 +655,53 @@ void StoryboardTest::runTests() {
         const Storyboard plain{dir + "set", "osu file format v14\n\n[Events]\nSprite,0,1,skinned.png,0,0\n_F,0,0,1,1\n",
                                "", "", skinDirs};
         TEST_ASSERT_EQ(plain.getImageFile(0), "", "no skin images without UseSkinSprites");
+        Environment::deletePathsRecursive(dir, 3);
+    }
+
+    TEST_SECTION("extract");
+    {
+        const auto extract = [](std::string_view osu) {
+            const auto bytes = Storyboard::extractFrom(neomod::BeatmapFile{osu});
+            return std::string{bytes->begin(), bytes->end()};
+        };
+        const std::string osu{
+            "osu file format v5\r\n\r\n[General]\r\nPreviewTime: 5\r\nWidescreenStoryboard: 1\r\n\r\n[Metadata]\r\n"
+            "Title:t\r\nArtist:a\r\nCreator:c\r\nVersion:v\r\n\r\n[Variables]\r\n$x=12\r\n\r\n[Events]\r\n"
+            "0,0,\"bg.jpg\",10,-20\r\n2,1000,2000\r\nAnimation,Pass,Centre,a.png,$x,34,2,100\r\n F,0,0,10,1\r\n"
+            "Sample,5,0,\"a.wav\",50\r\n\r\n[HitObjects]\r\n1,2,3,1,0\r\n"};
+        const std::string part = extract(osu);
+        const Storyboard whole{"", osu, "", "", {}};
+        const Storyboard same{"", part, "", "", {}};
+        TEST_ASSERT_EQ(same.getNumSprites(), 1u, "the sprite is in the extract");
+        TEST_ASSERT_EQ(same.getNumSamples(), 1u, "so is the sample");
+        TEST_ASSERT(same.getBackgroundOffset() == vec2(10.f, -20.f), "and the background");
+        for(const f64 time : {0.0, 5.0, 10.0}) {
+            TEST_ASSERT_EQ(formatState(same.getSpriteState(0, time)), formatState(whole.getSpriteState(0, time)),
+                           "the sprite plays the same (variables, file version)");
+        }
+        TEST_ASSERT_EQ(extract(part), part, "an extract has nothing more to take out");
+
+        const auto with = [&osu](std::string_view from, std::string_view to) {
+            std::string changed = osu;
+            changed.replace(changed.find(from), from.size(), to);
+            return changed;
+        };
+        TEST_ASSERT_EQ(extract(with("2,1000,2000", "2,1500,3000")), part, "breaks don't matter");
+        TEST_ASSERT_EQ(extract(with("1,2,3,1,0", "1,2,3,1,0\r\n4,5,6,1,0")), part, "nor do objects");
+        TEST_ASSERT_EQ(extract(with("PreviewTime: 5", "PreviewTime: 6")), part, "nor other settings");
+        TEST_ASSERT(extract(with("WidescreenStoryboard: 1", "WidescreenStoryboard: 0")) != part, "widescreen does");
+        TEST_ASSERT(extract(with("Title:t", "Title:u")) != part, "and what names the .osb");
+        TEST_ASSERT(extract(with(" F,0,0,10,1", " F,0,0,10,0")) != part, "and the commands");
+        TEST_ASSERT(extract(with("$x=12", "$x=13")) != part, "and the variables");
+
+        const std::string dir = Mc::Paths::cache() + "/storyboardtest/";
+        Environment::createDirectory(dir);
+        TEST_ASSERT_EQ(Storyboard::findOsbFile(dir, neomod::BeatmapFile{osu}), "", "no .osb in the folder");
+        writeFile(dir + "0.osb", "x");
+        TEST_ASSERT_EQ(Storyboard::findOsbFile(dir, neomod::BeatmapFile{osu}), "0.osb", "any .osb");
+        writeFile(dir + "A - T (C).osb", "x");
+        TEST_ASSERT_EQ(Storyboard::findOsbFile(dir, neomod::BeatmapFile{osu}), "A - T (C).osb",
+                       "the one named after the map first");
         Environment::deletePathsRecursive(dir, 3);
     }
 

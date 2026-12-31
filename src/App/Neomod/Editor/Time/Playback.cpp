@@ -9,6 +9,7 @@
 #include "MapObjects.h"
 #include "Osu.h"
 #include "Skin.h"
+#include "Storyboard.h"
 #include "Algorithms.h"
 
 using namespace neomod;
@@ -18,11 +19,10 @@ namespace {
 // a frame longer than this (in music time) is a hitch, whose cues stay silent
 constexpr i32 MAX_FRAME_MS{300};
 
-HitSoundUtils::HitSoundContext contextAt(const Document &document, const Skin &skin, i32 timeMS) {
+HitSoundUtils::HitSoundContext contextAt(const Document &document, const Skin &skin, i32 timeMS, bool storyboard) {
     const Primitives::PRIMITIVE_CONTAINER &c = document.getPrimitives();
-    // the editor shows no storyboard
     return HitSoundUtils::makeContext(HitSoundUtils::samplesAt(c.timingpoints, timeMS), c.defaultSampleSet,
-                                      skin.o_layered_hitsounds, false);
+                                      skin.o_layered_hitsounds, storyboard);
 }
 
 f32 panAt(vec2 rawPos) { return HitSoundUtils::playedPan(GameRules::osuCoords2Pan(rawPos.x)); }
@@ -30,7 +30,7 @@ f32 panAt(vec2 rawPos) { return HitSoundUtils::playedPan(GameRules::osuCoords2Pa
 
 Playback::~Playback() { this->stop(); }
 
-void Playback::update(const Clock &clock, const MapObjects &objects, const Document &document) {
+void Playback::update(const Clock &clock, const MapObjects &objects, const Document &document, Storyboard *storyboard) {
     const Skin *skin = osu->getSkin();
     const i32 from = clock.getPreviousSoundTime();
     const i32 to = clock.getSoundTime();
@@ -42,11 +42,14 @@ void Playback::update(const Clock &clock, const MapObjects &objects, const Docum
     const MapObjects::Sounds &sounds = objects.getSounds();
     const auto &cues = sounds.cues;
     for(const Cue &cue : crossed(cues, from, to)) {
-        const HitSoundUtils::HitSoundContext context = contextAt(document, *skin, cue.timeMS);
+        const HitSoundUtils::HitSoundContext context = contextAt(document, *skin, cue.timeMS, storyboard != nullptr);
         switch(cue.kind) {
-            case Cue::Kind::HIT:
-                HitSoundUtils::play(*skin, HitSoundUtils::resolve(cue.samples, context, false), panAt(cue.rawPos), 0.f);
+            case Cue::Kind::HIT: {
+                const auto played = HitSoundUtils::resolve(cue.samples, context, false);
+                HitSoundUtils::play(*skin, played, panAt(cue.rawPos), 0.f);
+                if(storyboard) storyboard->onHit(played, cue.timeMS);
                 break;
+            }
             case Cue::Kind::TICK:
                 HitSoundUtils::playSliderTick(*skin, HitSoundUtils::resolveSliderTick(cue.samples, context),
                                               panAt(cue.rawPos));
@@ -62,8 +65,9 @@ void Playback::update(const Clock &clock, const MapObjects &objects, const Docum
         it != cues.end() && it->timeMS <= to; ++it) {
         const Cue &cue = *it;
         if(cue.kind != Cue::Kind::SLIDE || cue.endTimeMS <= to) continue;
-        HitSoundUtils::play(*skin, HitSoundUtils::resolve(cue.samples, contextAt(document, *skin, to), true),
-                            panAt(cue.rawPos), 0.f);
+        HitSoundUtils::play(
+            *skin, HitSoundUtils::resolve(cue.samples, contextAt(document, *skin, to, storyboard != nullptr), true),
+            panAt(cue.rawPos), 0.f);
         inSlide = true;
     }
     if(!inSlide) this->stop();

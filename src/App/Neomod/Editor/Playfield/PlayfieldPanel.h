@@ -17,8 +17,8 @@ class HitObject;
 }
 
 // the shown map objects at the editor time as a play draws them, in the game 640x480 around the field, so that objects
-// at its edges show whole. with them the grid (unless editor_grid hides it) and the map background, dimmed by
-// editor_background_dim outside breaks.
+// at its edges show whole. with them the grid (unless editor_grid hides it), and the map background and storyboard
+// (unless editor_storyboard hides it), dimmed by editor_background_dim outside breaks.
 // past circles stay as a trail unless editor_hit_animations asks for the play look.
 // the compose tools work here: selecting (a click, Ctrl+click, a box), picking a part of the selected slider (a click
 // on it), moving the selection, placing circles, sliders and spinners, right-clicks. Alt and the wheel set the distance
@@ -55,6 +55,8 @@ class PlayfieldPanel final : public CBaseUIElement {
     void updateRings();
     // these rings into the target (clear: instead of what it has)
     void drawRings(Mc::span<const vec2> centers, bool clear);
+    // for the background and the storyboard: full in breaks, else less by editor_background_dim
+    [[nodiscard]] f32 backgroundBrightness() const;
     void drawBackground() const;
     void drawGrid() const;
     void drawMarks();

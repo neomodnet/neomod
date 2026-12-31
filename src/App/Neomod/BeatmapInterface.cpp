@@ -361,9 +361,7 @@ void BeatmapInterface::selectBeatmap(DatabaseBeatmap *map) {
 void BeatmapInterface::deselectBeatmap() {
     this->beatmap = nullptr;
     this->unloadObjects();
-    this->storyboardMap = nullptr;
-    this->storyboardHandle = {};
-    this->storyboard.reset();
+    this->unloadStoryboard();
     this->judge.reset();
 }
 
@@ -474,6 +472,8 @@ bool BeatmapInterface::spectate() {
 
 bool BeatmapInterface::test(i32 startMS) {
     this->iTestStartMS = this->iTestEndMS = startMS;
+    // its .osb may have been edited since the last play
+    this->unloadStoryboard();
 
     // without the player's mods
     if(!this->startWithMods(PlayKind::TEST, Replay::Mods{})) return false;
@@ -1265,20 +1265,7 @@ void BeatmapInterface::playHitSound(DatabaseBeatmapTypes::HITSAMPLE_BITS samples
     const auto sounds = HitSoundUtils::resolve(samples, hitSoundContext(*this, *skin, timeMS), false);
     HitSoundUtils::play(*skin, sounds, soundPanAt(*this, rawPos), pitch);
 
-    if(this->storyboard && !sounds.empty()) {
-        Storyboard::HitSound played{
-            .normalSet = sounds[0].set, .additionSet = sounds[0].set, .additions = 0, .index = sounds[0].index};
-        for(const auto &sound : sounds) {
-            if(sound.hit == 0) {
-                played.normalSet = sound.set;
-            } else {
-                played.additionSet = sound.set;
-                played.additions |= (u8)(1 << (sound.hit - 1));
-            }
-        }
-        this->storyboard->onHitSound(played, this->fCurMusicPosWithOffsets);
-        this->storyboard->onHitObjectHit(this->fCurMusicPosWithOffsets);
-    }
+    if(this->storyboard) this->storyboard->onHit(sounds, this->fCurMusicPosWithOffsets);
 }
 
 void BeatmapInterface::playSliderTickSound(DatabaseBeatmapTypes::HITSAMPLE_BITS samples, vec2 rawPos, i32 timeMS) {
@@ -1363,10 +1350,8 @@ void BeatmapInterface::loadBeatmapSkin() {
 
 Storyboard::View BeatmapInterface::getStoryboardView() const {
     // the storyboard follows playfield scale and position
-    // osu! centers the playfield in the 640x480 storyboard area at (64, 48), then shifts it 8px down
-    const f32 scale = this->fScaleFactor;
     return {
-        .screen = McRect(this->vPlayfieldOffset - vec2{64.f, 56.f} * scale, vec2{640.f, 480.f} * scale),
+        .screen = Storyboard::screenAround(this->vPlayfieldOffset, this->fScaleFactor),
         .pivot = this->vPlayfieldCenter,
         .flipX = cv::playfield_mirror_vertical.getBool(),
         .flipY = cv::playfield_mirror_horizontal.getBool(),
@@ -1385,14 +1370,17 @@ void BeatmapInterface::loadStoryboard() {
 
     if(sbmap == this->storyboardMap) return;
 
-    this->storyboardMap = sbmap;
-    this->storyboard.reset();
-    this->storyboardHandle = {};
+    this->unloadStoryboard();
     if(!sbmap) return;
 
-    const Skin *skin = this->getSkin();
-    this->storyboardHandle = Storyboard::parseAsync(
-        *sbmap, map->data, skin ? skin->search_dirs : std::vector<std::string>{}, Lane::Foreground);
+    this->storyboardMap = sbmap;
+    this->storyboardLoader.start(*sbmap, map->data, Storyboard::Load::HASH, Lane::Foreground);
+}
+
+void BeatmapInterface::unloadStoryboard() {
+    this->storyboardMap = nullptr;
+    this->storyboardLoader.cancel();
+    this->storyboard.reset();
 }
 
 void BeatmapInterface::applyMapSettings() {
@@ -1872,14 +1860,11 @@ void BeatmapInterface::update() {
                                                ToastClr::ERROR);
     }
 
-    // adopt the storyboard once parsed (at the start, or after it got turned on mid-play)
-    if(this->storyboardHandle.valid() && this->storyboardHandle.is_ready()) {
-        this->storyboard = this->storyboardHandle.get();
-        if(this->storyboard) {
-            this->storyboard->load(false);
-            // (for its lead-in, while the play still waits to start; quick restarts keep their storyboard)
-            if(this->bIsWaiting && !this->bLeadInStarted) this->seekToStart(false);
-        }
+    // adopt the storyboard once loaded (at the start, or after it got turned on mid-play)
+    if(auto loaded = this->storyboardLoader.finish()) {
+        this->storyboard = std::move(*loaded);
+        // (for its lead-in, while the play still waits to start; quick restarts keep their storyboard)
+        if(this->storyboard && this->bIsWaiting && !this->bLeadInStarted) this->seekToStart(false);
     }
 
     // handle preloading (only for distributed slider vertexbuffer generation atm)
@@ -1897,8 +1882,7 @@ void BeatmapInterface::update() {
             if(this->iPreLoadingIndex >= hitobjects.size()) {
                 // (and for the map's skin elements to load, see loadBeatmapSkin())
                 if(const Skin *skin = this->getSkin(); skin && !skin->isReady()) break;
-                if(this->storyboardHandle.valid()) break;
-                if(this->storyboard && !this->storyboard->isReady()) break;
+                if(this->storyboardLoader.isLoading()) break;
                 this->bIsPreLoading = false;
                 debugLog("Beatmap: Preloading done.");
                 break;

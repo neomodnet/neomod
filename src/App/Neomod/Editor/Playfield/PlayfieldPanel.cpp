@@ -20,6 +20,7 @@
 #include "RenderTarget.h"
 #include "ResourceManager.h"
 #include "Skin.h"
+#include "Storyboard.h"
 #include "UIStyle.h"
 #include "VertexArrayObject.h"
 #include "i18n.h"
@@ -102,8 +103,13 @@ void PlayfieldPanel::draw() {
     objects.view.musicPos = time;
     this->updateRings();
 
+    const Storyboard *storyboard = this->state.storyboard.get();
+    const Storyboard::View storyboardView{.screen = Storyboard::screenAround(this->offset, this->scale),
+                                          .brightness = this->backgroundBrightness()};
+
     g->pushClipRect(this->getRect());
     this->drawBackground();
+    if(storyboard) storyboard->draw(Storyboard::Layer::BACKGROUND, Storyboard::Layer::FOREGROUND, storyboardView);
 
     // what shows at the time (approaching, or fading out after its end), posed, latest-ending first
     const i32 fadeOutMS = (i32)(GameRules::getFadeOutTime() * 1000.0f);
@@ -138,6 +144,7 @@ void PlayfieldPanel::draw() {
     for(auto it = this->shown.rbegin(); it != this->shown.rend(); ++it) {
         HitObjectDrawing::draw2(objects.view, objects.objects, *it);
     }
+    if(storyboard) storyboard->draw(Storyboard::Layer::OVERLAY, Storyboard::Layer::OVERLAY, storyboardView);
     if(this->state.showsGrid()) this->drawGrid();
     this->drawMarks();
     this->drawReadout();
@@ -428,7 +435,18 @@ void PlayfieldPanel::drawRings(Mc::span<const vec2> centers, bool clear) {
     this->ringsTarget->disable();
 }
 
+f32 PlayfieldPanel::backgroundBrightness() const {
+    const i32 time = this->state.clock.getTime();
+    const auto &breaks = this->state.document->getPrimitives().breaks;
+    const bool inBreak =
+        Mc::ranges::any_of(breaks, [time](const auto &b) { return time >= b.startTime && time < b.endTime; });
+    return inBreak || !this->state.backgroundDim ? 1.f : 1.f - this->state.backgroundDim->getFloat();
+}
+
 void PlayfieldPanel::drawBackground() const {
+    const Storyboard *storyboard = this->state.storyboard.get();
+    if(storyboard && storyboard->replacesBackground()) return;
+
     const DatabaseBeatmap *map = this->state.clock.getMap();
     BGImageHandler *backgrounds = osu->getBackgroundImageHandler();
     const Image *image = !map->getSettings().draw_background ? nullptr
@@ -437,15 +455,10 @@ void PlayfieldPanel::drawBackground() const {
                              : backgrounds->getLoadBackgroundImage(map);
     if(!image || !image->isReady()) return;
 
-    const i32 time = this->state.clock.getTime();
-    const auto &breaks = this->state.document->getPrimitives().breaks;
-    const bool inBreak =
-        Mc::ranges::any_of(breaks, [time](const auto &b) { return time >= b.startTime && time < b.endTime; });
-    const f32 dim = this->state.backgroundDim ? this->state.backgroundDim->getFloat() : 0.f;
-    const f32 brightness = inBreak ? 1.f : 1.f - dim;
-
+    const f32 brightness = this->backgroundBrightness();
     const f32 scale = Osu::getImageScaleToFillResolution(image, this->getSize());
-    const vec2 center = this->getPos() + this->getSize() / 2.f;
+    vec2 center = this->getPos() + this->getSize() / 2.f;
+    if(storyboard) center += storyboard->getBackgroundOffset() * this->scale;
     g->setColor(argb(1.f, brightness, brightness, brightness));
     g->pushTransform();
     {

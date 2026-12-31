@@ -393,6 +393,7 @@ void AboutScreen::buildChangelog() {
         R"(  - On BASS, uses the same offset as osu!lazer (Windows only))",
         R"(- Merged the scaled and unscaled offset options into one universal offset)",
         R"(- Reduced audio latency with the default output on Windows (WASAPI shared))",
+        R"(- Added storyboard support to the editor (View > Storyboard))",
         R"(- Improved the frametime display of the FPS counter)",
         R"(- Editing collections now shows a notification instead of scrolling away or opening another collection)",
         R"(- Fixed a crash when changing audio devices after switching from BASS to neoloud (Windows))",

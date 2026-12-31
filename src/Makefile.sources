@@ -126,6 +126,7 @@ EDITOR_SOURCES := \
 	src/App/Neomod/Editor/Panels/Transport.cpp \
 	src/App/Neomod/Editor/Panels/VerifyPanel.cpp \
 	src/App/Neomod/Editor/Playfield/Compose.cpp \
+	src/App/Neomod/Editor/Playfield/MapStoryboard.cpp \
 	src/App/Neomod/Editor/Playfield/PlayfieldPanel.cpp \
 	src/App/Neomod/Editor/Playfield/SliderPath.cpp \
 	src/App/Neomod/Editor/Playfield/Snapping.cpp \
