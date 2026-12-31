@@ -12377,6 +12377,52 @@ fi
 
 
 
+# not every asm file of the dependencies marks its stack as non-executable
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -Wl,-z,noexecstack" >&5
+printf %s "checking whether the linker accepts -Wl,-z,noexecstack... " >&6; }
+if test ${ax_cv_check_ldflags___Wl__z_noexecstack+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e)
+  ax_check_save_flags=$LDFLAGS
+  LDFLAGS="$LDFLAGS  -Wl,-z,noexecstack"
+  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+int
+main (void)
+{
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_cxx_try_link "$LINENO"
+then :
+  ax_cv_check_ldflags___Wl__z_noexecstack=yes
+else case e in #(
+  e) ax_cv_check_ldflags___Wl__z_noexecstack=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam \
+    conftest$ac_exeext conftest.$ac_ext
+  LDFLAGS=$ax_check_save_flags ;;
+esac
+fi
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_ldflags___Wl__z_noexecstack" >&5
+printf '%s\n' "$ax_cv_check_ldflags___Wl__z_noexecstack" >&6; }
+if test "x$ax_cv_check_ldflags___Wl__z_noexecstack" = xyes
+then :
+
+    LDFLAGS="$LDFLAGS -Wl,-z,noexecstack"
+
+else case e in #(
+  e) : ;;
+esac
+fi
+
+
 # check for -Wl,--build-id (makes some debugging tools work better)
 { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -Wl,--build-id" >&5
 printf %s "checking whether the linker accepts -Wl,--build-id... " >&6; }
@@ -12832,50 +12878,6 @@ fi
 
 fi
     # also check some more target-specific linker flags
-    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -Wl,-z,noexecstack" >&5
-printf %s "checking whether the linker accepts -Wl,-z,noexecstack... " >&6; }
-if test ${ax_cv_check_ldflags___Wl__z_noexecstack+y}
-then :
-  printf %s "(cached) " >&6
-else case e in #(
-  e)
-  ax_check_save_flags=$LDFLAGS
-  LDFLAGS="$LDFLAGS  -Wl,-z,noexecstack"
-  cat confdefs.h - <<_ACEOF >conftest.$ac_ext
-/* end confdefs.h.  */
-
-int
-main (void)
-{
-
-  ;
-  return 0;
-}
-_ACEOF
-if ac_fn_cxx_try_link "$LINENO"
-then :
-  ax_cv_check_ldflags___Wl__z_noexecstack=yes
-else case e in #(
-  e) ax_cv_check_ldflags___Wl__z_noexecstack=no ;;
-esac
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-  LDFLAGS=$ax_check_save_flags ;;
-esac
-fi
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ax_cv_check_ldflags___Wl__z_noexecstack" >&5
-printf '%s\n' "$ax_cv_check_ldflags___Wl__z_noexecstack" >&6; }
-if test "x$ax_cv_check_ldflags___Wl__z_noexecstack" = xyes
-then :
-
-        LDFLAGS="$LDFLAGS -Wl,-z,noexecstack"
-
-else case e in #(
-  e) : ;;
-esac
-fi
-
     { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether the linker accepts -Wl,-z,relro -Wl,-z,now" >&5
 printf %s "checking whether the linker accepts -Wl,-z,relro -Wl,-z,now... " >&6; }
 if test ${ax_cv_check_ldflags___Wl__z_relro__Wl__z_now+y}

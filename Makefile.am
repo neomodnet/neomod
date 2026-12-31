@@ -278,6 +278,7 @@ if LINUX_PLATFORM
 INSTALL_LIB_FILES += $(call shared_lib_files,$(basename $(notdir $(MIMALLOC_OBJ))))
 endif
 endif
+# MI_OPT_ARCH would append its own -march and -Wa flags after ours, and it is what enables MI_OPT_SIMD
 $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMALLOC_VERSION).tar.gz $(DEPS_PREFIX)/winpthread-noversion.built
 	rm -rf $(DEPS_PREFIX)/mimalloc
 	$(MKDIR_P) $(DEPS_PREFIX)/mimalloc $(DEPS_PREFIX)/lib && \
@@ -288,9 +289,8 @@ $(DEPS_PREFIX)/mimalloc-$(MIMALLOC_VERSION).built: $(DEPS_CACHE)/mimalloc-$(MIMA
 	cd $(DEPS_PREFIX)/mimalloc/out/"$(if $(ENABLE_DEBUG),debug,release)" && \
 	$(call cmake_configure,-Wno-array-bounds,-xc++ -Wno-array-bounds,$(WINPTHREAD_LDFLAGS) -xnone) -S ../.. -B . \
 		-D CMAKE_EXPORT_COMPILE_COMMANDS=ON \
-		-D MI_OPT_ARCH=$(if $(DISABLE_NATIVE),OFF,ON) \
-		-D MI_NO_OPT_ARCH=$(if $(DISABLE_NATIVE),ON,OFF) \
-		-D MI_OPT_SIMD=$(if $(DISABLE_NATIVE),OFF,ON) \
+		-D MI_OPT_ARCH=OFF \
+		$(if $(DISABLE_NATIVE),,$(if $(filter x86_64 aarch64,$(host_cpu)),-D MI_EXTRA_CPPDEFS=MI_OPT_SIMD=1)) \
 		-D MI_USE_CXX=ON \
 		-D MI_BUILD_SHARED=ON \
 		-D MI_BUILD_TESTS=OFF \

@@ -31,6 +31,8 @@ OPENSSL_EC_FLAG := $(if $(filter x86_64 aarch64,$(host_cpu)),enable-ec_nistp_64_
 # (-fPIC because openssl only uses it by itself for shared libs)
 # -Os appended (overrides the release -O3) to match the old static-curl prebuilts: the crypto
 # hot paths are perlasm and ignore -O, while -O3(+LTO) here costs ~1MB of final binary size
+# openssl and zstd add -Wa,--noexecstack, but gcc LTO drops every -Wa option unless all objects have the same ones,
+# so it's removed. -Wl,-z,noexecstack covers the openssl asm, the zstd asm marks itself
 $(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built: $(DEPS_CACHE)/openssl-$(OPENSSL_VERSION).tar.gz
 	rm -rf $(DEPS_PREFIX)/openssl
 	$(MKDIR_P) $(DEPS_PREFIX)/openssl $(DEPS_PREFIX)/lib/pkgconfig
@@ -41,6 +43,7 @@ $(DEPS_PREFIX)/openssl-$(OPENSSL_VERSION).built: $(DEPS_CACHE)/openssl-$(OPENSSL
 	$(CONFIGURE_PFX) ./Configure $(OPENSSL_TARGET) --prefix="$(DEPS_PREFIX)" --libdir=lib --openssldir="$(DEPS_PREFIX)/ssl" \
 		$(if $(STATICBUILD),no-shared,shared) threads no-tests no-apps no-docs no-module no-comp no-legacy \
 		$(OPENSSL_EC_FLAG) $(if $(filter windows,$(SYSNAME)),,-fPIC) && \
+	$(SED) -i 's| -Wa,--noexecstack||g' Makefile && \
 	$(MAKE_PFX) $(MAKE) && \
 	$(MAKE_PFX) $(MAKE) install_sw
 	$(PKG_CONFIG) --exists --print-errors openssl libssl libcrypto
@@ -51,7 +54,10 @@ $(DEPS_PREFIX)/zstd-$(ZSTD_VERSION).built: $(DEPS_CACHE)/zstd-$(ZSTD_VERSION).ta
 	$(MKDIR_P) $(DEPS_PREFIX)/zstd $(DEPS_PREFIX)/lib/pkgconfig
 	$(TAR) xf $(DEPS_CACHE)/zstd-$(ZSTD_VERSION).tar.gz -C $(DEPS_PREFIX)/zstd --strip-components=1 && \
 	cd $(DEPS_PREFIX)/zstd && \
+	$(SED) -i '/"-Wa,--noexecstack"/d' build/cmake/CMakeModules/AddZstdCompilationFlags.cmake && \
 	$(cmake_configure) -S build/cmake -B build/cmake/out \
+		-D C_FLAG_WA_NOEXECSTACK=1 \
+		-D CXX_FLAG_WA_NOEXECSTACK=1 \
 		-D ZSTD_BUILD_STATIC=$(if $(STATICBUILD),ON,OFF) \
 		-D ZSTD_BUILD_SHARED=$(if $(STATICBUILD),OFF,ON) \
 		-D ZSTD_BUILD_PROGRAMS=OFF \

@@ -1653,6 +1653,11 @@ AX_CHECK_COMPILE_FLAG([-Werror=global-constructors -Werror=exit-time-destructors
 ], [], [-Werror])
 AC_SUBST([EDITOR_CXXFLAGS])
 
+# not every asm file of the dependencies marks its stack as non-executable
+AX_CHECK_LINK_FLAG([-Wl,-z,noexecstack], [
+    LDFLAGS="$LDFLAGS -Wl,-z,noexecstack"
+])
+
 # check for -Wl,--build-id (makes some debugging tools work better)
 AX_CHECK_LINK_FLAG([-Wl,--build-id], [
     LDFLAGS="$LDFLAGS -Wl,--build-id"
@@ -1712,9 +1717,6 @@ AS_IF([test "x$enable_harden" != "xno"], [
         ])
     ])
     # also check some more target-specific linker flags
-    AX_CHECK_LINK_FLAG([-Wl,-z,noexecstack], [
-        LDFLAGS="$LDFLAGS -Wl,-z,noexecstack"
-    ])
     AX_CHECK_LINK_FLAG([-Wl,-z,relro -Wl,-z,now], [
         LDFLAGS="$LDFLAGS -Wl,-z,relro -Wl,-z,now"
     ])
