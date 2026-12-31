@@ -3594,6 +3594,8 @@ void SongBrowserImpl::onMissingMapsContextMenu(std::string_view /*text*/, int id
     for(const MD5Hash &md5 : uninstalled) collection.remove_map(md5);
     Collections::save_collections_async();
     this->rebuildAfterCollectionEdit();
+    // TRANSLATORS: {} is the name of a collection
+    ui->getNotificationOverlay()->addNotification(tformat("Removed missing maps from {}", collection.get_name()));
 }
 
 void SongBrowserImpl::onGroupContextMenu(std::string_view text, int id) {
@@ -3724,6 +3726,17 @@ void SongBrowserImpl::onSongContextMenuAction(std::string_view text, int id) {
     }
     Collections::save_collections_async();
     this->rebuildAfterCollectionEdit();
+
+    const std::string &name = collection.get_name();
+    std::string message;
+    if(remove) {
+        // TRANSLATORS: {} is the name of a collection
+        message = wholeSet ? tformat("Removed beatmapset from {}", name) : tformat("Removed beatmap from {}", name);
+    } else {
+        // TRANSLATORS: {} is the name of a collection
+        message = wholeSet ? tformat("Added beatmapset to {}", name) : tformat("Added beatmap to {}", name);
+    }
+    ui->getNotificationOverlay()->addNotification(std::move(message));
 }
 
 void SongBrowserImpl::onGroupContextMenuAction(std::string_view text, int id) {
@@ -3735,6 +3748,7 @@ void SongBrowserImpl::onGroupContextMenuAction(std::string_view text, int id) {
             Collections::save_collections_async();
             if(collection_name == this->missingQueueCollection) this->stopMissingDownloads();
             this->rebuildAfterCollectionEdit();
+            ui->getNotificationOverlay()->addNotification(tformat("Deleted {}", collection_name));
         }
     } else if(id == RENAME_COLLECTION) {
         const std::string currentButtonName = this->data.groups[collectionButton].name;
@@ -3749,6 +3763,12 @@ void SongBrowserImpl::onGroupContextMenuAction(std::string_view text, int id) {
                 // the rebuild finds the open collection by its name
                 this->data.groups[collectionButton].name = collection_name;
                 this->rebuildAfterCollectionEdit();
+                // TRANSLATORS: the old and the new name of a collection
+                ui->getNotificationOverlay()->addNotification(
+                    tformat("Renamed {} to {}", currentButtonName, collection_name));
+            } else if(collection_name != currentButtonName) {
+                ui->getNotificationOverlay()->addNotification(
+                    tformat("Collection \"{}\" already exists!", collection_name));
             }
         }
     } else if(id == EXPORT_COLLECTION) {

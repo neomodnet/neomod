@@ -409,7 +409,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed song browser menus (e.g. sorting) closing by themselves when the leaderboard finished loading)",
         R"(- Fixed the confirmation for deleting a score not showing up in the top ranks screen)",
         R"(- Fixed "Remove from Collection" not removing the selected beatmap when its collection wasn't open)",
-        R"(- Editing collections no longer scrolls away or opens another collection)",
+        R"(- Editing collections no longer scrolls away or opens another collection, and shows a notification instead)",
     };
     changelogs.push_back(std::move(v45_06));
 

@@ -178,6 +178,7 @@ msgid "Couldn't delete {}"
 msgstr "{} を削除できませんでした"
 
 #: src/App/Neomod/BeatmapInstaller.cpp
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
 #, c++-format
 msgid "Deleted {}"
 msgstr "{} を削除しました"
@@ -5474,6 +5475,44 @@ msgstr "コレクションから不足しているマップを削除"
 #: src/App/Neomod/SongBrowser/SongBrowser.cpp
 msgid "Really delete missing maps?"
 msgstr "不足しているマップを本当に削除しますか？"
+
+#. TRANSLATORS: {} is the name of a collection
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+#, c++-format
+msgid "Removed missing maps from {}"
+msgstr "{} から不足しているマップを削除しました"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+#, c++-format
+msgid "Removed beatmap from {}"
+msgstr "{} からビートマップを削除しました"
+
+#. TRANSLATORS: {} is the name of a collection
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+#, c++-format
+msgid "Removed beatmapset from {}"
+msgstr "{} からビートマップセットを削除しました"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+#, c++-format
+msgid "Added beatmap to {}"
+msgstr "{} にビートマップを追加しました"
+
+#. TRANSLATORS: {} is the name of a collection
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+#, c++-format
+msgid "Added beatmapset to {}"
+msgstr "{} にビートマップセットを追加しました"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+#, c++-format
+msgid "Renamed {} to {}"
+msgstr "{} の名前を {} に変更しました"
+
+#: src/App/Neomod/SongBrowser/SongBrowser.cpp
+#, c++-format
+msgid "Collection \"{}\" already exists!"
+msgstr "コレクション「{}」は既に存在します！"
 
 #: src/App/Neomod/SpectatorScreen.cpp
 #, c++-format
