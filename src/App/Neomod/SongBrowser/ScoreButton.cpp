@@ -43,8 +43,6 @@
 #include "Graphics.h"
 #include "score.h"
 
-using namespace neomod::sbr;
-
 namespace {
 inline std::string_view comboBasedSuffix(bool perfect, bool FC) { return perfect ? " PFC"sv : (FC ? " FC"sv : ""sv); }
 }  // namespace
@@ -95,8 +93,8 @@ void ScoreContextMenu::onAction(std::string_view /*text*/, int id) {
     const auto leaveUserStatsScreen = [&sc] {
         if(!ui->getUserStatsScreen()->isVisible()) return;
         ui->setScreen(ui->getSongBrowser());
-        const CarouselNode song_button = g_songbrowser->getDiffNodeByHash(sc.beatmap_hash);
-        g_songbrowser->selectSongButton(song_button);
+        const CarouselNode song_button = ui->getSongBrowser()->getDiffNodeByHash(sc.beatmap_hash);
+        ui->getSongBrowser()->selectSongButton(song_button);
     };
 
     switch(id) {
@@ -151,10 +149,10 @@ void ScoreContextMenu::deleteScore() {
 
     db->deleteScore(*this->score);
 
-    if(const CarouselNode diff = g_songbrowser->getDiffNodeByHash(this->score->beatmap_hash)) {
-        g_songbrowser->updateGrade(diff.idx);
+    if(const CarouselNode diff = ui->getSongBrowser()->getDiffNodeByHash(this->score->beatmap_hash)) {
+        ui->getSongBrowser()->updateGrade(diff.idx);
     }
-    g_songbrowser->rebuildScoreButtons();
+    ui->getSongBrowser()->rebuildScoreButtons();
     osu->getUserButton()->updateUserStats();
     ui->getUserStatsScreen()->rebuildScoreButtons();
 }
@@ -405,7 +403,7 @@ bool ScoreButton::showsPP() {
     if(cv::scores_always_display_pp.getBool()) return true;
 
     // show score for score sorting, pp for pp sorting
-    const auto comparator = g_songbrowser->getScoreComparator();
+    const auto comparator = ui->getSongBrowser()->getScoreComparator();
     if(comparator == Database::sortScoreByPP) return true;
     if(comparator == Database::sortScoreByScore) return false;
 

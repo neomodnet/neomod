@@ -3,6 +3,8 @@
 
 #include "Font.h"
 #include "SongBrowser.h"
+#include "UI.h"
+
 // ---
 
 #include "AnimationHandler.h"
@@ -12,8 +14,6 @@
 #include "Osu.h"
 #include "Skin.h"
 #include "Algorithms.h"
-
-using namespace neomod::sbr;
 
 void SongDifficultyButton::draw() {
     if(!this->bVisible) {
@@ -110,11 +110,11 @@ void SongDifficultyButton::tick() {
 
     this->setOffsetPercent(std::lerp(0.0f, 0.075f, this->fOffsetPercentAnim));
 
-    g_songbrowser->maybeUpdateGrade(this->node.idx);
+    ui->getSongBrowser()->maybeUpdateGrade(this->node.idx);
 }
 
 bool SongDifficultyButton::isIndented() const {
-    return this->isSelected() || !g_songbrowser->isIndependentDiff(this->node);
+    return this->isSelected() || !ui->getSongBrowser()->isIndependentDiff(this->node);
 }
 
 void SongDifficultyButton::assign(CarouselNode node, bool shownBefore) {
@@ -141,7 +141,7 @@ void SongDifficultyButton::resetAnimations() {
 }
 
 Color SongDifficultyButton::getInactiveBackgroundColor() const {
-    if(g_songbrowser->isIndependentDiff(this->node))
+    if(ui->getSongBrowser()->isIndependentDiff(this->node))
         return SongButton::getInactiveBackgroundColor();
     else
         return ARGB_CV_TO_COL(songbrowser_button_difficulty_inactive_color);

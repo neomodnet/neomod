@@ -30,10 +30,6 @@ struct SongBrowserImpl;
 
 class SongBrowser;
 
-namespace neomod::sbr {
-extern SongBrowser *g_songbrowser;
-}  // namespace neomod::sbr
-
 class SongBrowser final : public ScreenBackable {
     NOCOPY_NOMOVE(SongBrowser)
    public:

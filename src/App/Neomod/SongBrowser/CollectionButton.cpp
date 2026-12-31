@@ -6,6 +6,7 @@
 #include "Font.h"
 #include "SongBrowser.h"
 #include "CarouselData.h"
+#include "UI.h"
 // ---
 
 #include "OsuConVars.h"
@@ -14,8 +15,6 @@
 #include "Osu.h"
 #include "Skin.h"
 #include "Graphics.h"
-
-using namespace neomod::sbr;
 
 CollectionButton::CollectionButton(BeatmapCarousel &carousel) : CarouselButton(carousel) {
     // settings
@@ -38,11 +37,11 @@ void CollectionButton::draw() {
     const vec2 size = this->getActualSize();
 
     // draw title
-    const CarouselGroup &group = g_songbrowser->getCarouselData().groups[this->node.idx];
+    const CarouselGroup &group = ui->getSongBrowser()->getCarouselData().groups[this->node.idx];
     std::string titleString;
     std::string subtitleString;
     if(this->node.isMissingMaps()) {
-        if(const size_t queued = g_songbrowser->getQueuedMissingCollectionMapsCount(this->node.idx); queued > 0) {
+        if(const size_t queued = ui->getSongBrowser()->getQueuedMissingCollectionMapsCount(this->node.idx); queued > 0) {
             titleString = tformat("Downloading missing maps... ({} remaining)", queued);
             subtitleString = _("Click to cancel");
         } else {

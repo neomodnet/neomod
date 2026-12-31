@@ -96,10 +96,6 @@
 #include <utility>
 #include <vector>
 
-namespace neomod::sbr {
-SongBrowser *g_songbrowser{nullptr};
-}  // namespace neomod::sbr
-
 namespace {
 namespace SortTypes {
 enum type : i8 { ARTIST, BPM, CREATOR, DATEADDED, DIFFICULTY, LENGTH, TITLE, RANKACHIEVED, DATEPLAYED, MAX };
@@ -107,14 +103,6 @@ enum type : i8 { ARTIST, BPM, CREATOR, DATEADDED, DIFFICULTY, LENGTH, TITLE, RAN
 
 namespace GroupTypes {
 enum type : i8 { ARTIST, BPM, CREATOR, DATEADDED, DIFFICULTY, LENGTH, TITLE, COLLECTIONS, NO_GROUPING, MAX };
-};
-
-struct GlobalSongBrowserCtorDtor {
-    NOCOPY_NOMOVE(GlobalSongBrowserCtorDtor)
-   public:
-    GlobalSongBrowserCtorDtor() = delete;
-    GlobalSongBrowserCtorDtor(SongBrowser *sbrptr) { neomod::sbr::g_songbrowser = sbrptr; }
-    ~GlobalSongBrowserCtorDtor() { neomod::sbr::g_songbrowser = nullptr; }
 };
 
 // a leaderboard waiting for buildScoreButtons()
@@ -311,8 +299,6 @@ struct SongBrowserImpl final {
     void onRenameCollectionConfirmed(std::string_view text, int id = -1);
     void onDeleteCollectionConfirmed(std::string_view text, int id = -1);
     void onGroupContextMenuAction(std::string_view text, int id);
-
-    GlobalSongBrowserCtorDtor global_songbrowser_;
 
     // Map sorting/filtering
     struct MAP_SORTING_METHOD {
@@ -820,7 +806,7 @@ size_t group_index(GroupTypes::type grouping, const DatabaseBeatmap &diff, const
 }
 }  // namespace
 
-SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : global_songbrowser_(parent), parent(parent) {
+SongBrowserImpl::SongBrowserImpl(SongBrowser *parent) : parent(parent) {
     this->MAP_SORTING_METHODS = {{{_("By Artist")},         //
                                   {_("By BPM")},            //
                                   {_("By Creator")},        //

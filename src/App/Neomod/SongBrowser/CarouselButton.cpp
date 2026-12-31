@@ -7,6 +7,7 @@
 #include "Logging.h"
 #include "SongBrowser.h"
 #include "BeatmapCarousel.h"
+#include "UI.h"
 // ---
 
 #include "AnimationHandler.h"
@@ -19,8 +20,6 @@
 #include "Osu.h"
 #include "Skin.h"
 #include "SoundEngine.h"
-
-using namespace neomod::sbr;
 
 namespace {
 float velocityOffsetTarget(const BeatmapCarousel &carousel) {
@@ -202,16 +201,16 @@ void CarouselButton::assign(CarouselNode node, bool /*shownBefore*/) { this->nod
 
 void CarouselButton::resetAnimations() { this->setMoveAwayState(MOVE_AWAY_STATE::MOVE_CENTER, false); }
 
-bool CarouselButton::isSelected() const { return g_songbrowser->isSelected(this->node); }
+bool CarouselButton::isSelected() const { return ui->getSongBrowser()->isSelected(this->node); }
 
-void CarouselButton::onRightMouseUpInside() { g_songbrowser->openContextMenu(this->node, mouse->getPos()); }
+void CarouselButton::onRightMouseUpInside() { ui->getSongBrowser()->openContextMenu(this->node, mouse->getPos()); }
 
 void CarouselButton::onClicked(MouseButtonFlags buttons) {
     CBaseUIButton::onClicked(buttons);
     if(flags::has<MouseButtonFlags::MF_LEFT>(buttons)) {
         soundEngine->play(osu->getSkin()->s_select_difficulty);
 
-        g_songbrowser->select(this->node);
+        ui->getSongBrowser()->select(this->node);
     }
 }
 

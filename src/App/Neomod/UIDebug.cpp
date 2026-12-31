@@ -258,7 +258,7 @@ UIDebug::Check UIDebug::check(std::string_view args) const {
         std::string expected{parts.size() > 1 ? args.substr(parts[1].data() - args.data()) : ""sv};
         SString::trim_inplace(expected);
         std::string actual;
-        if(const SongBrowser *browser = neomod::sbr::g_songbrowser) {
+        if(const SongBrowser *browser = ui->getSongBrowser()) {
             for(const CarouselNode row : browser->getRows()) {
                 if(!actual.empty()) actual += " | ";
                 const DatabaseBeatmap *map = browser->getBeatmap(row);

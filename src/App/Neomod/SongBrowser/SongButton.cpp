@@ -5,6 +5,7 @@
 #include "SongBrowser.h"
 #include "CarouselData.h"
 #include "BeatmapCarousel.h"
+#include "UI.h"
 
 // ---
 
@@ -21,8 +22,6 @@
 #include "fmt/format.h"
 #include "Algorithms.h"
 
-using namespace neomod::sbr;
-
 namespace {
 f32 getThumbnailYRatio() { return cv::draw_songbrowser_thumbnails.getBool() ? 1.333333f : 0.f; }
 }  // namespace
@@ -31,9 +30,9 @@ SongButton::SongButton(BeatmapCarousel &carousel) : CarouselButton(carousel) {}
 
 SongButton::~SongButton() = default;
 
-const DatabaseBeatmap *SongButton::getDatabaseBeatmap() const { return g_songbrowser->getBeatmap(this->node); }
+const DatabaseBeatmap *SongButton::getDatabaseBeatmap() const { return ui->getSongBrowser()->getBeatmap(this->node); }
 
-ScoreGrade SongButton::getGrade() const { return g_songbrowser->getGrade(this->node); }
+ScoreGrade SongButton::getGrade() const { return ui->getSongBrowser()->getGrade(this->node); }
 
 void SongButton::draw() {
     if(!this->bVisible) {
@@ -50,7 +49,7 @@ void SongButton::draw() {
     }
 
     if(this->getGrade() != ScoreGrade::N) this->drawGrade();
-    this->drawTitles(g_songbrowser->isIndependentDiff(this->node) ? 1.0f : 0.2f);
+    this->drawTitles(ui->getSongBrowser()->isIndependentDiff(this->node) ? 1.0f : 0.2f);
 }
 
 void SongButton::tick() {
@@ -197,7 +196,7 @@ SongButton *SongButton::setVisible(bool visible) {
     if(visible) {
         // update grade on children if necessary
         if(this->node.isSet()) {
-            g_songbrowser->maybeUpdateSetGrades(g_songbrowser->getCarouselData().diffSet[this->node.idx]);
+            ui->getSongBrowser()->maybeUpdateSetGrades(ui->getSongBrowser()->getCarouselData().diffSet[this->node.idx]);
         }
     } else {
         // reset visible time
