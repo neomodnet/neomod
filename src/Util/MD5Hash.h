@@ -7,7 +7,7 @@
 #include <string>
 
 #ifndef BUILD_TOOLS_ONLY
-#include "fmt/base.h"
+#include "fmt/core.h"
 #include "ankerl/unordered_dense.h"
 namespace Hash {
 namespace flat = ankerl::unordered_dense;

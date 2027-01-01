@@ -440,7 +440,10 @@ $(DEPS_PREFIX)/SoLoud-$(SOLOUD_VERSION).built: $(DEPS_CACHE)/SoLoud-$(SOLOUD_VER
 	$(TAR) xf $(DEPS_CACHE)/SoLoud-$(SOLOUD_VERSION).tar.gz -C $(DEPS_PREFIX)/SoLoud --strip-components=1 && \
 	cd $(DEPS_PREFIX)/SoLoud && \
 	$(call cmake_configure,$(WASM_MINIAUDIO_FLAGS) $(FFMPEG_INCFLAG),$(WASM_MINIAUDIO_FLAGS) $(FFMPEG_INCFLAG)) -S . -B build \
-		-D SOLOUD_WITH_ASIO=$(if $(filter mingw%,$(host_os)),ON,OFF) && \
+		-D SOLOUD_WITH_ASIO=$(if $(filter mingw%,$(host_os)),ON,OFF) \
+		-D SOLOUD_WITH_SDL3=ON \
+		-D SOLOUD_WITH_LIBMPG123=ON \
+		-D SOLOUD_NOCXX=OFF && \
 	$(CMAKE) --build build "$(CMAKEPAROPT)" && \
 	$(CMAKE) --install build
 	$(PKG_CONFIG) --env-only --modversion --print-errors soloud # since we never accept system SoLoud, use --modversion instead of --exists to find sdl3/mpg123 from the system

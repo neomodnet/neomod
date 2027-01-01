@@ -1,6 +1,7 @@
 // Copyright (c) 2016, PG, All rights reserved.
 #include "UIRankingScreenRankingPanel.h"
 
+#include "Algorithms.h"
 #include "Engine.h"
 #include "HUD.h"
 #include "Osu.h"
