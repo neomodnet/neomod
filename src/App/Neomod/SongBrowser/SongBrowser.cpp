@@ -1915,10 +1915,8 @@ void SongBrowserImpl::onPlayEnd(bool quit) {
 
 void SongBrowserImpl::playPreviewMusic(DatabaseBeatmap *map) {
     MusicTrack *music = osu->getMusicTrack();
-    switch(music->load(map, true /*async*/)) {
+    switch(music->load(map)) {
         case MusicTrack::Loaded::NO_AUDIO:
-            // (not while the database reloads: its reselection goes on with the music)
-            if(!this->reselect) music->pause();
             return;
         case MusicTrack::Loaded::SAME_FILE:
             if(music->getPositionPct() > 0.95) {

@@ -23,7 +23,7 @@ class Clock {
     // the map record is another object now (its file was saved): the music goes on for that one
     void reselect(DatabaseBeatmap &map);
     [[nodiscard]] bool isAttached() const { return this->track.has_value(); }
-    // the record for the map it shows (also without music: the track only takes maps with an audio file)
+    // the record for the map it shows (also without music)
     [[nodiscard]] DatabaseBeatmap *getMap() const { return this->map; }
 
     // reads the time for this frame; once a frame, before anything reads it

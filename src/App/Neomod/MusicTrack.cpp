@@ -124,21 +124,23 @@ bool MusicTrack::update() {
     return finished;
 }
 
-MusicTrack::Loaded MusicTrack::load(DatabaseBeatmap *map, bool async, bool reload) {
+MusicTrack::Loaded MusicTrack::load(DatabaseBeatmap *map, bool reload) {
+    this->map = map;
     std::string path = map->getFullSoundFilePath();
     if(path.empty()) {
         debugLog("no music file for {}!", map->getFilePath());
+        this->unload();
         return Loaded::NO_AUDIO;
     }
-    this->map = map;
 
-    // (a load in flight only shows its path in getFilePath() once it's done)
+    // (a load still in flight is as good as a reload)
+    const bool loading = this->stream && resourceManager->isLoadingResource(this->stream);
     const bool loaded = this->stream && this->stream->isReady();
-    const bool skip = !reload && loaded && path == this->stream->getFilePath();
+    const bool skip = path == this->path && (loading || (loaded && !reload));
 
     logIf(cv::debug_osu.getBool() || cv::debug_snd.getBool(),
-          "reload: {} async: {} existing music: {} existing music loaded successfully: {} skipping: {}", reload, async,
-          !!this->stream, loaded, skip);
+          "reload: {} existing music: {} loading: {} loaded successfully: {} skipping: {}", reload, !!this->stream,
+          loading, loaded, skip);
 
     // finished by finishLoad() even if the file doesn't need loading: the map can still be missing its loudness (e.g.
     // the db's copy of a preloaded main menu map)
@@ -153,9 +155,9 @@ MusicTrack::Loaded MusicTrack::load(DatabaseBeatmap *map, bool async, bool reloa
 
     if(!skip) {
         if(this->stream) {
-            this->stream->rebuild(path, async);
+            this->stream->rebuild(path, true);
         } else {
-            if(async) resourceManager->requestNextLoadAsync();
+            resourceManager->requestNextLoadAsync();
             this->stream = resourceManager->loadSoundAbs(path, "", true /* stream */, false, false);
         }
         this->time = 0;
@@ -166,8 +168,8 @@ MusicTrack::Loaded MusicTrack::load(DatabaseBeatmap *map, bool async, bool reloa
     }
     this->path = std::move(path);
 
-    // a sync load (or none) is done now, an async one is finished by update()
-    if(!async || skip) this->finishLoad();
+    // without a load it's done now, otherwise update() finishes it
+    if(skip) this->finishLoad();
     return skip ? Loaded::SAME_FILE : Loaded::NEW_FILE;
 }
 

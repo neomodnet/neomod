@@ -28,14 +28,15 @@ class MusicTrack final {
     bool update();
 
     enum class Loaded : u8 {
-        NO_AUDIO,   // the map has no audio file, nothing changed
-        SAME_FILE,  // its file is the one already loaded, which goes on as it was
-        NEW_FILE,   // its file is loading, or loaded (a sync load)
+        NO_AUDIO,   // the map has no audio file, the track is empty now
+        SAME_FILE,  // its file is the one already loaded or loading, which goes on as it was
+        NEW_FILE,   // its file is loading
     };
-    // makes `map`'s audio the track's: loaded unless it's the file already loaded (or `reload`), and counted as loading
-    // until the map's loudness is in when normalization wants it. `map` is kept for the volume and the restart point
-    // until the next load or releaseMap(). a play() asked for before (still waiting for a load) is dropped
-    Loaded load(DatabaseBeatmap *map, bool async, bool reload = false);
+    // makes `map`'s audio the track's: loaded in the background unless it's the file already loaded (`reload` loads that
+    // one again) or loading, and counted as loading until the map's loudness is in when normalization wants it. `map` is
+    // kept for the volume and the restart point until the next load or releaseMap(). a play() asked for before (still
+    // waiting for a load) is dropped
+    Loaded load(DatabaseBeatmap *map, bool reload = false);
     // forgets the map, before the maps it could point into go away (database loads), and a play() still waiting for its
     // loudness: the selection after the load asks again
     void releaseMap();

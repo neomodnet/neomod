@@ -39,6 +39,7 @@ bool DatabaseBeatmap::prefer_cjk_names() { return cv::prefer_cjk.getBool(); }
 
 // out-of-line to keep fmt format string checking out of the header
 std::string DatabaseBeatmap::getFullSoundFilePath() const {
+    if(this->sAudioFileName.empty()) return {};
     return fmt::format("{:s}{:s}", this->getFolder(), this->getAudioFileName());
 }
 

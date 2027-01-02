@@ -205,6 +205,7 @@ class DatabaseBeatmap final {
 
     [[nodiscard]] inline const neomod::Primitives::TimingPoints &getTimingpoints() const { return this->timingpoints; }
 
+    // empty if the map has no audio file
     [[nodiscard]] std::string getFullSoundFilePath() const;
     [[nodiscard]] std::string getFullBackgroundImageFilePath() const;
 

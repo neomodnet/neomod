@@ -397,6 +397,7 @@ void AboutScreen::buildChangelog() {
         R"(- Added the HP graph to the results screen)",
         R"(- Improved the frametime display of the FPS counter)",
         R"(- Editing collections now shows a notification instead of scrolling away or opening another collection)",
+        R"(- Starting a beatmap no longer freezes the game while its music loads)",
         R"(- Fixed a crash when changing audio devices after switching from BASS to neoloud (Windows))",
         R"(- Fixed some beatmaps with .ogg audio failing to load)",
         R"(- Fixed some almost straight sliders having a broken shape)",

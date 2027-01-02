@@ -636,7 +636,7 @@ bool BeatmapInterface::start() {
         // Restarting sound engine already reloads the music
     } else {
         // need to reload in case of speed/pitch changes (just to be sure)
-        this->music.load(this->beatmap, false, true);
+        this->music.load(this->beatmap, true);
     }
 
     // the lead-in before the song and the time after its end
