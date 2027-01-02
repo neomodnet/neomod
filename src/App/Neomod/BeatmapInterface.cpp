@@ -1850,6 +1850,9 @@ void BeatmapInterface::update() {
     // yes, this needs to happen after updating metrics
     this->update2();
 
+    // the play can have ended in there
+    if(!this->bIsPlaying && !this->bIsPaused && !this->bContinueScheduled) return;
+
     // changing mods or other gameplay settings mid-play unranks the score, so it's neither saved nor submitted
     if(this->kind == PlayKind::PLAY && this->is_submittable && osu->getScore()->isUnranked()) {
         this->is_submittable = false;

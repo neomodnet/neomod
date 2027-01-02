@@ -412,6 +412,7 @@ void AboutScreen::buildChangelog() {
         R"(- Fixed multiplayer results missing the beatmap name and showing the wrong date)",
         R"(- Fixed Strict Tracking not doing anything)",
         R"(- Fixed scores and replays not remembering Strict Tracking and Reverse Sliders)",
+        R"(- Fixed a "mid-play mod changes" notification showing up after watching a replay to the end)",
         R"(- Input:)",
         R"(  - Clicks and key presses now use the cursor position from the exact moment they happened (sub-frame precision))",
         R"(  - Enabled "Raw keyboard input" by default on Windows)",
