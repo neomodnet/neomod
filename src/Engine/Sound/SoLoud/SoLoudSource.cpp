@@ -71,7 +71,9 @@ bool SoLoudSource::load() {
     SoLoud::result result = SoLoud::SO_NO_ERROR;
     if(this->snd.isStream()) {
         // use WavStream for streaming audio (music, etc.), the voice's time-stretch stage handles speed/pitch changes
-        auto *stream = new SoLoud::WavStream(cv::snd_soloud_prefer_ffmpeg.getInt() > 0);
+        const unsigned int flags = SoLoud::WavStream::PRESCAN |
+                                   (cv::snd_soloud_prefer_ffmpeg.getInt() > 0 ? SoLoud::WavStream::PREFER_FFMPEG : 0);
+        auto *stream = new SoLoud::WavStream(flags);
         result = stream->loadFileToMem(&df);
 
         if(result == SoLoud::SO_NO_ERROR) {
