@@ -396,6 +396,7 @@ void AboutScreen::buildChangelog() {
         R"(- Added storyboard support to the editor (View > Storyboard))",
         R"(- Added the HP graph to the results screen)",
         R"(- Improved the frametime display of the FPS counter)",
+        R"(- Improved audio quality with neoloud (sinc resampler))",
         R"(- Editing collections now shows a notification instead of scrolling away or opening another collection)",
         R"(- Starting a beatmap no longer freezes the game while its music loads)",
         R"(- Fixed a crash when changing audio devices after switching from BASS to neoloud (Windows))",

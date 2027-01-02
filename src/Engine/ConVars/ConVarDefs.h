@@ -170,8 +170,9 @@ CONVAR(
     R"(audio engine: "neoloud-miniaudio", "neoloud-sdl" or "bass" (switches while the game runs; at the start, the others are tried if it can't))");
 CONVAR(snd_sanity_simultaneous_limit, 128, CLIENT | NOSAVE,
        "The maximum number of overlayable sounds that are allowed to be active at once");
-CONVAR(snd_soloud_resampler, "linear", CLIENT,
-       "resampler to use. \"point\", \"linear\", or \"catmull-rom\" (in order of increasing quality/cpu usage)");
+CONVAR(
+    snd_soloud_resampler, "sinc", CLIENT,
+    "resampler to use. \"point\", \"linear\", \"catmull-rom\", or \"sinc\" (in order of increasing quality/cpu usage)");
 CONVAR(snd_soloud_prefer_ffmpeg, 0, CLIENT,
        "(0=no, 1=streams, 2=streams+samples) prioritize using ffmpeg as a decoder (if available) over other decoder "
        "backends");

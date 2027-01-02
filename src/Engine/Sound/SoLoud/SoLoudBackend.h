@@ -57,6 +57,7 @@ class SoLoudBackend final : public SoundBackend {
     bool switchShareModes(const std::optional<OUTPUT_DEVICE> &toKnownDevice = {});
 
     void onMaxActiveChange(f32 newMax);
+    void onResamplerChange();
 
     // keyed by the position in the sorted MA/SDL device list (-1 for the default device), asio drivers start at
     // ASIO_ID_BASE

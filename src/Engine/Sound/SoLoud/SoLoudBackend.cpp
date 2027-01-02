@@ -10,6 +10,7 @@
 #include "ContainerRanges.h"
 #include "SString.h"
 #include "SoLoudSource.h"
+#include "MakeDelegateWrapper.h"
 
 #include "App.h"
 #include "ConVar.h"
@@ -32,8 +33,7 @@
 SoLoud::Soloud *soloud{nullptr};
 
 namespace {
-constexpr std::array RESTART_CONVARS{&cv::snd_soloud_resampler, &cv::snd_soloud_num_periods,
-                                     &cv::snd_sanity_simultaneous_limit};
+constexpr std::array RESTART_CONVARS{&cv::snd_soloud_num_periods, &cv::snd_sanity_simultaneous_limit};
 }  // namespace
 
 Mc::span<ConVar *const> SoLoudBackend::getRestartConVars() const { return RESTART_CONVARS; }
@@ -45,16 +45,17 @@ Mc::unique_ptr<SoundSource> SoLoudBackend::load(Sound &snd) {
 }
 
 unsigned int SoLoudBackend::getResamplerFromCV() {
-    unsigned int resampler{SoLoud::Soloud::RESAMPLER_LINEAR};
+    unsigned int resampler{SoLoud::Soloud::RESAMPLER_SINC};
 
     const auto &cvResampler = cv::snd_soloud_resampler.getString();
-
-    if(SString::contains_ncase(cvResampler, "catmull")) {
+    if(SString::contains_ncase(cvResampler, "linear")) {
+        resampler = SoLoud::Soloud::RESAMPLER_LINEAR;
+    } else if(SString::contains_ncase(cvResampler, "catmull")) {
         resampler = SoLoud::Soloud::RESAMPLER_CATMULLROM;
     } else if(SString::contains_ncase(cvResampler, "point")) {
         resampler = SoLoud::Soloud::RESAMPLER_POINT;
     } else {
-        cv::snd_soloud_resampler.setValue("linear", false);
+        cv::snd_soloud_resampler.setValue("sinc", false);
     }
 
     return resampler;
@@ -98,6 +99,8 @@ SoLoudBackend::SoLoudBackend() {
 
     this->mSoloudDevices = {};
     this->bInitSuccess = true;
+
+    cv::snd_soloud_resampler.setCallback(SA::MakeDelegate<&SoLoudBackend::onResamplerChange>(this));
 }
 
 bool SoLoudBackend::isDeviceLost() const { return this->bReady && soloud->isDeviceLost(); }
@@ -239,6 +242,8 @@ bool SoLoudBackend::setDeviceInPlace(const OUTPUT_DEVICE &device) {
 }
 
 SoLoudBackend::~SoLoudBackend() {
+    cv::snd_soloud_resampler.removeAllCallbacks();
+
     this->close();
     SAFE_DELETE(soloud);
 }
@@ -529,7 +534,7 @@ bool SoLoudBackend::open(const OUTPUT_DEVICE &device, bool keepDriverSettings) {
     // it's 0.95 by default, for some reason
     soloud->setPostClipScaler(0.99f);
 
-    // it's LINEAR by default
+    // it's SINC by default
     soloud->setMainResampler(getResamplerFromCV());
 
     cv::snd_freq.setValue(soloud->getBackendSamplerate(),
@@ -561,6 +566,13 @@ bool SoLoudBackend::open(const OUTPUT_DEVICE &device, bool keepDriverSettings) {
     }
 
     return true;
+}
+
+void SoLoudBackend::onResamplerChange() {
+    const auto newResampler = getResamplerFromCV();
+    if(!soloud || !this->isReady()) return;
+    if(soloud->getMainResampler() == getResamplerFromCV()) return;
+    soloud->setMainResampler(newResampler);
 }
 
 void SoLoudBackend::onMaxActiveChange(f32 newMax) {
