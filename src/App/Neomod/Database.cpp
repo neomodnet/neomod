@@ -1613,8 +1613,7 @@ void Database::loadMaps(std::string_view neomod_maps_path, std::string_view pepp
                 /*unsigned int drainTime = */ dbr.skip<u32>();  // seconds
                 int duration = (int)dbr.read<u32>();            // milliseconds
                 duration = duration >= 0 ? duration : 0;        // sanity clamp
-                int preview_time = (int)dbr.read<u32>();
-                preview_time = preview_time >= 0 ? preview_time : 0;  // sanity clamp
+                int preview_time = (int)dbr.read<u32>();        // -1 if the map has none
 
                 BPMCalc::BPMInfo bpm;
                 u32 nb_timing_points = dbr.read<u32>();
